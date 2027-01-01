@@ -1,4 +1,9 @@
-# Burroughs
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="Burroughs" width="420">
+  </picture>
+</h1>
 
 > **Development in progress.** The story can be played from the title screen to all four endings, but this is not a finished release: see [Status](#status) for what has been verified and what has not.
 
