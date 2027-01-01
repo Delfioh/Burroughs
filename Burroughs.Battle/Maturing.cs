@@ -5,10 +5,10 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>A che punto è la trasformazione di un demone (0x0033C074).</summary>
+/// <summary>How far a demon's transformation has got (0x0033C074).</summary>
 public enum Change { None, Near, Ready }
 
-/// <summary>Che cosa succede a un demone che è appena salito di livello, oltre a imparare. Si decide tutto insieme, prima di mostrarlo (0x0018D2A0).</summary>
+/// <summary>What happens to a demon that has just levelled up, besides learning. It is all decided together, before showing it (0x0018D2A0).</summary>
 public sealed record Omens(bool Mutates, bool Whispers, Change Change, bool Gives)
 {
     public static readonly Omens None = new(false, false, Change.None, false);
@@ -16,11 +16,11 @@ public sealed record Omens(bool Mutates, bool Whispers, Change Change, bool Give
 }
 
 /// <summary>
-/// La crescita dei demoni: abilità che mutano, doni, sussurri e trasformazioni. Le regole sono quelle del programma, le percentuali delle sue tabelle.
+/// Demon growth: mutating skills, gifts, whispers and transformations. The rules are those of the program, the percentages those of its tables.
 /// </summary>
 public sealed class Maturing
 {
-    /// <summary>Le App che aiutano le mutazioni e i doni.</summary>
+    /// <summary>The Apps that help mutations and gifts.</summary>
     public const int Mutagen = 5, Generous = 6;
     private const int Hint = 2, LastSkill = 500, FondOfChange = 500, FondOfGiving = 400;
 
@@ -29,11 +29,11 @@ public sealed class Maturing
 
     public Maturing(GrowEvents events, IReadOnlyDictionary<int, Heirloom> worth) => (_events, _worth) = (events, worth);
 
-    /// <param name="who">Il demone, già salito.</param>
-    /// <param name="from">Il livello di prima.</param>
-    /// <param name="knew">Che cosa sapeva prima.</param>
-    /// <param name="fondness">Quanto vuole bene a Flynn.</param>
-    /// <param name="owned">I demoni della squadra: in uno che c'è già non ci si trasforma.</param>
+    /// <param name="who">The demon, already levelled up.</param>
+    /// <param name="from">The previous level.</param>
+    /// <param name="knew">What it knew before.</param>
+    /// <param name="fondness">How fond of Flynn it is.</param>
+    /// <param name="owned">The demons in the party: it does not transform into one already there.</param>
     public Omens Read(Fighter who, int from, IReadOnlyCollection<int> knew, int fondness, Func<int, bool> bought, Func<int, bool> owned, GameRandom dice)
     {
         if (who.Sheet is not { } sheet || who.Level <= from) return Omens.None;
@@ -49,7 +49,7 @@ public sealed class Maturing
 
     private int[] Mutable(Fighter who) => Enumerable.Range(0, who.Skills.Length).Where(i => _worth.GetValueOrDefault(who.Skills[i]) is { Mutable: true }).ToArray();
 
-    /// <summary>Quale casella muta, e in che cosa; abilità 0 se non se ne trova una (0x0033C308, 0x0033C0C4).</summary>
+    /// <summary>Which slot mutates, and into what; skill 0 if none is found (0x0033C308, 0x0033C0C4).</summary>
     public (int Slot, int Skill) Mutation(Fighter who, Func<int, bool> bought, GameRandom dice)
     {
         var slots = Mutable(who);
@@ -58,14 +58,14 @@ public sealed class Maturing
         if (bought(Mutagen)) rank++;
         var barred = who.Skills.Concat(who.Sheet?.Lessons.Select(l => l.Skill) ?? Array.Empty<int>()).ToHashSet();
         var fit = _worth.Values.Where(h => h.Mutation && h.Rank == rank && h.Skill is > 0 and <= LastSkill && !barred.Contains(h.Skill)).Select(h => h.Skill).Order().ToArray();
-        // Il gioco tira da zero a quante sono meno una, e poi conta da uno: lo zero non trova niente, e l'ultima non esce mai.
+        // The game rolls from zero to how many there are minus one, and then counts from one: zero finds nothing, and the last never comes out.
         int pick = fit.Length == 0 ? 0 : dice.UpTo(fit.Length - 1);
         return (slot, pick == 0 ? 0 : fit[pick - 1]);
     }
 
     /// <summary>
-    /// Quello che un demone appena preso impara con l'App 55 (0x0033BB94): il grado è quello della sua abilità migliore, tre volte su cento uno in più,
-    /// e se lì non c'è niente di nuovo si scende. Va nella prima casella vuota; se non ce n'è, niente.
+    /// What a newly acquired demon learns with App 55 (0x0033BB94): the rank is that of its best skill, three times in a hundred one higher,
+    /// and if there is nothing new there it goes down. It goes into the first empty slot; if there is none, nothing.
     /// </summary>
     public int Lesson(Fighter who, GameRandom dice)
     {
@@ -95,7 +95,7 @@ public sealed class Maturing
         return step switch { 0 when rank >= 2 => rank - 2, 1 when rank > 0 => rank - 1, 3 => rank + 1, 4 => rank + 2, _ => rank };
     }
 
-    /// <summary>L'oggetto che porta (0x0033BB28): uno dei dodici comuni, o una volta su quattordici dei dodici rari; con l'App, due.</summary>
+    /// <summary>The item it brings (0x0033BB28): one of the twelve common ones, or one time in fourteen one of the twelve rare ones; with the App, two.</summary>
     public int Present(Fighter who, Func<int, bool> bought, GameRandom dice)
     {
         int kind = dice.UpTo(GrowEvents.Kinds - 1);
@@ -103,6 +103,6 @@ public sealed class Maturing
         return who.Sheet is { } sheet && _events.Gifts.TryGetValue(sheet.Gift, out var row) ? row[kind + (rare ? GrowEvents.Kinds : 0)] : 0;
     }
 
-    /// <summary>L'abilità nuova prende il posto della vecchia.</summary>
+    /// <summary>The new skill takes the place of the old one.</summary>
     public static void Mutate(Fighter who, int slot, int skill) => who.Put(skill, slot);
 }

@@ -5,31 +5,31 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Che cosa può fare chi tocca: agire, perdere il turno, o nel panico lanciare un'abilità a caso.</summary>
+/// <summary>What the one whose turn it is can do: act, lose the turn, or in panic cast a random skill.</summary>
 public enum Will { Acts, Loses, Whim }
 
 /// <summary>
-/// Il giro dei turni: chi tocca e che cosa fanno gli stati alterati fra un'azione e l'altra. Letto nel codice della versione
-/// USA 1.0 e confrontato con il registro di Pocky; gli indirizzi sono accanto a ogni regola.
+/// The cycle of turns: whose turn it is and what ailments do between one action and the next. Read in the code of the USA 1.0
+/// version and compared with the log of the original; the addresses are next to each rule.
 /// </summary>
 public sealed class Rounds
 {
     private const int Luck = 4, Speed = 3;
-    /// <summary>Nell'ordine in cui il gioco prova a guarirli.</summary>
+    /// <summary>In the order in which the game tries to cure them.</summary>
     private static readonly Ailment[] Passing = { Ailment.Sleep, Ailment.Panic, Ailment.Bind, Ailment.Third };
 
     private readonly GameRandom _random;
     private readonly Queue<Fighter> _queue = new();
-    /// <summary>Con che numero ognuno si è messo in fila.</summary>
+    /// <summary>The number with which each one got in line.</summary>
     private readonly Dictionary<Fighter, int> _paces = new();
 
     public Rounds(GameRandom random) => _random = random;
-    /// <summary>Senza il numero a caso: conta solo l'Agilità (0x002552A0).</summary>
+    /// <summary>Without the random number: only Agility counts (0x002552A0).</summary>
     public bool Ranked { get; init; }
 
     /// <summary>
-    /// L'ordine di una squadra (0x00255198, 0x0033B6E0): Agilità più un numero da −3 a 3, e 5 in più al protagonista. A parità
-    /// passa prima chi sta prima nell'elenco.
+    /// The order of one side (0x00255198, 0x0033B6E0): Agility plus a number from −3 to 3, and 5 more for the protagonist. On a tie
+    /// whoever comes first in the list goes first.
     /// </summary>
     public IReadOnlyList<Fighter> Order(IEnumerable<Fighter> side)
     {
@@ -39,8 +39,8 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Chi arriva a metà turno entra in fila dietro a chi sta agendo, al posto che gli dà l'Agilità senza il numero a caso (0x0033B3E0): se restano icone agisce
-    /// già in questo turno.
+    /// One who arrives mid-turn gets in line behind the one acting, at the place given by Agility without the random number (0x0033B3E0): if icons remain they act
+    /// already in this turn.
     /// </summary>
     public void Joins(Fighter fresh)
     {
@@ -53,7 +53,7 @@ public sealed class Rounds
         foreach (var f in rest) _queue.Enqueue(f);
     }
 
-    /// <summary>I posti cambiano tutti insieme (la 127): ognuno prende il turno di chi stava lì.</summary>
+    /// <summary>The places change all together (127): each takes the turn of the one who was there.</summary>
     public void Relieve(IReadOnlyList<Fighter?> old, IReadOnlyList<Fighter?> fresh)
     {
         var all = _queue.Select(f => old.ToList().IndexOf(f) is >= 0 and var at ? fresh[at] : f).OfType<Fighter>().ToArray();
@@ -61,16 +61,16 @@ public sealed class Rounds
         foreach (var f in all) _queue.Enqueue(f);
     }
 
-    /// <summary>Comincia il turno di una squadra: i suoi Tetrakarn e Makarakarn si spengono (0x001FCE34), poi si mettono in fila.</summary>
+    /// <summary>A side's turn begins: its Tetrakarn and Makarakarn go off (0x001FCE34), then they get in line.</summary>
     public void Begin(IEnumerable<Fighter> side)
     {
         var all = side.ToArray();
-        foreach (var f in all.Where(f => !f.Guest)) f.Tetrakarn = f.Makarakarn = false; // a un ospite restano
+        foreach (var f in all.Where(f => !f.Guest)) f.Tetrakarn = f.Makarakarn = false; // a partner keeps them
         foreach (var f in all.Where(f => f.Standing && f.Swollen > 0)) f.Swollen--;
         Line(all);
     }
 
-    /// <summary>Il turno ricomincia da capo, con la fila rifatta (comando 25D, 0x00327D24): chi si proteggeva resta protetto.</summary>
+    /// <summary>The turn starts over, with the line rebuilt (command 25D, 0x00327D24): whoever was protected stays protected.</summary>
     public void Line(IEnumerable<Fighter> side)
     {
         _queue.Clear();
@@ -79,9 +79,9 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// L'ospite che agisce ora, o null (0x003090A0). Gli tocca una volta per turno, dopo <see cref="Finish"/> della squadra e prima dei
-    /// nemici, e non spende icone. Dopo la sua azione il gioco ripassa dalla fine del turno: va chiamato <see cref="Finish"/> un'altra
-    /// volta, e la squadra ha una seconda occasione per guarire (misurato).
+    /// The partner acting now, or null (0x003090A0). Their turn comes once per turn, after <see cref="Finish"/> of the party and before the
+    /// enemies, and spends no icons. After their action the game goes through the end of the turn again: <see cref="Finish"/> must be called once
+    /// more, and the party has a second chance to recover (measured).
     /// </summary>
     public Fighter? Guest(Battlefield field)
     {
@@ -91,8 +91,8 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Il turno è del posto, non di chi ci sta: chi entra agisce quando sarebbe toccato all'altro, e in un posto vuoto aspetta il giro dopo. Dedotto: nel
-    /// gioco la fila tiene i numeri dei posti (0x00255198).
+    /// The turn belongs to the place, not to whoever is in it: one who comes in acts when the other would have, and in an empty place waits for the next cycle. Inferred: in the
+    /// game the line holds the place numbers (0x00255198).
     /// </summary>
     public void Relieve(Fighter? old, Fighter? fresh)
     {
@@ -101,13 +101,13 @@ public sealed class Rounds
         foreach (var f in all) _queue.Enqueue(f);
     }
 
-    /// <summary>A chi toccherà dopo di lui. Se è l'ultimo della fila l'ordine è ancora da tirare: si dice lui stesso.</summary>
+    /// <summary>Whose turn comes after theirs. If they are last in line the order is still to be rolled: they are named themselves.</summary>
     public Fighter After(Fighter who) => _queue.FirstOrDefault(f => f.Standing && f != who) ?? who;
 
-    /// <summary>Chi è ancora in fila in questo giro, da chi tocca adesso.</summary>
+    /// <summary>Who is still in line in this cycle, starting from the one whose turn it is now.</summary>
     public IReadOnlyList<Fighter> Waiting => _queue.Where(f => f.Standing).ToArray();
 
-    /// <summary>A chi tocca. null se non c'è più nessuno.</summary>
+    /// <summary>Whose turn it is. null if there is nobody left.</summary>
     public Fighter? Current(IEnumerable<Fighter> side)
     {
         while (_queue.TryPeek(out var f) && !f.Standing) _queue.Dequeue();
@@ -116,10 +116,10 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Ha agito, o ha perso il turno, e l'icona è già spesa. Se era l'ultimo della fila l'ordine si tira subito di nuovo, anche se
-    /// le icone sono finite (0x00255108); poi vengono il contagio e il veleno.
+    /// They have acted, or lost the turn, and the icon is already spent. If they were last in line the order is rolled again at once, even if
+    /// the icons have run out (0x00255108); then come contagion and poison.
     /// </summary>
-    /// <returns>Quanti PV gli ha tolto il veleno.</returns>
+    /// <returns>How many HP the poison took from them.</returns>
     public int Done(Fighter who, Battlefield field)
     {
         if (_queue.TryPeek(out var first) && first == who) _queue.Dequeue();
@@ -129,7 +129,7 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Finisce il turno di una squadra (0x00308E0C): ognuno dei suoi prova a guarire, e chi aveva già uno stato conta un turno in più.
+    /// A side's turn ends (0x00308E0C): each of its members tries to recover, and whoever already had an ailment counts one more turn.
     /// </summary>
     public void Finish(IEnumerable<Fighter> side)
     {
@@ -141,14 +141,14 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Tocca a lui (0x003D3764, 0x003D30CC): prova ancora a guarire; se dorme o è bloccato perde il turno, e l'icona se ne va come
-    /// per un'azione normale. Nel panico metà delle volte agisce lo stesso; altrimenti una volta su due lancia un'abilità a caso.
+    /// Their turn comes (0x003D3764, 0x003D30CC): they try once more to recover; if asleep or bound they lose the turn, and the icon goes as
+    /// for a normal action. In panic half the time they act anyway; otherwise one time in two they cast a random skill.
     /// </summary>
     public Will Wakes(Fighter f)
     {
         Recover(f);
         foreach (var a in Passing) if (!f.Has((int)a)) f.Since[(int)a] = 0;
-        // Chi è distratto dalle chiacchiere perde il turno come chi dorme, e un turno perso per altro conta lo stesso (0x003D31A0, 0x003D3330).
+        // One distracted by chatter loses the turn like one asleep, and a turn lost for another reason counts all the same (0x003D31A0, 0x003D3330).
         bool distracted = f.Distracted > 0;
         if (distracted) f.Distracted--;
         if (distracted || f.Has((int)Ailment.Sleep) || f.Has((int)Ailment.Bind)) return Will.Loses;
@@ -156,14 +156,14 @@ public sealed class Rounds
         return _random.UpTo(1) == 1 && !Ranked ? Will.Whim : Will.Loses;
     }
 
-    /// <summary>L'abilità lanciata nel panico (0x003CF454), fra quelle che si prestano. null: non ne ha, e perde il turno.</summary>
+    /// <summary>The skill cast in panic (0x003CF454), among those that lend themselves to it. null: they have none, and lose the turn.</summary>
     public Skill? Whim(Fighter f, Func<int, Skill?> skill)
     {
         var some = f.Skills.Select(skill).Where(s => s is { Whim: true }).OrderByDescending(s => s!.Id).ToArray();
         return some.Length == 0 ? null : some[_random.UpTo(some.Length - 1)];
     }
 
-    /// <summary>Contro chi la lancia: chi capita, fra quelli che può colpire. Un'abilità per i suoi la usa su di sé.</summary>
+    /// <summary>Whom it is cast at: whoever comes up, among those it can hit. A skill for its own side is used on themselves.</summary>
     public IReadOnlyList<Fighter> Anyone(Fighter f, Skill skill, Battlefield field)
     {
         var all = field.Side(skill.Reach is Reach.OneAlly or Reach.AllAllies == f.Enemy).ToArray();
@@ -177,8 +177,8 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Guarire (0x00245E78): 5, 25, 30 o 20 su 100 secondo lo stato, più altrettanti punti percentuali per ogni punto di Fortuna, fino
-    /// a 80; poi 20 in più per ogni turno passato.
+    /// Recovering (0x00245E78): 5, 25, 30 or 20 in 100 depending on the ailment, plus as many percent of that for each point of Luck, up
+    /// to 80; then 20 more for each turn passed.
     /// </summary>
     public static float RecoveryOf(Fighter f, Ailment a)
     {
@@ -193,8 +193,8 @@ public sealed class Rounds
     }
 
     /// <summary>
-    /// Dopo un'azione (0x003CB854), se c'è ancora qualcuno da combattere: la malattia può passare a un compagno, ma solo nella
-    /// squadra del giocatore (0x003CF20C), e il veleno toglie un ottavo dei PV massimi, o fra 100 e 115 se è di più.
+    /// After an action (0x003CB854), if there is still someone to fight: sickness can pass to a companion, but only in the
+    /// player's party (0x003CF20C), and poison takes an eighth of maximum HP, or between 100 and 115 if that is more.
     /// </summary>
     private int Suffer(Fighter who, Battlefield field)
     {

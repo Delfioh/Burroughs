@@ -6,25 +6,25 @@ using Burroughs.Formats;
 namespace Burroughs.Battle;
 
 /// <summary>
-/// Esperienza e livelli (battle/PlayerGrow.tbb). Misurato in Pocky, protagonista e demoni, anche con più nemici insieme.
+/// Experience and levels (battle/PlayerGrow.tbb). Measured in the original, protagonist and demons, also with several enemies at once.
 /// </summary>
-/// <param name="Steps">Quanto costa ogni livello: la prima voce porta da 1 a 2.</param>
-/// <param name="Raised">Per i demoni, il costo in percentuale secondo quanti livelli hanno preso con noi: dieci voci, l'ultima vale per tutti gli altri.</param>
-/// <param name="Gaps">Il guadagno in percentuale secondo la differenza di livello con il nemico: la voce 10 è alla pari, prima il nemico è più forte.</param>
+/// <param name="Steps">What each level costs: the first entry takes from 1 to 2.</param>
+/// <param name="Raised">For demons, the cost as a percentage by how many levels they have gained with us: ten entries, the last applies to all the others.</param>
+/// <param name="Gaps">The gain as a percentage by the level difference with the enemy: entry 10 is even, before it the enemy is stronger.</param>
 public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
 {
     public const int Top = 99, PointsPerLevel = 5;
 
-    /// <summary>PV, PM e crescita per livello del protagonista senza niente addosso.</summary>
+    /// <summary>HP, MP and growth per level of the protagonist with nothing on.</summary>
     public (int Hp, int Mp, int HpPerLevel, int MpPerLevel) Own { get; init; }
 
-    /// <summary>PV e PM a un livello (0x003C1CDC): base + crescita × livello, e dei PM il 45%.</summary>
+    /// <summary>HP and MP at a level (0x003C1CDC): base + growth × level, and 45% of the MP.</summary>
     public static (int Hp, int Mp) Body(int level, int hp, int hpPerLevel, int mp, int mpPerLevel) =>
         (Math.Min(9999, hp + hpPerLevel * level), Math.Min(9999, (mp + mpPerLevel * level) * 45 / 100));
 
     public (int Hp, int Mp) Hero(int level) => Body(level, Own.Hp, Own.HpPerLevel, Own.Mp, Own.MpPerLevel);
 
-    /// <summary>A quale statistica va un punto (0x003C23C4). Chi è già a 999 non ne prende; −1 se nessuna può.</summary>
+    /// <summary>Which stat a point goes to (0x003C23C4). One already at 999 takes none; −1 if none can.</summary>
     public static int Lean(int[] leanings, int[] stats, GameRandom dice)
     {
         var open = leanings.Select((w, i) => stats[i] >= 999 ? 0 : w).ToArray();
@@ -43,17 +43,17 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
             All(t[3], i => BitConverter.ToUInt16(t[3].Row(i)))) { Own = (t[0].Row(0)[10], t[0].Row(0)[11], t[0].Row(0)[12], t[0].Row(0)[13]) };
     }
 
-    /// <summary>Quanto manca al protagonista da un livello al successivo (0x002961CC); 0 se è già in cima.</summary>
+    /// <summary>How much the protagonist needs from one level to the next (0x002961CC); 0 if already at the top.</summary>
     public long Next(int level) => level >= Top ? 0 : Steps[level - 1];
 
-    /// <summary>Quanta esperienza vuole il livello in cui è: il conto è diverso per il protagonista e per i demoni.</summary>
+    /// <summary>How much experience the current level wants: the calculation differs for the protagonist and for demons.</summary>
     public long Next(Fighter who) => who.Sheet is { } born ? Next(who.Level, born.Level) : Next(who.Level);
 
-    /// <summary>La misura dell'esperienza di un incarico: chi è in cima usa la riga di chi sta sotto (0x00333F9C), e i suoi demoni imparano ancora.</summary>
+    /// <summary>The measure of a quest's experience: one at the top uses the row of the level below (0x00333F9C), and their demons still learn.</summary>
     public long Measure(int level) => Next(Math.Min(level, Top - 1));
 
-    /// <summary>Lo stesso per un demone, che costa di più quanto più è cresciuto da quando è con noi (0x00295F04).</summary>
-    /// <param name="born">Il livello della sua scheda.</param>
+    /// <summary>The same for a demon, which costs more the more it has grown since it joined us (0x00295F04).</summary>
+    /// <param name="born">The level on its sheet.</param>
     public long Next(int level, int born)
     {
         int grown = level - born + 1;
@@ -61,14 +61,14 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 
     /// <summary>
-    /// Quanto prende uno da un nemico battuto (0x0021446C): un quarto di ciò che vale, corretto per la differenza di livello,
-    /// mai meno di 1. Chi è morto non prende niente: lo decide chi chiama.
+    /// How much one gets from a beaten enemy (0x0021446C): a quarter of what it is worth, corrected for the level difference,
+    /// never less than 1. One who is dead gets nothing: the caller decides that.
     /// </summary>
-    /// <param name="worth">L'esperienza scritta nella scheda del nemico; di più nemici, la somma.</param>
-    /// <param name="enemyLevel">Di più nemici, il livello più alto.</param>
-    /// <param name="bonuses">Per i demoni, le percentuali delle abilità passive che la cambiano.</param>
-    /// <param name="bench">Un demone che non è in campo prende tre decimi.</param>
-    /// <param name="whole">L'esperienza presa parlando non si divide per quattro (0x00223268, uguale in tutto il resto).</param>
+    /// <param name="worth">The experience written on the enemy's sheet; for several enemies, the sum.</param>
+    /// <param name="enemyLevel">For several enemies, the highest level.</param>
+    /// <param name="bonuses">For demons, the percentages of the passive skills that change it.</param>
+    /// <param name="bench">A demon that is not on the field gets three tenths.</param>
+    /// <param name="whole">Experience gained by talking is not divided by four (0x00223268, the same in everything else).</param>
     public int Share(int worth, int enemyLevel, int level, IEnumerable<int>? bonuses = null, bool bench = false, bool whole = false)
     {
         if (worth <= 0) return 0;
@@ -81,8 +81,8 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 
     /// <summary>
-    /// Aggiunge l'esperienza e sale finché basta; il resto si conserva. Per un demone il rincaro è quello del livello da cui parte,
-    /// anche se ne sale quattro in un colpo (0x003C1E6C).
+    /// Adds the experience and levels up while it is enough; the rest is kept. For a demon the surcharge is that of the level it starts from,
+    /// even if it goes up four at once (0x003C1E6C).
     /// </summary>
     public (int Level, long Left) Rise(int level, long had, long gained, int? born = null)
     {
@@ -98,7 +98,7 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
         return (level, left);
     }
 
-    /// <summary>Quanto costa ogni livello a chi parte da questo.</summary>
+    /// <summary>What each level costs one who starts from this one.</summary>
     public Func<int, long> Price(int from, int? born)
     {
         int grown = born is { } b ? from - b + 1 : 0, percent = grown <= 0 ? 100 : Raised[Math.Min(grown, 10) - 1];
@@ -106,12 +106,12 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 
     /// <summary>
-    /// Dopo una vittoria, ognuno prende il suo e sale. Prima si contano i caduti, che non prendono niente, poi tutti escono dalla battaglia:
-    /// chi sale di livello guarisce anche dal veleno.
+    /// After a victory, each takes their share and levels up. First the fallen are counted, who get nothing, then everyone leaves the battle:
+    /// one who gains a level is also cured of poison.
     /// </summary>
-    /// <param name="field">Chi era in campo, il protagonista compreso.</param>
-    /// <param name="bench">I demoni rimasti fuori.</param>
-    /// <param name="gifts">Le fusioni fatte lì in mezzo: quanto lasciano e a che livello è nato il figlio (0x001F81EC).</param>
+    /// <param name="field">Who was on the field, protagonist included.</param>
+    /// <param name="bench">The demons left out.</param>
+    /// <param name="gifts">The fusions done in the meantime: how much they leave and at what level the child was born (0x001F81EC).</param>
     public IReadOnlyList<Gain> Reward(Spoils spoils, IEnumerable<Fighter> field, IEnumerable<Fighter> bench, GameRandom dice, params (int Worth, int Level)[] gifts)
     {
         var all = new List<Gain>();
@@ -127,8 +127,8 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 
     /// <summary>
-    /// Un incarico concluso (0x002CDE7C): la stessa cifra a tutti, qualunque livello abbiano; a chi è rimasto fuori tre decimi, ma almeno uno. I
-    /// caduti non prendono niente.
+    /// A completed quest (0x002CDE7C): the same figure to everyone, whatever their level; three tenths to those left out, but at least one. The
+    /// fallen get nothing.
     /// </summary>
     public IReadOnlyList<Gain> Study(int worth, IEnumerable<Fighter> field, IEnumerable<Fighter> bench, GameRandom dice)
     {
@@ -139,23 +139,23 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 
     /// <summary>
-    /// L'esperienza che lascia una fusione (0x002CE234): la prendono tutti, chi è in riserva e il nuovo nato compresi, corretta per quanto ognuno è più forte del
-    /// nuovo nato. Non si divide per quattro come in battaglia, e fuori dal campo non vale meno.
+    /// The experience a fusion leaves (0x002CE234): everyone gets it, the stock and the newborn included, corrected by how much stronger each one is than the
+    /// newborn. It is not divided by four as in battle, and off the field it is not worth less.
     /// </summary>
-    /// <param name="level">Il livello a cui è nato.</param>
+    /// <param name="level">The level it was born at.</param>
     public IReadOnlyList<Gain> Bestow(int worth, int level, IEnumerable<Fighter> all, GameRandom dice) => worth <= 0 ? Array.Empty<Gain>()
         : all.Where(f => f.Learns).Select(f => Take(f, Present(f, worth, level), dice)).ToArray();
 
     private int Present(Fighter who, int worth, int level) => worth <= 0 ? 0 : Math.Max(1, Eased(worth, Learnings(who)) * Gap(who.Level, level) / 100);
 
-    /// <summary>Quanti centesimi prende chi ha quel livello da qualcosa che ne ha un altro (0x00250F58).</summary>
+    /// <summary>How many hundredths one of that level gets from something that has another (0x00250F58).</summary>
     private int Gap(int level, int other) => Gaps[Math.Clamp(level - other + 10, 0, Gaps.Length - 1)];
 
     private static IEnumerable<int>? Learnings(Fighter who) => who.Hero ? null : who.Passives.Select(p => p.Learning);
 
     private static int Eased(int worth, IEnumerable<int>? bonuses)
     {
-        // In float come nel gioco: 0,3 e le percentuali non sono esatti, e il taglio li sente.
+        // In float as in the game: 0.3 and the percentages are not exact, and the truncation feels it.
         float product = 1;
         foreach (int percent in bonuses ?? Array.Empty<int>()) if (percent != 0) product = percent * 0.01f * product;
         return worth * (int)(product * 100f) / 100;
@@ -171,21 +171,21 @@ public sealed record Growth(uint[] Steps, ushort[] Raised, ushort[] Gaps)
     }
 }
 
-/// <summary>Che cosa ha preso uno dopo la vittoria.</summary>
+/// <summary>What one got after the victory.</summary>
 public sealed record Gain(Fighter Who, int Experience, int From)
 {
     public int Levels => Who.Level - From;
-    /// <summary>Le abilità imparate da sé, perché c'era posto.</summary>
+    /// <summary>The skills learned on their own, because there was room.</summary>
     public IReadOnlyList<int> Learned { get; init; } = Array.Empty<int>();
-    /// <summary>Che cosa sapeva prima.</summary>
+    /// <summary>What they knew before.</summary>
     public IReadOnlyCollection<int> Knew { get; init; } = Array.Empty<int>();
 }
 
-/// <summary>Ciò che i nemici battuti lasciano (0x003BE9F8): esperienza e soldi sommati, il livello del più forte, gli oggetti tirati a sorte.</summary>
+/// <summary>What the beaten enemies leave (0x003BE9F8): experience and money added up, the level of the strongest, the items drawn at random.</summary>
 public sealed record Spoils(int Experience, int Macca, int Level, IReadOnlyDictionary<int, int> Items)
 {
-    /// <summary>Il gioco tira gli oggetti alla caduta di ogni nemico, non alla fine: qui conta solo l'ordine. Più di sei tipi non ci stanno.</summary>
-    /// <param name="first">Quanti, in testa all'elenco, sono della prima ondata: a tutti gli altri gli oggetti cadono con 50 punti in più (gestore +0x44B7).</param>
+    /// <summary>The game rolls for items when each enemy falls, not at the end: here only the order matters. More than six kinds do not fit.</summary>
+    /// <param name="first">How many, at the head of the list, are of the first wave: for all the others items drop with 50 points more (manager +0x44B7).</param>
     public static Spoils Of(IEnumerable<EnemySheet> beaten, GameRandom dice, int first = int.MaxValue)
     {
         int at = 0;
@@ -201,7 +201,7 @@ public sealed record Spoils(int Experience, int Macca, int Level, IReadOnlyDicti
         return new Spoils(experience, macca, level, items);
     }
 
-    /// <summary>Più quello che gli si era dato parlando (0x003C10F8): chi cade restituisce tutto.</summary>
+    /// <summary>Plus what had been given to them while talking (0x003C10F8): whoever falls gives everything back.</summary>
     public Spoils Returning(IEnumerable<Fighter> fallen)
     {
         var items = new Dictionary<int, int>(Items);
@@ -215,7 +215,7 @@ public sealed record Spoils(int Experience, int Macca, int Level, IReadOnlyDicti
         return this with { Macca = macca, Items = items };
     }
 
-    /// <summary>Quello che si è preso parlando: un conto a parte (gestore +0x1B4), col livello più alto fra quelli con cui si è parlato (0x003CFB78).</summary>
+    /// <summary>What was gained by talking: a separate count (manager +0x1B4), with the highest level among those talked to (0x003CFB78).</summary>
     public int Talk { get; init; }
     public int TalkLevel { get; init; }
 }

@@ -5,18 +5,18 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Una mossa di chi gioca da solo. Senza bersagli passa.</summary>
-/// <param name="Worth">Quanto vale, in PV dei nemici, turno che resta compreso: serve a confrontare e a capire.</param>
+/// <summary>A move by the automatic player. With no targets it passes.</summary>
+/// <param name="Worth">What it is worth, in enemy HP, the rest of the turn included: used to compare and to understand.</param>
 public sealed record Ploy(Skill? Skill, Item? Item, bool Gun, IReadOnlyList<Fighter> Targets, float Worth = 0)
 {
     public bool Passes => Targets.Count == 0;
 }
 
 /// <summary>
-/// Come gioca il pilota quando gioca bene. <b>Non è del gioco</b>: è un giocatore di prova, e serve a sapere se si vince giocando bene. Tutto si misura in PV tolti ai
-/// nemici. Di ogni mossa si guarda che cosa fa e quante icone lascia, e le icone che restano valgono ciò che chi viene dopo saprebbe farne: per questo si passa
-/// quando il punto debole ce l'ha un altro, e non ci si fa annullare un colpo. Un PV nostro vale quanto pesa nella corsa a chi cade prima.
-/// Conosce le resistenze di tutti e le abilità dei nemici, come chi ha già letto l'Analyze; non sa che cosa faranno.
+/// How the pilot plays when it plays well. <b>Not part of the game</b>: it is a test player, used to find out whether one wins by playing well. Everything is measured in HP taken from the
+/// enemies. For each move it looks at what it does and how many icons it leaves, and the icons left are worth what those who come after could do with them: this is why it passes
+/// when someone else has the weak point, and why it avoids getting a hit blocked. One HP of ours is worth as much as it weighs in the race to who falls first.
+/// It knows everyone's resistances and the enemies' skills, like one who has already read the Analyze; it does not know what they will do.
 /// </summary>
 public sealed class Tactician
 {
@@ -25,26 +25,26 @@ public sealed class Tactician
 
     public Tactician(BattleRules rules, Func<int, Skill?> skillOf) => (_rules, _skillOf) = (rules, skillOf);
 
-    /// <summary>Quanto pesano i PM: 0 non contano. Chi deve fare molta strada li risparmia.</summary>
+    /// <summary>How much MP weigh: 0 they do not count. One who has a long way to go saves them.</summary>
     public float Thrift { get; init; } = 0.3f;
 
-    /// <summary>Un'azione ridotta a ciò che conta per le icone: quanto rende, e con che probabilità costa mezza icona, due o tutte.</summary>
+    /// <summary>An action reduced to what matters for the icons: how much it yields, and with what probability it costs half an icon, two or all of them.</summary>
     private readonly record struct Shot(float Gain, float Half, float Two, float All);
 
     private sealed record Scene(Fighter[] Ours, Fighter[] Foes, float Dealt, float Taken, float Turns, float Rate, Dictionary<Fighter, float> Menace, Dictionary<Fighter, float> Danger, Dictionary<Fighter, float> Best)
     {
-        /// <summary>Quanto rende in media un'azione nostra.</summary>
+        /// <summary>What one of our actions yields on average.</summary>
         public float Action => Dealt / Math.Max(1, Ours.Length);
-        /// <summary>Quanti turni restano dopo questo, e non più di sei: oltre non si fanno conti.</summary>
+        /// <summary>How many turns remain after this one, and no more than six: beyond that nothing is calculated.</summary>
         public float Horizon => Math.Clamp(Turns - 0.7f, 0, 6);
     }
 
-    /// <param name="line">Chi è ancora in fila in questo giro, da chi agisce adesso (<see cref="Rounds.Waiting"/>).</param>
-    /// <param name="bag">Gli oggetti che può usare, con l'abilità che lanciano.</param>
+    /// <param name="line">Who is still in line in this cycle, starting from the one acting now (<see cref="Rounds.Waiting"/>).</param>
+    /// <param name="bag">The items they can use, with the skill each casts.</param>
     public Ploy Choose(Fighter who, IReadOnlyList<Fighter> line, TurnIcons icons, Battlefield field, IEnumerable<(Item Item, Skill? Cast)>? bag = null) =>
         Weigh(who, line, icons, field, bag).MaxBy(p => p.Worth)!;
 
-    /// <summary>Tutte le mosse possibili col loro valore.</summary>
+    /// <summary>All the possible moves with their value.</summary>
     public IReadOnlyList<Ploy> Weigh(Fighter who, IReadOnlyList<Fighter> line, TurnIcons icons, Battlefield field, IEnumerable<(Item Item, Skill? Cast)>? bag = null)
     {
         var scene = Survey(field);
@@ -84,7 +84,7 @@ public sealed class Tactician
             if (s.Kind is 0 or 1 or 2 && Hostile(s.Reach)) Shoot(s, null, false, cost);
             else if (s.Kind is 3 or 4 && s.Reach != Reach.Everyone) Aid(s, null, cost);
         }
-        // Un oggetto è roba che poi non c'è più: a parità si preferisce altro.
+        // An item is something that is gone afterwards: on a tie something else is preferred.
         foreach (var (item, cast) in bag ?? Array.Empty<(Item, Skill?)>())
         {
             float cost = 0.25f * scene.Action;
@@ -96,7 +96,7 @@ public sealed class Tactician
 
     private static bool Hostile(Reach reach) => reach is Reach.OneFoe or Reach.AllFoes or Reach.RandomFoes;
 
-    /// <summary>A che punto è la battaglia: quanto togliamo noi in un turno, quanto tolgono loro, chi minaccia e chi rischia.</summary>
+    /// <summary>Where the battle stands: how much we take in a turn, how much they take, who threatens and who is at risk.</summary>
     private Scene Survey(Battlefield field)
     {
         Fighter[] ours = field.Team(false).ToArray(), foes = field.Side(true).ToArray();
@@ -106,7 +106,7 @@ public sealed class Tactician
         return new Scene(ours, foes, Math.Max(1, dealt), taken, theirs / Math.Max(1, dealt), Math.Clamp(theirs / left, 0.1f, 10), menace, danger, best);
     }
 
-    /// <summary>Il colpo migliore di ognuno, sommati: è un turno senza punti deboli.</summary>
+    /// <summary>Everyone's best hit, added up: it is a turn without weak points.</summary>
     private (float All, Dictionary<Fighter, float> Best) Dealt(Fighter[] ours, Fighter[] foes)
     {
         var best = new Dictionary<Fighter, float>();
@@ -142,7 +142,7 @@ public sealed class Tactician
     }
 
     /// <summary>
-    /// Che cosa ci si aspetta dal loro turno: fra la media dei loro colpi e il peggiore, a metà strada, per quante icone hanno. Un punto debole ne regala mezza.
+    /// What to expect from their turn: between the average of their hits and the worst, halfway, for as many icons as they have. A weak point gives them half a one.
     /// </summary>
     private (float All, Dictionary<Fighter, float> Menace, Dictionary<Fighter, float> Danger) Taken(Fighter[] ours, Fighter[] foes)
     {
@@ -171,7 +171,7 @@ public sealed class Tactician
         return (all, menace, danger);
     }
 
-    /// <summary>Che cosa saprà fare chi agisce dopo: prima chi è ancora in fila, poi di nuovo tutti, dal più svelto.</summary>
+    /// <summary>What those who act next can do: first those still in line, then everyone again, from the fastest.</summary>
     private Shot[][] Ahead(Fighter who, IReadOnlyList<Fighter> line, Scene scene)
     {
         var shots = scene.Ours.ToDictionary(f => f, f => Blows(f).SelectMany(b =>
@@ -182,7 +182,7 @@ public sealed class Tactician
         return next.Select(f => shots[f]).ToArray();
     }
 
-    /// <summary>Un attacco: quanto rende e che cosa costa. Vale l'esito peggiore fra tutti quelli che prende.</summary>
+    /// <summary>An attack: how much it yields and what it costs. The worst outcome among all the targets it takes counts.</summary>
     private Shot? Aim(Fighter who, Skill? skill, bool gun, IReadOnlyList<Fighter> on, Scene scene)
     {
         float gain = 0, clean = 1, plain = 1, all = 0, smirks = 0;
@@ -211,7 +211,7 @@ public sealed class Tactician
         return new Shot(gain + smirks * 0.4f * scene.Best.GetValueOrDefault(who), rest * clean * (1 - plain), rest * (1 - clean), all);
     }
 
-    /// <summary>Quanto vale un PV di quel nemico: di più se minaccia molto e gliene restano pochi.</summary>
+    /// <summary>How much one HP of that enemy is worth: more if it threatens a lot and has few left.</summary>
     private static float Prize(Fighter f, Scene scene) => 1 + Math.Min(3, 0.5f * scene.Rate * scene.Menace[f] * Math.Min(scene.Turns, 4) / Math.Max(1, f.Hp));
 
     private float Curses(Fighter who, Skill? skill, Fighter on, Scene scene)
@@ -223,7 +223,7 @@ public sealed class Tactician
             + P((int)Ailment.Poison) * Math.Min(on.Hp, Math.Min(100, on.MaxHp / 8f) * Math.Min(3, scene.Turns)) + P((int)Ailment.Sick) * 0.3f * turn;
     }
 
-    /// <summary>Chi cura e chi potenzia: su chi conviene, e quanto.</summary>
+    /// <summary>Healers and buffers: whom it is worth using them on, and how much.</summary>
     private IEnumerable<(IReadOnlyList<Fighter> On, float Gain)> Helped(Fighter who, Skill skill, Scene scene, Battlefield field)
     {
         bool foes = Hostile(skill.Reach);
@@ -246,7 +246,7 @@ public sealed class Tactician
                 + (item.Mp + item.MpPercent > 0 && f.Mp * 4 < f.MaxMp ? 0.5f * scene.Action : 0)));
     }
 
-    /// <summary>Quanto vale una cura: il rischio di cadere che toglie, e un poco i PV in sé. Uno in piedi vale i turni che gli restano da giocare.</summary>
+    /// <summary>How much a heal is worth: the risk of falling that it removes, and a little the HP themselves. One who is standing is worth the turns they have left to play.</summary>
     private static float Healed(Fighter f, int hp, int cures, Scene scene)
     {
         float worth = (scene.Best.TryGetValue(f, out float own) ? own : scene.Action) * Math.Min(scene.Turns, 4) + scene.Action;
@@ -266,11 +266,11 @@ public sealed class Tactician
         return gain;
     }
 
-    /// <summary>Il rischio di cadere prima del prossimo turno, con quei PV e quel danno atteso: metà quando sono circa uguali.</summary>
+    /// <summary>The risk of falling before the next turn, with those HP and that expected damage: one half when they are about equal.</summary>
     private static float Falls(float hp, float danger) => danger <= 0 ? 0 : 1 / (1 + MathF.Exp((hp / danger - 1.3f) * 3));
 
     /// <summary>
-    /// Quanto valgono potenziamenti, indebolimenti, scudi e cariche: si provano addosso, si rifanno i conti dei due turni, e si rimette tutto com'era.
+    /// How much buffs, debuffs, shields and charges are worth: they are tried on, the calculations of the two turns are redone, and everything is put back as it was.
     /// </summary>
     private float Moved(Fighter[] on, Skill skill, Scene scene)
     {
@@ -291,12 +291,12 @@ public sealed class Tactician
             }
         }
         finally { for (int i = 0; i < on.Length; i++) { Array.Copy(was[i].Item1, on[i].Boosts, 3); (on[i].Tetrakarn, on[i].Makarakarn, on[i].Tetraja) = (was[i].Tetrakarn, was[i].Makarakarn, was[i].Tetraja); } }
-        // Una carica raddoppia e mezzo il colpo dopo: conviene solo se poi c'è ancora qualcuno da colpire.
+        // A charge multiplies the next hit by two and a half: it is worth it only if there is still someone to hit afterwards.
         if ((skill.Grants & (Ward.Charge | Ward.Concentrate)) != 0 && scene.Turns > 1.5f) once += on.Sum(f => (skill.Grants & Ward.Charge) != 0 && !f.Charged || (skill.Grants & Ward.Concentrate) != 0 && !f.Concentrated ? 1.2f * Peak(f, (skill.Grants & Ward.Charge) != 0 ? 0 : 1, scene) : 0);
         return 0.8f * lasting * scene.Horizon + once;
     }
 
-    /// <summary>Il colpo più forte di quel tipo, su uno.</summary>
+    /// <summary>The strongest hit of that kind, on one target.</summary>
     private float Peak(Fighter f, int kind, Scene scene) =>
         Blows(f).Where(b => (b.Skill?.Kind ?? 0) == kind).SelectMany(b => scene.Foes.Select(e => { var see = _rules.Foresee(f, b.Skill, b.Gun, e); return see.Fate != 0 ? 0 : Math.Min(e.Hp, see.Damage) * see.Lands; })).DefaultIfEmpty(0).Max();
 }

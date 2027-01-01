@@ -3,38 +3,38 @@ using System;
 namespace Burroughs.Battle;
 
 /// <summary>
-/// La scena della fuga, passo per passo (0x003CA6DC e 0x003CBF10): la telecamera arretra, i nemici diventano neri e, se riesce, svaniscono
-/// (0x003CFEB0); se fallisce la telecamera torna di scatto e loro riprendono colore (0x003D044C). Vista in Pocky, riuscita e no.
+/// The escape scene, step by step (0x003CA6DC and 0x003CBF10): the camera pulls back, the enemies turn black and, if it succeeds, vanish
+/// (0x003CFEB0); if it fails the camera snaps back and they regain their color (0x003D044C). Seen in the original, both successful and not.
 /// </summary>
 public static class Getaway
 {
-    /// <summary>Le frasi di common.mbm: la prima sempre, la seconda se non riesce.</summary>
+    /// <summary>The sentences of common.mbm: the first always, the second if it fails.</summary>
     public const int Escaping = 1, Caught = 2;
-    /// <summary>Fra il comando e il passo zero: misurato, le icone se ne vanno in quel tempo.</summary>
+    /// <summary>Between the command and step zero: measured, the icons go away in that time.</summary>
     public const int Leads = 5;
-    /// <summary>Le strisce dello scatto (cam_zoom02) e la frase di chi non ce l'ha fatta.</summary>
+    /// <summary>When the streaks of the snap start (cam_zoom02), and when the sentence for a failed escape appears.</summary>
     public const int Streaks = 32, Tells = 37;
-    /// <summary>Dove non si può scappare: dal comando all'avviso, e dal comando al menu di nuovo aperto. Misurati in Pocky.</summary>
+    /// <summary>Where escape is impossible: from the command to the notice, and from the command to the menu open again. Measured in the original.</summary>
     public const int Refuses = 12, Reopens = 56;
     private const int Backs = 15, Snaps = 35, Homes = 41;
 
-    /// <summary>Quanto dura: 66 passi se riesce, 44 se no.</summary>
+    /// <summary>How long it lasts: 66 steps if it succeeds, 44 if not.</summary>
     public static int Lasts(bool away) => away ? 66 : 44;
 
-    /// <summary>Di quanto la telecamera sta più indietro, e di quanti gradi vede più largo.</summary>
+    /// <summary>How much further back the camera is, and how many degrees wider it sees.</summary>
     public static (float Back, float Wider) Camera(float step, bool away)
     {
         static float Eased(float step, float of) => MathF.Sin(MathF.PI / 2 * Math.Clamp(step / of, 0, 1));
         float so = Eased((away ? step : Math.Min(step, Snaps)) - Backs, 50);
         if (away || step < Snaps) return (6 * so, 8 * so);
-        // riparte da zero e va oltre: di quanto era arretrata, più mezza unità (0x003D0510)
+        // it restarts from zero and overshoots: by how much it had pulled back, plus half a unit (0x003D0510)
         float back = -(6 * so + 0.5f) * Eased(step - Snaps, 6);
         return (back * (1 - Math.Clamp((step - Homes) / 2, 0, 1)), 8 * so * (1 - Eased(step - Snaps, 6)));
     }
 
-    /// <summary>Quanto sono illuminati i nemici: 0 è nero.</summary>
+    /// <summary>How lit the enemies are: 0 is black.</summary>
     public static float Light(float step, bool away) => away || step < 30 ? 1 - Math.Clamp((step - 20) / 10, 0, 1) : Math.Clamp((step - 30) / 5, 0, 1);
 
-    /// <summary>Quanto si vedono: neri del tutto, spariscono in due passi (0x0023C4C4).</summary>
+    /// <summary>How visible they are: once fully black, they disappear in two steps (0x0023C4C4).</summary>
     public static float There(float step, bool away) => away ? 1 - Math.Clamp((step - 30) / 2, 0, 1) : 1;
 }

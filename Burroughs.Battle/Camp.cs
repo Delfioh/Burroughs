@@ -5,12 +5,12 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Curarsi dal menu, fuori dalla battaglia. Vale anche per chi sta in riserva.</summary>
+/// <summary>Healing from the menu, outside battle. It also applies to those in the stock.</summary>
 public static class Camp
 {
     /// <summary>
-    /// Se a qualcuno serve (0x00259018, chiamata a vuoto). Chi rialza vuole un caduto; le altre vogliono uno in piedi a cui manchino PV, o con uno stato che tolgono. Con gli stati 2 e 10 un demone
-    /// non riceve niente.
+    /// Whether someone needs it (0x00259018, dry run). Revival wants a fallen one; the others want a standing one who is missing HP, or has an ailment they remove. With ailments 2 and 10 a demon
+    /// receives nothing.
     /// </summary>
     public static bool Helps(Skill skill, Fighter target)
     {
@@ -21,10 +21,10 @@ public static class Camp
     }
 
     /// <summary>
-    /// Lancia una magia di cura. Quelle per tutti prendono squadra e riserva insieme (0x0026C6D0, ventiquattro posti), le altre uno solo (0x0026C8C0). Se non serve a nessuno non succede niente e i PM restano.
-    /// Quanto rende è lo stesso conto della battaglia (0x00262498).
+    /// Casts a healing spell. Those for all take party and stock together (0x0026C6D0, twenty-four slots), the others a single one (0x0026C8C0). If nobody needs it nothing happens and the MP stay.
+    /// How much it restores is the same calculation as in battle (0x00262498).
     /// </summary>
-    /// <returns>Se è servita a qualcuno.</returns>
+    /// <returns>Whether it helped anyone.</returns>
     public static bool Cast(Fighter who, Skill skill, IEnumerable<Fighter> targets)
     {
         if (!skill.Afield || !who.Standing || who.Mp < who.CostOf(skill)) return false;
@@ -36,7 +36,7 @@ public static class Camp
     }
 
     /// <summary>
-    /// A battaglia vinta certe abilità passive rendono PV e PM, in parte del massimo; vale anche per la riserva. Chi è caduto o perso non riceve niente (0x003389C4).
+    /// When a battle is won some passive skills give back HP and MP, as a share of the maximum; this applies to the stock too. Whoever is fallen or lost receives nothing (0x003389C4).
     /// </summary>
     public static void Respite(IEnumerable<Fighter> all)
     {
@@ -50,17 +50,17 @@ public static class Camp
         }
     }
 
-    /// <summary>Quanti PV darebbe, per farlo vedere prima di confermare.</summary>
+    /// <summary>How much HP it would give, to show it before confirming.</summary>
     public static int Worth(Fighter who, Skill skill, Fighter target) => BattleRules.Worth(who, skill, target);
     public static int Worth(Item item, Fighter target) => BattleRules.Amount(target.MaxHp, item.Hp, item.HpPercent);
 
     /// <summary>
-    /// Se dal menu un oggetto fa qualcosa a uno (0x00232CFC, chiamata a vuoto): le cure come in battaglia, gli incensi finché la statistica non è a 999 (0x0031C494), i grimori finché
-    /// l'esperienza del livello non è piena, le tessere solo al protagonista e finché i punti non sono al massimo (0x002E3380). Con gli stati 2 e 10 un demone non riceve niente, e un oggetto
-    /// che lancia un'abilità di qui non serve mai.
+    /// Whether an item from the menu does something to one (0x00232CFC, dry run): healing as in battle, incenses while the stat is not at 999 (0x0031C494), grimoires while
+    /// the level's experience is not full, cards only on the protagonist and while the points are not at the maximum (0x002E3380). With ailments 2 and 10 a demon receives nothing, and an item
+    /// that casts a skill never works from here.
     /// </summary>
-    /// <param name="growth">Le tavole dell'esperienza; senza, i grimori non servono.</param>
-    /// <param name="points">I punti App che si hanno.</param>
+    /// <param name="growth">The experience tables; without them, grimoires do nothing.</param>
+    /// <param name="points">The App points held.</param>
     public static bool Helps(Item item, Fighter target, Growth? growth, int points)
     {
         if (!item.Afield || item.Skill > 0 || !target.Hero && (target.Has(2) || target.Has((int)Ailment.Lost))) return false;
@@ -68,13 +68,13 @@ public static class Camp
             || item.Points > 0 && target.Hero && points < MostPoints);
     }
 
-    /// <summary>I punti App non passano di qui (0x0026E8A0).</summary>
+    /// <summary>App points cannot go past this (0x0026E8A0).</summary>
     public const int MostPoints = 9999;
 
     /// <summary>
-    /// Usa un oggetto dal menu (0x0026C97C). Un grimorio riempie l'esperienza ma non fa salire: il livello arriva coi risultati della prossima battaglia (misurato). Il gioco avrebbe anche una
-    /// maledizione, una volta su quattro, per chi legge i due grimori: chiede però che l'oggetto abbia già fatto altro, e i grimori non fanno altro.
-    /// I punti delle tessere li mette da parte chi chiama.
+    /// Uses an item from the menu (0x0026C97C). A grimoire fills the experience but does not raise the level: the level comes with the results of the next battle (measured). The game would also have a
+    /// curse, one time in four, for whoever reads the two grimoires: but it requires the item to have already done something else, and grimoires do nothing else.
+    /// The points from cards are stored by the caller.
     /// </summary>
     public static bool Use(Item item, IEnumerable<Fighter> targets, Growth? growth = null, int points = 0)
     {

@@ -5,36 +5,36 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Come combatte la squadra da sola: solo colpi normali, o cercando i punti deboli (App Auto-Pinpoint).</summary>
+/// <summary>How the party fights on its own: plain attacks only, or looking for weak points (Auto-Pinpoint App).</summary>
 public enum AutoMode { Off, Plain, Pinpoint }
 
-/// <summary>Che cosa fa chi gioca da solo. Senza bersagli passa.</summary>
+/// <summary>What the automatic player does. With no targets it passes.</summary>
 public sealed record AutoMove(Skill? Skill, bool Gun, IReadOnlyList<Fighter> Targets);
 
 /// <summary>
-/// La battaglia automatica (0x001B5054, 0x003CA184, 0x003D0910). Senza App ognuno dà un colpo normale a chi ha meno PV. Con Auto-Pinpoint si guardano solo
-/// i nemici di cui si conoscono le affinità (0x0029EC6C), e si prova in quest'ordine: il colpo normale su un punto debole, l'abilità che costa meno su un punto debole, il
-/// colpo normale su chi non lo annulla, l'abilità che costa meno su chi non l'annulla. Se di qualcuno si sa tutto e non c'è niente che funzioni, si passa.
+/// Auto-battle (0x001B5054, 0x003CA184, 0x003D0910). Without the App everyone makes a plain attack on the one with the least HP. With Auto-Pinpoint only
+/// the enemies whose affinities are known are looked at (0x0029EC6C), and this order is tried: the plain attack on a weak point, the cheapest skill on a weak point,
+/// the plain attack on one that does not block it, the cheapest skill on one that does not block it. If everything is known about one of them and nothing works, it passes.
 /// </summary>
 public static class AutoPlay
 {
-    /// <param name="knows">Se di quel nemico si conoscono le affinità.</param>
+    /// <param name="knows">Whether that enemy's affinities are known.</param>
     public static AutoMove Choose(AutoMode mode, Fighter who, IEnumerable<Fighter> foes, Func<int, Skill?> skillOf, Func<Fighter, bool> knows)
     {
-        // Prima chi sta peggio; a parità resta l'ordine in campo.
+        // The one worst off first; on a tie the field order stays.
         var all = foes.Where(f => f.Standing).OrderBy(f => f.Hp).ToArray();
         if (all.Length == 0) return new(null, false, all);
-        // Il gioco scorre tutti e tiene l'ultimo fra i più deboli (0x00229B2C).
+        // The game goes through all of them and keeps the last of the weakest (0x00229B2C).
         var weakest = new[] { all.Last(f => f.Hp == all[0].Hp) };
         if (mode != AutoMode.Pinpoint) return new(null, false, Wide(who.Strike.Reach) ? all : weakest);
 
         var known = all.Where(knows).ToArray();
         var skills = Cheapest(who, skillOf).Where(s => who.CostOf(s) <= who.Mp).ToArray();
         if ((Blow(true) ?? Cast(true, 0, 1, 2) ?? Blow(false) ?? Cast(false, 0, 1) ?? Cast(false, 2)) is { } move) return move;
-        // Senza niente di noto va su uno solo anche con un'arma che colpisce tutti (0x003D0CDC).
+        // With nothing known it goes for a single one, even with a weapon that hits all (0x003D0CDC).
         return new(null, false, known.Length > 0 ? Array.Empty<Fighter>() : weakest);
 
-        // Di spada, poi di pistola se ne porta una (0x003D12CC).
+        // Sword first, then gun if one is carried (0x003D12CC).
         AutoMove? Blow(bool weak)
         {
             foreach (bool gun in who.Gun == null ? new[] { false } : new[] { false, true })
@@ -53,7 +53,7 @@ public static class AutoPlay
             return null;
         }
 
-        // Su chi: il primo che va bene, o tutti se il colpo è per tutti e nessuno di quelli che si conoscono lo ferma.
+        // On whom: the first that fits, or all of them if the hit is for all and none of the known ones stops it.
         Fighter[]? Meets(Skill? skill, Strike strike, Reach reach, bool weak)
         {
             bool found = false;
@@ -72,8 +72,8 @@ public static class AutoPlay
     private static bool Wide(Reach reach) => reach is Reach.AllFoes or Reach.RandomFoes;
 
     /// <summary>
-    /// Le abilità dalla meno cara, come le mette in fila il gioco (0x002B7F0A, 0x002196A4): scambia i vicini, e una passiva vale quanto tutte. Quindi
-    /// non la scavalca nessuno: chi sta dopo resta dopo, anche se costa meno.
+    /// The skills from the cheapest, as the game lines them up (0x002B7F0A, 0x002196A4): it swaps neighbors, and a passive counts as equal to all. So
+    /// nothing jumps over it: what comes after stays after, even if it costs less.
     /// </summary>
     private static IEnumerable<Skill> Cheapest(Fighter who, Func<int, Skill?> skillOf)
     {

@@ -6,12 +6,12 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Un comando nativo: quanti argomenti prende dalla pila e che cosa risponde (0 se non risponde).</summary>
+/// <summary>A native command: how many arguments it takes from the stack and what it answers (0 if it does not answer).</summary>
 public readonly record struct NativeCommand(int Arguments, Func<int[], int> Run);
 
 /// <summary>
-/// Esegue una procedura FlowScript dall'inizio alla fine. Basta per l'IA dei nemici, che decide in un colpo solo; gli
-/// script degli eventi hanno comandi che aspettano, e chiederanno di fermarsi e riprendere.
+/// Runs a FlowScript procedure from start to end. Enough for the enemy AI, which decides in one go; event
+/// scripts have commands that wait, and will need to stop and resume.
 /// </summary>
 public sealed class ScriptRunner
 {
@@ -27,7 +27,7 @@ public sealed class ScriptRunner
         for (int i = 0; i < script.Code.Count; i++) _at[script.Code[i].Index] = i;
     }
 
-    /// <summary>I comandi che lo script usa e che non sappiamo eseguire.</summary>
+    /// <summary>The commands that the script uses and that we do not know how to run.</summary>
     public IEnumerable<int> Missing => _script.Code.Where(c => c.Op == Op.Comm && !_commands.ContainsKey(c.Operand)).Select(c => (int)c.Operand).Distinct();
 
     public void Run(int procedure = 0)
@@ -36,7 +36,7 @@ public sealed class ScriptRunner
         var back = new Stack<(int At, int[] Locals)>();
         var locals = new int[256];
         int answer = 0, now = Position(_script.Procedures, procedure);
-        int Pop() => stack.Count > 0 ? stack.Pop() : throw new InvalidDataException("Lo script legge da una pila vuota.");
+        int Pop() => stack.Count > 0 ? stack.Pop() : throw new InvalidDataException("The script reads from an empty stack.");
         void Push(bool b) => stack.Push(b ? 1 : 0);
 
         for (int steps = 0; steps < StepLimit; steps++)
@@ -58,12 +58,12 @@ public sealed class ScriptRunner
                 case Op.Div: { int a = Pop(), b = Pop(); stack.Push(b == 0 ? 0 : a / b); break; }
                 case Op.Minus: stack.Push(-Pop()); break;
                 case Op.Not: Push(Pop() == 0); break;
-                // qui | e & e non || e &&: i due valori vanno tolti entrambi dalla pila
+                // here | and & are not || and &&: both values must be popped from the stack
                 case Op.Or: Push((Pop() != 0) | (Pop() != 0)); break;
                 case Op.And: Push((Pop() != 0) & (Pop() != 0)); break;
                 case Op.Eq: Push(Pop() == Pop()); break;
                 case Op.Neq: Push(Pop() != Pop()); break;
-                // il primo valore è quello in cima
+                // the first value is the one on top
                 case Op.Less: Push(Pop() < Pop()); break;
                 case Op.Greater: Push(Pop() > Pop()); break;
                 case Op.LessEq: Push(Pop() <= Pop()); break;
@@ -78,18 +78,18 @@ public sealed class ScriptRunner
                     break;
                 case Op.Comm:
                     if (!_commands.TryGetValue(c.Operand, out var command))
-                        throw new NotSupportedException($"Comando nativo {c.Operand:X3} sconosciuto.");
+                        throw new NotSupportedException($"Unknown native command {c.Operand:X3}.");
                     var arguments = new int[command.Arguments];
-                    for (int i = 0; i < arguments.Length; i++) arguments[i] = Pop(); // il primo è in cima
+                    for (int i = 0; i < arguments.Length; i++) arguments[i] = Pop(); // the first is on top
                     answer = command.Run(arguments);
                     break;
-                default: throw new NotSupportedException($"Istruzione {c.Op} non ancora eseguibile.");
+                default: throw new NotSupportedException($"Instruction {c.Op} cannot be run yet.");
             }
         }
-        throw new InvalidDataException("Lo script non finisce.");
+        throw new InvalidDataException("The script does not end.");
     }
 
     private int Position(IReadOnlyList<Label> labels, int index) =>
         index < labels.Count && _at.TryGetValue(labels[index].Index, out int at) ? at
-            : throw new InvalidDataException($"Etichetta {index} fuori dallo script.");
+            : throw new InvalidDataException($"Label {index} outside the script.");
 }

@@ -6,134 +6,134 @@ using Burroughs.Formats;
 namespace Burroughs.Battle;
 
 /// <summary>
-/// I bit degli stati alterati, con i numeri del gioco. Ricavati da quali magie gli script usano per darli o toglierli. <see cref="Lost"/> è il demone
-/// spazzato via dal vento: non è morto, ma manca dalla squadra e a ogni battaglia vinta può tornare (0x003BF1B8). Qui si dà, e ancora non fa niente.
+/// The ailment bits, with the game's numbers. Derived from which spells the scripts use to give or remove them. <see cref="Lost"/> is the demon
+/// blown away by the wind: it is not dead, but it is missing from the party and after each battle won it can come back (0x003BF1B8).
 /// </summary>
 public enum Ailment { Third = 3, Smirk = 4, Poison = 5, Panic = 6, Sleep = 7, Bind = 8, Sick = 9, Lost = 10 }
 
-/// <summary>I potenziamenti che gli script chiamano 0, 1 e 2 (tarukaja, rakukaja, sukukaja).</summary>
+/// <summary>The buffs that the scripts call 0, 1 and 2 (tarukaja, rakukaja, sukukaja).</summary>
 public enum Boost { Attack, Defense, Agility }
 
-/// <summary>Chi combatte: ciò che guardano l'IA e le regole.</summary>
+/// <summary>A combatant: what the AI and the rules look at.</summary>
 public sealed class Fighter
 {
     public string Name = "";
     public int Demon, Race, Level, Hp, MaxHp, Mp, MaxMp;
     public bool Enemy;
-    /// <summary>Il protagonista: alcuni comandi lo contano a parte.</summary>
+    /// <summary>The protagonist: some commands count them separately.</summary>
     public bool Hero;
-    /// <summary>Quante volte su cento Death's Door lo lascia a un punto, se è malato (0x00228F44).</summary>
+    /// <summary>How many times in a hundred Death's Door leaves it at one point, if it is sick (0x00228F44).</summary>
     public int Doomed;
     /// <summary>
-    /// Un ospite: agisce da solo quando la squadra ha finito, senza icone. Un nemico può mirare a lui, ma chi colpisce tutti o a caso
-    /// lo salta, e da solo non tiene in piedi la battaglia.
+    /// A partner: acts on their own when the party has finished, without icons. An enemy can aim at them, but whoever hits all or at random
+    /// skips them, and on their own they do not keep the battle going.
     /// </summary>
     public bool Guest;
-    /// <summary>Le regole di chi va portato sano e salvo; null per i compagni e per tutti gli altri.</summary>
+    /// <summary>The rules for one who has to be escorted safely; null for companions and for everyone else.</summary>
     public Escort? Ward;
-    /// <summary>Non prende stati alterati: Flynn, finché porta qualcuno che lo protegge.</summary>
+    /// <summary>Takes no ailments: Flynn, while he is escorting someone who protects him.</summary>
     public bool Sheltered;
-    /// <summary>Forza, Destrezza, Magia, Agilità, Fortuna.</summary>
+    /// <summary>Strength, Dexterity, Magic, Agility, Luck.</summary>
     public int[] Stats = { 5, 5, 5, 5, 5 };
-    /// <summary>Il suo attacco normale.</summary>
+    /// <summary>Their normal attack.</summary>
     public Strike Strike = Strike.Plain;
-    /// <summary>L'attacco con la pistola, se ne porta una; allora <see cref="Strike"/> è la spada.</summary>
+    /// <summary>The gun attack, if they carry one; then <see cref="Strike"/> is the sword.</summary>
     public Strike? Gun;
-    /// <summary>Quante icone Press Turn porta alla sua squadra.</summary>
+    /// <summary>How many Press Turn icons they bring to their side.</summary>
     public int Icons = 1;
-    /// <summary>Un bit per ogni stato alterato.</summary>
+    /// <summary>One bit for each ailment.</summary>
     public int Ailments;
-    /// <summary>Da −3 a 3, uno per <see cref="Boost"/>.</summary>
+    /// <summary>From −3 to 3, one per <see cref="Boost"/>.</summary>
     public int[] Boosts { get; private set; } = new int[3];
     public Resistance[] Resistances = Enumerable.Repeat(new Resistance(0, 100), Resistance.Count).ToArray();
     public int[] Skills = Array.Empty<int>();
-    /// <summary>Quelle che ha lasciato per un'altra: per il gioco restano abilità già viste (0x0029C084).</summary>
+    /// <summary>Those dropped in favor of another: for the game they are still skills already seen (0x0029C084).</summary>
     public List<int> Forgotten { get; } = new();
-    /// <summary>Le abilità passive che ha addosso.</summary>
+    /// <summary>The passive skills in effect on them.</summary>
     public Passive[] Passives = Array.Empty<Passive>();
-    /// <summary>Da quanti turni ha ogni stato, per numero di stato: più passano, più è facile guarire (+0x9E e seguenti).</summary>
+    /// <summary>How many turns each ailment has lasted, by ailment number: the more pass, the easier it is to recover (+0x9E onwards).</summary>
     public int[] Since { get; private set; } = new int[16];
-    /// <summary>Una copia su cui provare un'azione senza farla: PV, PM, stati e potenziamenti suoi, il resto in comune.</summary>
+    /// <summary>A copy to try an action on without doing it: its own HP, MP, ailments and buffs, the rest shared.</summary>
     internal Fighter Shadow()
     {
         var f = (Fighter)MemberwiseClone();
         (f.Boosts, f.Since) = ((int[])Boosts.Clone(), (int[])Since.Clone());
         return f;
     }
-    /// <summary>Chi ha già usato Endure in questa battaglia. Lo divide con gli altri: vedi <see cref="Battlefield.Join"/>.</summary>
+    /// <summary>Who has already used Endure in this battle. Shared with the others: see <see cref="Battlefield.Join"/>.</summary>
     internal HashSet<(bool Hero, bool Enemy, int Demon, int Which)> Endured = new();
-    /// <summary>Con che cosa si è appena salvato: 1 Endure, 2 Enduring Soul. Lo azzera chi lo racconta.</summary>
+    /// <summary>What they have just survived with: 1 Endure, 2 Enduring Soul. Cleared by whoever reports it.</summary>
     public int Held;
     public bool Charged, Concentrated, Tetrakarn, Makarakarn, Tetraja;
-    /// <summary>Turni che restano alla magia accresciuta: ne va via uno quando comincia il turno della sua parte (0x001FCEDC).</summary>
+    /// <summary>Turns left of boosted magic: one goes when their side's turn begins (0x001FCEDC).</summary>
     public int Swollen;
-    /// <summary>Il muro dei boss: l'elemento che lo rompe, più uno; 0 se non c'è (+0xC4).</summary>
+    /// <summary>The bosses' wall: the element that breaks it, plus one; 0 if there is none (+0xC4).</summary>
     public int Wall;
     private int _slack;
-    /// <summary>I PV massimi sono già quelli allargati per questa battaglia.</summary>
+    /// <summary>The maximum HP are already the ones enlarged for this battle.</summary>
     public bool Stretched => _slack > 0;
 
-    /// <summary>Più PV massimi fino a fine battaglia, una volta sola; quelli che ha restano (0x003C0154, e 0x003C1224 li rimette).</summary>
+    /// <summary>More maximum HP until the end of the battle, only once; the HP they have stay (0x003C0154, and 0x003C1224 restores them).</summary>
     public bool Stretch(int percent)
     {
         if (Stretched || percent <= 0) return false;
         (_slack, MaxHp) = (MaxHp, MaxHp * percent / 100);
         return true;
     }
-    /// <summary>L'esperienza presa dall'ultimo livello in poi.</summary>
+    /// <summary>The experience gained since the last level.</summary>
     public long Experience;
-    /// <summary>La scheda da cui viene un demone della squadra: dice come cresce.</summary>
+    /// <summary>The sheet a party demon comes from: it says how it grows.</summary>
     public Demon? Sheet { get; private init; }
-    /// <summary>Punti che il protagonista ha guadagnato e deve ancora distribuire.</summary>
+    /// <summary>Points that the protagonist has earned and still has to allocate.</summary>
     public int Points;
-    // PV, PM e statistiche senza vestiti né passive: ciò che cresce con i livelli
+    // HP, MP and stats without equipment or passives: what grows with levels
     private (int Hp, int Mp, int[] Stats)? _bare;
     private IReadOnlyCollection<Gear> _gear = Array.Empty<Gear>();
-    /// <summary>Ciò che ha indosso.</summary>
+    /// <summary>What they are wearing.</summary>
     public IReadOnlyCollection<Gear> Worn => _gear;
     private IReadOnlyDictionary<int, Passive> _passives = new Dictionary<int, Passive>();
-    // le resistenze di nascita di un demone, prima delle passive
+    // a demon's innate resistances, before the passives
     private Resistance[]? _born;
-    /// <summary>Quante abilità può tenere. Il gioco comincia da quattro e ne sblocca fino a otto.</summary>
+    /// <summary>How many skills they can hold. The game starts at four and unlocks up to eight.</summary>
     public int Slots = 4;
-    /// <summary>I PM in meno che le App Skill Smoother fanno pagare ai nostri demoni.</summary>
+    /// <summary>The MP less that the Skill Smoother Apps make our demons pay.</summary>
     public int Thrift;
-    /// <summary>Le statistiche che a ogni livello crescono di uno in più, per le App Demon Enhancer: di solito nessuna.</summary>
+    /// <summary>The stats that grow by one more at each level, thanks to the Demon Enhancer Apps: usually none.</summary>
     public IReadOnlyList<int> Pushed = Array.Empty<int>();
-    /// <summary>Quanti turni perderà perché Flynn l'ha distratto parlando (0x003001E8).</summary>
+    /// <summary>How many turns they will lose because Flynn distracted them by talking (0x003001E8).</summary>
     public int Distracted;
-    /// <summary>Quanti erano quando l'hanno distratto: le frasi cambiano.</summary>
+    /// <summary>How many there were when they were distracted: the sentences change.</summary>
     public int Chatting;
-    /// <summary>Non può cadere: gli resta sempre un PV (0x0030BB90).</summary>
+    /// <summary>Cannot fall: always keeps one HP (0x0030BB90).</summary>
     public bool Spared;
-    /// <summary>Quante azioni l'hanno colpito e basta: né debolezze né critici, e una raffica vale uno (contatore 3, 0x003CDEC4).</summary>
+    /// <summary>How many actions have plainly hit them: neither weaknesses nor criticals, and a burst counts as one (counter 3, 0x003CDEC4).</summary>
     public int Struck;
-    /// <summary>Che cosa gli si è dato parlandogli: al massimo sei cose, poi si ricomincia dalla prima (0x0031F4E8, 0x003235B4).</summary>
+    /// <summary>What has been given to them while talking: at most six things, then it starts again from the first (0x0031F4E8, 0x003235B4).</summary>
     public readonly int[] Presents = new int[6];
     public int Purse;
     private int _next;
     public void Accept(int item) { Presents[_next] = item; _next = (_next + 1) % Presents.Length; }
 
-    /// <summary>Se può metter mano alla borsa (0x00292BB8): Flynn sempre, un demone solo con un'abilità apposta. Con un oggetto, se può usare quello (0x00394FAC).</summary>
+    /// <summary>Whether they can reach into the bag (0x00292BB8): Flynn always, a demon only with a dedicated skill. With an item, whether they can use that one (0x00394FAC).</summary>
     public bool Handles(Item? item = null) => Hero || Passives.Any(p => p.Handles != 0 && (item == null || p.Handles == item.Trade));
 
-    /// <summary>Quanto gli costa un'abilità: con gli sconti, mai meno di uno (0x0029ABC0).</summary>
-    /// <param name="more">Livelli che sta per guadagnare.</param>
+    /// <summary>How much a skill costs them: with discounts, never less than one (0x0029ABC0).</summary>
+    /// <param name="more">Levels the skill is about to gain.</param>
     public int CostOf(Skill skill, int more = 0) => skill.MpCost == 0 || Thrift + (more == 0 ? Bonus(skill, Upgrade.Mp) : skill.Bonus(RankOf(skill.Id) + more, Upgrade.Mp)) is var less && less == 0 ? skill.MpCost : Math.Max(1, skill.MpCost - less);
 
-    /// <summary>A che livello Flynn ha portato le sue abilità (+0x44): dal secondo in poi, perché il primo non si scrive. I demoni non ne hanno.</summary>
+    /// <summary>The level Flynn has brought his skills to (+0x44): from the second on, because the first is not written. Demons have none.</summary>
     public readonly Dictionary<int, int> Ranks = new();
     public int RankOf(int skill) => !Hero || !Skills.Contains(skill) ? 0 : Ranks.GetValueOrDefault(skill, 1);
-    /// <summary>Quanto il livello dell'abilità gli dà in più.</summary>
+    /// <summary>How much extra the skill's level gives.</summary>
     public int Bonus(Skill? skill, Upgrade kind) => skill == null || !Hero ? 0 : skill.Bonus(RankOf(skill.Id), kind);
-    /// <summary>Un demone che ha già insegnato a Flynn: non lo rifà, a meno che non si trasformi (+0x4B).</summary>
+    /// <summary>A demon that has already taught Flynn: it does not do it again, unless it transforms (+0x4B).</summary>
     public bool Whispered;
 
     /// <summary>
-    /// Flynn ascolta un'abilità (0x0033428C): se la sa già sale di un livello, se no va nel primo posto libero, o al posto di un'altra.
+    /// Flynn hears a skill (0x0033428C): if he already knows it, it goes up a level, otherwise it goes in the first free slot, or in place of another.
     /// </summary>
-    /// <param name="highest">Fin dove può salire.</param>
-    /// <param name="instead">La casella da liberare, da 0.</param>
+    /// <param name="highest">How far it can go up.</param>
+    /// <param name="instead">The slot to free, from 0.</param>
     public bool Hear(int skill, int highest, int instead = -1)
     {
         if (Skills.Contains(skill))
@@ -148,7 +148,7 @@ public sealed class Fighter
         return true;
     }
 
-    /// <summary>Le abilità e i livelli che un sussurro gli lascia, casella per casella.</summary>
+    /// <summary>The skills and levels that a whisper leaves him, slot by slot.</summary>
     public void Hear(IReadOnlyList<(int Skill, int Rank)> all)
     {
         if (all.Count == 0) return;
@@ -158,7 +158,7 @@ public sealed class Fighter
         Put(Skills[0], 0);
     }
 
-    /// <summary>Un'abilità in una casella, o in fondo; PV e PM restano quelli, entro i massimi nuovi.</summary>
+    /// <summary>A skill into a slot, or at the end; HP and MP stay the same, within the new maximums.</summary>
     internal void Put(int skill, int slot)
     {
         if (slot >= 0 && slot < Skills.Length) Forgotten.Add(Skills[slot]);
@@ -168,22 +168,22 @@ public sealed class Fighter
         (Hp, Mp) = (Math.Min(hp, MaxHp), Math.Min(mp, MaxMp));
     }
 
-    /// <summary>Le abilità che un demone vuole imparare ma non sa dove mettere: decide chi gioca, con <see cref="Learn"/>.</summary>
+    /// <summary>The skills a demon wants to learn but has no room for: the player decides, with <see cref="Learn"/>.</summary>
     public readonly List<int> Waiting = new();
-    /// <summary>L'abilità usata nell'ultima azione, 0 se non ne ha usate.</summary>
+    /// <summary>The skill used in the last action, 0 if none was used.</summary>
     public int LastSkill;
 
-    /// <summary>Se n'è andato, da amico o scappando: non è caduto, ma non c'è più.</summary>
+    /// <summary>They have left, as a friend or by fleeing: not fallen, but no longer there.</summary>
     public bool Gone;
-    /// <summary>Spazzato via dal vento: PV e PM restano suoi, ma non c'è finché non ritrova la strada (<see cref="Straying"/>).</summary>
+    /// <summary>Blown away by the wind: HP and MP stay theirs, but they are not there until they find their way back (<see cref="Straying"/>).</summary>
     public bool Astray => Has((int)Ailment.Lost);
-    /// <summary>Se prende esperienza: in piedi, e senza lo stato 2 (0x002CE0C0, 0x002CE2F8, 0x0021464C). Il 2 lo dà solo il colpo del demone 515, che nessuna fusione e nessun incontro danno.</summary>
+    /// <summary>Whether they gain experience: standing, and without ailment 2 (0x002CE0C0, 0x002CE2F8, 0x0021464C). Ailment 2 is given only by the hit of demon 515, which no fusion and no encounter produce.</summary>
     public bool Learns => Standing && !Guest && !Has(2);
-    /// <summary>In quante battaglie è mancato (+0x600).</summary>
+    /// <summary>How many battles they have been missing from (+0x600).</summary>
     public int Missed;
     /// <summary>
-    /// Chi è finito nelle fusioni da cui viene, e quante volte (+0x8C, un byte per ogni demone): la pagina History. Il figlio somma i conti dei genitori e ci aggiunge i genitori
-    /// stessi, fino a 255 (0x0029C7C8, 0x003C8BA8).
+    /// Who went into the fusions they come from, and how many times (+0x8C, one byte per demon): the History page. The child adds up the parents' counts and adds the parents
+    /// themselves, up to 255 (0x0029C7C8, 0x003C8BA8).
     /// </summary>
     public readonly SortedDictionary<int, int> Lineage = new();
     private const int Remembered = 255;
@@ -197,14 +197,14 @@ public sealed class Fighter
         }
     }
     public bool Standing => Hp > 0 && !Gone && !Astray;
-    /// <summary>Caduto, e quindi da rialzare: chi si è smarrito no.</summary>
+    /// <summary>Fallen, and therefore to be revived: one who has strayed is not.</summary>
     public bool Fallen => !Standing && !Astray;
     public int HpPercent => MaxHp > 0 ? Hp * 100 / MaxHp : 0;
-    /// <summary>Se con questi PV numero e barra prendono il colore del pericolo: un quinto del massimo, troncato due volte, e mai meno di uno (0x00289010).</summary>
+    /// <summary>Whether with these HP the number and the bar take the danger color: a fifth of the maximum, truncated twice, and never less than one (0x00289010).</summary>
     public bool Low(int hp) => Math.Max((MaxHp << 12) / 100 * 20, 1 << 12) >= hp << 12;
     public bool Has(int ailment) => (Ailments & 1 << ailment) != 0;
 
-    /// <summary>Lo Smirk per il gioco è uno stato come gli altri, il bit 4.</summary>
+    /// <summary>For the game Smirk is an ailment like the others, bit 4.</summary>
     public bool Smirking
     {
         get => Has((int)Ailment.Smirk);
@@ -213,7 +213,7 @@ public sealed class Fighter
 
     public Resistance Against(int element) => element >= 0 && element < Resistances.Length ? Resistances[element] : new Resistance(0, 100);
 
-    /// <summary>Chi cade perde stati e potenziamenti.</summary>
+    /// <summary>One who falls loses ailments and buffs.</summary>
     public void Fall()
     {
         Ailments = 0;
@@ -224,8 +224,8 @@ public sealed class Fighter
     }
 
     /// <summary>
-    /// Un demone della squadra, al suo livello di partenza (0x003C1CDC). PV: base + crescita × livello. PM: lo stesso conto,
-    /// poi il 45%.
+    /// A party demon, at its starting level (0x003C1CDC). HP: base + growth × level. MP: the same calculation,
+    /// then 45% of it.
     /// </summary>
     public static Fighter From(Demon d, string name)
     {
@@ -238,21 +238,21 @@ public sealed class Fighter
     }
 
     /// <summary>
-    /// Riconosce le passive fra le sue abilità. Per i nostri il gioco le scrive nelle resistenze entrando in battaglia (0x0022E4E8,
-    /// 0x00337980): chi è debole a un elemento e impara a resistergli non è più debole. A un nemico la debolezza resta.
+    /// Picks out the passives among its skills. For ours the game writes them into the resistances on entering battle (0x0022E4E8,
+    /// 0x00337980): one who is weak to an element and learns to resist it is no longer weak. An enemy keeps the weakness.
     /// </summary>
     public Fighter Knowing(IReadOnlyDictionary<int, Passive> passives)
     {
         _passives = passives;
         Passives = Skills.Where(passives.ContainsKey).Select(s => passives[s]).ToArray();
         if (!Enemy) Resistances = Settled(_born ??= Resistances, Passives);
-        if (Sheet != null) { Swell(); (Hp, Mp) = (MaxHp, MaxMp); } // le passive di crescita valgono anche per i demoni (0x0029C950)
+        if (Sheet != null) { Swell(); (Hp, Mp) = (MaxHp, MaxMp); } // growth passives apply to demons too (0x0029C950)
         return this;
     }
 
     /// <summary>
-    /// Il protagonista si veste (0x0029960C, 0x00253FA0). Prima ha i suoi PV, PM e statistiche nudi e le sue abilità; ogni pezzo aggiunge
-    /// i suoi, poi le passive di crescita, quella dell'accessorio compresa, fanno il resto. Finisce con PV e PM pieni.
+    /// The protagonist gets dressed (0x0029960C, 0x00253FA0). First he has his bare HP, MP and stats and his skills; each piece adds
+    /// its own, then the growth passives, the accessory's included, do the rest. He ends up with full HP and MP.
     /// </summary>
     public Fighter Dress(IReadOnlyCollection<Gear> gear, IReadOnlyDictionary<int, Passive> passives)
     {
@@ -266,7 +266,7 @@ public sealed class Fighter
         if (One(GearKind.Sword) is { } sword) Strike = sword.Strike;
         Gun = One(GearKind.Gun)?.With(One(GearKind.Bullets));
 
-        // solo busto e accessorio hanno resistenze: vale la più forte, e la percentuale è 100 più lo scarto di quella
+        // only body armor and accessory have resistances: the stronger one wins, and the percentage is 100 plus the difference of that one
         var worn = new Resistance[Resistance.Count];
         for (int i = 0; i < worn.Length; i++)
         {
@@ -275,13 +275,13 @@ public sealed class Fighter
                 if (g != null && Prevails(worn[i].Kind, g.Resistances[i].Kind)) worn[i] = new Resistance(g.Resistances[i].Kind, 100 + g.Resistances[i].Percent);
         }
         const int light = 6;
-        if (worn[light].Kind is not (2 or 3)) worn[light] = worn[light] with { Kind = 1 }; // al protagonista la Luce non fa niente
-        // quella dell'accessorio non cambia la tabella: agisce durante la battaglia, come le altre
+        if (worn[light].Kind is not (2 or 3)) worn[light] = worn[light] with { Kind = 1 }; // Light does nothing to the protagonist
+        // the accessory's one does not change the table: it acts during the battle, like the others
         Resistances = Settled(worn, own);
         return this;
     }
 
-    /// <summary>Rifà massimi e statistiche: prima quelli nudi, poi i vestiti, poi le passive.</summary>
+    /// <summary>Recomputes maximums and stats: first the bare ones, then the equipment, then the passives.</summary>
     private void Swell()
     {
         var bare = _bare ??= (MaxHp, MaxMp, Stats);
@@ -291,8 +291,8 @@ public sealed class Fighter
     }
 
     /// <summary>
-    /// Sale fino a un livello: massimi nuovi, PV e PM pieni, nessuno stato. A ogni livello un demone mette cinque punti a caso secondo
-    /// le sue inclinazioni; il protagonista li tiene da parte, perché li distribuisce chi gioca. Misurato in Pocky.
+    /// Rises to a level: new maximums, full HP and MP, no ailment. At each level a demon places five points at random according to
+    /// its leanings; the protagonist keeps them aside, because the player allocates them. Measured in the original.
     /// </summary>
     public void Rise(int level, Growth rules, GameRandom dice)
     {
@@ -306,7 +306,7 @@ public sealed class Fighter
             for (; points > 0; points--)
             {
                 if (Growth.Lean(d.Leanings, stats, dice) is >= 0 and var which) stats[which]++;
-                if (points % Growth.PointsPerLevel == 1) foreach (int more in Pushed) if (stats[more] < 999) stats[more]++; // finito il livello (0x003C26D0)
+                if (points % Growth.PointsPerLevel == 1) foreach (int more in Pushed) if (stats[more] < 999) stats[more]++; // level finished (0x003C26D0)
             }
             var (hp, mp) = Growth.Body(level, d.Hp, d.HpPerLevel, d.Mp, d.MpPerLevel);
             _bare = (hp, mp, stats);
@@ -323,15 +323,15 @@ public sealed class Fighter
         (Hp, Mp, Ailments) = (MaxHp, MaxMp, 0);
     }
 
-    /// <summary>Impara una delle abilità in attesa, nella prima casella libera o al posto di un'altra. Senza posto ci rinuncia.</summary>
-    /// <param name="instead">La casella da liberare, da 0.</param>
+    /// <summary>Learns one of the waiting skills, into the first free slot or in place of another. With no room it gives it up.</summary>
+    /// <param name="instead">The slot to free, from 0.</param>
     public void Learn(int skill, int instead = -1)
     {
         if (!Waiting.Remove(skill)) return;
         if (instead >= 0 && instead < Skills.Length || Skills.Length < Slots) Put(skill, instead);
     }
 
-    /// <summary>Tutte le statistiche salgono di tanto, per sempre: è il dono di chi si unisce con l'App Stats Plugin.</summary>
+    /// <summary>All stats go up by a given amount, for good: it is the gift of one who joins with the Stats Plugin App.</summary>
     public void Strengthen(int points)
     {
         var bare = _bare ??= (MaxHp, MaxMp, Stats);
@@ -339,7 +339,7 @@ public sealed class Fighter
         Swell();
     }
 
-    /// <summary>Quanto alza un incenso (0x0031C494): tre punti alla volta, fino a 999.</summary>
+    /// <summary>How much an incense raises (0x0031C494): three points at a time, up to 999.</summary>
     private const int Whiff = 3;
     public bool Scents(int stat) => stat >= 0 && Standing && (_bare?.Stats ?? Stats)[stat] < 999;
     public void Scent(int stat)
@@ -351,7 +351,7 @@ public sealed class Fighter
         Swell();
     }
 
-    /// <summary>Il protagonista mette un punto in una statistica. Nessun limite per livello: anche tutti nella stessa (misurato).</summary>
+    /// <summary>The protagonist puts a point into a stat. No per-level limit: even all into the same one (measured).</summary>
     public bool Spend(int stat)
     {
         if (Points == 0 || _bare is not { } bare || bare.Stats[stat] >= 999) return false;
@@ -362,8 +362,8 @@ public sealed class Fighter
     }
 
     /// <summary>
-    /// Esce dalla battaglia. PV e PM restano come sono; degli stati restano solo veleno e malattia. Il protagonista caduto si rialza
-    /// con 1 PV, un demone caduto resta a terra. Misurato in Pocky, uno stato alla volta.
+    /// Leaves the battle. HP and MP stay as they are; of the ailments only poison and sickness remain. A fallen protagonist gets back up
+    /// with 1 HP, a fallen demon stays down. Measured in the original, one ailment at a time.
     /// </summary>
     public void Leave()
     {
@@ -382,7 +382,7 @@ public sealed class Fighter
         return Math.Clamp(percent > 0 && now == value ? now + 1 : now, 1, 9999);
     }
 
-    /// <summary>Se una resistenza nuova prende il posto di quella che c'è (0x002992D8). Una debolezza cede a tutto, assorbire a niente.</summary>
+    /// <summary>Whether a new resistance takes the place of the existing one (0x002992D8). A weakness yields to anything, draining to nothing.</summary>
     public static bool Prevails(int old, int now) => old switch
     {
         0 => true, _ when now == 0 => false, 2 => true, 1 => now is 3 or 4, 3 => now == 4, 5 => now != 2, _ => false,
@@ -395,12 +395,12 @@ public sealed class Fighter
         foreach (var p in passives)
         {
             if (p.Effect is >= 1 and <= 4) Put(p.Element, p.Effect switch { 1 => 5, 2 => 1, var same => same });
-            for (int i = 11; i < 17; i++) if ((p.Protects & 1 << i) != 0) Put(i, 1); // la casella 9 resta com'è, e se ne accorge solo la regola
+            for (int i = 11; i < 17; i++) if ((p.Protects & 1 << i) != 0) Put(i, 1); // slot 9 stays as it is, and only the rule takes notice of it
         }
         return to;
     }
 
-    /// <summary>Ciò che va scritto in un salvataggio: il resto si rifà dalle tabelle del gioco.</summary>
+    /// <summary>What has to be written into a save: the rest is rebuilt from the game tables.</summary>
     public FighterRecord Record()
     {
         var bare = _bare ?? (MaxHp, MaxMp, Stats);
@@ -408,8 +408,8 @@ public sealed class Fighter
             { Ranks = Ranks.Select(p => new[] { p.Key, p.Value }).ToArray(), Whispered = Whispered, Missed = Missed, Lineage = Lineage.Count > 0 ? Lineage.Select(p => new[] { p.Key, p.Value }).ToArray() : null };
     }
 
-    /// <summary>Il contrario di <see cref="Record"/>.</summary>
-    /// <param name="sheet">La scheda del demone; niente per il protagonista.</param>
+    /// <summary>The reverse of <see cref="Record"/>.</summary>
+    /// <param name="sheet">The demon's sheet; nothing for the protagonist.</param>
     public static Fighter From(FighterRecord r, Demon? sheet, Func<int, Gear?> gear, IReadOnlyDictionary<int, Passive> passives)
     {
         var f = sheet != null ? From(sheet, r.Name) : Novice(r.Name, r.Level, (r.BareHp, r.BareMp), r.BareStats.ToArray(), r.Skills);
@@ -423,24 +423,24 @@ public sealed class Fighter
         return f;
     }
 
-    /// <summary>Il protagonista, nudo: poi si veste.</summary>
+    /// <summary>The protagonist, bare: he gets dressed afterwards.</summary>
     public static Fighter Novice(string name, int level, (int Hp, int Mp) body, int[] stats, int[] skills) => new()
     {
         Name = name, Hero = true, Level = level, Hp = body.Hp, MaxHp = body.Hp, Mp = body.Mp, MaxMp = body.Mp, Skills = skills, Stats = stats, Strike = new Strike(0, 1, 1, 100, 100, 60),
         Doomed = 100, // 0x00337B00
     };
 
-    /// <summary>Riposato: PV e PM pieni, nessuno stato, e chi era caduto è di nuovo in piedi. Chi si è smarrito resta com'è (0x00249D6C).</summary>
+    /// <summary>Rested: full HP and MP, no ailment, and whoever had fallen is on their feet again. One who has strayed stays as they are (0x00249D6C).</summary>
     public void Rest() { if (!Astray) (Hp, Mp, Ailments) = (MaxHp, MaxMp, 0); }
 
-    /// <summary>Un ospite, scritto per intero nella sua riga come un nemico (0x00337F30). Per il gioco è il demone 1201.</summary>
+    /// <summary>A partner, written out in full in their row like an enemy (0x00337F30). For the game it is demon 1201.</summary>
     public static Fighter From(GuestSheet g, string name) => new()
     {
         Name = name, Demon = 1201, Level = g.Level, Guest = true, Hp = g.Hp, MaxHp = g.Hp, Mp = g.Mp, MaxMp = g.Mp, Stats = g.Stats, Strike = g.Strike,
         Icons = 0, Resistances = g.Resistances, Doomed = g.Doomed,
     };
 
-    /// <summary>Un nemico: PV, statistiche, resistenze e abilità sono scritti nella sua scheda, senza conti (0x0023ED24).</summary>
+    /// <summary>An enemy: HP, stats, resistances and skills are written on its sheet, with no calculations (0x0023ED24).</summary>
     public static Fighter From(EnemySheet e, string name) => From(e, name, e.Skills);
 
     public static Fighter From(EnemySheet e, string name, int[] skills) => new()
@@ -450,36 +450,36 @@ public sealed class Fighter
     };
 }
 
-/// <summary>Uno della squadra come sta scritto in un salvataggio. PV, PM e statistiche senza vestiti né passive.</summary>
+/// <summary>A party member as written in a save. HP, MP and stats without equipment or passives.</summary>
 public sealed record FighterRecord(int Demon, string Name, bool Hero, int Level, long Experience, int Hp, int Mp, int Ailments, int Points, int Slots,
     int[] Skills, int[] Waiting, int BareHp, int BareMp, int[] BareStats, int[] Gear)
 {
-    /// <summary>I livelli delle abilità di Flynn, a coppie; niente nei salvataggi di prima.</summary>
+    /// <summary>The levels of Flynn's skills, in pairs; nothing in older saves.</summary>
     public int[][]? Ranks { get; init; }
     public bool Whispered { get; init; }
     public int Missed { get; init; }
-    /// <summary>Chi è finito nelle sue fusioni e quante volte, a coppie; niente se non è nato da una fusione, e nei salvataggi di prima.</summary>
+    /// <summary>Who went into their fusions and how many times, in pairs; nothing if not born from a fusion, and in older saves.</summary>
     public int[][]? Lineage { get; init; }
 }
 
-/// <summary>La battaglia vista da chi deve decidere.</summary>
+/// <summary>The battle as seen by whoever has to decide.</summary>
 public sealed class Battlefield
 {
     public readonly List<Fighter> Fighters = new();
     public readonly GameRandom Random;
-    /// <summary>Il turno, da 1: cresce quando i nemici hanno finito il loro (+0x44B4), anche se hanno cominciato loro.</summary>
+    /// <summary>The turn, from 1: it goes up when the enemies have finished theirs (+0x44B4), even if they moved first.</summary>
     public int Turn = 1;
-    /// <summary>Le icone Press Turn di chi agisce: quelle intere (+0x4968) e quante in tutto (+0x496A).</summary>
+    /// <summary>The Press Turn icons of the side acting: the full ones (+0x4968) and how many in all (+0x496A).</summary>
     public int Icons, OtherIcons;
-    /// <summary>Hanno cominciato i nemici (+0x44A0, bit 1). Gli script lo guardano al primo turno.</summary>
+    /// <summary>The enemies moved first (+0x44A0, bit 1). The scripts look at it on the first turn.</summary>
     public bool EnemiesFirst;
-    /// <summary>Qualcuno ha usato la 126 (+0x44A0, bit 0x400, 0x003C014C): vale per tutti e fino alla fine della battaglia (provato in Pocky per quattro turni).</summary>
+    /// <summary>Someone has used 126 (+0x44A0, bit 0x400, 0x003C014C): it applies to everyone and until the end of the battle (verified in the original over four turns).</summary>
     public bool Dearer;
-    /// <summary>La squadra li ha colti di sorpresa con la spada, sulla mappa.</summary>
+    /// <summary>The party caught them by surprise with the sword, on the map.</summary>
     public bool Ambushed;
-    /// <summary>Quante volte la squadra ha provato a fuggire (+0x44B6).</summary>
+    /// <summary>How many times the party has tried to escape (+0x44B6).</summary>
     public int Flights;
-    /// <summary>I segnalibri che gli script si lasciano da un turno all'altro (+0x49BC).</summary>
+    /// <summary>The bookmarks the scripts leave themselves from one turn to another (+0x49BC).</summary>
     public int ScriptFlags;
 
     private readonly HashSet<(bool, bool, int, int)> _endured = new();
@@ -487,15 +487,15 @@ public sealed class Battlefield
     public Battlefield(uint seed) => Random = new GameRandom(seed);
 
     /// <summary>
-    /// Entrano in battaglia. Il gioco segna chi ha usato Endure per specie, non per combattente (0x00337B34): di due nemici
-    /// uguali solo il primo che cade si rialza.
+    /// They enter the battle. The game records who has used Endure by species, not by combatant (0x00337B34): of two identical
+    /// enemies only the first that falls gets back up.
     /// </summary>
     public void Join(IEnumerable<Fighter> some)
     {
         foreach (var f in some) { f.Endured = _endured; Fighters.Add(f); }
     }
 
-    /// <summary>La stessa battaglia con le copie di tutti: <paramref name="of"/> dice di chi è ognuna.</summary>
+    /// <summary>The same battle with copies of everyone: <paramref name="of"/> says whose each one is.</summary>
     internal Battlefield Shadow(out Dictionary<Fighter, Fighter> of)
     {
         var field = new Battlefield(0) { Turn = Turn, Icons = Icons, OtherIcons = OtherIcons, EnemiesFirst = EnemiesFirst, Dearer = Dearer, Ambushed = Ambushed, Flights = Flights, ScriptFlags = ScriptFlags };
@@ -505,7 +505,7 @@ public sealed class Battlefield
         return field;
     }
 
-    /// <summary>Uno della squadra al posto di un altro, o in un posto vuoto: il comando Swap. Senza nessuno di nuovo, se ne va e basta (Fusion).</summary>
+    /// <summary>One party member in place of another, or into an empty place: the Swap command. With nobody new, they just leave (Fusion).</summary>
     public void Relieve(Fighter? old, Fighter? fresh)
     {
         int at = old == null ? -1 : Fighters.IndexOf(old);
@@ -516,7 +516,7 @@ public sealed class Battlefield
         old?.Leave();
     }
 
-    /// <summary>I posti cambiano tutti insieme: chi esce lascia ciò che aveva addosso, anche se rientra subito in un altro posto (0x003D0F48).</summary>
+    /// <summary>The places change all together: one leaving sheds what they had on them, even if they come straight back into another place (0x003D0F48).</summary>
     public void Relieve(IReadOnlyList<Fighter?> old, IReadOnlyList<Fighter?> fresh)
     {
         int[] at = old.Select(f => f == null ? -1 : Fighters.IndexOf(f)).ToArray();
@@ -530,9 +530,9 @@ public sealed class Battlefield
         Fighters.RemoveAll(f => f == null);
     }
 
-    /// <summary>Chi è in piedi da una parte, ospite compreso.</summary>
+    /// <summary>Who is standing on one side, partner included.</summary>
     public IEnumerable<Fighter> Side(bool enemies) => Fighters.Where(f => f.Enemy == enemies && f.Standing);
 
-    /// <summary>La squadra vera, senza l'ospite: chi ha icone e turni, e chi prendono i colpi di gruppo (0x003D11F8). Se è vuota ha perso.</summary>
+    /// <summary>The real party, without the partner: those who have icons and turns, and whom group hits take (0x003D11F8). If it is empty it has lost.</summary>
     public IEnumerable<Fighter> Team(bool enemies) => Side(enemies).Where(f => !f.Guest);
 }

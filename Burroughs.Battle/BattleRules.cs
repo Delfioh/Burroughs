@@ -5,21 +5,21 @@ using Burroughs.Formats;
 
 namespace Burroughs.Battle;
 
-/// <summary>Com'è andata un'azione, con i numeri del gioco. Conta l'esito peggiore: più è alto, più costa.</summary>
+/// <summary>How an action went, with the game's numbers. The worst outcome counts: the higher it is, the more it costs.</summary>
 public enum Outcome { Normal = 0, Weak = 2, Critical = 3, Nothing = 4, Missed = 5, Blocked = 6, Reflected = 7, Absorbed = 8, Passed = 11 }
 
-/// <summary>Le icone Press Turn di chi sta agendo: quante in tutto e quante ancora intere. Le altre lampeggiano.</summary>
+/// <summary>The Press Turn icons of the side acting: how many in all and how many still full. The others blink.</summary>
 public readonly record struct TurnIcons(int Whole, int Total)
 {
-    /// <summary>Se rispetto a prima ce n'è una mezza in più: solo allora si sente il suono (0x00338294, 0x001E0CDC).</summary>
+    /// <summary>Whether there is one more half icon than before: only then is the sound heard (0x00338294, 0x001E0CDC).</summary>
     public bool Halved(TurnIcons had) => Total - Whole > had.Total - had.Whole;
 
     /// <summary>
-    /// Quanto costa un'azione (0x0026C120). Un'azione normale spende per prima un'icona che lampeggia; colpire un punto debole
-    /// o fare un critico ne fa lampeggiare una intera invece di spenderla; mancare o farsi annullare ne costa due; farsi
-    /// riflettere o assorbire le costa tutte.
+    /// What an action costs (0x0026C120). A normal action spends a blinking icon first; hitting a weak point
+    /// or scoring a critical makes a full one blink instead of spending it; missing or being blocked costs two; being
+    /// repelled or drained costs all of them.
     /// </summary>
-    /// <param name="dearer">È passata la 126 (<see cref="Battlefield.Dearer"/>): mancare e farsi annullare ne costano tre.</param>
+    /// <param name="dearer">126 has been used (<see cref="Battlefield.Dearer"/>): missing and being blocked cost three.</param>
     public TurnIcons After(Outcome outcome, bool dearer = false)
     {
         bool blinking = Whole < Total;
@@ -27,7 +27,7 @@ public readonly record struct TurnIcons(int Whole, int Total)
         var (whole, total) = outcome switch
         {
             Outcome.Weak or Outcome.Critical => Whole > 0 ? (Whole - 1, Total) : (Whole, Total - 1),
-            // chi passa usa prima quelle che lampeggiano, a differenza di chi colpisce un punto debole
+            // passing uses the blinking ones first, unlike hitting a weak point
             Outcome.Passed => blinking ? (Whole, Total - 1) : (Whole - 1, Total),
             Outcome.Missed or Outcome.Blocked => (blinking ? Math.Min(Whole, Total - lost) : Whole - lost, Total - lost),
             Outcome.Reflected or Outcome.Absorbed => (0, 0),
@@ -36,69 +36,69 @@ public readonly record struct TurnIcons(int Whole, int Total)
         return new TurnIcons(Math.Max(0, whole), Math.Max(0, total));
     }
 
-    /// <summary>Icone regalate: arrivano già accese a metà, e in tutto non passano le nove (0x0026C2F4, 0x0026C40C).</summary>
+    /// <summary>Gifted icons: they arrive already half lit, and in all they do not go past nine (0x0026C2F4, 0x0026C40C).</summary>
     public TurnIcons Plus(int more) => more <= 0 ? this : this with { Total = Math.Max(Total, Math.Min(Most, Total + more)) };
     public const int Most = 9;
 }
 
-/// <summary>Quello che un'abilità guarda oltre a chi la riceve: se da qui si può scappare, se in riserva c'è qualcuno da chiamare, quante icone restano.</summary>
-/// <param name="Stock">Quanti demoni si hanno in tutto, caduti e riserva compresi.</param>
+/// <summary>What a skill looks at besides its recipient: whether one can escape from here, whether there is someone to summon in the stock, how many icons are left.</summary>
+/// <param name="Stock">How many demons one has in all, fallen and stock included.</param>
 public readonly record struct Odds(bool CanFlee = true, bool Bench = true, int Icons = 0, int Stock = 3);
 
-/// <summary>Un posto nella fila dei bersagli di un'azione (<see cref="BattleRules.Line"/>).</summary>
-/// <param name="Spared">Rimanda o assorbe: su di lui l'effetto dell'azione non si apre, si apre la sfera.</param>
+/// <summary>A place in the line of an action's targets (<see cref="BattleRules.Line"/>).</summary>
+/// <param name="Spared">Repels or drains: the action's effect does not open on them, the sphere does.</param>
 public readonly record struct Queued(Fighter On, bool Spared);
 
-/// <summary>Un colpo, su uno.</summary>
-/// <param name="On">Chi ne subisce gli effetti: se il colpo è riflesso, chi l'ha dato.</param>
-/// <param name="Hp">Quanto cambiano i suoi PV: negativo se è un danno.</param>
+/// <summary>One hit, on one target.</summary>
+/// <param name="On">Who suffers its effects: if the hit is repelled, the one who dealt it.</param>
+/// <param name="Hp">How much their HP change: negative if it is damage.</param>
 public sealed record Hit(Fighter Target, Fighter On, Outcome Outcome, int Hp)
 {
-    /// <summary>Un demone della squadra che torna in riserva: lo toglie dal campo chi disegna.</summary>
+    /// <summary>A party demon going back to the stock: whoever draws removes it from the field.</summary>
     public bool Sent { get; init; }
-    /// <summary>Quanto cambiano i suoi PM: negativo se glieli hanno tolti.</summary>
+    /// <summary>How much their MP change: negative if they were taken away.</summary>
     public int Mp { get; init; }
-    /// <summary>Chi colpisce ha perforato una difesa che c'era davvero (0x003BD4B4).</summary>
+    /// <summary>The attacker pierced a defense that was really there (0x003BD4B4).</summary>
     public bool Pierced { get; init; }
-    /// <summary>L'avviso del muro: respinto o rotto; 0 se non c'entra.</summary>
+    /// <summary>The wall notice: repelled or broken; 0 if it has nothing to do with it.</summary>
     public int Wall { get; init; }
-    /// <summary>È ciò che torna a chi ha prosciugato, e si vede dopo i numeri del colpo (0x003CEBA8).</summary>
+    /// <summary>This is what returns to the one who drained, and it is seen after the hit's numbers (0x003CEBA8).</summary>
     public bool Back { get; init; }
-    /// <summary>L'ha ucciso lo stato di morte, e non di un attacco di Luce o Buio: il gioco lo dice (0x003CE1B0). Se era già caduto per il danno, no.</summary>
+    /// <summary>Killed by the death ailment, and not from a Light or Dark attack: the game says so (0x003CE1B0). If already fallen from the damage, no.</summary>
     public bool Slain { get; init; }
-    /// <summary>L'attacco gli avrebbe spostato le statistiche, ma erano già tutte in fondo (0x003CE9B0).</summary>
+    /// <summary>The attack would have shifted their stats, but they were all at the bottom already (0x003CE9B0).</summary>
     public bool Full { get; init; }
 }
 
-/// <summary>Un contrattacco promesso: chi risponde, e con quale abilità.</summary>
+/// <summary>A promised counterattack: who answers, and with which skill.</summary>
 public sealed record Reply(Fighter Who, Passive With);
 
 public sealed record ActionResult(Outcome Outcome, IReadOnlyList<Hit> Hits, IReadOnlyList<Fighter> Smirks)
 {
-    /// <summary>Chi lo Smirk l'ha avuto come stato, dalla 139: lo dice già la frase dell'abilità, e l'avviso di sempre tace (0x003CB91C guarda +0x1C8).</summary>
+    /// <summary>Who got Smirk as an ailment, from 139: the skill's sentence already says it, and the usual notice stays silent (0x003CB91C looks at +0x1C8).</summary>
     public IReadOnlyList<Fighter> Granted { get; init; } = Array.Empty<Fighter>();
 
-    /// <summary>I PV che paga chi usa l'abilità (Blood Ritual, Recarmdra): non sono un colpo, e nessun numero li dice (misurato in Pocky).</summary>
+    /// <summary>The HP paid by the user of the skill (Blood Ritual, Recarmdra): they are not a hit, and no number shows them (measured in the original).</summary>
     public Hit? Paid { get; init; }
 
-    /// <summary>I contrattacchi, nell'ordine in cui arrivano: dopo le icone, il contagio e il veleno, prima del prossimo turno.</summary>
+    /// <summary>The counterattacks, in the order they arrive: after icons, contagion and poison, before the next turn.</summary>
     public IReadOnlyList<Reply> Replies { get; init; } = Array.Empty<Reply>();
 }
 
 /// <summary>
-/// Le regole di un'azione: colpire, quanto male, punti deboli, critici, Smirk. Lette nel codice della versione USA 1.0; accanto
-/// a ognuna c'è l'indirizzo. Il giro dei turni sta in <see cref="Rounds"/>.
+/// The rules of an action: hitting, how much damage, weak points, criticals, Smirk. Read in the code of the USA 1.0 version; next
+/// to each is the address. The cycle of turns is in <see cref="Rounds"/>.
 /// </summary>
 public sealed partial class BattleRules
 {
     private const int Strength = 0, Dexterity = 1, Magic = 2, Speed = 3, Luck = 4;
 
     private readonly GameRandom _random;
-    /// <summary>Mentre si prova un'azione sulle copie (<see cref="Line"/>), di chi è ognuna.</summary>
+    /// <summary>While an action is tried on the copies (<see cref="Line"/>), whose each one is.</summary>
     private Dictionary<Fighter, Fighter>? _real;
     private readonly BattleNumbers _numbers;
     private readonly Difficulty _level;
-    /// <summary>0 Prentice, 1 Fellow, 2 Master (0x0018B660). La 1 e la 2 hanno regole loro per cominciare e per fuggire.</summary>
+    /// <summary>0 Prentice, 1 Fellow, 2 Master (0x0018B660). 1 and 2 have rules of their own for going first and for escaping.</summary>
     private readonly int _difficulty;
 
     public BattleRules(GameRandom random, BattleNumbers numbers, int difficulty = 0)
@@ -107,7 +107,7 @@ public sealed partial class BattleRules
         _level = numbers.Difficulties[Math.Clamp(difficulty, 0, numbers.Difficulties.Length - 1)];
     }
 
-    /// <summary>Le icone di una squadra a inizio turno (0x001FC644): una a testa, e i nemici quante ne dice la loro scheda.</summary>
+    /// <summary>A side's icons at the start of a turn (0x001FC644): one each, and enemies as many as their sheet says.</summary>
     public static TurnIcons IconsOf(IEnumerable<Fighter> side)
     {
         int all = Math.Min(9, side.Where(f => f.Standing).Sum(f => f.Icons));
@@ -115,8 +115,8 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Quanto è probabile che cominci la squadra (0x00338F30): 45, più un quinto della differenza fra la somma più alta di Agilità e
-    /// Fortuna di qua e quella di là. A difficoltà 0 sta fra 30 e 70, a 1 è sempre 80. Misurata al punto esatto in sei condizioni.
+    /// How likely the party is to move first (0x00338F30): 45, plus a fifth of the difference between the highest sum of Agility and
+    /// Luck on this side and that on the other. On difficulty 0 it stays between 30 and 70, on 1 it is always 80. Measured to the exact point in six conditions.
     /// </summary>
     public int OpeningChance(Battlefield field)
     {
@@ -126,10 +126,10 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Si decide chi comincia (0x00338F30), e gli script dei nemici lo sapranno. Se è già deciso non si tira nessun numero. I Fiend
-    /// non si fanno sorprendere dalla spada: con uno di loro nel gruppo si tira come al solito.
+    /// It is decided who moves first (0x00338F30), and the enemy scripts will know. If it is already decided no number is rolled. Fiends
+    /// are not caught off guard by the sword: with one of them in the group it is rolled as usual.
     /// </summary>
-    /// <param name="wave">È l'ondata dopo un'altra: se l'incontro non lo dice, cominciano loro tre volte su dieci, e né le statistiche né la difficoltà contano (0x00338FA4).</param>
+    /// <param name="wave">It is the wave after another: if the encounter does not say, they move first three times out of ten, and neither stats nor difficulty count (0x00338FA4).</param>
     public bool EnemiesBegin(Battlefield field, Opening first = Opening.Drawn, bool wave = false)
     {
         if (wave && first == Opening.Drawn) { field.Ambushed = false; return field.EnemiesFirst = _random.UpTo(99) >= 70; }
@@ -141,8 +141,8 @@ public sealed partial class BattleRules
     private const int Fiend = 39;
 
     /// <summary>
-    /// Colpiti sulla mappa (0x001FCBD0): ogni nemico perde dal 5 al 15% dei suoi PV massimi, un tiro a testa. Verificata su 80 tiri
-    /// con il generatore del gioco.
+    /// Struck on the map (0x001FCBD0): each enemy loses 5 to 15% of its maximum HP, one roll each. Verified over 80 rolls
+    /// with the game's generator.
     /// </summary>
     public ActionResult Ambush(Battlefield field)
     {
@@ -158,9 +158,9 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Quanto è probabile fuggire (0x003BF40C), da 0 a 100: 50, più la differenza fra le Agilità medie, più metà di quella fra le
-    /// Fortune medie, più 10 per ogni tentativo già fatto. Gli ospiti e chi è a terra non contano. A difficoltà 1 si fugge sempre, a 2 mai;
-    /// negli incontri con la bandiera 24 dove si può scappare (260-269) sempre (0x003BF430).
+    /// How likely escape is (0x003BF40C), from 0 to 100: 50, plus the difference between the average Agilities, plus half of that between the
+    /// average Lucks, plus 10 for each attempt already made. Partners and those who are down do not count. On difficulty 1 one always escapes, on 2 never;
+    /// in encounters with flag 24 where one can escape (260-269) always (0x003BF430).
     /// </summary>
     public int FleeChance(Battlefield field)
     {
@@ -172,7 +172,7 @@ public sealed partial class BattleRules
         return Math.Clamp(50 + Gap(Speed) + Gap(Luck) / 2 + 10 * field.Flights, 0, 100);
     }
 
-    /// <summary>La squadra prova a fuggire (0x003CA6DC). Costa tutte le icone comunque vada: chi non ce la fa ha perso il turno.</summary>
+    /// <summary>The party tries to escape (0x003CA6DC). It costs all the icons however it goes: if it fails, the turn is lost.</summary>
     public bool Flee(Battlefield field)
     {
         bool away = _random.UpTo(99) < FleeChance(field);
@@ -180,25 +180,25 @@ public sealed partial class BattleRules
         return away;
     }
 
-    /// <summary>Esegue l'azione e ne applica gli effetti.</summary>
-    /// <param name="skill">null per l'attacco normale.</param>
-    /// <param name="gun">L'attacco normale è quello della pistola.</param>
-    /// <param name="field">Serve ai compagni di chi è colpito, per rispondere; senza, può rispondere solo lui.</param>
+    /// <summary>Performs the action and applies its effects.</summary>
+    /// <param name="skill">null for the normal attack.</param>
+    /// <param name="gun">The normal attack is the gun's.</param>
+    /// <param name="field">Used by the companions of whoever is hit, to answer; without it, only the one hit can answer.</param>
     public ActionResult Perform(Fighter who, Skill? skill, IReadOnlyList<Fighter> targets, Battlefield? field = null, bool gun = false)
     {
         var replies = new List<Reply>();
         var sword = who.Strike;
         if (gun && skill == null && who.Gun != null) who.Strike = who.Gun;
         ActionResult result;
-        if (skill?.Dies == true) targets = targets.Where(t => t != who).ToArray(); // chi muore per gli altri non se ne giova (0x00218598)
+        if (skill?.Dies == true) targets = targets.Where(t => t != who).ToArray(); // one who dies for the others does not benefit from it (0x00218598)
         try { result = Act(who, skill, targets, null, target => Promise(target, field, replies)); }
         finally { who.Strike = sword; }
-        // il gioco li mette in coda e la svuota dal fondo: chi si è prenotato per ultimo risponde per primo (misurato)
+        // the game queues them and empties the queue from the back: whoever signed up last answers first (measured)
         replies.Reverse();
         foreach (var hurt in result.Hits.Where(h => h.Outcome == Outcome.Normal && h.Hp < 0 && h.On == h.Target).Select(h => h.On).Distinct()) hurt.Struck++;
         if (skill?.Gambles == true && field != null) field.Dearer = true;
-        if (skill?.Peaks == true) Array.Fill(who.Boosts, 3); // comunque sia andata col bersaglio (0x003D5350, 3 da 0x0023DE58)
-        // Il prezzo si paga alla fine, comunque sia andata: resta un punto, o niente (0x003D5410, 0x003D54AC).
+        if (skill?.Peaks == true) Array.Fill(who.Boosts, 3); // however it went with the target (0x003D5350, 3 from 0x0023DE58)
+        // The price is paid at the end, however it went: one point is left, or nothing (0x003D5410, 0x003D54AC).
         if (skill is { Exhausts: true } or { Dies: true } && who.Standing)
         {
             int left = skill.Dies ? 0 : 1, paid = who.Hp - left;
@@ -209,9 +209,9 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// In che ordine un'azione prende i suoi bersagli (0x003CF724, 0x003D3F1C): effetto, suono, numero e PV di ognuno aspettano il suo posto nella fila. Una cura salta chi non ne
-    /// ha bisogno, un potenziamento no nemmeno se è già al massimo (misurato in Pocky con Media e Tarukaja); quando i colpi cadono a caso ogni colpo fa un posto. L'esito è già deciso quando
-    /// parte la scena: qui l'azione si prova sulle copie, coi dadi che poi serviranno davvero.
+    /// In what order an action takes its targets (0x003CF724, 0x003D3F1C): the effect, sound, number and HP of each wait for their place in the line. A heal skips whoever does not
+    /// need it, a buff does not, not even if already at the maximum (measured in the original with Media and Tarukaja); when hits fall at random each hit makes a place. The outcome is already decided when
+    /// the scene starts: here the action is tried on the copies, with the rolls that will then really be used.
     /// </summary>
     public IReadOnlyList<Queued> Line(Fighter who, Item? item, Skill? skill, IReadOnlyList<Fighter> targets, Battlefield field, bool gun = false)
     {
@@ -230,8 +230,8 @@ public sealed partial class BattleRules
         finally { (_random.State, _real) = (dice, null); }
     }
 
-    /// <summary>Quanti posti e colpi ha davanti ogni colpo: il posto del bersaglio più quanti ne ha già presi (0x003CD9CC), o tutti in fila se cadono a caso. Chi sottrae PV o PM li riprende
-    /// alla fine, e lì il conto non serve.</summary>
+    /// <summary>How many places and hits each hit has ahead of it: the target's place plus how many it has already taken (0x003CD9CC), or all in a row if they fall at random. Whoever takes HP or MP gets them back
+    /// at the end, and there the count is not needed.</summary>
     public static int[] Places(IReadOnlyList<Queued> line, IReadOnlyList<Hit> hits, bool scatters)
     {
         var (places, taken) = (new int[hits.Count], new Dictionary<Fighter, int>());
@@ -244,15 +244,15 @@ public sealed partial class BattleRules
         return places;
     }
 
-    /// <summary>I colpi cadono a caso fra i bersagli, ognuno per conto suo.</summary>
+    /// <summary>Hits fall at random among the targets, each on its own.</summary>
     public static bool Scatters(Fighter who, Skill? skill, bool gun) =>
         (skill?.Reach ?? (gun && who.Gun != null ? who.Gun : who.Strike).Reach) == Reach.RandomFoes && (skill?.Kind ?? 0) is 0 or 1 or 2;
 
     /// <summary>
-    /// Usa un oggetto. O lancia un'abilità, con tutte le sue regole ma senza spendere PM, o cura per quanto c'è scritto: nessun dado,
-    /// e né la Magia né le passive di chi lo usa contano (0x003BDCD8, 0x003BE55C, 0x003BCE98). Costa un'icona come un'azione normale.
+    /// Uses an item. It either casts a skill, with all its rules but without spending MP, or heals for what is written: no rolls,
+    /// and neither the user's Magic nor passives count (0x003BDCD8, 0x003BE55C, 0x003BCE98). It costs one icon like a normal action.
     /// </summary>
-    /// <param name="cast">L'abilità che lancia, se ne lancia una.</param>
+    /// <param name="cast">The skill it casts, if it casts one.</param>
     public ActionResult Use(Fighter who, Item item, Skill? cast, IReadOnlyList<Fighter> targets, Battlefield? field = null)
     {
         if (cast != null) return Perform(who, cast with { MpCost = 0 }, targets, field);
@@ -261,7 +261,7 @@ public sealed partial class BattleRules
         return new ActionResult(Outcome.Normal, hits, Array.Empty<Fighter>());
     }
 
-    /// <summary>Un'abilità lanciata nel panico che così non fa niente (<see cref="Skill.Vain"/>): costa come sempre.</summary>
+    /// <summary>A skill cast in panic that does nothing this way (<see cref="Skill.Vain"/>): it costs as usual.</summary>
     public static ActionResult Waste(Fighter who, Skill skill, IReadOnlyList<Fighter> targets)
     {
         who.Mp = Math.Max(0, who.Mp - who.CostOf(skill));
@@ -270,11 +270,11 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// I quattro in campo hanno tutti lo Smirk (0x003CBDA4): ognuno riprende metà dei PV e dei PM massimi (0x003CA558), un punto solo con lo stato 3. Vale una
-    /// volta sola finché restano in quattro; appena uno lo perde si può rifare.
+    /// All four on the field have Smirk (0x003CBDA4): each recovers half of maximum HP and MP (0x003CA558), a single point with ailment 3. It applies
+    /// only once as long as the four keep it; as soon as one loses it, it can happen again.
     /// </summary>
-    /// <param name="done">Se è già successo: chi chiama se lo tiene fino all'azione dopo.</param>
-    /// <returns>Niente se non è il momento.</returns>
+    /// <param name="done">Whether it has already happened: the caller keeps it until the next action.</param>
+    /// <returns>Nothing if it is not the moment.</returns>
     public static IReadOnlyList<Hit> Compose(IReadOnlyList<Fighter?> party, ref bool done)
     {
         bool all = BattleNotices.AllOf(party), now = all && !done;
@@ -283,13 +283,13 @@ public sealed partial class BattleRules
         {
             var (hp, mp) = (Math.Max(1, f!.MaxHp / 2), Math.Max(1, f.MaxMp / 2));
             if (f.Has((int)Ailment.Third)) (hp, mp) = (1, 1);
-            return Mend(f, hp, mp, 0) with { Hp = hp, Mp = mp }; // il numero esce anche a chi è già pieno (0x0027E1A0)
+            return Mend(f, hp, mp, 0) with { Hp = hp, Mp = mp }; // the number is shown even to one who is already full (0x0027E1A0)
         }).ToArray() : Array.Empty<Hit>();
     }
 
     internal static int Amount(int most, int plain, int percent) => plain != 0 ? plain : percent != 0 ? Math.Max(1, most * percent / 100) : 0;
 
-    /// <summary>Se a qualcuno serve (0x0028D27C, 0x003400A4): il gioco non lo lascia usare se non cambia niente.</summary>
+    /// <summary>Whether someone needs it (0x0028D27C, 0x003400A4): the game does not let it be used if nothing changes.</summary>
     public static bool Helps(Item item, Fighter target)
     {
         if (item.Revives) return target.Fallen;
@@ -298,8 +298,8 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Quanti PV e PM tornerebbero a uno, per farlo vedere sulle barre prima di confermare (0x00259018 e 0x00232CFC, chiamate a vuoto): mai più di quelli che mancano. A un caduto solo ciò che
-    /// rialza, e solo PV; a chi è in piedi niente da ciò che rialza. Un oggetto che lancia un'abilità non fa vedere niente (0x00232D0C).
+    /// How many HP and MP would return to one, to show it on the bars before confirming (0x00259018 and 0x00232CFC, dry runs): never more than are missing. To a fallen one only what
+    /// revives, and only HP; to one who is standing nothing from what revives. An item that casts a skill shows nothing (0x00232D0C).
     /// </summary>
     public static (int Hp, int Mp) Gain(Fighter who, Skill? skill, Item? item, Fighter target)
     {
@@ -313,11 +313,11 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// PV, PM e stati che tornano a posto. Chi ha lo stato 3 recupera un punto solo per volta, qualunque sia la cura. Un caduto si
-    /// rialza solo con ciò che toglie la morte.
+    /// HP, MP and ailments that are restored. One with ailment 3 recovers a single point at a time, whatever the cure. A fallen one
+    /// gets back up only with something that removes death.
     /// </summary>
-    /// <remarks>Il numero è quanto vale la cura, non quanto mancava: Dia su chi ha perso 3 PV scrive 70. A chi non serve niente non ne esce nessuno; a chi serve anche solo una delle cose escono tutti:
-    /// Soma scrive i PV pure a chi li ha pieni, e così una cura che toglie uno stato (0x0027E1A0, misurato in Pocky con Dia, Recarmdra, Healing Water, Chakra Drop e Soma).</remarks>
+    /// <remarks>The number is how much the heal is worth, not how much was missing: Dia on one who lost 3 HP shows 70. For one who needs nothing none comes out; for one who needs even just one of the things they all come out:
+    /// Soma shows HP even on those who have them full, and so does a cure that removes an ailment (0x0027E1A0, measured in the original with Dia, Recarmdra, Healing Water, Chakra Drop and Soma).</remarks>
     internal static Hit Mend(Fighter target, int hp, int mp, int cures)
     {
         if (target.Astray || !target.Standing && (cures & Cure.Death) == 0) return new Hit(target, target, Outcome.Nothing, 0);
@@ -330,16 +330,16 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Il contrattacco: un attacco normale che non costa icone, non ne provoca un altro, e se è riflesso o assorbito è solo
-    /// annullato (0x003D3FC4). Chi nel frattempo dorme, è bloccato o nel panico non risponde (0x0027E108).
+    /// The counterattack: a normal attack that costs no icons, does not provoke another, and if repelled or drained is only
+    /// blocked (0x003D3FC4). One who has meanwhile fallen asleep, been bound or panicked does not answer (0x0027E108).
     /// </summary>
-    /// <returns>null se non può più rispondere, o se non c'è più nessuno a cui farlo.</returns>
+    /// <returns>null if they can no longer answer, or if there is nobody left to answer.</returns>
     public ActionResult? Answer(Reply reply, Fighter against) =>
         !reply.Who.Standing || !against.Standing || Helpless(reply.Who) ? null : Act(reply.Who, null, new[] { against }, reply.With, null);
 
     /// <summary>
-    /// Chi risponde a un colpo fisico andato a segno (0x003CEDA8): prima chi l'ha preso (0x003BD34C), poi ognuno dei suoi
-    /// compagni (0x003D0CF4). Un tiro per ogni abilità, finché una riesce.
+    /// Who answers a physical hit that landed (0x003CEDA8): first the one who took it (0x003BD34C), then each of their
+    /// companions (0x003D0CF4). One roll for each skill, until one succeeds.
     /// </summary>
     private void Promise(Fighter target, Battlefield? field, List<Reply> replies)
     {
@@ -355,11 +355,11 @@ public sealed partial class BattleRules
 
     private static bool Helpless(Fighter f) => f.Has((int)Ailment.Panic) || f.Has((int)Ailment.Sleep) || f.Has((int)Ailment.Bind);
 
-    /// <param name="reply">L'abilità del contrattacco, se lo è.</param>
-    /// <param name="struck">Chiamato per ogni bersaglio che un colpo fisico ha raggiunto e che è ancora in piedi.</param>
+    /// <param name="reply">The counterattack skill, if it is one.</param>
+    /// <param name="struck">Called for each target that a physical hit reached and that is still standing.</param>
     private ActionResult Act(Fighter who, Skill? skill, IReadOnlyList<Fighter> targets, Passive? reply, Action<Fighter>? struck)
     {
-        // a un nemico i PM non mancano mai: se non bastano lancia lo stesso e resta a zero (misurato; 0x003D55E8)
+        // an enemy never runs out of MP: if they are not enough it casts anyway and stays at zero (measured; 0x003D55E8)
         if (skill != null) who.Mp = Math.Max(0, who.Mp - who.CostOf(skill));
         var hits = new List<Hit>();
         List<Fighter> smirks = new(), granted = new();
@@ -368,13 +368,13 @@ public sealed partial class BattleRules
         bool wasSmirking = who.Smirking;
         int kind = skill?.Kind ?? 0;
         int least = skill?.MinHits ?? who.Strike.MinHits, most = skill?.MaxHits ?? who.Strike.MaxHits;
-        // quanti colpi: un tiro solo per tutta l'azione, tutti i numeri ugualmente probabili (0x003CF884)
+        // how many hits: a single roll for the whole action, all numbers equally likely (0x003CF884)
         int count = kind is 0 or 1 or 2 && least < most ? Rooted ? most : least + _random.UpTo(most - least) : Math.Max(1, least);
-        // Anche un attacco può spostare le statistiche (0x003CE8BC): di chi lo prende, o di chi l'ha dato se torna indietro. Non se è schivato,
-        // annullato o assorbito, e solo a colpi finiti: il danno di quest'azione non ne risente.
+        // An attack can shift stats too (0x003CE8BC): those of the one who takes it, or of the one who dealt it if it comes back. Not if it is dodged,
+        // blocked or drained, and only once the hits are over: this action's damage is not affected.
         void Strike(Fighter target, int blows)
         {
-            // niente danno e niente tiro: un demone esce, con chiunque altro è andata a vuoto (0x003D4214)
+            // no damage and no roll: a demon leaves, on anyone else it has failed (0x003D4214)
             if (skill?.Banishes == true) { bool goes = !target.Hero && !target.Guest && !target.Enemy; hits.Add(new Hit(target, target, goes ? Outcome.Normal : Outcome.Missed, 0) { Sent = goes }); return; }
             int first = hits.Count;
             Strikes(who, skill, target, blows, hits, smirks, blights, reply, struck);
@@ -385,7 +385,7 @@ public sealed partial class BattleRules
         }
         if ((skill?.Reach ?? (reply == null ? who.Strike.Reach : Reach.OneFoe)) == Reach.RandomFoes && kind is 0 or 1 or 2)
         {
-            // ogni colpo sceglie il suo bersaglio e fa storia a sé, precisione e critico compresi
+            // each hit picks its target and goes its own way, accuracy and critical included
             for (; count > 0 && who.Standing && targets.Where(t => t.Standing).ToArray() is { Length: > 0 } left; count--)
                 Strike(left[_random.UpTo(left.Length - 1)], 1);
         }
@@ -395,29 +395,29 @@ public sealed partial class BattleRules
             else if (kind == 3) { hits.Add(Heal(who, skill!, target)); if (skill!.Shifts) moved.Add(target); }
             else if (skill?.Summons == true)
             {
-                if (skill.Heal > 0 && target.Fallen) Mend(target, Worth(who, skill, target), 0, Cure.Death); // nessun numero (visto in Pocky)
+                if (skill.Heal > 0 && target.Fallen) Mend(target, Worth(who, skill, target), 0, Cure.Death); // no number (seen in the original)
                 hits.Add(new Hit(target, target, Outcome.Normal, 0));
             }
             else
             {
-                // gli stati si tirano per qualunque abilità (0x003CCD84): la 117 dà il panico a chi la usa, la 139 lo Smirk
+                // ailments are rolled for any skill (0x003CCD84): 117 gives panic to its user, 139 gives Smirk
                 int given = Inflicts(who, skill, target), smirk = 1 << (int)Ailment.Smirk;
                 if ((given & smirk) != 0) { smirks.Add(target); granted.Add(target); }
                 if ((given & ~smirk) != 0) blights.Add((target, given & ~smirk));
                 hits.Add(new Hit(target, target, Shift(skill!, target) || given != 0 ? Outcome.Normal : Outcome.Nothing, 0));
             }
         }
-        // Gli stati arrivano ad azione finita: chi è addormentato dal primo colpo può ancora schivare il secondo (misurato). Chi ne
-        // riceve uno perde lo Smirk (0x003BD0A8)
+        // Ailments arrive when the action is over: one put to sleep by the first hit can still dodge the second (measured). Whoever
+        // receives one loses Smirk (0x003BD0A8)
         foreach (var (on, given) in blights)
             if (on.Standing)
             {
-                // Il vento smarrisce solo i demoni della squadra: ai nemici e a Flynn il gioco lo toglie subito (0x003BD164).
+                // The wind only carries off party demons: from enemies and from Flynn the game removes it at once (0x003BD164).
                 int ailments = on.Enemy || on.Hero ? given & ~(1 << (int)Ailment.Lost) : given;
                 if (ailments != 0) (on.Ailments, on.Smirking) = (on.Ailments | ailments, Rooted && on.Smirking);
             }
         foreach (var on in moved) if (on.Standing) Shift(skill!, on);
-        // Lo Smirk vale per una sola azione, qualunque sia (0x003CADC8), ma quella stessa azione può darne uno nuovo.
+        // Smirk lasts for a single action, whatever it is (0x003CADC8), but that same action can grant a new one.
         if (wasSmirking && !Rooted) who.Smirking = false;
         foreach (var f in smirks) if (f.Standing) f.Smirking = true;
         if (kind is 0) who.Charged = false;
@@ -426,42 +426,42 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Una raffica su un bersaglio (0x003CCCD8). Tutti i tiri di dado sono nell'ordine del gioco, misurato confrontando il
-    /// registro di Pocky: un solo tiro per colpire, gli stati alterati, uno solo per il critico, poi il danno di ogni colpo.
+    /// A burst on one target (0x003CCCD8). All the dice rolls are in the game's order, measured by comparing with the
+    /// log of the original: a single roll to hit, the ailments, a single one for the critical, then the damage of each hit.
     /// </summary>
     private void Strikes(Fighter who, Skill? skill, Fighter target, int count, List<Hit> hits, List<Fighter> smirks, List<(Fighter, int)> blights, Passive? reply, Action<Fighter>? struck)
     {
         int element = skill?.Element ?? who.Strike.Element;
-        bool only = skill?.Kind == 2; // dà solo stati alterati, senza danno e senza tiro per colpire
+        bool only = skill?.Kind == 2; // it only inflicts ailments, with no damage and no hit roll
         var meets = Face(target, element, who, skill?.Kind ?? 0);
-        // chi dà solo stati è annullato anche da chi è immune a uno qualunque di quelli (0x002283B4)
+        // one that only inflicts ailments is also blocked by whoever is immune to any one of them (0x002283B4)
         int fate = meets.Fate != 0 ? meets.Fate : only && Immune(Curse.Of(who, skill), target) ? 1 : 0;
         if (reply != null && fate != 0) fate = 1;
         bool turned = fate != 0;
         if (!turned && !only && !Lands(who, skill, target)) { hits.Add(new Hit(target, target, Outcome.Missed, 0)); return; }
         int ailments = Inflicts(who, skill, target);
-        // il critico si tira anche contro chi annulla, riflette o assorbe
+        // the critical is rolled even against one who blocks, repels or drains
         bool weak = meets.Weak || only && KindsOf(skill!.Ailment).Any(k => Meets(element, target, k).Weak);
         var quality = Quality(who, skill, target, element, weak);
         bool critical = quality == Outcome.Critical;
-        // Il suo elemento lo rompe, ma non se il colpo è critico: il gioco esce prima di segnarlo (0x002291B0, 0x002291FC, 0x003CDE74)
+        // Its element breaks it, but not if the hit is a critical: the game leaves before marking it (0x002291B0, 0x002291FC, 0x003CDE74)
         int wall = turned ? fate == 3 && Walled(target, element) ? BattleNotices.Repelled : 0 : target.Wall > 0 && element == target.Wall - 1 && !critical ? BattleNotices.Broken : 0;
         if (wall == BattleNotices.Broken) target.Wall = 0;
         float whole = (turned ? Whole(meets.Percent) : meets.Percent * 0.01f) * Pleroma(who, element);
         if (quality == Outcome.Weak) whole *= 1.25f;
         if (reply != null) whole *= reply.CounterPower * 0.01f;
-        // annullato, riflesso o assorbito, della raffica conta un colpo solo
+        // blocked, repelled or drained, only one hit of the burst counts
         if (turned) { TrySmirk(target, critical, smirks); count = 1; }
-        if (fate == 1 && element is 6 or 7) target.Tetraja = false; // ha fatto il suo lavoro (0x003D469C)
+        if (fate == 1 && element is 6 or 7) target.Tetraja = false; // it has done its job (0x003D469C)
 
         var on = target;
         var outcome = fate switch { 1 => Outcome.Blocked, 3 => Outcome.Reflected, 4 => Outcome.Absorbed, _ => quality };
         bool off = fate == 1;
         if (fate == 3)
         {
-            // Il colpo torna indietro. Il gioco rifà la domanda "colpisce?" contro chi l'ha tirato, dado compreso, ma della
-            // risposta si serve solo per Luce e Buio, che si spengono se anche lui annulla, riflette o assorbe (0x003CD00C).
-            // Tutto il resto arriva sempre, e la resistenza di chi l'ha tirato non lo riduce. Il critico va perso.
+            // The hit comes back. The game asks "does it hit?" again against the one who threw it, roll included, but it only
+            // uses the answer for Light and Dark, which fizzle out if that one also blocks, repels or drains (0x003CD00C).
+            // Everything else always arrives, and the resistance of the one who threw it does not reduce it. The critical is lost.
             on = who;
             bool safe = Face(who, element, who, skill?.Kind ?? 0).Fate != 0;
             if (!safe && !only) Lands(who, skill, who);
@@ -472,8 +472,8 @@ public sealed partial class BattleRules
         if (only) hits.Add(new Hit(target, on, outcome is Outcome.Normal or Outcome.Weak && ailments == 0 ? Outcome.Nothing : outcome, 0));
         else for (int i = 0; i < count && on.Standing; i++)
         {
-            // solo il primo colpo di una raffica è critico (0x003CD320)
-            float scale = !critical ? whole : i == 0 ? whole * 1.5f : whole * 1.5f * (2 / 3f); // poi torna indietro moltiplicando, e un filo si perde (0x00228B14)
+            // only the first hit of a burst is critical (0x003CD320)
+            float scale = !critical ? whole : i == 0 ? whole * 1.5f : whole * 1.5f * (2 / 3f); // then it goes back by multiplying, and a sliver is lost (0x00228B14)
             int damage = Damage(who, skill, on, scale), drained = DamageMp(who, skill, on, scale), way = off ? 0 : outcome == Outcome.Absorbed ? 1 : -1;
             int had = on.Mp;
             on.Mp = Math.Clamp(on.Mp + way * drained, 0, on.MaxMp);
@@ -486,15 +486,15 @@ public sealed partial class BattleRules
             if (Curse.Of(who, skill).Element is not (6 or 7)) hits[^1] = hits[^1] with { Slain = true };
         }
         if (on.Standing && ailments != 0) blights.Add((on, ailments));
-        // anche un critico annullato o assorbito vale per lo Smirk di chi l'ha fatto (0x003CE6A4)
+        // a critical that is blocked or drained also counts for the Smirk of whoever scored it (0x003CE6A4)
         if (quality != Outcome.Normal && fate != 3 && !(only && !turned && ailments == 0)) TrySmirk(who, quality == Outcome.Critical, smirks);
-        // risponde anche chi è rimasto in piedi solo grazie a Endure (misurato)
+        // one left standing only thanks to Endure answers too (measured)
         if (fate == 0 && (skill?.Kind ?? 0) == 0 && target.Standing) struck?.Invoke(target);
     }
 
     /// <summary>
-    /// Quello che torna a chi prosciuga (0x003CDB9C, 0x003CEBA8): la percentuale di ogni danno, anche oltre i PV che il bersaglio aveva. Niente se il
-    /// colpo è annullato, assorbito o riflesso. Chi ha lo stato 3 riprende un punto solo.
+    /// What returns to the one who drains (0x003CDB9C, 0x003CEBA8): the percentage of all damage, even beyond the HP the target had. Nothing if the
+    /// hit is blocked, drained or repelled. One with ailment 3 gets back a single point.
     /// </summary>
     private static Hit? Returned(Fighter who, Skill skill, Fighter target, IEnumerable<Hit> given)
     {
@@ -508,7 +508,7 @@ public sealed partial class BattleRules
 
     private const int Kills = 1 << 1;
 
-    /// <summary>Lo stato alterato che un'azione può dare: dell'abilità, o dell'arma se è un attacco normale (0x002475E4).</summary>
+    /// <summary>The ailment an action can inflict: the skill's, or the weapon's if it is a normal attack (0x002475E4).</summary>
     private readonly record struct Curse(int Ailment, int Chance, bool Sure, int Element)
     {
         public static Curse Of(Fighter who, Skill? skill) => skill == null
@@ -521,7 +521,7 @@ public sealed partial class BattleRules
         0 => Array.Empty<int>(), 19 or 20 => new[] { 5, 6, 7, 8, 9 }, 22 => new[] { 5, 6, 7, 8, 9, 3 }, _ => new[] { ailment },
     };
 
-    /// <summary>In quale casella delle resistenze guarda ogni stato (0x00246554).</summary>
+    /// <summary>Which resistance slot each ailment looks at (0x00246554).</summary>
     private static Guard Meets(int element, Fighter target, int kind)
     {
         int slot = kind == 1 ? element : kind == 3 ? 9 : kind is >= 5 and <= 10 ? kind + 6 : 0;
@@ -529,7 +529,7 @@ public sealed partial class BattleRules
         return target.Passives.Any(p => (p.Protects & 1 << slot) != 0) ? face with { Fate = 1 } : face;
     }
 
-    /// <summary>Come finirebbe un colpo, senza tirare dadi: se si ferma (0x002283B4) e se trova un punto debole, che chi ha lo Smirk non ha (0x00228CAC).</summary>
+    /// <summary>How a hit would end, without rolling dice: whether it is stopped (0x002283B4) and whether it finds a weak point, which one with Smirk does not have (0x00228CAC).</summary>
     internal static (bool Stopped, bool Weak) Foresees(Fighter who, Skill? skill, Strike strike, Fighter target)
     {
         int element = skill?.Element ?? strike.Element;
@@ -540,19 +540,19 @@ public sealed partial class BattleRules
 
     private static bool Immune(Curse curse, Fighter target) => KindsOf(curse.Ailment).Any(k => Meets(curse.Element, target, k).Fate != 0);
 
-    /// <summary>Quello stato non gli fa niente (0x002462A0).</summary>
+    /// <summary>That ailment does nothing to them (0x002462A0).</summary>
     public static bool Shrugs(Fighter target, int ailment) => KindsOf(ailment).Any(k => Meets(6, target, k).Fate != 0);
 
-    /// <param name="Fate">1 annulla, 3 riflette, 4 assorbe, 0 il colpo passa.</param>
-    /// <param name="Pierced">Chi attacca perfora, e senza avrebbe fatto meno. Chi assorbe con zero in tabella non conta (0x003BD470).</param>
+    /// <param name="Fate">1 blocks, 3 repels, 4 drains, 0 the hit goes through.</param>
+    /// <param name="Pierced">The attacker pierces, and without it would have done less. One who drains with zero in the table does not count (0x003BD470).</param>
     private readonly record struct Guard(int Fate, bool Weak, int Percent, bool Pierced = false);
 
     /// <summary>
-    /// Come si prende un elemento, tabella e abilità passive insieme (0x002462A0, 0x002283B4). Assorbire viene prima di
-    /// riflettere, riflettere prima di annullare. Chi resiste, comunque lo faccia, dimezza una volta la percentuale della
-    /// tabella, in interi: 50 diventa 25, 25 diventa 12. Chi perfora un elemento si ferma solo davanti a chi riflette.
-    /// Tetrakarn riflette i colpi fisici e Makarakarn le magie, qualunque sia l'elemento, tranne quelle senza (17); Makarakarn riflette
-    /// sempre Luce e Buio, e Tetraja li annulla.
+    /// How an element is taken, table and passive skills together (0x002462A0, 0x002283B4). Draining comes before
+    /// repelling, repelling before blocking. One who resists, however they do it, halves the table's percentage
+    /// once, in integers: 50 becomes 25, 25 becomes 12. One who pierces an element is stopped only by one who repels.
+    /// Tetrakarn repels physical hits and Makarakarn spells, whatever the element, except those with none (17); Makarakarn always
+    /// repels Light and Dark, and Tetraja blocks them.
     /// </summary>
     private static Guard Face(Fighter target, int element, Fighter? from, int kind)
     {
@@ -566,12 +566,12 @@ public sealed partial class BattleRules
         return new Guard(fate, table.Kind == 2, pierces ? Math.Max(100, percent) : percent, pierces && percent < 100 && !(percent == 0 && Is(4, 4)));
     }
 
-    /// <summary>Il muro dei boss riflette ogni elemento che non sia il suo (0x002464F0).</summary>
+    /// <summary>The bosses' wall repels every element that is not its own (0x002464F0).</summary>
     private static bool Walled(Fighter target, int element) => target.Wall > 0 && element != 17 && element != target.Wall - 1;
 
     /// <summary>
-    /// Come il menu annuncia un colpo (0x002462A0, 0x002292AC), coi numeri di <see cref="Resistance"/>: chi riflette viene prima di chi assorbe, poi
-    /// chi annulla, chi è debole e chi resiste. Che chi attacca perfori è detto a parte.
+    /// How the menu announces a hit (0x002462A0, 0x002292AC), with the numbers of <see cref="Resistance"/>: repelling comes before draining, then
+    /// blocking, weak and resisting. That the attacker pierces is said separately.
     /// </summary>
     public static (int Kind, bool Pierced) Facing(Fighter target, int element, int kind, Fighter? from)
     {
@@ -584,7 +584,7 @@ public sealed partial class BattleRules
         return (all, from != null && from.Passives.Any(p => p.Pierces == element));
     }
 
-    /// <summary>Le abilità che potenziano un elemento si moltiplicano fra loro (0x003BDC10).</summary>
+    /// <summary>Skills that boost an element multiply together (0x003BDC10).</summary>
     private static float Pleroma(Fighter who, int element)
     {
         float all = 1;
@@ -593,9 +593,9 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Gli stati alterati (0x003BD508): la probabilità dell'abilità, più un quarto della differenza di Agilità e metà di quella di
-    /// Fortuna, con un'oscillazione del 5%, mai sotto la metà né oltre il doppio, per la resistenza del bersaglio a quello stato.
-    /// Per quelli dati da un attacco normale vale lo stesso conto.
+    /// Ailments (0x003BD508): the skill's probability, plus a quarter of the Agility difference and half of the
+    /// Luck one, with a spread of 5%, never below half nor above double, times the target's resistance to that ailment.
+    /// Those inflicted by a normal attack use the same calculation.
     /// </summary>
     private int Inflicts(Fighter who, Skill? skill, Fighter target)
     {
@@ -605,20 +605,20 @@ public sealed partial class BattleRules
         if (curse.Chance != 255 && Immune(curse, target)) return 0;
         int all = kinds.Sum(k => 1 << k);
         if (curse.Chance == 255) return all;
-        if (Rooted) all &= ~(1 << (int)Ailment.Lost); // il vento non porta via nessuno, ma il suo dado si tira (0x003BD894)
+        if (Rooted) all &= ~(1 << (int)Ailment.Lost); // the wind carries nobody off, but its die is rolled (0x003BD894)
         if (curse.Sure) return all;
         float chance = curse.Chance, most = chance * 2, least = chance / 2;
         chance += (who.Stats[Speed] - target.Stats[Speed]) * 0.25f + (who.Stats[Luck] - target.Stats[Luck]) * 0.5f + who.Bonus(skill, Upgrade.Ailment);
         foreach (int kind in kinds)
         {
-            float shift = _random.Between(-5, 5); // con la bandiera 24 tira lo stesso e non ne tiene conto (0x003BD9F0)
+            float shift = _random.Between(-5, 5); // with flag 24 it rolls anyway and ignores it (0x003BD9F0)
             float now = chance + (Rooted ? 0 : shift) * 0.01f * chance;
-            if (kind is not (1 or 2 or 4 or 10)) now *= 1 - target.Passives.Sum(p => p.Shelter) * 0.01f; // prima del limite: riparare non scende sotto la metà (0x003BDABC)
+            if (kind is not (1 or 2 or 4 or 10)) now *= 1 - target.Passives.Sum(p => p.Shelter) * 0.01f; // before the limit: sheltering does not go below half (0x003BDABC)
             var meets = Meets(curse.Element, target, kind);
             now = Math.Min(most, Math.Max(least, now)) * (meets.Percent * 0.01f);
             if (!target.Enemy) now *= _level.AilmentsToAllies;
             int tilt = kind == Tilt.Ailment && (kind == 5 || target.Enemy && kind == 1 || !target.Enemy && kind == 3) ? Tilt.By : 0;
-            // la morte sul colpo che non viene da Luce o Buio ha un tiro in più, sulla stessa percentuale di Death's Door: 100 Flynn, 0 i boss (+0x216, 0x003BDB68)
+            // instant death that does not come from Light or Dark has one more roll, on the same percentage as Death's Door: 100 Flynn, 0 bosses (+0x216, 0x003BDB68)
             if (kind == 1 && curse.Element is not (6 or 7) && target.Doomed <= _random.UpTo(99)) (now, tilt) = (-1, -1);
             if (!Rooted && (int)now + tilt < _random.UpTo(99)) all &= ~(1 << kind);
         }
@@ -633,12 +633,12 @@ public sealed partial class BattleRules
         on.Hp = Math.Clamp(on.Hp + change, 0, on.MaxHp);
         if (before > 0 && !on.Standing) Endure(on);
         if (!on.Standing) on.Fall();
-        return new Hit(target, on, outcome, change); // anche a PV pieni si vede quanto assorbe (visto in Pocky: 37 sul Minotaur intero)
+        return new Hit(target, on, outcome, change); // even with full HP one sees how much is drained (seen in the original: 37 on the unhurt Minotaur)
     }
 
     /// <summary>
-    /// Chi non cade (0x00228140): Endure lascia 1 PV, Enduring Soul li ridà tutti. Ognuna una volta per battaglia e per specie, e chi le
-    /// ha entrambe usa prima la seconda.
+    /// Who does not fall (0x00228140): Endure leaves 1 HP, Enduring Soul gives them all back. Each once per battle and per species, and one who
+    /// has both uses the second first.
     /// </summary>
     internal static void Endure(Fighter f)
     {
@@ -650,29 +650,29 @@ public sealed partial class BattleRules
         f.Held = which;
     }
 
-    /// <summary>L'indole di uno: 0 Legge, 1 neutrale, 2 Caos. Senza, sono tutti neutrali.</summary>
+    /// <summary>One's alignment: 0 Law, 1 neutral, 2 Chaos. Without this, everyone is neutral.</summary>
     public Func<Fighter, int> Side { get; init; } = _ => 1;
 
-    /// <summary>L'indole dai valori del gioco (0x00337500): 4, 1 e 5 del byte +5 della scheda, o di quella di Flynn (<see cref="SideOf"/>).</summary>
+    /// <summary>The alignment from the game's values (0x00337500): 4, 1 and 5 of byte +5 of the sheet, or of Flynn's (<see cref="SideOf"/>).</summary>
     public static int SideFrom(int value) => value switch { 1 => 1, 5 => 2, _ => 0 };
-    /// <summary>L'indole di Flynn da quanto pende (0x00247344): da 9 in su la Legge, da -9 in giù il Caos.</summary>
+    /// <summary>Flynn's alignment from how far he leans (0x00247344): from 9 up Law, from -9 down Chaos.</summary>
     public static int SideOf(int leaning) => leaning <= -9 ? 2 : leaning >= 9 ? 0 : 1;
 
-    /// <summary>La battaglia guidata non tira a sorte (gestore +0xE0, bit 0x20000000): né per colpire, né per i critici, né sul danno.</summary>
+    /// <summary>The guided battle does not roll (manager +0xE0, bit 0x20000000): neither to hit, nor for criticals, nor on damage.</summary>
     public bool Steady { get; init; }
-    /// <summary>Il vento non porta via nessuno (+0x44A0, bit 0x40000, 0x003BD88C), e lo Smirk né si prende coi colpi né si perde (0x0022AA5C).</summary>
+    /// <summary>The wind carries nobody off (+0x44A0, bit 0x40000, 0x003BD88C), and Smirk is neither gained from hits nor lost (0x0022AA5C).</summary>
     public bool Rooted { get; init; }
 
     /// <summary>
-    /// Né il colpo né il danno si tirano: la battaglia guidata (0x00228814, 0x00228F98, 0x003BE508) e quelle con la bandiera 24 (0x00228834, 0x00228FDC, 0x003BDF18).
-    /// Con la 24, in più, il numero di colpi è il massimo (0x003CF830), le passive a probabilità scattano sempre (0x003BD3CC, 0x003BF10C) e la difficoltà non tocca il danno (0x003BECA8, 0x003BEFDC).
+    /// Neither the hit nor the damage is rolled: the guided battle (0x00228814, 0x00228F98, 0x003BE508) and those with flag 24 (0x00228834, 0x00228FDC, 0x003BDF18).
+    /// With 24, in addition, the number of hits is the maximum (0x003CF830), chance passives always trigger (0x003BD3CC, 0x003BF10C) and difficulty does not touch damage (0x003BECA8, 0x003BEFDC).
     /// </summary>
     private bool Diceless => Steady || Rooted;
 
-    /// <summary>Colpire o mancare (0x002283B4). Tra 50 e 98 su 100, quasi solo per differenza di Agilità.</summary>
+    /// <summary>Hit or miss (0x002283B4). Between 50 and 98 in 100, almost only by Agility difference.</summary>
     public bool Lands(Fighter who, Skill? skill, Fighter target)
     {
-        // chi dorme, è bloccato o malato non schiva
+        // one who is asleep, bound or sick does not dodge
         if (target.Has((int)Ailment.Sleep) || target.Has((int)Ailment.Bind) || target.Has((int)Ailment.Sick) || Diceless) return true;
         return _random.UpTo(99) <= (int)Chance(who, skill, target);
     }
@@ -690,8 +690,8 @@ public sealed partial class BattleRules
     }
 
     /// <summary>
-    /// Punto debole, critico o colpo qualunque (0x00228B30). Il punto debole viene prima: chi lo colpisce non fa un critico.
-    /// Possono fare un critico solo i colpi fisici e di pistola, e chi ha lo Smirk ne è al riparo da entrambi.
+    /// Weak point, critical or ordinary hit (0x00228B30). The weak point comes first: one who hits it does not score a critical.
+    /// Only physical and gun hits can score a critical, and one with Smirk is safe from both.
     /// </summary>
     private Outcome Quality(Fighter who, Skill? skill, Fighter target, int element, bool weak)
     {
@@ -705,21 +705,21 @@ public sealed partial class BattleRules
     {
         int chance = Math.Clamp((skill?.Critical ?? who.Strike.Critical) + (int)((who.Stats[Luck] - target.Stats[Luck]) * 0.25f) + 1, 1, 99);
         chance = chance * (int)((1 + who.Passives.Sum(p => p.Critical) * 0.01f) * 100) / 100;
-        // con lo Smirk un attacco normale fa quasi sempre un critico, meno con la pistola
+        // with Smirk a normal attack almost always scores a critical, less with the gun
         if (who.Smirking && skill == null) chance = Math.Clamp(chance, element == 1 ? 70 : 95, 99);
         return chance;
     }
 
     /// <summary>
-    /// Il danno (0x003BDCD8, che chiama 0x003BEDD0 per i colpi fisici e 0x003BEB40 per le magie). Nessuna statistica del
-    /// bersaglio lo riduce: contano resistenze, potenziamenti e stati.
+    /// The damage (0x003BDCD8, which calls 0x003BEDD0 for physical hits and 0x003BEB40 for spells). No stat of the
+    /// target reduces it: resistances, buffs and ailments count.
     /// </summary>
     private int Damage(Fighter who, Skill? skill, Fighter target, float scale) => Dulled(target, Whole(who, skill, target, scale));
 
-    /// <summary>Lo stato che in questo incontro prende di più o di meno: vedi <see cref="Burroughs.Formats.Formation.Tilt"/>.</summary>
+    /// <summary>The ailment that takes hold more or less in this encounter: see <see cref="Burroughs.Formats.Formation.Tilt"/>.</summary>
     public (int Ailment, int By) Tilt { get; set; }
 
-    /// <summary>I nemici sono dietro una barriera: qualunque colpo toglie loro uno, di PV e di PM (0x003CD430). La alza e la toglie uno script, contro Xi Wangmu.</summary>
+    /// <summary>The enemies are behind a barrier: any hit takes one from them, of HP and of MP (0x003CD430). A script raises and removes it, against Xi Wangmu.</summary>
     public bool Warded { get; set; }
     private int Dulled(Fighter target, int damage) => Warded && target.Enemy ? Math.Min(1, damage) : damage;
 
@@ -731,17 +731,17 @@ public sealed partial class BattleRules
             if (skill.LeavesOne) return Math.Max(0, target.Hp - 1);
             if (skill.HpPercent == 50) return target.Hp - target.Hp / 2;
             if (skill.HpPercent > 0) return target.Hp * skill.HpPercent / 100;
-            // al massimo 999, e niente se non ne ferma nessuno (0x003BDF58, 0x003BE124)
+            // at most 999, and nothing if they stop none (0x003BDF58, 0x003BE124)
             if (skill.FixedDamage > 0) return !skill.CountsGuards ? skill.FixedDamage : Math.Min(999, skill.FixedDamage * Enumerable.Range(0, 8).Count(e => target.Against(e).Kind is not (0 or 2 or 5)));
-            if (skill.HalvesMp || skill.Robs != 0 || skill.DrainMp != 0 && skill.DrainHp == 0) return 0; // e non tira
+            if (skill.HalvesMp || skill.Robs != 0 || skill.DrainMp != 0 && skill.DrainHp == 0) return 0; // and does not roll
         }
         int damage = Rolled(Raw(who, skill, target, scale));
-        return skill?.DrainHp > 0 ? Math.Min(damage, target.MaxHp) : damage; // il massimo, non quelli che restano (0x003BE538)
+        return skill?.DrainHp > 0 ? Math.Min(damage, target.MaxHp) : damage; // the maximum, not what is left (0x003BE538)
     }
 
     /// <summary>
-    /// Il danno ai PM (0x003BE55C), che fanno solo le magie: lo stesso conto dei PV, con un tiro suo, e mai più di quanti ne restano. Oppure la metà di
-    /// quelli che restano, senza tiro.
+    /// The MP damage (0x003BE55C), which only spells do: the same calculation as HP, with its own roll, and never more than are left. Or half of
+    /// those left, with no roll.
     /// </summary>
     private int DamageMp(Fighter who, Skill? skill, Fighter target, float scale)
     {
@@ -750,39 +750,39 @@ public sealed partial class BattleRules
         return skill.DrainMp == 0 ? 0 : Dulled(target, Math.Min(Rolled(Raw(who, skill, target, scale)), target.Mp));
     }
 
-    /// <summary>Quanta macca porta via (0x003BCE40): sempre dalla borsa di Flynn, chiunque la usi.</summary>
+    /// <summary>How much macca it takes (0x003BCE40): always from Flynn's purse, whoever uses it.</summary>
     public static int Robbed(int macca, int left) => left == 0 ? 0 : macca * (100 - left) / 100;
 
-    /// <summary>L'oscillazione del danno.</summary>
+    /// <summary>The damage spread.</summary>
     private int Rolled(int damage)
     {
         if (damage <= 0 || Diceless) return damage;
         damage += _random.UpTo(15);
-        // Il gioco chiama 0x003BDCD8 una seconda volta per le cure (0x003CD3CC): anche lei tira, e il numero va perso. Coi PM fa lo stesso.
+        // The game calls 0x003BDCD8 a second time for heals (0x003CD3CC): it rolls too, and the number is wasted. With MP it does the same.
         _random.UpTo(15);
         return damage;
     }
 
-    /// <summary>Il danno prima dell'oscillazione.</summary>
+    /// <summary>The damage before the spread.</summary>
     private int Raw(Fighter who, Skill? skill, Fighter target, float scale)
     {
-        // L'ordine conta: i risultati interi esatti cadono di qua o di là secondo come si arrotonda a ogni passo, e il gioco tronca alla fine.
+        // Order matters: results that are exact integers fall one side or the other depending on the rounding at each step, and the game truncates at the end.
         bool magic = skill?.Kind == 1;
         float result = skill == null ? who.Stats[who.Strike.Gun ? Dexterity : Strength] + who.Strike.Power
             : skill.Power + (magic ? who.Stats[Magic] : who.Stats[Dexterity] + who.Stats[Strength] * 0.5f) * 4.5f;
-        // chi attacca: lo Smirk vale quanto il potenziamento massimo, al posto di quello che c'è (0x0022A824)
+        // the attacker: Smirk is worth as much as the maximum buff, in place of whatever is there (0x0022A824)
         float strength = who.Smirking ? _numbers.Power[^1] : Step(_numbers.Power, who.Boosts[(int)Boost.Attack]);
         if (magic ? who.Concentrated : who.Charged) strength *= 2.5f;
         if (magic && who.Swollen > 0) strength *= 1.25f; // 0x0022A9BC
-        strength *= Step(_numbers.Power, -target.Boosts[(int)Boost.Defense]); // le due forze insieme, prima di toccare il danno (0x003BEE88)
-        result *= 1 / 3f; // moltiplica per un terzo, non divide per tre (0x003BEFA8)
+        strength *= Step(_numbers.Power, -target.Boosts[(int)Boost.Defense]); // the two strengths together, before touching the damage (0x003BEE88)
+        result *= 1 / 3f; // it multiplies by one third, it does not divide by three (0x003BEFA8)
         result *= scale;
         result *= strength;
         result *= who.Enemy ? 0.8f : 1;
         result *= who.Strike.Percent * 0.01f;
-        if (skill != null) result = result / ((skill.MinHits + skill.MaxHits) * 0.5f) + who.Bonus(skill, Upgrade.Power); // l'attacco normale non divide per il numero dei colpi
+        if (skill != null) result = result / ((skill.MinHits + skill.MaxHits) * 0.5f) + who.Bonus(skill, Upgrade.Power); // the normal attack does not divide by the number of hits
         if (!Rooted) result *= target.Enemy ? _level.ToEnemies : _level.ToAllies;
-        // Judgement, Holy Wrath, Sea of Chaos e simili pesano di più su una sola indole; e due spade, Sophia's Sword e Longinus (0x003BED18, 0x003BF020)
+        // Judgement, Holy Wrath, Sea of Chaos and the like weigh more on a single alignment; so do two swords, Sophia's Sword and Longinus (0x003BED18, 0x003BF020)
         if ((skill?.Tilts ?? who.Strike.Tilts)[Math.Clamp(Side(_real?.GetValueOrDefault(target) ?? target), 0, 2)] is > 0 and var tilt) result *= tilt * 0.01f;
         int damage = (int)result;
         if (magic && skill!.Drains) damage = Math.Min(100, damage / 3); // 0x003BE214
@@ -794,26 +794,26 @@ public sealed partial class BattleRules
     private static float Step(float[] ladder, int boost) => ladder[Math.Clamp(boost, -3, 3) + 3];
 
     /// <summary>
-    /// Lo Smirk (0x0022899C). Lo tenta chi colpisce un punto debole o fa un critico, e chi annulla, riflette o assorbe.
+    /// Smirk (0x0022899C). It is tried by whoever hits a weak point or scores a critical, and by whoever blocks, repels or drains.
     /// </summary>
     private void TrySmirk(Fighter f, bool critical, List<Fighter> to)
     {
         int chance = critical ? 85 : f.Enemy ? 40 : 30;
-        if (f.Enemy && f.HpPercent <= 40) chance = Math.Max(chance, 70); // un nemico messo male sorride più volentieri
+        if (f.Enemy && f.HpPercent <= 40) chance = Math.Max(chance, 70); // an enemy in bad shape smirks more readily
         chance = (int)((f.Enemy ? _level.EnemySmirk : _level.AllySmirk) * chance);
-        if (_random.UpTo(99) < chance && !Rooted) to.Add(f); // il dado si tira lo stesso (0x0022AA5C)
+        if (_random.UpTo(99) < chance && !Rooted) to.Add(f); // the die is rolled anyway (0x0022AA5C)
     }
 
     /// <summary>
-    /// Se a uno serve (0x0023D5E4): PV che mancano o uno stato che toglie, un potenziamento che si muove, uno scudo o una carica che non ha già.
-    /// Di quelle che rialzano solo la 17, Recarmdra, serve anche a chi è in piedi.
+    /// Whether one needs it (0x0023D5E4): missing HP or an ailment it removes, a buff that moves, a shield or a charge they do not have yet.
+    /// Among those that revive only 17, Recarmdra, is also of use to one who is standing.
     /// </summary>
     public static bool Helps(Skill skill, Fighter target)
     {
-        if (skill.Opaque || skill.Escapes || skill.Recalls || skill.Icons > 0) return true; // non dipende da chi la riceve
+        if (skill.Opaque || skill.Escapes || skill.Recalls || skill.Icons > 0) return true; // does not depend on who receives it
         if (skill.Beams) return target.Standing && target.Ailments == 0;
         bool heals = skill.Heal > 0 || skill.HealPercent > 0, moves = skill.Inverts || skill.Boosts.Any(b => b != 0);
-        if (!heals && !moves && skill.Cures == 0 && skill.Grants == 0 && !skill.Swells && skill.Stretches == 0) return true; // niente da controllare: il gioco la lascia
+        if (!heals && !moves && skill.Cures == 0 && skill.Grants == 0 && !skill.Swells && skill.Stretches == 0) return true; // nothing to check: the game lets it through
         if ((skill.Cures & Cure.Death) != 0 && target.Fallen) return true;
         if (!target.Standing) return false;
         if (heals && target.Hp < target.MaxHp && ((skill.Cures & Cure.Death) == 0 || skill.Cures == Cure.Mask(17))) return true;
@@ -825,25 +825,25 @@ public sealed partial class BattleRules
             || Lacks(Ward.Charge, target.Charged) || Lacks(Ward.Concentrate, target.Concentrated);
     }
 
-    /// <summary>Grigia nell'elenco: una cura o un potenziamento (tipi 3, 4, 7, 8 e 9) che adesso non serve a nessuno di quelli a cui va (0x0028D5C4).</summary>
+    /// <summary>Gray in the list: a heal or a buff (kinds 3, 4, 7, 8 and 9) that right now is of no use to any of those it goes to (0x0028D5C4).</summary>
     public static bool Idle(Skill skill, Fighter who, IEnumerable<Fighter> friends, IEnumerable<Fighter> foes, Odds? odds = null)
     {
         if (skill.Kind is not (3 or 4 or 7 or 8 or 9)) return false;
         var (flee, bench, icons, stock) = odds ?? new Odds(true, true, 0);
         if (skill.Escapes) return !flee;            // 0x0023D99C
         if (skill.Recalls) return !bench;           // 0x0033FE88
-        if (skill.Summons) return stock < (who.Hero ? 1 : 2); // basta avere un demone, ovunque sia; a un demone ne serve un altro (0x0033FD64)
+        if (skill.Summons) return stock < (who.Hero ? 1 : 2); // having one demon is enough, wherever it is; a demon needs another one (0x0033FD64)
         if (skill.Icons > 0) return icons >= 8;     // 0x0023DA08
         if (skill.Peaks && who.Boosts.All(b => b < 3)) return false; // 0x0023DA8C
         var asked = skill.Aim switch { 0 or 1 => foes, 4 => new[] { who }, 5 or 6 => friends.Concat(foes), _ => friends };
         return !asked.Any(t => Helps(skill, t));
     }
 
-    /// <summary>Chi entra con la 127, nell'ordine dei posti: in piedi e non smarrito, dal livello più alto; a parità la razza più bassa (0x0032B580).</summary>
+    /// <summary>Who comes in with 127, in the order of the places: standing and not strayed, from the highest level; on a tie the lowest race (0x0032B580).</summary>
     public static Fighter[] Strongest(IEnumerable<Fighter> squad, int seats) =>
         squad.Where(f => !f.Hero && !f.Guest && f.Standing && !f.Astray).OrderByDescending(f => f.Level).ThenBy(f => f.Race).Take(seats).ToArray();
 
-    /// <summary>Le cure valgono sempre lo stesso: la Magia di chi cura non conta (0x003BDCD8, tipo 3).</summary>
+    /// <summary>Heals are always worth the same: the healer's Magic does not count (0x003BDCD8, kind 3).</summary>
     internal static Hit Heal(Fighter who, Skill skill, Fighter target)
     {
         return Mend(target, Worth(who, skill, target), 0, skill.Cures);
