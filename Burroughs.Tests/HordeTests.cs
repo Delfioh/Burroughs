@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le schiere: disposizioni inventate, con la forma di quelle vere.</summary>
+/// <summary>Hordes: made-up formations, shaped like the real ones.</summary>
 public class HordeTests
 {
     private static byte[] File(int version, params (int Art, float X, float Y, float Z, int Row, int Column)[] all)
@@ -20,7 +20,7 @@ public class HordeTests
         w.Write(new byte[head]);
         foreach (var f in all)
         {
-            w.Write(f.Art); w.Write(7); w.Write(0x336699FFu); w.Write(0.5f); // l'opacità è il primo byte
+            w.Write(f.Art); w.Write(7); w.Write(0x336699FFu); w.Write(0.5f); // the opacity is the first byte
             w.Write(f.X); w.Write(f.Y); w.Write(f.Z); w.Write((ushort)f.Row); w.Write((ushort)f.Column);
         }
         return to.ToArray();
@@ -38,7 +38,7 @@ public class HordeTests
         BitConverter.GetBytes(4.5f).CopyTo(tall, 16 + 4);
         Assert.Equal(new Vector3(0, 4.5f, 15), Horde.Middle(tall, 15));
         Assert.Null(Horde.Middle(File(1200, (12, 3, 9, -10, 1, 2))));
-        Assert.Equal(9, Horde.Parse(File(1000, (12, 3, 9, -10, 1, 2)))[0].At.Y); // nelle versioni vecchie l'altezza conta
+        Assert.Equal(9, Horde.Parse(File(1000, (12, 3, 9, -10, 1, 2)))[0].At.Y); // in the old versions the height counts
     }
 
     [Fact]
@@ -53,12 +53,12 @@ public class HordeTests
     [Fact]
     public void The_far_ones_leave_first()
     {
-        // la seconda fila sta sette unità indietro: contando la fila è a tre, quindi più vicina di quella a cinque
+        // the second row is seven units back: counting the row it is at three, so closer than the one at five
         var all = Horde.Parse(File(1300, (1, 0, 0, 0, 0, 0), (1, 20, 0, 0, 0, 1), (1, 0, 0, -7, 1, 0), (1, -5, 0, 0, 0, 2)));
         Assert.Equal(new[] { 1, 3, 2, 0 }, Horde.Leaving(all));
     }
 
-    /// <summary>La DDS Horde com'è nel file e com'è in campo, letta in Pocky.</summary>
+    /// <summary>The DDS Horde as it is in the file and as it is on the field, read in the original while running.</summary>
     [Fact]
     public void The_leader_steps_in_front_and_leaves_last()
     {
@@ -66,11 +66,11 @@ public class HordeTests
             (7, -19, 0, -10, 1, 0), (8, 19, 0, 0, 0, 2), (9, 0, 0, 0, 0, 1), (10, -19, 0, 0, 0, 0)));
         var field = Horde.Lined(file);
         Assert.Equal(new[] { 9, 2, 3, 4, 5, 6, 7, 1, 8, 10 }, field.Select(f => f.Art));
-        Assert.Equal(new[] { 2, 3, 6, 8, 9 }, Horde.Leaving(field).Take(5).OrderBy(i => i)); // quelle che ha perso con PV 263 su 680
+        Assert.Equal(new[] { 2, 3, 6, 8, 9 }, Horde.Leaving(field).Take(5).OrderBy(i => i)); // the ones it has lost with HP 263 out of 680
         Assert.Equal(0, Horde.Leaving(field)[^1]);
     }
 
-    /// <summary>Prima chi sta in mezzo; una fila dietro conta come dieci unità in più (0x0019D6CC).</summary>
+    /// <summary>First the one in the middle; a row behind counts as ten units more (0x0019D6CC).</summary>
     [Fact]
     public void A_horde_comes_from_the_middle_out()
     {
@@ -78,7 +78,7 @@ public class HordeTests
         Assert.Equal(new[] { 1, 2, 0, 3 }, Horde.Coming(new[] { At(-6, 0, 0), At(1, 0, 0), At(-3, 0, 0), At(0, -2, 1) }));
     }
 
-    /// <summary>I colpi visti in Pocky, con sette e con diciotto figure.</summary>
+    /// <summary>The hits seen in the original, with seven and with eighteen figures.</summary>
     [Theory]
     [InlineData(7, 625, 6)] [InlineData(7, 590, 5)] [InlineData(7, 495, 4)] [InlineData(7, 300, 3)] [InlineData(7, 4, 3)]
     [InlineData(18, 819, 17)] [InlineData(18, 749, 15)] [InlineData(18, 719, 15)] [InlineData(18, 689, 14)] [InlineData(18, 619, 12)]
@@ -86,7 +86,7 @@ public class HordeTests
     [InlineData(18, 1000, 18)] [InlineData(18, 0, 0)] [InlineData(2, 10, 2)]
     public void A_wounded_horde_thins_out(int figures, int hp, int left) => Assert.Equal(left, Horde.Left(figures, hp, 1000));
 
-    /// <summary>Chi non è in tabella tace: -1 è ciò che lo script si aspetta (0x00312880).</summary>
+    /// <summary>Whoever is not in the table says nothing: -1 is what the script expects (0x00312880).</summary>
     [Fact]
     public void A_horde_has_a_line_for_every_occasion()
     {

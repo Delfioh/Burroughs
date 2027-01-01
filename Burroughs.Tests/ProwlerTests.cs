@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I nemici sulla mappa: quando compaiono, come vedono, come inseguono, quando toccano. Stanza e numeri sono inventati.</summary>
+/// <summary>The enemies on the map: when they appear, how they see, how they chase, when they touch. Room and numbers are made up.</summary>
 public class ProwlerTests
 {
     private static readonly ProwlerKind Chaser = new(1, 1300, 1, 17, 0, 0, 0, 0), Leader = new(1, 1300, 0, 0, 1, 18, 0, 0), Charger = new(1, 1300, 0, 0, 0, 0, 1, 23);
@@ -36,7 +36,7 @@ public class ProwlerTests
             foreach (var (at, value) in shorts) BinaryPrimitives.WriteInt16LittleEndian(r.AsSpan(at), (short)value);
             return r;
         }
-        const int here = 5 << 8 | 4, sure = 20 << 8 | 100; // mappa 4, zona 5; cento la prima volta, venti dopo
+        const int here = 5 << 8 | 4, sure = 20 << 8 | 100; // map 4, area 5; a hundred the first time, twenty afterwards
         byte[] End(int size) => Row(size, (0, -1));
         return TbcrFile.Parse(Fake.Tbcr((8, End(8)), (8, Row(8, (0, 4), (2, 5), (4, 82), (6, 85)).Concat(End(8)).ToArray()),
             (24, Row(24, (0, here), (2, -100), (6, 300), (8, 200), (10, 100), (14, 1 << 8), (0x10, 70), (0x14, 851), (0x16, sure)).Concat(End(24)).ToArray()),
@@ -55,7 +55,7 @@ public class ProwlerTests
 
         Ambushes Enter(int part, params int[] on) => new(all, 4, part, on.Contains, new GameRandom(1));
         Assert.Empty(Enter(6, 70).Set);
-        Assert.Equal(new[] { AmbushKind.Burst, AmbushKind.Leap }, Enter(5).Set.Select(a => a.Kind)); // l'allarme aspetta la sua bandiera
+        Assert.Equal(new[] { AmbushKind.Burst, AmbushKind.Leap }, Enter(5).Set.Select(a => a.Kind)); // the alarm waits for its flag
         var set = Enter(5, 70);
         Assert.Equal(3, set.Set.Count);
         AmbushKind[] Walk(Vector3 from, Vector3 to, float facing) => set.Step(to, from, facing).Select(a => a.Kind).ToArray();
@@ -63,7 +63,7 @@ public class ProwlerTests
         Assert.Equal(new[] { AmbushKind.Alarm }, Walk(new(0, 0, 200), new(0, 0, 250), 0));
         Assert.Empty(Walk(new(0, 0, 200), new(0, 0, 250), 0));
         Assert.Equal(new[] { AmbushKind.Leap }, Walk(new(0, 0, 600), new(0, 0, 650), 0));
-        Assert.Empty(set.Step(new(0, 0, -190), new(0, 0, -210), 180)); // voltato dalla parte sbagliata
+        Assert.Empty(set.Step(new(0, 0, -190), new(0, 0, -210), 180)); // turned the wrong way
         Assert.Single(set.Step(new(0, 0, -190), new(0, 0, -210), 0).Concat(set.Step(new(0, 0, -210), new(0, 0, -190), 0)));
 
         Assert.True(Ambush.Deserted(Nests(), 4, 5, f => f == 82));
@@ -132,7 +132,7 @@ public class ProwlerTests
         Assert.Equal(new[] { Prowlers.Shout, Prowlers.Groan }, heard);
     }
 
-    /// <summary>Misurato in Pocky: colpito all'ottavo passo, trema di 10, 9, 8…, e la battaglia comincia sette passi dopo.</summary>
+    /// <summary>Measured in the original: hit at the eighth step, it shakes by 10, 9, 8…, and the battle starts seven steps later.</summary>
     [Fact]
     public void A_sword_stroke_opens_the_battle_seven_steps_later()
     {
@@ -214,7 +214,7 @@ public class ProwlerTests
         for (int i = 0; i < 60; i++) herd.Advance(hero);
         Assert.Equal(0, herd.Hunters);
 
-        var hidden = Watcher(new Vector3(0, 0, 2100)); // di là dal muro della stanza
+        var hidden = Watcher(new Vector3(0, 0, 2100)); // beyond the wall of the room
         herd = Herd(Chaser, hidden);
         for (int i = 0; i < 60; i++) herd.Advance(Still(new Vector3(0, 0, 1500)));
         Assert.Equal(0, herd.Hunters);
@@ -227,7 +227,7 @@ public class ProwlerTests
         Assert.Equal(1, herd.Hunters);
     }
 
-    /// <summary>Chi taglia la strada mira dove Flynn sarà; se sta fermo, dov'è (la velocità vera sta a +0x20 del gestore).</summary>
+    /// <summary>Whoever cuts off the way aims where Flynn will be; if he stands still, where he is (the real speed is at +0x20 of the manager).</summary>
     [Theory]
     [InlineData(20, true)]
     [InlineData(0, false)]
@@ -241,7 +241,7 @@ public class ProwlerTests
         Assert.Equal(hero.Z, e.Aim.Z, 1f);
     }
 
-    /// <summary>0x0027F150 dà il valore assoluto: il freno in curva vale da tutt'e due le parti.</summary>
+    /// <summary>0x0027F150 gives the absolute value: the braking in a turn applies on both sides.</summary>
     [Theory]
     [InlineData(90)]
     [InlineData(270)]
@@ -254,7 +254,7 @@ public class ProwlerTests
         Assert.Equal(17, e.LeadSpeed);
     }
 
-    /// <summary>Chi ha chiamato un allarme non pensa a casa e parte più svelto (+0x13D).</summary>
+    /// <summary>Whoever has raised an alarm does not think of home and starts faster (+0x13D).</summary>
     [Theory]
     [InlineData(false, ProwlerMood.Losing)]
     [InlineData(true, ProwlerMood.Chasing)]
@@ -284,7 +284,7 @@ public class ProwlerTests
         herd.Advance(Still(Vector3.Zero));
         Assert.True(first.Relieved);
         Assert.Equal((ProwlerMood.Alert, 90), (second.Mood, herd.Truce));
-        // Chi ha avuto il cambio non si ferma di colpo: rallenta ogni volta che ci ripensa, e sotto 5 lascia perdere.
+        // Whoever has been relieved does not stop at once: it slows down every time it reconsiders, and below 5 it gives up.
         for (int i = 0; i < 60; i++) herd.Advance(Still(Vector3.Zero));
         Assert.False(first.Hunting);
         Assert.Equal(1, herd.Hunters);
@@ -325,7 +325,7 @@ public class ProwlerTests
     public void A_group_is_drawn_by_weight_and_shows_its_strongest()
     {
         var area = new EncounterArea(10, 2, (5, 1), new[] { (3, 1), (4, 9) });
-        // La storia cambia chi si incontra: vale la prima riga con la sua bandiera alzata e l'altra ancora giù.
+        // The story changes who is met: the first row with its flag raised and the other still down counts.
         var all = new[] { area with { Part = 1 }, area with { After = 396 }, area with { Until = 60, Backdrop = (5, 2) }, area with { Backdrop = (5, 3) } };
         var story = new HashSet<int>();
         int Row() => Array.IndexOf(all, EncounterArea.Choose(all, 10, 2, story.Contains));
@@ -352,7 +352,7 @@ public class ProwlerTests
             Assert.Equal(3, k.All.Count);
             Assert.Equal(new ProwlerKind(2, 12, 22, 32, 42, 52, 62, 72), k.All[1]);
             var sheets = Enumerable.Range(0, 4).Select(i => Sheet(i, i == 1 ? 5 : 9, false)).ToArray();
-            Assert.Equal(2, k.Of(new Formation(1, new[] { 1, 2, 3 }), sheets)); // 2 e 3 pari: vale il primo
+            Assert.Equal(2, k.Of(new Formation(1, new[] { 1, 2, 3 }), sheets)); // 2 and 3 tie: the first counts
             sheets[3] = Sheet(3, 1, true);
             Assert.Equal(0, k.Of(new Formation(1, new[] { 1, 2, 3 }), sheets));
             Assert.Equal(1, k.Of(5000));
@@ -384,7 +384,7 @@ public class ProwlerTests
         Assert.Equal(new[] { new Vector3(-1, 2, 256) }, ProwlerZone.Places(TbcrFile.Parse(Fake.Tbcr((8, places))), 10, 2));
     }
 
-    /// <summary>Con Estoma Sword il debole colpito non fa combattere: sette passi, poi svanisce in quindici. Il forte e chi è della storia si battono come sempre.</summary>
+    /// <summary>With Estoma Sword a weak one that is hit does not make one fight: seven steps, then it fades in fifteen. The strong one and story ones are fought as usual.</summary>
     [Theory]
     [InlineData(true, 1, false, true)]
     [InlineData(false, 1, false, false)]

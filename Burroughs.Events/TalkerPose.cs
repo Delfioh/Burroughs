@@ -6,18 +6,18 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Un pezzo del disegno di chi parla, pronto da disegnare.</summary>
-/// <param name="Part">Il suo numero, mille per disegno.</param>
-/// <param name="At">Quanto spostarlo dal posto suo.</param>
-/// <param name="Pivot">Il punto fermo mentre gira o cresce.</param>
-/// <param name="Inside">Il posto del ritaglio conta dall'angolo dello schermo; se no, dal punto fermo.</param>
-/// <param name="Adds">Si somma a ciò che c'è sotto invece di coprirlo.</param>
+/// <summary>A piece of the speaker's drawing, ready to draw.</summary>
+/// <param name="Part">Its number, a thousand per drawing.</param>
+/// <param name="At">How far to move it from its own place.</param>
+/// <param name="Pivot">The point that stays still while it turns or grows.</param>
+/// <param name="Inside">The clip's position counts from the corner of the screen; if not, from the still point.</param>
+/// <param name="Adds">It is added to what is underneath instead of covering it.</param>
 public readonly record struct TalkerPiece(int Part, Vector2 At, float Seen, Vector2 Pivot = default, float Wide = 1, float High = 1, float Turn = 0, bool Adds = false, bool Inside = false);
 
 /// <summary>
-/// Come si muove il demone che parla da vicino (btlTalkBustUp). Quasi tutti si limitano a galleggiare; una trentina hanno fiamme, aloni,
-/// occhi che si accendono: quale modo, lo dice il demone (NKMBaseTable 1, +0xA2). I pezzi sono di 0x0032C630 e 0x00199700, i passi di
-/// 0x002063C4, il disegno di 0x00330068.
+/// How the demon talking up close moves (btlTalkBustUp). Almost all of them just float; about thirty have flames, halos,
+/// eyes that light up: which way, the demon says (NKMBaseTable 1, +0xA2). The pieces are from 0x0032C630 and 0x00199700, the steps from
+/// 0x002063C4, the drawing from 0x00330068.
 /// </summary>
 public sealed class TalkerPose
 {
@@ -32,9 +32,9 @@ public sealed class TalkerPose
     private bool _here, _leaves;
     private float _wide = 1, _high = 1, _turn;
 
-    /// <param name="number">Il numero del disegno.</param>
-    /// <param name="kind">Il modo di muoversi.</param>
-    /// <param name="chance">Un numero a caso, da 0 a quello dato escluso.</param>
+    /// <param name="number">The number of the drawing.</param>
+    /// <param name="kind">The way of moving.</param>
+    /// <param name="chance">A random number, from 0 to the given one, excluded.</param>
     public TalkerPose(int number, int kind, SpriteTable table, MotionPack pack, Func<int, int> chance)
     {
         (_kind, _main, _table, _chance) = (kind, number * 1000 + (kind == 8 ? 1 : 0), table, chance);
@@ -43,7 +43,7 @@ public sealed class TalkerPose
         _body.Plays(0);
     }
 
-    /// <summary>Se ne va: resta il disegno solo, e svanisce (0x0028C154).</summary>
+    /// <summary>It leaves: only the drawing itself remains, and fades away (0x0028C154).</summary>
     public void Leaves()
     {
         if (_leaves) return;
@@ -51,7 +51,7 @@ public sealed class TalkerPose
         _body.Plays(1);
     }
 
-    /// <summary>È tutto comparso.</summary>
+    /// <summary>It has fully appeared.</summary>
     public bool Here => _here;
 
     public void Step()
@@ -63,7 +63,7 @@ public sealed class TalkerPose
             _step++;
             return;
         }
-        if (_kind != 5) _body.Step(); // chi ha gli occhi accesi (23) non galleggia
+        if (_kind != 5) _body.Step(); // the one with lit eyes (23) does not float
         switch (_kind)
         {
             case 0 or 1: break;
@@ -82,7 +82,7 @@ public sealed class TalkerPose
         _step++;
     }
 
-    /// <summary>Finito di comparire, ognuno comincia il suo moto (0x00199700).</summary>
+    /// <summary>Once it has finished appearing, each one starts its motion (0x00199700).</summary>
     private void Settles()
     {
         int body = _kind switch { 0 or 5 => -1, 3 => 4, 19 => 19, _ => Floats };
@@ -91,7 +91,7 @@ public sealed class TalkerPose
         if (body >= 0) _body.Plays(body);
         if (second >= 0) _second.Plays(second);
         if (third >= 0) _third.Plays(third);
-        for (int i = 0; i < _eyes.Length; i++) _eyes[i].Plays(6); // accesi si parte solo a sorte
+        for (int i = 0; i < _eyes.Length; i++) _eyes[i].Plays(6); // the lit ones only start at random
     }
 
     private void Breathes(int n)
@@ -100,7 +100,7 @@ public sealed class TalkerPose
         _high += n < 30 ? -0.005f : 0.005f;
     }
 
-    /// <summary>Si capovolge: mezzo giro in venti passi, resta così per cento, e si raddrizza.</summary>
+    /// <summary>It turns upside down: half a turn in twenty steps, stays like that for a hundred, and straightens up.</summary>
     private void Turns(int n) => _turn = n switch
     {
         < 100 => 0,
@@ -109,7 +109,7 @@ public sealed class TalkerPose
         _ => MathF.Min(6.28f, _turn + 0.3f - 0.015f * (n - 220)),
     };
 
-    /// <summary>I pezzi, dal più lontano.</summary>
+    /// <summary>The pieces, from the farthest.</summary>
     public IEnumerable<TalkerPiece> Pieces()
     {
         var at = _body.At;
@@ -144,8 +144,8 @@ public sealed class TalkerPose
 
     private SpritePart? Part(int number) => _table.Numbered(number) is >= 0 and var id ? _table.Parts[id] : null;
     private Vector2? Spot(int part) => Part(part) is { } p ? new(p.OffsetX, p.OffsetY) : null;
-    /// <summary>Il centro di un ritaglio (0x00296154).</summary>
+    /// <summary>The center of a clip (0x00296154).</summary>
     private Vector2 Middle(int part) => Part(part) is { } p ? new Vector2(p.OffsetX, p.OffsetY) + new Vector2((p.Paint?.Width ?? p.Width) / 2, (p.Paint?.Height ?? p.Height) / 2) : default;
-    /// <summary>Lo scarto fra due ritagli dello stesso disegno (0x00262448).</summary>
+    /// <summary>The offset between two clips of the same drawing (0x00262448).</summary>
     private Vector2 Between(int first, int second) => (Spot(first) ?? default) - (Spot(second) ?? default);
 }

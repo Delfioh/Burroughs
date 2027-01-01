@@ -8,10 +8,10 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La macchina degli script, con programmi inventati.</summary>
+/// <summary>The script machine, with made-up programs.</summary>
 public class EventTests
 {
-    /// <summary>1 segna l'argomento, 2 aspetta tanti passi, 3 risponde con il doppio, 4 segna due argomenti.</summary>
+    /// <summary>1 records the argument, 2 waits that many steps, 3 answers with double, 4 records two arguments.</summary>
     private sealed class Notes : ICommands
     {
         public List<string> Said { get; } = new();
@@ -76,12 +76,12 @@ public class EventTests
     [Theory]
     [InlineData(0, "2")] [InlineData(1, "1")]
     public void If_jumps_when_the_answer_is_no(int value, string expected) =>
-        // 0 valore, 1 se, 2-3 segna 1, 4 fine, 5-6 segna 2, 7 fine
+        // 0 value, 1 if, 2-3 record 1, 4 end, 5-6 record 2, 7 end
         Assert.Equal(new[] { expected }, Play(new[] { 5 }, I(Op.PushIS, value), I(Op.If), I(Op.PushIS, 1), I(Op.Comm, 1), I(Op.End), I(Op.PushIS, 2), I(Op.Comm, 1), I(Op.End)));
 
     [Fact]
     public void Wide_numbers_take_two_places_when_counting_jumps() =>
-        // 0-1 numero largo, 2 segna, 3 salta a 6, 4-5 mai, 6 fine
+        // 0-1 wide number, 2 records, 3 jumps to 6, 4-5 never, 6 end
         Assert.Equal(new[] { "70000" }, Play(new[] { 6 }, I(Op.PushI, 0, 70000), I(Op.Comm, 1), I(Op.Goto), I(Op.PushIS, 9), I(Op.Comm, 1), I(Op.End)));
 
     [Fact]
@@ -103,7 +103,7 @@ public class EventTests
         var text = new StringWriter();
         CommandTable.Save(table, text);
         Assert.Equal(table, CommandTable.Load(new StringReader(text.ToString())));
-        Put(3, 0x00100001, 1); // non può essere una funzione
+        Put(3, 0x00100001, 1); // it cannot be a function
         Assert.Empty(CommandTable.Read(program));
         Assert.Empty(CommandTable.Read(new byte[16]));
     }

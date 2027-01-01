@@ -3,12 +3,12 @@ using System.Numerics;
 namespace Burroughs.Field;
 
 /// <summary>
-/// La telecamera mentre il Guanto esamina un posto nuovo (modo 5, 0x002083A0): sei tratti di fila, misurati da Flynn e da dove guarda. In
-/// uno solo rallenta arrivando, dimezzando ogni volta ciò che manca; gli altri vanno dritti.
+/// The camera while the Gauntlet scans a new place (mode 5, 0x002083A0): six legs in a row, measured from Flynn and from where Flynn looks. In
+/// only one it slows down on arrival, halving what is left each time; the others go straight.
 /// </summary>
 public sealed class ScanShot
 {
-    /// <param name="Aim">Verso dove si guarda: gradi da dove guarda Flynn, distanza e altezza. L'occhio allo stesso modo.</param>
+    /// <param name="Aim">Where you look toward: degrees from where Flynn looks, distance and height. The eye the same way.</param>
     private readonly record struct Leg(int Steps, (float Turn, float Away, float Up) Aim, (float Turn, float Away, float Up) Eye, bool Slows = false);
 
     private static readonly Leg[] Legs =
@@ -32,7 +32,7 @@ public sealed class ScanShot
 
     public ScanShot(Vector3 flynn, float facing, Vector3 eye, Vector3 look) => (_from, _facing, Eye, Look, _startEye, _startLook) = (flynn, facing, eye, look, eye, look);
 
-    /// <summary>Un passo. Arrivati in fondo a un tratto se ne perde uno: serve a preparare il prossimo (0x00282314).</summary>
+    /// <summary>One step. On reaching the end of a leg one is lost: it serves to prepare the next (0x00282314).</summary>
     public void Step()
     {
         if (Over) return;

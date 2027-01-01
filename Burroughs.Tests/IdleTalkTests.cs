@@ -4,17 +4,17 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>0x001E2AF0, 0x001FA840: che cosa dice Burroughs a chi sta fermo.</summary>
+/// <summary>0x001E2AF0, 0x001FA840: what Burroughs says to someone standing still.</summary>
 public class IdleTalkTests
 {
     [Fact]
-    public void Prima_il_riposo_poi_novecento_passi_da_fermi()
+    public void First_the_rest_then_nine_hundred_steps_standing_still()
     {
         var talk = new IdleTalk();
         int Until(int most, bool moved = false) => Enumerable.Range(1, most).FirstOrDefault(_ => talk.Step(moved));
-        Assert.Equal(4500, Until(5000)); // si comincia col riposo già carico
-        Assert.Equal(4500, Until(5000)); // e finché dura, stare fermi non conta
-        Assert.Equal(0, Until(3600, moved: true)); // camminando scende lo stesso, ma non parla
+        Assert.Equal(4500, Until(5000)); // it starts with the rest already loaded
+        Assert.Equal(4500, Until(5000)); // and while it lasts, standing still does not count
+        Assert.Equal(0, Until(3600, moved: true)); // walking runs it down all the same, but she does not speak
         Assert.Equal(901, Until(2000));
         Until(3600, moved: true);
         Until(900);
@@ -23,7 +23,7 @@ public class IdleTalkTests
     }
 
     [Fact]
-    public void Le_frasi_girano_e_alcune_vogliono_un_motivo()
+    public void Sentences_rotate_and_some_need_a_reason()
     {
         var talk = new IdleTalk();
         int[] Say(int many, bool alone, int? saved, bool hurt) => Enumerable.Range(0, many).Select(_ => talk.Say(alone, saved, hurt)).ToArray();

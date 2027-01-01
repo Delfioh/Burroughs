@@ -6,9 +6,9 @@ using Burroughs.Formats;
 namespace Burroughs.Field;
 
 /// <summary>
-/// I riquadri posati sul pavimento di una zona (map/all/MapYukaTable.tbb, tabella 0, 20 byte; costruiti da 0x00277F9C): quelli dove le figure
-/// stanno in ombra, quelli, inclinati sopra le scale, che la telecamera segue e non può passare, quelli che scottano, i lacci e i numeri dei blocchi della mappa 22 (<see cref="Isles"/>). Gli altri
-/// tipi: 6 (nomi dei posti) e 7 (<see cref="Terrain"/>) stanno solo sulla mappa del mondo.
+/// The rectangles laid on the floor of an area (map/all/MapYukaTable.tbb, table 0, 20 bytes; built by 0x00277F9C): those where figures
+/// are in shadow, those, tilted over the stairs, that the camera follows and cannot cross, those that burn, the snares and the block numbers of map 22 (<see cref="Isles"/>). The other
+/// types: 6 (names of places) and 7 (<see cref="Terrain"/>) are only on the world map.
 /// </summary>
 public sealed class FloorZones
 {
@@ -20,10 +20,10 @@ public sealed class FloorZones
     private readonly List<GroundFace> _burns = new();
     private readonly List<(GroundFace Face, int Id)> _snares = new(), _cells = new();
 
-    /// <summary>Quelli che fermano l'occhio (tipo 3): vedi <see cref="Ground.Slant"/>.</summary>
+    /// <summary>Those that stop the eye (type 3): see <see cref="Ground.Slant"/>.</summary>
     public IReadOnlyList<GroundFace> Slants => _slants;
 
-    /// <summary>Se la telecamera segue la pendenza: ovunque, meno in quattro zone (0x0021B014).</summary>
+    /// <summary>Whether the camera follows the slope: everywhere, except in four areas (0x0021B014).</summary>
     public bool Lifts { get; private init; }
 
     public static FloorZones Of(TbcrFile floors, int map, int part)
@@ -35,7 +35,7 @@ public sealed class FloorZones
             var r = rows.Row(i);
             if (r[0] == 0xFF) break;
             if (r[0] != map || r[1] != part || r[2] is not (Burning or Snare or Slant or Numbered or Shaded)) continue;
-            if (Short(r, 0xA) == 0 || Short(r, 0xC) == 0) continue; // senza lati la normale (0x00278890) non è un numero, e il gioco non ci si trova mai sopra: è una riga vuota della 13-1
+            if (Short(r, 0xA) == 0 || Short(r, 0xC) == 0) continue; // with no sides the normal (0x00278890) is not a number, and the game never finds itself on it: it is an empty row of 13-1
             var face = Lay(r);
             switch (r[2])
             {
@@ -50,7 +50,7 @@ public sealed class FloorZones
     }
 
     /// <summary>
-    /// Da −2, il buio più fitto, a 2; 0 dove non c'è niente di particolare. Vale il primo riquadro toccato da una sfera di 45 attorno ai piedi (0x002809E8).
+    /// From −2, the deepest dark, to 2; 0 where there is nothing special. The first rectangle touched by a sphere of 45 around the feet counts (0x002809E8).
     /// </summary>
     public int Shade(Vector3 foot)
     {
@@ -59,14 +59,14 @@ public sealed class FloorZones
         return 0;
     }
 
-    /// <summary>Il numero del riquadro su cui si è, dove il pavimento è numerato (tipo 4); 0 fuori.</summary>
+    /// <summary>The number of the rectangle you are on, where the floor is numbered (type 4); 0 outside.</summary>
     public int Cell(Vector3 foot)
     {
         foreach (var (face, id) in _cells) if (Touches(face, foot)) return id;
         return 0;
     }
 
-    /// <summary>Un pavimento che scotta (tipo 1, 0x00280840).</summary>
+    /// <summary>A floor that burns (type 1, 0x00280840).</summary>
     public bool Burns(Vector3 foot)
     {
         foreach (var face in _burns) if (Touches(face, foot)) return true;
@@ -74,8 +74,8 @@ public sealed class FloorZones
     }
 
     /// <summary>
-    /// Il laccio su cui si è messo piede (tipo 2, 0x0028088C), segnato come scattato; 0 se non ce n'è. Il gioco ricorda solo il numero, senza la mappa: due lacci con lo
-    /// stesso numero in mappe diverse scattano una volta in due (0x002D29AC).
+    /// The snare you have stepped on (type 2, 0x0028088C), marked as sprung; 0 if there is none. The game remembers only the number, without the map: two snares with the
+    /// same number in different maps spring once between them (0x002D29AC).
     /// </summary>
     public int Spring(Vector3 foot, ISet<int> sprung)
     {
@@ -83,7 +83,7 @@ public sealed class FloorZones
         return 0;
     }
 
-    /// <summary>I lacci di una mappa, tutte le zone: si riarmano insieme ai cristalli (0x001FC270, da 0x002F3898).</summary>
+    /// <summary>The snares of a map, all areas: they are rearmed together with the crystals (0x001FC270, from 0x002F3898).</summary>
     public static IEnumerable<int> Snares(TbcrFile floors, int map)
     {
         for (int i = 0; i < floors.Tables[0].RowCount; i++)
@@ -96,7 +96,7 @@ public sealed class FloorZones
 
     internal static bool Touches(GroundFace face, Vector3 foot) => MathF.Abs(face.Height(foot)) < Near && face.Reach(foot, Near) >= 0;
 
-    /// <summary>L'angolo, la larghezza verso destra e la profondità verso il fondo; prima si inclina, poi si gira. Sta cinque sopra il pavimento.</summary>
+    /// <summary>The corner, the width to the right and the depth toward the back; first it is tilted, then turned. It is five above the floor.</summary>
     private static GroundFace Lay(ReadOnlySpan<byte> r) => Lay(new Vector3(Short(r, 4), Short(r, 6), Short(r, 8)), Short(r, 0xA), Short(r, 0xC), Short(r, 0xE), Short(r, 0x10));
 
     internal static GroundFace Lay(Vector3 at, float wide, float depth, float facing, float slope)

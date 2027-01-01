@@ -12,7 +12,7 @@ public class WhereaboutsTests
 {
     private static int[] Worlds(Playthrough game) => new[] { Playthrough.Lawful, Playthrough.Chaotic, Playthrough.Wooded, Playthrough.Purged }.Where(game.Flags.Contains).ToArray();
 
-    /// <summary>0x0021BB08: conta solo dove si è adesso; un Dominio lo dice il suo numero, e delle altre due non tocca niente.</summary>
+    /// <summary>0x0021BB08: only where one is now counts; a Domain is given by its number, and of the other two it touches nothing.</summary>
     [Fact]
     public void The_place_tells_which_Tokyo_this_is()
     {
@@ -59,7 +59,7 @@ public class WhereaboutsTests
         Assert.Empty(game.Flags);
     }
 
-    /// <summary>0x0026FD14: uno su 256 ciascuno; quello del posto in cui si era salvato resta com'era; chi è stato battuto non torna; l'ultimo aspetta la storia.</summary>
+    /// <summary>0x0026FD14: one in 256 each; the one of the place where the game was saved stays as it was; those defeated do not come back; the last one waits for the story.</summary>
     [Fact]
     public void Fiends_are_drawn_when_a_save_is_opened()
     {

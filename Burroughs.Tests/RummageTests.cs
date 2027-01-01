@@ -22,7 +22,7 @@ public class RummageTests
     public void Sure_things_come_first_and_sacks_fill_the_rest()
     {
         var yield = new RummageYield(1, 3, 1, 2, new[] { (1, 10), (5, 10), (0, 0) }, new[] { 9, 0, 0, 0 });
-        // Tre cose; il primo oggetto esce fino a 10 su 100, il secondo no; poi due sacchetti fra il 951 e il 952.
+        // Three things; the first item comes out up to 10 in 100, the second does not; then two sacks between 951 and 952.
         Assert.Equal(new[] { 1, 952, 951 }, yield.Draw(Sacks, Dice(2, 9, 10, 1, 0)));
     }
 
@@ -43,7 +43,7 @@ public class RummageTests
         Assert.Contains(7, memory.Named);
         hoard.Enter(1, 1);
         Assert.True(hoard.Emptied(door));
-        Assert.Null(hoard.Untouched(door)); // non è passato il tempo
+        Assert.Null(hoard.Untouched(door)); // no time has passed
         memory.Pass(1800);
         hoard.Enter(1, 1);
         Assert.False(hoard.Emptied(door));

@@ -12,7 +12,7 @@ namespace Burroughs.Tests;
 
 public class ModelTests
 {
-    /// <summary>Si rifanno i conti di un lettore glTF, senza usare niente di chi lo ha scritto.</summary>
+    /// <summary>Redoes the calculations of a glTF reader, without using anything of the one that wrote it.</summary>
     private sealed class Glb
     {
         public readonly JsonNode Json;
@@ -39,7 +39,7 @@ public class ModelTests
         public ushort[] Shorts(JsonNode accessor) =>
             View((int)Json["accessors"]![(int)accessor]!["bufferView"]!).Chunk(2).Select(b => BitConverter.ToUInt16(b)).ToArray();
 
-        /// <summary>Matrice del nodo nel mondo, con l'animazione al fotogramma indicato (−1: a riposo).</summary>
+        /// <summary>Matrix of the node in the world, with the animation at the given frame (−1: at rest).</summary>
         public Matrix4x4 World(int node, int frame)
         {
             var n = Json["nodes"]![node]!;
@@ -89,7 +89,7 @@ public class ModelTests
 
     [Theory]
     [InlineData(false, false)]
-    [InlineData(true, false)]  // pelle rigida: stessi vertici, scritti nelle coordinate dell'osso
+    [InlineData(true, false)]  // rigid skin: same vertices, written in the bone's coordinates
     [InlineData(false, true)]
     public void IlBraccioSiPiega(bool rigid, bool compensate)
     {
@@ -100,18 +100,18 @@ public class ModelTests
         Assert.Contains(rest, v => (v - new Vector3(0.5f, 2, 0)).Length() < 1e-3f);
         Assert.Equal(rest.Length, glb.Skinned(0).Zip(rest).Count(p => (p.First - p.Second).Length() < 1e-3f));
 
-        // Dopo 90° attorno a Z, col gomito in (0,1): (±0.5, 2) va in (−1, 1±0.5). Il resto non si muove.
+        // After 90° around Z, with the elbow at (0,1): (±0.5, 2) goes to (−1, 1±0.5). The rest does not move.
         int right = Array.FindIndex(rest, v => v.X > 0 && v.Y > 1.5f), left = Array.FindIndex(rest, v => v.X < 0 && v.Y > 1.5f);
         var bent = glb.Skinned(30);
         Near(new Vector3(-1, 1.5f, 0), bent[right]);
         Near(new Vector3(-1, 0.5f, 0), bent[left]);
         Near(rest[Array.FindIndex(rest, v => v.Y < 0.5f)], bent[Array.FindIndex(rest, v => v.Y < 0.5f)]);
-        // A metà strada: 45°, cioè una rotazione vera e non una media delle posizioni.
+        // Halfway: 45°, that is a real rotation and not an average of positions.
         float h = MathF.Sqrt(0.5f);
         Near(new Vector3(0.5f * h - h, 1 + 0.5f * h + h, 0), glb.Skinned(15)[right]);
     }
 
-    /// <summary>Tempi e valori di un canale della prima animazione.</summary>
+    /// <summary>Times and values of a channel of the first animation.</summary>
     private static (float[] Times, float[][] Values) Track(Glb glb, int node, string path)
     {
         var a = glb.Json["animations"]![0]!;
@@ -128,23 +128,23 @@ public class ModelTests
         for (int f = 1; f < turns.Length; f++)
         {
             float dot = MathF.Abs(turns[f - 1].Zip(turns[f]).Sum(p => p.First * p.Second));
-            Assert.True(2 * MathF.Acos(MathF.Min(1, dot)) < 0.3f, $"salto al fotogramma {f}");
+            Assert.True(2 * MathF.Acos(MathF.Min(1, dot)) < 0.3f, $"jump at frame {f}");
         }
-        // E la matrice resta quella giusta: specchio, poi rotazione.
+        // And the matrix stays the right one: mirror, then rotation.
         var expected = Matrix4x4.CreateScale(1, -1, 1) * Matrix4x4.CreateRotationX(4 * 0.5f) * Matrix4x4.CreateRotationZ(3 * 0.5f)
             * Matrix4x4.CreateTranslation(0, 1, 0);
         var found = glb.World(1, 15);
         Near(Vector3.Transform(new Vector3(1, 2, 3), expected), Vector3.Transform(new Vector3(1, 2, 3), found));
     }
 
-    /// <summary>Se di un osso specchiato si muove solo la scala, va scritto anche il giro, benché fermo: chi carica ne avrebbe scelto un altro.</summary>
+    /// <summary>If only the scale of a mirrored bone moves, the rotation must be written too, although still: the loader would have chosen another.</summary>
     [Fact]
     public void UnOssoSpecchiatoScriveGiroEScalaInsieme()
     {
         var scene = Fake.Mirrored();
         var bone = scene.Models[0].Skeleton[1];
         bone.Scale = new Vector3(1, -1, 1);
-        bone.InverseTransform = new SPICA.Math3D.Matrix3x4(new Matrix4x4(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1)); // la sua stessa inversa
+        bone.InverseTransform = new SPICA.Math3D.Matrix3x4(new Matrix4x4(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1)); // its own inverse
         var move = (SPICA.Formats.CtrH3D.Animation.H3DAnimTransform)scene.SkeletalAnimations[0].Elements[0].Content;
         move.RotationX.KeyFrames.Clear();
         move.RotationZ.KeyFrames.Clear();
@@ -161,13 +161,13 @@ public class ModelTests
         curve.KeyFrames.Insert(1, new SPICA.Formats.Common.KeyFrame(10, 1));
         curve.InterpolationType = SPICA.Formats.CtrH3D.Animation.H3DInterpolationType.Step;
         var (times, values) = Track(new Glb(GlbWriter.Write(scene).Data), 1, "rotation");
-        // Fermo a zero fino a un attimo prima del fotogramma 10, poi subito al valore nuovo.
+        // Still at zero until just before frame 10, then straight to the new value.
         int at = Array.FindIndex(times, t => t >= 10 / 30f - 1e-5f);
         Assert.InRange(times[at] - times[at - 1], 0, 0.0001f);
         Assert.Equal(0, values[at - 1][2], 4);
         Assert.Equal(MathF.Sin(0.5f), values[at][2], 4);
         Assert.True(times.Zip(times.Skip(1)).All(p => p.First < p.Second));
-        // Una curva morbida non riceve chiavi in più.
+        // A smooth curve gets no extra keys.
         Assert.Equal(31, Track(new Glb(GlbWriter.Write(Fake.Arm()).Data), 1, "rotation").Times.Length);
     }
 
@@ -186,7 +186,7 @@ public class ModelTests
         JsonNode Data() => new Glb(GlbWriter.Write(scene).Data).Json["nodes"]!.AsArray()[^1]!["extras"]!["visibility"]!;
         Assert.Equal("mesh_0_0", (string)Data()["hidden"]![0]!);
         Assert.Equal("0110", (string)Data()["animations"]!["piega"]!["mesh_0_0"]!);
-        // Altri file dicono il numero del pezzo invece del nome del gruppo.
+        // Other files give the number of the piece instead of the name of the group.
         animation.Elements[0].Name = "Meshes[0]";
         Assert.Equal("0110", (string)Data()["animations"]!["piega"]!["mesh_0_0"]!);
         animation.Elements[0].Name = "Meshes[5]";
@@ -196,7 +196,7 @@ public class ModelTests
     [Fact]
     public void LaTextureNonECapovolta()
     {
-        // Sul 3DS il primo pixel in memoria è in alto a sinistra, ma v = 0 è il basso.
+        // On the 3DS the first pixel in memory is top left, but v = 0 is the bottom.
         var glb = new Glb(GlbWriter.Write(Fake.Arm()).Data);
         var (width, height, rgba) = Decode(glb.View((int)glb.Json["images"]![0]!["bufferView"]!));
         Assert.Equal((8, 8), (width, height));
@@ -207,7 +207,7 @@ public class ModelTests
         var p = glb.Floats(a["POSITION"]!);
         var uv = glb.Floats(a["TEXCOORD_0"]!);
         int corner = Enumerable.Range(0, p.Length / 3).Single(v => p[v * 3] < 0 && p[v * 3 + 1] == 0);
-        Assert.Equal((0f, 1f), (uv[corner * 2], uv[corner * 2 + 1])); // glTF: v = 1 è il basso
+        Assert.Equal((0f, 1f), (uv[corner * 2], uv[corner * 2 + 1])); // glTF: v = 1 is the bottom
     }
 
     private static (int, int, byte[]) Decode(byte[] png)
@@ -223,7 +223,7 @@ public class ModelTests
     [Fact]
     public void IlModelloPuoStareInFondoAlFile()
     {
-        // Nei .bam veri il CGFX sta dopo gli effetti: cercarlo solo all'inizio ne faceva sparire 844 su 852.
+        // In the real .bam files the CGFX comes after the effects: looking for it only at the start lost 844 out of 852.
         Assert.Empty(CgfxFile.Find("ATBC, e basta"u8));
         Assert.Null(CgfxFile.Open(new byte[32]));
         var bam = new byte[9000];
@@ -231,7 +231,7 @@ public class ModelTests
         "CGFX, ma è una scritta"u8.CopyTo(bam.AsSpan(100));
         Head(5000, 64);
         Head(6000, 200);
-        Head(8990 - 20, 5000); // esce dal file: non è un modello
+        Head(8990 - 20, 5000); // it goes past the file: it is not a model
         Assert.Equal(new[] { (5000, 64), (6000, 200) }, CgfxFile.Find(bam));
 
         void Head(int at, int size)
@@ -252,26 +252,26 @@ public class ModelTests
             p.TexEnvStages[i].Source.Color[0] = p.TexEnvStages[i].Source.Alpha[0] = SPICA.PICA.Commands.PICATextureCombinerSource.Previous;
             p.TexEnvStages[i].Combiner.Color = p.TexEnvStages[i].Combiner.Alpha = SPICA.PICA.Commands.PICATextureCombinerMode.Replace;
         }
-        // Texture per costante: la tinta è la costante.
+        // Texture times constant: the tint is the constant.
         var stage = p.TexEnvStages[0];
         stage.Source.Color[0] = SPICA.PICA.Commands.PICATextureCombinerSource.Texture0;
         stage.Source.Color[1] = SPICA.PICA.Commands.PICATextureCombinerSource.Constant;
         stage.Combiner.Color = SPICA.PICA.Commands.PICATextureCombinerMode.Modulate;
         stage.Source.Alpha[0] = SPICA.PICA.Commands.PICATextureCombinerSource.Texture0;
-        // La costante vera è fra i colori del materiale; quella scritta nello stadio, nei file del gioco, è sempre nera.
+        // The real constant is among the colors of the material; the one written in the stage, in the game's files, is always black.
         stage.Color = new SPICA.Math3D.RGBA(0, 0, 0, 255);
         p.Constant0Assignment = 0;
         p.Constant0Color = new SPICA.Math3D.RGBA(255, 0, 255, 255);
         var tint = new Glb(GlbWriter.Write(scene).Data).Json["materials"]![0]!["pbrMetallicRoughness"]!["baseColorFactor"]!.AsArray();
         Assert.Equal(new[] { 1f, 0f, 1f, 1f }, tint.Select(x => (float)x!));
 
-        // Nero con tutto acceso: non è un materiale nero, è un colore che qui non si sa calcolare.
+        // Black with everything on: it is not a black material, it is a color that cannot be computed here.
         p.Constant0Color = new SPICA.Math3D.RGBA(0, 0, 0, 255);
         var unsure = GlbWriter.Write(scene);
         Assert.Contains(unsure.Notes, n => n.Contains("calcolato o animato"));
     }
 
-    /// <summary>Senza opacità un vertice è pieno; con l'opacità a zero è trasparente davvero.</summary>
+    /// <summary>Without opacity a vertex is solid; with opacity at zero it is really transparent.</summary>
     [Theory]
     [InlineData(3, 1f)]
     [InlineData(4, 0f)]
@@ -296,7 +296,7 @@ public class ModelTests
         Assert.Single(boards.AsObject());
     }
 
-    /// <summary>Un'animazione inventata di un osso solo, tre matrici: SPICA riconosce il tipo e lascia l'elenco vuoto.</summary>
+    /// <summary>A made-up animation of a single bone, three matrices: SPICA recognizes the type and leaves the list empty.</summary>
     [Fact]
     public void Tracks_made_of_matrices_are_filled_in()
     {
@@ -315,9 +315,9 @@ public class ModelTests
         scene.SkeletalAnimations.Add(animation);
         CgfxFile.FillMatrices(scene, d);
 
-        Assert.Equal(2, track.Frames.Count); // la terza sta oltre la fine del file: si ferma, non inventa
+        Assert.Equal(2, track.Frames.Count); // the third is past the end of the file: it stops, it does not invent
         var m = track.Frames[1];
-        Assert.Equal((100f, 104f, 108f), (m.M11, m.M12, m.M13)); // righe del file = colonne di SPICA
+        Assert.Equal((100f, 104f, 108f), (m.M11, m.M12, m.M13)); // rows of the file = columns of SPICA
         Assert.Equal((103f, 107f, 111f), (m.M41, m.M42, m.M43));
     }
 }

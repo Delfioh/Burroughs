@@ -1,154 +1,155 @@
-# Fusioni, compendio e App
+# Fusion, compendium and Apps
 
-Dal menu del campo: **Burroughs, App** per comprare "Demon Fusion" (2 punti; la domanda e le sue parole in rosso sono di `camp/gauntletApp.mbm`, con la voce 405600), poi **Mido**. L'App compare quando l'evento `e013` alza la bandiera 1313, quindi a Naraku. Il giro è quello del gioco: consigli di Mido
-oppure Fusion, Search, risultato, coppia, abilità, scheda, fusione.
+From the camp menu: **Burroughs, App** to buy "Demon Fusion" (2 points; the question and its words in red come from `camp/gauntletApp.mbm`, with entry 405600), then **Mido**. The App appears when event `e013` sets flag 1313, that is, in Naraku. The flow is the game's: Mido's recommendations Scripts and recordings named here as `attrezzi/…`, `laboratorio/…` or `registri/…` are test tools kept outside this repository; they are cited to say how something was checked.
+or Fusion, Search, result, pair, skills, status sheet, fusion.
 
-| Dove | Che cosa |
+| Where | What |
 |---|---|
-| `Burroughs.Formats/Fusion.cs` | le tabelle: coppie, condizioni di ogni demone, abilità che si ereditano, fusioni speciali, numeri degli incidenti |
-| `Burroughs.Formats/GauntletApp.cs` | le App: costo, livello, bandiere e App che chiedono |
-| `Burroughs.Play/Cathedral.cs` | le regole: chi nasce, perché no, che cosa si aggiunge, consigli, dono, incidenti |
-| `Burroughs.Play/Grimoire.cs` | il compendio: quanto costa richiamare un demone |
-| `Burroughs.Play/Playthrough.cs` | `Ledger` (che cosa è scritto nel compendio), `Summon`, `Register`, `Buy`, `Draft` (com'è il figlio prima di decidere), `Fuse` |
-| `Burroughs.Formats/MidoTables.cs`, `Burroughs.Play/FusionSearch.cs` | le condizioni della ricerca: la tabella e le prove |
-| `viewer/CampMenu.Cathedral.cs`, `CampMenu.Compendium.cs`, `CampMenu.Mido.cs` | le pagine |
-| `Burroughs.Probe/RiteProbe.cs`, `viewer/Rite.cs` | il rito in 3D |
+| `Burroughs.Formats/Fusion.cs` | the tables: pairs, conditions of each demon, skills that can be inherited, special fusions, accident numbers |
+| `Burroughs.Formats/GauntletApp.cs` | the Apps: cost, level, required flags and Apps |
+| `Burroughs.Play/Cathedral.cs` | the rules: who is born, why not, what gets added, recommendations, gift, accidents |
+| `Burroughs.Play/Grimoire.cs` | the compendium: how much it costs to summon a demon again |
+| `Burroughs.Play/Playthrough.cs` | `Ledger` (what is recorded in the compendium), `Summon`, `Register`, `Buy`, `Draft` (what the child is like before you decide), `Fuse` |
+| `Burroughs.Formats/MidoTables.cs`, `Burroughs.Play/FusionSearch.cs` | the search conditions: the table and the checks |
+| `viewer/CampMenu.Cathedral.cs`, `CampMenu.Compendium.cs`, `CampMenu.Mido.cs` | the pages |
+| `Burroughs.Probe/RiteProbe.cs`, `viewer/Rite.cs` | the 3D ritual |
 
-Servono `UniteTbl.bin`, `UniteTable.tbb`, `InheritTable.tbb` e `BibleCalcTable.tbb` in `uscita/battaglia/tabelle`, e in `uscita/interfaccia` la cartella `fusion`, `unite.mbm`, `GauntletAppTable.tbb` e `GauntletAppHelpMessage.tbb`. Li copia la
-sonda: con una `uscita` di prima va rilanciata (`--solo battaglia` e `--solo interfaccia`). Senza, App e Mido restano spenti; se manca solo `BibleCalcTable.tbb`, restano spenti compendio e speciali; se mancano `SearchTable.tbb`
-e `unite.bf`, la ricerca parte senza condizioni e Mido non parla.
+You need `UniteTbl.bin`, `UniteTable.tbb`, `InheritTable.tbb` and `BibleCalcTable.tbb` in `uscita/battaglia/tabelle`, and in `uscita/interfaccia` the folder `fusion`, `unite.mbm`, `GauntletAppTable.tbb` and `GauntletAppHelpMessage.tbb`. The converter copies them: with an `uscita` from an earlier version it must be run again (`--solo battaglia` and `--solo interfaccia`). Without them, App and Mido stay disabled; if only `BibleCalcTable.tbb` is missing, the compendium and special fusions stay disabled; if `SearchTable.tbb`
+and `unite.bf` are missing, the search starts without conditions and Mido does not speak.
 
-**Tasti nella scelta delle abilità**: A mette o toglie, X riempie da solo (`0x00183774`), Y va avanti (`0x00183878`), B toglie l'ultima e poi esce.
+**Keys in skill selection**: A adds or removes, X fills in automatically (`0x00183774`), Y moves on (`0x00183878`), B removes the last one and then exits.
 
-## Le pagine, dal 30/12 come in Pocky
+## The pages, as in Pocky
 
-- **Il fuoco**: su un consiglio, una coppia o una speciale, destra e sinistra passano dal figlio ai genitori, in tondo; chi è a fuoco ha nome e cornice verdi, e l'aiuto dice le sue resistenze. **L e R** ne aprono le schede (Profile, Skill, History).
-  Rientrando si riparte dal figlio. "Change Skill" c'è solo dalla scheda di un consiglio.
-- **Risultati**: figurine o elenco, Y cambia, X ordina. **Conditions**: gruppi uno dentro l'altro e tendina, in verde la voce in vigore.
-- **Chi non si conosce** (speciali): viso "?", nome "???", razza e livello veri (rosso se troppo forte), sagoma al posto del ritratto; la scheda ha i segni delle abilità senza i nomi, un "?" al posto della storia, niente History; l'aiuto è il
-  testo 2 di `camp.mbm`.
-- **Mido risponde** prima di fondere (testo 16) e saluta quando si esce (7). Summon e Register chiedono subito, senza passare dalla scheda.
+"Pocky" is the recompiled original, used as reference.
 
-## Le regole, dal gioco
+- **Focus**: on a recommendation, a pair or a special fusion, right and left move from the child to the parents, in a loop; the one in focus has green name and frame, and the help text gives its resistances. **L and R** open their status sheets (Profile, Skill, History).
+  When you come back you start again from the child. "Change Skill" is only available from the sheet of a recommendation.
+- **Results**: figures or list, Y switches, X sorts. **Conditions**: nested groups and a drop-down, with the entry in force in green.
+- **A demon you do not know** (special fusions): face "?", name "???", real race and level (red if too strong), a silhouette in place of the portrait; the sheet has the skill marks without the names, a "?" in place of the story, no History; the help text is
+  text 2 of `camp.mbm`.
+- **Mido answers** before fusing (text 16) and says goodbye when you leave (7). Summon and Register ask right away, without going through the status sheet.
 
-- **Chi nasce** non si calcola: `UniteTbl.bin` elenca 90.525 coppie col risultato (`0x00311D20`). Zero vuol dire niente.
-- **Se si può** (`0x0029ED44`, `0x003C8FDC`): la scheda non lo vieta, la sua bandiera è alzata, il demone che chiede è stato **battuto** almeno una volta. Mido dice che basta anche averlo arruolato, ma il conto sale solo quando
-  un nemico muore (`0x00227DF4`, `0x00223A34`). La ricerca mostra anche chi è troppo forte o c'è già: il perché lo si dice scegliendo la coppia (`0x00182EA0`).
-- **Livello massimo** (`0x0029E080`): quello di Flynn, più 1, 2, 4, 6, 9, 12 o 15 secondo l'ultimo Booster; con la Booster X nessun limite.
-- **Abilità** (`0x001E034C`, stati 0x0F–0x12 di `0x0017FE9C`): si sceglie fra quelle di nascita del figlio e quelle dei genitori che si ereditano. Anche una di nascita si può lasciare
-  (`0x0018307C`, `0x00185B70`, `0x00183A00`); almeno una ci vuole. I posti sono quattro, più uno per ogni App da 123 a 126 (`0x0029CB94`).
-- **L'ordine di Mido** (`0x0029B3CC`, `MidoOrder`): prima ciò di cui la squadra ha meno, poi il valore; una passiva sta con l'attacco che potenzia, in fondo ciò che il figlio imparerà da solo. Decide l'elenco, che cosa
-  prende X e che cosa passa nelle fusioni in battaglia.
-- **Consigli** (`0x001DE238`, `0x002626FC`): i primi tre demoni diversi, fra quelli fattibili subito, per livello × 20 + statistiche + 5 × valore di ogni abilità ereditabile.
-- **Esperienza in dono**: la prende **tutta la squadra**, riserva e nuovo nato compresi, corretta per quanto ognuno è più forte del nuovo nato (`0x002CE234`, `Growth.Bestow`); in Pocky con Angel +8 a tutti,
-  e da noi lo stesso. Le fusioni fatte in battaglia si pagano alla fine, coi premi (`0x001F81EC`, `TakeGifts`). Quanto (`0x0029C360`): quella della scheda per 1, 1,2, 1,5, 2 o 3 secondo le App 33–36. Il gioco la alza anche per ogni antenato diverso, ma il segno che li distingue è zero in tutte le schede: la parte è costante.
-- **Incidente** (`0x003C8B18`, `0x003C94E0`): una volta su 64, il doppio con un genitore Foul. Nasce un demone di livello più alto, a volte uno Slime o un Famed. Le abilità non si scelgono (`0x001893FC`). **Un genitore a terra** dimezza il divisore, due lo portano a un terzo (`0x0027F66C`, `0x003C8B18`: bit 1 di `+0x44`, che è il KO).
-- **Il nuovo nato va in riserva**, anche se accanto a Flynn c'è un posto vuoto (misurato in Pocky).
-- **Le App dei demoni**: più posti in squadra, da 8 a 24 (73–88, `0x0033522C`); un PM in meno per abilità, mai sotto uno (12–15, `0x0029ABC0`); una statistica in più a ogni livello (7–11, `0x003C26D0`). Quelle delle trattative
-  sono in [battaglia.md](battaglia.md).
-- **Comprare un'App** (`0x00282C44`, `0x0026E690`): livello, bandiere e App richieste; poi contano i punti.
+## The rules, from the game
 
-## Le fusioni speciali
+- **Who is born** is not computed: `UniteTbl.bin` lists 90,525 pairs with their result (`0x00311D20`). Zero means nothing.
+- **Whether it can be done** (`0x0029ED44`, `0x003C8FDC`): the sheet does not forbid it, its flag is set, and the requesting demon has been **defeated** at least once. Mido says that recruiting it is also enough, but the count only goes up when
+  an enemy dies (`0x00227DF4`, `0x00223A34`). The search also shows demons that are too strong or already owned: the reason is told when you choose the pair (`0x00182EA0`).
+- **Maximum level** (`0x0029E080`): Flynn's, plus 1, 2, 4, 6, 9, 12 or 15 according to the latest Booster; with Booster X there is no limit.
+- **Skills** (`0x001E034C`, states 0x0F–0x12 of `0x0017FE9C`): you choose among the child's innate skills and those of the parents that can be inherited. An innate one can also be left out
+  (`0x0018307C`, `0x00185B70`, `0x00183A00`); at least one is required. There are four slots, plus one for each App from 123 to 126 (`0x0029CB94`).
+- **Mido's order** (`0x0029B3CC`, `MidoOrder`): first what the party has least of, then the value; a passive goes with the attack it boosts, and what the child will learn by itself goes last. It determines the list, what
+  X picks and what carries over in battle fusions.
+- **Recommendations** (`0x001DE238`, `0x002626FC`): the first three different demons, among those that can be made right away, by level × 20 + stats + 5 × value of each inheritable skill.
+- **Gift experience**: the **whole party** gets it, stock and newborn included, adjusted for how much stronger than the newborn each one is (`0x002CE234`, `Growth.Bestow`); in Pocky with Angel, +8 to everyone,
+  and the same in our engine. Fusions made in battle are paid out at the end, with the rewards (`0x001F81EC`, `TakeGifts`). The amount (`0x0029C360`): the one on the status sheet times 1, 1.2, 1.5, 2 or 3 according to Apps 33–36. The game also raises it for each different ancestor, but the mark that tells them apart is zero on all status sheets: that part is constant.
+- **Accident** (`0x003C8B18`, `0x003C94E0`): once in 64, twice as often with a Foul parent. A demon of higher level is born, sometimes a Slime or a Famed. The skills are not chosen (`0x001893FC`). **A fallen parent** halves the divisor, two bring it to a third (`0x0027F66C`, `0x003C8B18`: bit 1 of `+0x44`, which is the KO).
+- **The newborn goes to the stock**, even if there is an empty slot next to Flynn (measured in Pocky).
+- **The demon Apps**: more party slots, from 8 to 24 (73–88, `0x0033522C`); one MP less per skill, never below one (12–15, `0x0029ABC0`); one more stat point at each level (7–11, `0x003C26D0`). The negotiation Apps
+  are in [battle.md](battle.md).
+- **Buying an App** (`0x00282C44`, `0x0026E690`): level, flags and required Apps first; then the points count.
 
-- **68 ricette**, da due a quattro ingredienti precisi. Il risultato non nasce mai da una coppia.
-- **Quali si vedono** (`0x0029FCAC`): il risultato si può fare (bandiera, demone battuto) e almeno un ingrediente lo si ha o lo si è avuto. Finché non li si è avuti tutti, il risultato è "???".
-- **Gli ingredienti** (`0x0029BA58`, `0x00215C6C`): chi è in squadra va da sé, chi manca viene dal compendio e si paga. Di chi non si è mai avuto si vedono razza e livello, non il nome.
-- **Perché no** (`0x0018588C`), in quest'ordine: manca un ingrediente, mancano i Macca, livello troppo alto, c'è già, squadra piena (non conta se un ingrediente la libera).
-- Le abilità si scelgono fra quelle di **tutti** gli ingredienti. **Niente incidenti**: li chiama solo la fusione normale (`0x001893FC`).
+## Special fusions
 
-## La ricerca e le chiacchiere di Mido
+- **68 recipes**, of two to four exact ingredients. The result is never born from a pair.
+- **Which ones are shown** (`0x0029FCAC`): the result can be made (flag, demon defeated) and you own or have owned at least one ingredient. Until you have had them all, the result is "???".
+- **The ingredients** (`0x0029BA58`, `0x00215C6C`): those in the party go by themselves, the missing ones come from the compendium and are paid for. For those you have never had, race and level are shown, not the name.
+- **Why not** (`0x0018588C`), in this order: an ingredient is missing, not enough macca, level too high, already owned, party full (it does not count if an ingredient frees a slot).
+- The skills are chosen among those of **all** the ingredients. **No accidents**: only the normal fusion calls them (`0x001893FC`).
 
-- **Le condizioni** sono righe di `SearchTable.tbb` (tabella 0, 144 byte: genere, nome a `+4`, spiegazione a `+64`). Tre righe aprono e chiudono quelle che seguono.
-- **Chi passa**: demone o razza del figlio, solo demoni mai avuti, ingredienti che ci devono essere e che non ci devono essere (due al massimo), niente Element (razza `0x26`) (`0x003C8FDC`). Un demone scelto conta più della razza.
-- **Abilità, gruppo, resistenza** (`0x003C997C`): si guardano insieme quelle di nascita e quelle dei genitori, se si ereditano. Per la resistenza basta che il figlio non sia normale né debole, oppure una passiva che la dà: da 401 in poi
-  quattro per elemento, 427–428 luce, 425–426 buio.
-- **Che cosa si può scegliere** (`0x002A043C`): i demoni che si possono fare e che si sono già visti; le abilità che si ereditano e che un nostro demone ha avuto almeno una volta
-  (`0x001A14E4`, `Playthrough.Skilled`: entrando in squadra, nascendo, trasformandosi o imparandole, `0x0029C084`), una sola per volta. Le tre tendine aperte in Pocky il 31/12: stesse voci, stesso ordine.
-- **Troppi risultati** (`0x001DE238`): oltre 300 coppie, 2.000 col compendio, si chiede di stringere. Col compendio si guardano solo le schede da dieci livelli sotto il massimo in su. Chi viene dal compendio si paga.
-- **TOP 10**: i dieci demoni diversi col voto più alto, lo stesso dei consigli (`0x002626FC`).
-- **La pagina di Talk**, "Details" (`0x00203554`): dieci righe col pallino, e NEW su ciò che non si è ancora ascoltato: un bit per argomento, nel salvataggio (`0x00200410`, `0x002D7804`; `Playthrough.Heard`). Fino al 31/12 era un elenco del menu del campo. Confrontata con Pocky il 31/12: la barra è il ritaglio 31 e sotto resta la frase del comando Talk.
-- **Di chi è la scheda**: aprendo con L e R quella di chi nasce o dei suoi, in cima c'è una fascia arancione con "Result", "1st", "2nd", "3rd", "4th" e le frecce (`0x0029EB30`, `0x001A327C`; `StatusSheet.Turn`), in nero col carattere piccolo. Aperta con A, sulla scheda di chi nasce, c'è "Result" senza frecce. Uguale a Pocky punto per punto (31/12).
-- Scegliendo che cosa eredita, chi crescendo non impara più niente ha "None" al posto dei segni (`0x001F1164`).
-- **Talk**: i titoli stanno nella tabella 1 (64 byte: numero, bandiera, procedura di `unite.bf`, titolo a `+8`).
-- **Entrando** gira sempre la procedura 0. La prima volta Mido si presenta (bandiera 1048). Poi, col comando `0FB` (`0x0031172C`), annuncia una volta sola i demoni con una condizione appena soddisfatta (tabella 9 di
-  `UniteTable`, 65) e le ricette speciali di cui si sono avuti tutti gli ingredienti (`0x0029BA58`): `Playthrough.News`, `Told`.
+## The search and Mido's small talk
 
-## Il rito in 3D
+- **The conditions** are rows of `SearchTable.tbb` (table 0, 144 bytes: kind, name at `+4`, explanation at `+64`). Three rows open and close the ones that follow.
+- **What passes**: demon or race of the child, only demons never owned, ingredients that must be there and that must not be there (two at most), no Element (race `0x26`) (`0x003C8FDC`). A chosen demon counts more than the race.
+- **Skill, group, resistance** (`0x003C997C`): the innate ones and those of the parents, if inheritable, are looked at together. For a resistance it is enough that the child is neither normal nor weak, or has a passive that grants it: from 401 on,
+  four per element, 427–428 light, 425–426 dark.
+- **What can be chosen** (`0x002A043C`): demons that can be made and that have already been seen; skills that can be inherited and that one of our demons has had at least once
+  (`0x001A14E4`, `Playthrough.Skilled`: by joining the party, being born, transforming or learning them, `0x0029C084`), only one at a time. All three drop-downs, opened in Pocky: same entries, same order.
+- **Too many results** (`0x001DE238`): over 300 pairs, or 2,000 with the compendium, you are asked to narrow the search. With the compendium only sheets from ten levels below the maximum upward are looked at. Demons taken from the compendium are paid for.
+- **TOP 10**: the ten different demons with the highest score, the same score as the recommendations (`0x002626FC`).
+- **The Talk page**, "Details" (`0x00203554`): ten rows with a bullet, and NEW on what has not been heard yet: one bit per topic, in the save file (`0x00200410`, `0x002D7804`; `Playthrough.Heard`). It was compared with Pocky: the bar is clip 31 and the phrase of the Talk command stays below.
+- **Whose sheet it is**: when you open with L and R the sheet of the child or of its parents, at the top there is an orange band with "Result", "1st", "2nd", "3rd", "4th" and the arrows (`0x0029EB30`, `0x001A327C`; `StatusSheet.Turn`), in black with the small font. Opened with A, the child's sheet has "Result" with no arrows. Identical to Pocky point by point.
+- When choosing what to inherit, a demon that will learn nothing more by leveling up shows "None" in place of the marks (`0x001F1164`).
+- **Talk**: the titles are in table 1 (64 bytes: number, flag, procedure of `unite.bf`, title at `+8`).
+- **On entering**, procedure 0 always runs. The first time Mido introduces himself (flag 1048). Then, with command `0FB` (`0x0031172C`), he announces, once only, the demons with a condition that has just been met (table 9 of
+  `UniteTable`, 65) and the special recipes whose ingredients you have all had (`0x0029BA58`): `Playthrough.News`, `Told`.
 
-`Rite` mostra la scena del gioco (`camp/jakyou_union2`, `3`, `4`, e `union2_ac` se va storta; `0x001EE99C`); che cosa succede, passo per passo, sta in `Burroughs.Play/RiteCourse.cs` (`0x00329DA4`, prove in `RiteCourseTests`):
+## The 3D ritual
 
-| | Due demoni | Tre o quattro |
+`Rite` shows the game's scene (`camp/jakyou_union2`, `3`, `4`, and `union2_ac` if it goes wrong; `0x001EE99C`). What happens, step by step, is in `Burroughs.Play/RiteCourse.cs` (`0x00329DA4`, tests in `RiteCourseTests`):
+
+| | Two demons | Three or four |
 |---|---|---|
-| suono d'inizio | 0AA | 0AB, 0AC |
-| lampo, e dal passo dopo si vede chi è nato | 654 | 785 |
-| lo stesso se va storta | 800 | 885 |
+| start sound | 0AA | 0AB, 0AC |
+| flash, and from the next step you see who is born | 654 | 785 |
+| the same if it goes wrong | 800 | 885 |
 
-Musica 6B, suono 0AD al lampo, 0AE se va storta. **X o giù** porta al lampo; se va storta si salta due volte. A e B non fanno niente. Poi resta la scena `_loop` a telecamera ferma, il nuovo nato svanisce in 20 passi, si
-presenta col suo ritratto (`ProcNkmResult` di `DevilLvUp.bf`), dieci passi per farsi buio e dieci per schiarirsi, e nella sala senza Mido arriva "Fusion Result" con la musica 3C: tutta la squadra al suo posto, coi punti
-presi. Lì nessuno si trasforma (`0x0018DD84`). Se va storta tutto si tinge di rosso, e prima del demone si scusa Mido, senza nessuno davanti (`ProcUniteAccident`). Confrontato con Pocky il 30/12, incidente compreso:
-`attrezzi/storto.py` trucca il dado (byte 1 della tabella 0 di `UniteTable`).
+Music 6B, sound 0AD at the flash, 0AE if it goes wrong. **X or down** skips to the flash; if it goes wrong you skip twice. A and B do nothing. Then the `_loop` scene stays with a still camera, the newborn fades over 20 steps, introduces
+itself with its portrait (`ProcNkmResult` of `DevilLvUp.bf`), ten steps to go dark and ten to brighten, and in the room without Mido "Fusion Result" arrives with music 3C: the whole party in its place, with the points
+gained. Nobody transforms there (`0x0018DD84`). If it goes wrong everything turns red, and before the demon Mido apologizes, with nobody in front (`ProcUniteAccident`). Compared with Pocky, accident included:
+`attrezzi/storto.py` rigs the random roll (byte 1 of table 0 of `UniteTable`).
 
-- **Il rosso** è il solo materiale del gioco che toglie invece di aggiungere (`FuncReverseSubtract`); uno solo moltiplica, il murale in `m002_09`, guardato da noi e non in Pocky. Prima si sommava l'uno e si copriva con l'altro.
+- **The red** is the only material in the game that subtracts instead of adding (`FuncReverseSubtract`); only one multiplies, the mural in `m002_09`, looked at in our engine and not in Pocky. Drawing the former as additive, or the latter as opaque, is wrong.
 
-- **Luci**: Mido e i demoni prendono l'ambiente pieno, la sala niente: solo la sua emissione. Misurato in Pocky (corde (16,125,248), da noi (17,138,255)); il file metterebbe le luci nei gruppi al contrario, e chi le assegna non l'ho trovato
-  (`StageLight.Around`). Il gruppo di ogni materiale (`+0x294` da MTOB) SPICA lo legge e non lo riporta: lo mette `CgfxFile`.
-- **Dove sta il nuovo nato**: 7,5 sotto la mira, a 94 dalla telecamera (`Rite.Reach`). Misurato, più o meno 3: il gioco prende la distanza da `+0x52C` del gestore della telecamera (`0x002A0DE8`), chi la scriva non l'ho trovato.
-- `271`, che in `DevilLvUp.bf` dà alle frasi il numero di chi è nato, è dedotto da dove sta: la funzione non è stata letta.
-- Senza la cartella `rito` resta la barra "Fusing" da sola. `jakyou_in`, `jakyou_out` e `jakyou` il gioco non li carica mai.
+- **Lights**: Mido and the demons take the full ambient light, the room none: only its emission. Measured in Pocky (ropes (16,125,248), ours (17,138,255)); the file would put the lights in the groups the other way around, and what assigns them was not found
+  (`StageLight.Around`). The group of each material (`+0x294` from MTOB) is read by SPICA but not reported: `CgfxFile` provides it.
+- **Where the newborn stands**: 7.5 below the aim point, 94 from the camera (`Rite.Reach`). Measured, give or take 3: the game takes the distance from `+0x52C` of the camera manager (`0x002A0DE8`); what writes it was not found.
+- `271`, which in `DevilLvUp.bf` gives the phrases the number of the newborn, is inferred from where it sits: the function was not read.
+- Without the `rito` folder only the "Fusing" bar remains. The game never loads `jakyou_in`, `jakyou_out` and `jakyou`.
 
-## La sala di Mido
+## Mido's room
 
-`Hall`: la stanza (`jakyou_all`) e Mido (`jakyou_all_mido`), che sul 3DS riempiono lo schermo di sopra finché si sta da lui (`0x001F2F58`). La telecamera gira da capo ogni 510 passi e i due modelli vanno insieme
-(`0x0026C7E8`). Qui sta sotto al menu, al posto del mondo: ai lati delle pagine, e intera quando Mido parla. Vista a schermo il 30/12. La musica è la 67; dopo ogni fusione passa alla 68, alla 69, e da capo
-(`0x00184858`). Uscendo torna quella del posto.
+`Hall`: the room (`jakyou_all`) and Mido (`jakyou_all_mido`), which on the 3DS fill the top screen while you are with him (`0x001F2F58`). The camera goes around from the start every 510 steps and the two models move together
+(`0x0026C7E8`). Here it sits under the menu, in place of the world: at the sides of the pages, and whole when Mido speaks. Seen on screen. The music is 67; after each fusion it changes to 68, to 69, and starts over
+(`0x00184858`). When you leave, the music of the place returns.
 
-## Il compendio
+## The compendium
 
-- **Si scrive da solo una volta**, quando si ha un demone per la prima volta, arruolato o fuso (`0x0029C178`). Poi resta com'era finché non lo si riscrive a mano (Book, Overwrite): è gratis. In verde ciò che è migliore di quanto
-  c'è scritto, in rosso ciò che è peggiore (`0x0022D33C`).
-- **Quanto costa** (`0x0029D100`, `BibleCalcTable`): PV, PM e statistiche; resistenze per livello; le abilità di nascita; la più alta fra quelle aggiunte. Per il moltiplicatore della scheda, per 3 alla difficoltà 2, e con lo
-  sconto migliore fra le App 42–45 (5, 10, 20, 50%).
-- **Perché no** (`0x003A80E8`): i Macca, c'è già, squadra piena.
-- **Sort** (tasto X, `0x0022D5C8`): razza e poi dal più forte, livello della scheda, nome, dal più caro. Al contrario si rovescia tutto, pari merito compresi. La scelta resta nel salvataggio (elenco 15).
-- I salvataggi di prima non hanno il compendio: ci si trova la squadra di allora, e gli altri demoni già avuti com'erano di nascita.
+- **It is written by itself only once**, when you get a demon for the first time, recruited or fused (`0x0029C178`). Then it stays as it was until you rewrite it by hand (Book, Overwrite): it is free. In green what is better than
+  what is written, in red what is worse (`0x0022D33C`).
+- **What it costs** (`0x0029D100`, `BibleCalcTable`): HP, MP and stats; resistances by level; the innate skills; the highest among the added ones. Times the multiplier on the status sheet, times 3 at difficulty 2, and with the
+  best discount among Apps 42–45 (5, 10, 20, 50%).
+- **Why not** (`0x003A80E8`): the macca, already owned, party full.
+- **Sort** (key X, `0x0022D5C8`): race and then from the strongest, level on the sheet, name, from the most expensive. Reversed, everything flips, ties included. The choice is kept in the save file (list 15).
+- Saves from earlier versions have no compendium: it then holds the party of that moment as it was, and the other demons already owned as they are at birth.
 
-## Provato
+## Tested
 
-Provato sulle tabelle vere con le squadre del pilota, 3.000 fusioni ciascuna: un incidente ogni 65. Il 30/12 pagine, tasti, suoni e rito sono stati confrontati con Pocky un tasto alla volta, e provati in partita, sul campo e in città
-(copioni `mido`, `mido-libro`, `mido-registra`, `mido-riscrivi`, `rito`, `rito-citta`). `--rito=3`, `4` o `storto` fa vedere quel rito
-qualunque sia la fusione. Quello con tre e quattro demoni è guardato da noi, non in Pocky.
-Le schede e la ricerca le provano `mido-schede` e `mido-cerca`.
+Tried on the real tables with the automatic player's parties, 3,000 fusions each: one accident every 65. Pages, keys, sounds and ritual were compared with Pocky one key at a time, and tried in play, in the field and in town
+(scripts `mido`, `mido-libro`, `mido-registra`, `mido-riscrivi`, `rito`, `rito-citta`). `--rito=3`, `4` or `storto` shows that ritual
+whatever the fusion is. The one with three and four demons was looked at in our engine, not in Pocky.
+The status sheets and the search are tested by `mido-schede` and `mido-cerca`.
 
-## Che cosa è nostro
+## What is ours
 
-- La scheda del figlio e la barra "Fusing" stanno su uno schermo solo: la barra in fondo al rito (nel gioco è sullo schermo di sotto).
-- Nell'elenco del compendio il pallino verde segna chi è già in squadra: il ritaglio è del gioco, il significato è una nostra lettura.
-- La riserva con più di otto demoni scorre due file alla volta, dietro al cursore: come lo mostri il gioco non è stato guardato.
-- Si vendono solo le App che da noi fanno qualcosa (`CampMenu.Working`): dal 29/12 sono tutte quelle della tabella con un nome.
+- The child's status sheet and the "Fusing" bar are on a single screen: the bar at the bottom of the ritual (in the game it is on the lower screen).
+- In the compendium list the green bullet marks who is already in the party: the clip is the game's, the meaning is our reading.
+- A stock with more than eight demons scrolls two rows at a time, following the cursor: how the game shows it was not looked at.
+- Only the Apps that do something in our engine are sold (`CampMenu.Working`): these are all the ones in the table that have a name.
 
-## La cornice verde
+## The green frame
 
-Nei risultati (`0x002D9F5C`) e nel rito (`0x002413F0`) la cornice della figurina scelta, gruppo 13, si somma a ciò che copre: gialla sulla striscia arancione, verde chiara sul grigio. "New", la riga che sale e la freccia
-vengono dopo e coprono. Da noi sono due fogli sopra al menu, `_gleam` e `_above` (`CampMenu.Fusion.cs`); sul secondo sta anche la finestra dell'ordine.
+In the results (`0x002D9F5C`) and in the ritual (`0x002413F0`) the frame of the selected figure, group 13, is added to what it covers: yellow on the orange band, light green on grey. "New", the rising line and the arrow
+come after it and cover it. In our engine these are two layers above the menu, `_gleam` and `_above` (`CampMenu.Fusion.cs`); the sort window is also on the second.
 
-## A squadra e compendio pieni (31/12)
+## With a full party and compendium
 
-Stessa partita nei due (`attrezzi/pieno.py`), stessi tasti, foto affiancate (`attrezzi/menu_coppie.py`). Coincidono con Pocky contenuto, ordine e pagine di Results, Combination, Select Skill, Special, View, Overwrite; i prezzi del compendio, 27 demoni
-com'erano e 12 a un livello di meno, tornano tutti alla cifra (`0x0029D100`).
+The same game state in both (`attrezzi/pieno.py`), same keys, screenshots side by side (`attrezzi/menu_coppie.py`). Content, order and pages of Results, Combination, Select Skill, Special, View, Overwrite match Pocky; the compendium prices, 27 demons
+as they were and 12 one level lower, all come out to the digit (`0x0029D100`).
 
-- **I tre consigli** si raggiungono anche dalle file di Fusion e di Book, non solo dalla prima; B con un consiglio acceso torna alla fila, e dalla scheda di un consiglio si torna alla fila da cui si era partiti.
-- **Il fondo** di Recommended, Conditions e Select Skill è quello grigio dei menu (`commonbg`), senza foglio bianco sopra. In Conditions destra e sinistra non fanno niente.
-- **I PM** sono quelli che pagherebbe chi si guarda, con gli sconti delle App (`0x0029ABC0`), nelle schede e in Select Skill; le passive dicono 0. In Analyze il prezzo è pieno (tipo 6, `0x0029AB24`).
-- **Overwrite**: la scheda di com'è adesso si colora contro com'è scritto (numeri, livello, NextEXP e scarti, `0x001A4030`–`0x001A41D4`); Y passa da NEW a OLD anche a scheda aperta. In OLD il gioco mette anche una targhetta "Compendium" sullo schermo di sopra: da noi no.
-- **Special**: il titolo è "Result" come in Search, e chi è "???" non è grigio.
-- "MW Off" (R) nasconde la finestra di Mido dello schermo di sopra: da noi quella finestra non c'è, e nemmeno il tasto.
+- **The three recommendations** can also be reached from the rows of Fusion and of Book, not only from the first one; B with a recommendation lit returns to the row, and from the sheet of a recommendation you return to the row you started from.
+- **The background** of Recommended, Conditions and Select Skill is the grey one of the menus (`commonbg`), with no white sheet on top. In Conditions right and left do nothing.
+- **The MP** are those that the demon being looked at would pay, with the App discounts (`0x0029ABC0`), on status sheets and in Select Skill; passives show 0. In Analyze the price is the full one (type 6, `0x0029AB24`).
+- **Overwrite**: the sheet of how the demon is now is colored against how it is written (numbers, level, NextEXP and differences, `0x001A4030`–`0x001A41D4`); Y switches from NEW to OLD even with the sheet open. In OLD the game also puts a "Compendium" name plate on the top screen: we do not.
+- **Special**: the title is "Result" as in Search, and a demon that is "???" is not greyed out.
+- "MW Off" (R) hides Mido's window on the top screen: we do not have that window, nor the key.
 
-## Che cosa manca
+## What is missing
 
-- **I riquadri del rito** sono fermi e in piccolo, in alto a destra: nel gioco stanno sullo schermo di sotto. La scritta "Scanned" sale di venti punti in otto passi, e rifà il moto quando diventa rossa (`0x00403494`, `0x0032A528`). I tempi sono quelli delle tabelle `0x403404`, `0x403414`, `0x403424`.
-- Le frasi di Mido che nel gioco restano sullo schermo di sopra mentre si sfoglia ("Which demon do you wish to create?", testi 8–14): da noi non c'è posto.
-- La frase che dice quante coppie ci sono è nostra. Il giallo di "Run Search" è misurato. I pari merito fra le passive (`0x002C6C54`) restano nell'ordine in cui stavano: fino a dieci voci l'ordinamento del gioco (`0x002B7F0A`) non li scambia.
-- **Recovery** (da 100 a 107): camminando, ogni 1500 unità Flynn riprende il 2% o il 5% di HP e MP, e con le due App della squadra anche i demoni in campo (`Playthrough.Stroll`,
-  `0x003A68E0`, `0x003A6BA4`). Gli orecchini 678 e 683 danno il 2% in più, le abilità 454 e 455 il 2% al demone che le ha. Sulla mappa del mondo la strada conta la metà.
-- Le App hanno tutte il loro sistema. **Demon Fusion Lite** (27) sta in [battaglia.md](battaglia.md).
-- **Le figurine** dei risultati e del rito hanno il ritratto di 91x145 posato al ritaglio 218 e tagliato dal riquadro (`0x002D9BE8`, `0x00241118`).
+- **The ritual panels** are still and small, at the top right: in the game they are on the lower screen. The word "Scanned" rises by twenty points in eight steps, and repeats the motion when it turns red (`0x00403494`, `0x0032A528`). The times are those of tables `0x403404`, `0x403414`, `0x403424`.
+- Mido's phrases that in the game stay on the top screen while you browse (such as the one asking which demon you wish to create, texts 8–14): we have no place for them.
+- The phrase that says how many pairs there are is ours. The yellow of "Run Search" is measured. Ties among passives (`0x002C6C54`) keep the order they were in: up to ten entries the game's sort (`0x002B7F0A`) does not swap them.
+- **Recovery** (100 to 107): while walking, every 1500 units Flynn recovers 2% or 5% of HP and MP, and with the two party Apps the demons on the field do too (`Playthrough.Stroll`,
+  `0x003A68E0`, `0x003A6BA4`). Earrings 678 and 683 give 2% more, skills 454 and 455 give 2% to the demon that has them. On the world map the distance counts half.
+- All the Apps have their system. **Demon Fusion Lite** (27) is in [battle.md](battle.md).
+- **The figures** of the results and of the ritual have the 91x145 portrait placed at clip 218 and cut by the panel (`0x002D9BE8`, `0x00241118`).

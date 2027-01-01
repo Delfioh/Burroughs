@@ -6,7 +6,7 @@ using System.Numerics;
 
 namespace Burroughs.Events;
 
-/// <summary>Un fotogramma della telecamera di una ripresa.</summary>
+/// <summary>One frame of a shot's camera.</summary>
 public readonly record struct CloseEye(Vector3 From, Vector3 At, float Twist, float Fov)
 {
     public static CloseEye Mix(CloseEye a, CloseEye b, Func<float, float> ease, float share)
@@ -16,14 +16,14 @@ public readonly record struct CloseEye(Vector3 From, Vector3 At, float Twist, fl
     }
 }
 
-/// <summary>Una delle 28 riprese pronte (event/BustUpEvent): la telecamera e i quattro posti, un valore per passo.</summary>
-/// <param name="Spots">Fondale, A, B, C. Null se la ripresa non ha quel posto; una riga sola se sta fermo.</param>
+/// <summary>One of the 28 ready-made shots (event/BustUpEvent): the camera and the four places, one value per step.</summary>
+/// <param name="Spots">Backdrop, A, B, C. Null if the shot does not have that place; a single row if it stays still.</param>
 public sealed record CloseCut(string Name, CloseEye[] Eyes, Vector3[]?[] Spots)
 {
     public CloseEye Eye(int step) => Eyes[Math.Min(step, Eyes.Length - 1)];
     public Vector3? Spot(int place, int step) => Spots[place] is { Length: > 0 } way ? way[Math.Min(step, way.Length - 1)] : null;
 
-    /// <summary>Come lo scrive la sonda: una riga per ripresa col nome, poi numeri in virgola mobile.</summary>
+    /// <summary>As the probe writes it: one row per shot with the name, then floating point numbers.</summary>
     public static CloseCut[] Read(BinaryReader file)
     {
         var cuts = new CloseCut[file.ReadInt32()];
@@ -59,24 +59,24 @@ public sealed record CloseCut(string Name, CloseEye[] Eyes, Vector3[]?[] Spots)
     private static Vector3 Point(BinaryReader file) => new(file.ReadSingle(), file.ReadSingle(), file.ReadSingle());
 }
 
-/// <summary>Una lastra del palco: un personaggio in primo piano o il fondale. Le dissolvenze sono quelle di 0x002A8AB0.</summary>
+/// <summary>A plate of the stage: a character in close-up or the backdrop. The fades are those of 0x002A8AB0.</summary>
 public sealed class CloseCard
 {
-    /// <summary>Il personaggio (NpcData.tbb), oppure 0 se è un fondale.</summary>
+    /// <summary>The character (NpcData.tbb), or 0 if it is a backdrop.</summary>
     public int Person { get; }
     public int Backdrop { get; }
     public int Pose { get; internal set; }
     public int Dress { get; internal set; } = 1;
     public int Shade { get; internal set; } = 1;
-    /// <summary>La faccia di prima, che se ne va sopra a quella nuova.</summary>
+    /// <summary>The previous face, which goes away on top of the new one.</summary>
     public (int Pose, int Dress, int Shade)? Before { get; internal set; }
     public float BeforeAlpha { get; internal set; }
     public float Alpha { get; internal set; }
-    /// <summary>Quanta luce prende: a zero è una sagoma nera (0x001CE8A4, 0x001CE900).</summary>
+    /// <summary>How much light it takes: at zero it is a black silhouette (0x001CE8A4, 0x001CE900).</summary>
     public float Light { get; internal set; } = 1;
     public Vector3 Place { get; internal set; }
     public bool Speaks { get; internal set; } = true;
-    /// <summary>Mezzo lato della lastra: 25 le figure, 150 i fondali.</summary>
+    /// <summary>Half the side of the plate: 25 for figures, 150 for backdrops.</summary>
     public float Half => Person == 0 ? 150 : 25;
     public bool Seen => Hold != Holds.Off && (Alpha > 0 || Before != null);
 
@@ -103,7 +103,7 @@ public sealed class CloseCard
             case Fades.Kindle: (Alpha, Light, Shown) = (1, 0, true); break;
             case Fades.Replace or Fades.Enter or Fades.Appear: Alpha = 0; Shown = true; Before = null; break;
         }
-        // La prima volta che si vede, se nessuno gli ha detto che faccia fare, prende la prima.
+        // The first time it is seen, if nobody has told it which face to make, it takes the first one.
         if (Shown && Person != 0 && Pose == 0) Pose = 1;
     }
 
@@ -136,13 +136,13 @@ public sealed class CloseCard
             case Fades.Kindle: Light = Share(0, Lasts); break;
         }
         if (Steps < Lasts) return;
-        if (Shown && Fade != Fades.Loom) Light = 1; // chi è comparso nero lo resta finché 09F non lo illumina
+        if (Shown && Fade != Fades.Loom) Light = 1; // whoever appeared black stays so until 09F lights them up
         (Steps, Lasts, Fade) = (0, 0, Fades.None);
         if (Shown) (Alpha, Before, BeforeAlpha) = (1, null, 0);
         else Hold = Holds.Off;
     }
 
-    /// <summary>Durante il volo della telecamera chi resta appare nell'ultimo terzo e chi va via sparisce nel primo.</summary>
+    /// <summary>During the camera's flight whoever stays appears in the last third and whoever goes away vanishes in the first.</summary>
     private void Drift(float third)
     {
         if (Shown ? Alpha >= 1 || Fade is Fades.Face or Fades.Swap or Fades.Appear || Moved < Moves - third : Alpha <= 0 || Fade == Fades.Leave) return;
@@ -154,12 +154,12 @@ public sealed class CloseCard
 }
 
 /// <summary>
-/// Il palco dei primi piani (comandi 085-08F, 0x002FC260): lastre dipinte a distanze diverse e una telecamera che ci si muove davanti.
-/// Le riprese sono 28, il comando 087 ne sceglie una; da una all'altra la telecamera vola, e il fondale si allontana di 75.
+/// The stage of the close-ups (commands 085-08F, 0x002FC260): plates painted at different distances and a camera moving in front of them.
+/// There are 28 shots, command 087 picks one; from one to another the camera flies, and the backdrop moves 75 farther away.
 /// </summary>
 public sealed class CloseStage
 {
-    /// <summary>La ripresa "via tutti": resta solo il fondale, che sfuma; sopra si vede ciò che c'è in 2D.</summary>
+    /// <summary>The "everyone out" shot: only the backdrop remains, which fades; what is in 2D is seen on top.</summary>
     public const int Clear = 200;
     private const int ClearCut = 11, Pairs = 15;
     private const float Aside = 75;
@@ -178,9 +178,9 @@ public sealed class CloseStage
 
     public CloseEye Eye { get; private set; }
     public bool Open => _cut != null;
-    /// <summary>La telecamera sta andando da una ripresa all'altra: chi vuole parlare aspetta.</summary>
+    /// <summary>The camera is going from one shot to another: whoever wants to talk waits.</summary>
     public bool Flying => _flight > 0;
-    /// <summary>Dal più lontano al più vicino.</summary>
+    /// <summary>From the farthest to the nearest.</summary>
     public IEnumerable<CloseCard> Cards => _cards.OfType<CloseCard>().Where(c => c.Seen).OrderBy(c => c.Place.Z);
 
     private static float Straight(float share) => share;
@@ -201,9 +201,9 @@ public sealed class CloseStage
         if (_backdrop == card) _backdrop = null;
     }
 
-    /// <summary>0x00249DA4: una lastra va a un posto.</summary>
-    /// <param name="enters">Chi trova il posto libero compare in dieci passi invece che in quattro (0x002FC580, 0x00249EE4).</param>
-    /// <param name="face">La faccia con cui entra, se è lui il nuovo arrivato.</param>
+    /// <summary>0x00249DA4: a plate goes to a place.</summary>
+    /// <param name="enters">Whoever finds the place free appears in ten steps instead of four (0x002FC580, 0x00249EE4).</param>
+    /// <param name="face">The face it comes in with, if it is the newcomer.</param>
     internal void Put(CloseCard card, int slot, bool enters = false, (int Pose, int Dress, int Shade)? face = null)
     {
         card.Shown = true;
@@ -229,7 +229,7 @@ public sealed class CloseStage
         }
     }
 
-    /// <summary>Uno viene avanti, al posto A, e l'altro passa dietro, al B (comandi 09D e 27C: 0x0031C0D0, 0x00329020). Chi dei due non c'era entra più piano.</summary>
+    /// <summary>One comes forward, to place A, and the other goes behind, to B (commands 09D and 27C: 0x0031C0D0, 0x00329020). Whichever of the two was not there comes in more slowly.</summary>
     internal void Swap(CloseCard behind, CloseCard ahead, (int, int, int)? face = null)
     {
         int back = Array.IndexOf(_seats, behind), front = Array.IndexOf(_seats, ahead);
@@ -238,10 +238,10 @@ public sealed class CloseStage
         else { Put(ahead, 1); Put(behind, 2, true, face); }
     }
 
-    /// <summary>Via tutti dai tre posti davanti (comando 090, 0x0031C204).</summary>
+    /// <summary>Everyone out of the three front places (command 090, 0x0031C204).</summary>
     internal void Vacate() { for (int i = 1; i < 4; i++) Seat(null, i); }
 
-    /// <summary>Un'altra faccia: se si vede, quella di prima svanisce in 6 passi (0x002AEDCC).</summary>
+    /// <summary>Another face: if it is visible, the previous one fades away in 6 steps (0x002AEDCC).</summary>
     internal static void Face(CloseCard card, int pose, int dress, int shade)
     {
         pose = Math.Max(1, pose);
@@ -257,12 +257,12 @@ public sealed class CloseStage
 
     internal CloseCard? Of(int person) => _seats.Skip(1).FirstOrDefault(c => c != null && c.Person == person);
 
-    /// <summary>Verso chi punta la finestra: 3 a sinistra, 4 a destra, 5 al centro (0x00403834).</summary>
+    /// <summary>Which way the window points: 3 to the left, 4 to the right, 5 to the center (0x00403834).</summary>
     internal int Side(CloseCard card) => (_asked % 100 is var n && _asked != Clear && n >= Pairs, card.Slot) switch { (false, 1) => 4, (false, _) => 3, _ => 5 };
 
     internal void Light(int? person) { foreach (var c in _seats.Skip(1)) if (c != null) c.Speaks = person == null || c.Person == person; }
 
-    /// <returns>0 durante un volo, 1 se ha preso il posto di un altro, 2 se era libero, 3 se veniva da un altro posto.</returns>
+    /// <returns>0 during a flight, 1 if it took another one's place, 2 if it was free, 3 if it came from another place.</returns>
     private int Seat(CloseCard? card, int slot)
     {
         int how = 2;
@@ -288,10 +288,10 @@ public sealed class CloseStage
         card.Slot = -1;
     }
 
-    /// <summary>Da quanto lontano arrivano le figure quando si torna dalla ripresa vuota, o ci si va.</summary>
+    /// <summary>From how far the figures arrive when coming back from the empty shot, or going to it.</summary>
     private float Shift => _aside == _wasAside ? 0 : _aside ? -Aside : Aside;
 
-    /// <summary>Comando 087 (0x002204A8).</summary>
+    /// <summary>Command 087 (0x002204A8).</summary>
     internal void Cut(int number, int ease, int steps)
     {
         (_before, _asked, _wasAside, _aside) = (_asked, number, _aside, number >= 100);
@@ -318,7 +318,7 @@ public sealed class CloseStage
         else if (_before == Clear && _backdrop != null) Seat(_backdrop, 0);
     }
 
-    /// <summary>All'inizio del volo ogni lastra sa dove deve arrivare (0x00126920).</summary>
+    /// <summary>At the start of the flight every plate knows where it has to arrive (0x00126920).</summary>
     private void TakeOff()
     {
         float to = _aside ? Aside : 0;

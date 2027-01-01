@@ -15,15 +15,15 @@ public class BannerTests
         Assert.True(full.Plus(1).Halved(full));
         Assert.False(full.After(Outcome.Normal).Halved(full));
         var one = new TurnIcons(3, 4);
-        Assert.False(one.After(Outcome.Normal).Halved(one)); // se ne va la mezza che c'era
-        Assert.Equal(10, Banners.BriefGrins); // in automatica il ritratto cambia venti fotogrammi dopo il colpo
+        Assert.False(one.After(Outcome.Normal).Halved(one)); // the half point that was there goes away
+        Assert.Equal(10, Banners.BriefGrins); // in auto-battle the portrait changes twenty frames after the hit
     }
 
     [Fact]
     public void An_automatic_action_takes_twenty_one_steps()
     {
-        Assert.Equal(21, Banners.BriefWaits + Banners.BriefEnds); // misurato in Pocky: un esito ogni 42 fotogrammi, nel turno nostro e nel loro
-        Assert.Equal(56, Banners.BriefTheirEnd + Banners.BriefReturns + Banners.BriefBegins + Banners.BriefWaits); // dal colpo loro al nostro
+        Assert.Equal(21, Banners.BriefWaits + Banners.BriefEnds); // measured in the original: one outcome every 42 frames, in our turn and in theirs
+        Assert.Equal(56, Banners.BriefTheirEnd + Banners.BriefReturns + Banners.BriefBegins + Banners.BriefWaits); // from their hit to ours
         Assert.Equal(21, Banners.TheyFollow + Banners.BriefTheirs + Banners.BriefTheirEnd);
     }
 

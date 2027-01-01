@@ -15,9 +15,9 @@ public class StrayingTests
         var gone = Demon(Lost | 1 << (int)Ailment.Poison);
         Assert.Equal((false, false, true), (gone.Standing, gone.Fallen, gone.Astray));
         gone.Leave();
-        Assert.Equal((20, Lost), (gone.Hp, gone.Ailments)); // la battaglia finisce, il veleno passa, lui manca ancora
+        Assert.Equal((20, Lost), (gone.Hp, gone.Ailments)); // the battle ends, the poison passes, they are still missing
         gone.Rest();
-        Assert.Equal((20, 5, Lost), (gone.Hp, gone.Mp, gone.Ailments)); // nemmeno il terminale lo riporta
+        Assert.Equal((20, 5, Lost), (gone.Hp, gone.Mp, gone.Ailments)); // not even the terminal brings them back
         var other = Demon(1 << (int)Ailment.Poison);
         other.Rest();
         Assert.Equal((40, 9, 0), (other.Hp, other.Mp, other.Ailments));
@@ -39,7 +39,7 @@ public class StrayingTests
         var (here, one, two) = (Demon(), Demon(Lost), Demon(Lost));
         (here.Missed, one.Missed, two.Missed) = (4, 9, 9);
         Assert.Null(Straying.Next(new[] { here, one, two }, false, dice));
-        Assert.Equal((0, 10, 10), (here.Missed, one.Missed, two.Missed)); // ma la battaglia si conta lo stesso
+        Assert.Equal((0, 10, 10), (here.Missed, one.Missed, two.Missed)); // but the battle counts all the same
         Fighter? back = null;
         for (int i = 0; i < 20 && back == null; i++) back = Straying.Next(new[] { here, one, two }, true, dice);
         Assert.Same(one, back);

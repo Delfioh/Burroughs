@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La battaglia che va da sola, e i cambi a metà.</summary>
+/// <summary>The battle that runs by itself, and switching it halfway.</summary>
 public class AutoPlayTests
 {
     private const int Fire = 2, Ice = 3;
@@ -19,7 +19,7 @@ public class AutoPlayTests
         [4] = new(4, "dia", 1, 3, Reach.OneAlly, 9, 0, 100, 0, 0),
     };
 
-    /// <param name="affinities">Coppie elemento, tipo: 1 annulla, 2 debole, 3 riflette, 4 assorbe.</param>
+    /// <param name="affinities">Pairs of element and type: 1 nullifies, 2 weak, 3 repels, 4 drains.</param>
     private static Fighter Foe(string name, int hp, params (int Element, int Kind)[] affinities)
     {
         var table = Enumerable.Repeat(new Resistance(0, 100), Resistance.Count).ToArray();
@@ -27,9 +27,9 @@ public class AutoPlayTests
         return new() { Name = name, Enemy = true, Hp = hp, MaxHp = hp, Resistances = table };
     }
 
-    /// <summary>Chi ha lo Smirk non ha punti deboli (0x00228CAC).</summary>
+    /// <summary>Whoever has Smirk has no weak points (0x00228CAC).</summary>
     [Fact]
-    public void Lo_Smirk_nasconde_il_punto_debole()
+    public void Smirk_hides_the_weak_point()
     {
         var foe = Foe("a", 50, (Fire, 2));
         Assert.Equal(1, Play(Demon(1, 2), new[] { foe }).Skill?.Id);
@@ -37,18 +37,18 @@ public class AutoPlayTests
         Assert.Null(Play(Demon(1, 2), new[] { foe }).Skill);
     }
 
-    /// <summary>Le abilità si guardano dalla meno cara, ma una passiva in mezzo non la scavalca nessuno (0x002196A4).</summary>
+    /// <summary>Skills are looked at from the cheapest, but nothing jumps over a passive in between (0x002196A4).</summary>
     [Fact]
-    public void Una_passiva_in_mezzo_ferma_il_conto_dei_costi()
+    public void A_passive_in_the_middle_stops_the_cost_count()
     {
         var foes = new[] { Foe("a", 50, (Fire, 2), (Ice, 2)) };
         Assert.Equal(2, Play(Demon(1, 2), foes).Skill?.Id);
         Assert.Equal(1, Play(Demon(1, 450, 2), foes).Skill?.Id);
     }
 
-    /// <summary>Chi annulla lo stato che un'abilità dà ferma anche quella, e chi ce l'ha già non la merita (0x002287C4, 0x00227B28).</summary>
+    /// <summary>Whoever nullifies the ailment that a skill gives stops that skill too, and whoever already has it does not deserve it (0x002287C4, 0x00227B28).</summary>
     [Fact]
-    public void Le_abilita_di_stato_guardano_le_resistenze_agli_stati()
+    public void Ailment_skills_look_at_ailment_resistances()
     {
         Book[5] = new(5, "dormina", 3, 2, Reach.OneFoe, 17, 0, 100, 5, 60);
         Fighter One(int kind) => Foe("a", 50, (0, 1), (11, kind));
@@ -59,9 +59,9 @@ public class AutoPlayTests
         Assert.Empty(Play(Demon(5), new[] { asleep }).Targets);
     }
 
-    /// <summary>In battaglia la borsa è di Flynn; un demone usa solo gli oggetti della sua abilità, 471 i rimedi e 475 le pietre (0x00394FAC).</summary>
+    /// <summary>In battle the bag is Flynn's; a demon only uses the items of its skill, 471 the remedies and 475 the stones (0x00394FAC).</summary>
     [Fact]
-    public void Un_demone_usa_solo_gli_oggetti_della_sua_abilita()
+    public void A_demon_uses_only_the_items_of_its_skill()
     {
         Item Of(int trade) => new(1, "", 0, 0, 0, 0, 0, 0, false, true, false, 1, 0) { Trade = trade };
         var medic = new Fighter { Passives = new[] { new Passive(471, 0, 0, 0, 0, -1, 0, 0, 0) { Handles = 1 } } };
@@ -75,7 +75,7 @@ public class AutoPlayTests
         AutoPlay.Choose(mode, who, foes, id => Book.GetValueOrDefault(id), knows ?? (_ => true));
 
     [Fact]
-    public void Senza_App_un_colpo_normale_a_chi_ha_meno_vita()
+    public void Without_the_App_a_normal_attack_on_whoever_has_least_HP()
     {
         var foes = new[] { Foe("a", 30, (Fire, 2)), Foe("b", 10), Foe("c", 20) };
         var move = Play(Demon(1), foes, AutoMode.Plain);
@@ -83,18 +83,18 @@ public class AutoPlayTests
     }
 
     [Fact]
-    public void Col_puntamento_cerca_il_punto_debole_e_spende_il_meno_possibile()
+    public void With_targeting_it_looks_for_the_weak_point_and_spends_as_little_as_possible()
     {
         var foes = new[] { Foe("a", 30, (Fire, 2), (Ice, 2)), Foe("b", 10) };
         var move = Play(Demon(1, 2), foes);
         Assert.Equal(("bufu", "a"), (move.Skill?.Name, move.Targets.Single().Name));
         var poor = Demon(1, 2);
-        poor.Mp = 3; // non può permettersi niente: colpo normale
+        poor.Mp = 3; // it cannot afford anything: normal attack
         Assert.Equal((null, "b"), (Play(poor, foes).Skill, Play(poor, foes).Targets.Single().Name));
     }
 
     [Fact]
-    public void Un_colpo_per_tutti_solo_se_nessuno_lo_ferma()
+    public void One_hit_for_everyone_only_if_nobody_stops_it()
     {
         var weak = Foe("a", 30, (Fire, 2));
         Assert.Equal(2, Play(Demon(3), new[] { weak, Foe("b", 10) }).Targets.Count);
@@ -102,21 +102,21 @@ public class AutoPlayTests
     }
 
     [Fact]
-    public void Chi_non_si_conosce_non_si_guarda()
+    public void Whoever_is_unknown_cannot_be_looked_at()
     {
         var move = Play(Demon(1), new[] { Foe("a", 30, (Fire, 2)) }, knows: _ => false);
         Assert.Equal((null, 1), (move.Skill, move.Targets.Count));
     }
 
     [Fact]
-    public void Se_niente_funziona_passa()
+    public void If_nothing_works_it_passes()
     {
         Assert.Empty(Play(Demon(4), new[] { Foe("a", 30, (0, 1)) }).Targets);
-        Assert.Equal("agi", Play(Demon(1), new[] { Foe("a", 30, (0, 1)) }).Skill?.Name); // l'attacco normale è annullato, il fuoco no
+        Assert.Equal("agi", Play(Demon(1), new[] { Foe("a", 30, (0, 1)) }).Skill?.Name); // the normal attack is nullified, fire is not
     }
 
     [Fact]
-    public void Chi_entra_prende_il_turno_di_chi_esce()
+    public void Whoever_comes_in_takes_the_turn_of_whoever_leaves()
     {
         var field = new Battlefield(1);
         var (hero, old, fresh) = (new Fighter { Name = "Flynn", Hero = true, Hp = 10, MaxHp = 10, Stats = new[] { 5, 5, 5, 99, 5 } }, Demon(), Demon());
@@ -134,7 +134,7 @@ public class AutoPlayTests
     }
 
     [Fact]
-    public void Chi_si_fonde_lascia_il_campo_e_il_giro()
+    public void Whoever_is_fused_leaves_the_field_and_the_turn_order()
     {
         var field = new Battlefield(1);
         var (hero, gone, stays) = (new Fighter { Name = "Flynn", Hero = true, Hp = 10, MaxHp = 10, Stats = new[] { 1, 1, 1, 99, 1 } }, Demon(), Demon());
@@ -150,7 +150,7 @@ public class AutoPlayTests
     }
 
     [Fact]
-    public void In_un_posto_vuoto_si_aspetta_il_giro_dopo()
+    public void In_an_empty_place_one_waits_for_the_next_round()
     {
         var field = new Battlefield(1);
         var (hero, fresh) = (new Fighter { Name = "Flynn", Hero = true, Hp = 10, MaxHp = 10 }, Demon());

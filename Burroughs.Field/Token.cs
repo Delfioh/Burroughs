@@ -4,8 +4,8 @@ using System.Numerics;
 namespace Burroughs.Field;
 
 /// <summary>
-/// La pedina con cui Flynn si muove sulla mappa del mondo (0x00264B68): rimpicciolisce quando se ne va, ricresce quando arriva, e fra due zone vola
-/// in linea retta. A quale di queste cose pensa lo decide uno script (0EC, 0E9) o chi la fa entrare in un luogo.
+/// The token with which Flynn moves on the world map (0x00264B68): it shrinks when it leaves, grows back when it arrives, and between two areas it flies
+/// in a straight line. Which of these things it is thinking of is decided by a script (0EC, 0E9) or by whoever has it enter a place.
 /// </summary>
 public sealed class Token
 {
@@ -14,16 +14,16 @@ public sealed class Token
     private const float FlightSpeed = 30;
 
     public Mood Now { get; private set; } = Mood.Walking;
-    /// <summary>Da 0 a 1: quant'è grande.</summary>
+    /// <summary>From 0 to 1: how big it is.</summary>
     public float Size { get; private set; } = 1;
-    /// <summary>A che velocità va la sua animazione: rimpicciolendo corre il doppio.</summary>
+    /// <summary>At what speed its animation runs: while shrinking it runs twice as fast.</summary>
     public float Pace { get; private set; } = 1;
     public Vector3 At { get; private set; }
     public bool Flying => Now == Mood.Flying;
 
-    /// <summary>Quanto il veleno la sbatte via dal suo posto (0x00264E18).</summary>
+    /// <summary>How much the poison knocks it away from its place (0x00264E18).</summary>
     public Vector3 Shake { get; private set; }
-    /// <summary>Da 0 a 1, a caso.</summary>
+    /// <summary>From 0 to 1, at random.</summary>
     public Func<float> Chance { get; init; } = Random.Shared.NextSingle;
     private const int Shakes = 15;
     private Vector3 _strength;
@@ -41,7 +41,7 @@ public sealed class Token
 
     public void Be(Mood mood) { if (Now != mood) (Now, _begun) = (mood, false); }
 
-    /// <summary>0x001E2384: 30 per passo, e all'ultimo si posa sul punto esatto.</summary>
+    /// <summary>0x001E2384: 30 per step, and at the last it settles on the exact point.</summary>
     public void Fly(Vector3 from, Vector3 to)
     {
         float away = Vector3.Distance(from, to);

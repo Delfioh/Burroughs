@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I comandi del menu del campo, letti dalla loro tabella. I testi e le bandiere qui sono inventati.</summary>
+/// <summary>The commands of the camp menu, read from their table. The texts and flags here are made up.</summary>
 public class CampCommandTests
 {
     private static byte[] Row(int id, int menu, int opens, string help, int flag = 0, int app = 0)
@@ -26,7 +26,7 @@ public class CampCommandTests
     public void A_command_says_where_it_is_and_what_it_opens()
     {
         var all = Read(Row(0, 0, 0, "Dummy"), Row(8, 1, 9, "Apri il guanto."), Row(37, 9, 0, "Salva.", flag: 700));
-        Assert.Equal(new[] { new CampCommand(8, 1, 9, "Apri il guanto.", 0, 0), new CampCommand(37, 9, 0, "Salva.", 700, 0) }, all); // la prima riga è vuota
+        Assert.Equal(new[] { new CampCommand(8, 1, 9, "Apri il guanto.", 0, 0), new CampCommand(37, 9, 0, "Salva.", 700, 0) }, all); // the first row is empty
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class CampCommandTests
         Assert.Equal(new[] { 1 }, Seen(0, 0));
         Assert.Equal(new[] { 1, 3 }, Seen(500, 0));
         Assert.Equal(new[] { 1, 7 }, Seen(0, 24));
-        Assert.Equal(new[] { 1, 3, 7 }, Seen(500, 24)); // sempre nell'ordine della tabella
+        Assert.Equal(new[] { 1, 3, 7 }, Seen(500, 24)); // always in the order of the table
     }
 
     [Fact]

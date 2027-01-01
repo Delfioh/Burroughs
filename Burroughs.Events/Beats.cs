@@ -3,44 +3,44 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// I battiti delle schermate: che cosa sale, scende o si accende, e in quanti passi. Nel gioco sono tabelle dentro il codice, una
-/// per schermata, che 0x002C32F8 prende e 0x002BF9F0 fa avanzare; <c>attrezzi/moti.py</c> le stampa tutte. Un tratto di N passi ne
-/// occupa N+1: l'ultimo valore si vede, e il tratto dopo ricomincia dal suo primo.
+/// The beats of the screens: what rises, falls or lights up, and in how many steps. In the game they are tables inside the code, one
+/// per screen, which 0x002C32F8 picks and 0x002BF9F0 advances; <c>attrezzi/moti.py</c> prints them all. A stretch of N steps
+/// takes N+1: the last value is seen, and the following stretch starts again from its first.
 /// </summary>
 public static class Beats
 {
-    /// <summary>Un compagno cade: la croce e il ritratto scuro arrivano 33 passi dopo il colpo, 25 se la vita se la prende chi tratta (0x002508C0).</summary>
+    /// <summary>A companion falls: the cross and the dark portrait arrive 33 steps after the hit, 25 if the life is taken by whoever is negotiating (0x002508C0).</summary>
     public const int CrossComes = 33, CrossSoon = 25;
     private const int SeatFades = 20, EmptyComes = 5;
     /// <summary>
-    /// Swap, Sabbatma e Invitation, contando dall'etichetta: chi lascia il posto scende dopo 23 passi e il cerchio si apre 21 dopo; su un posto già vuoto si apre dopo 12.
-    /// Dal cerchio, il turno passa dopo 32; da un posto lasciato vuoto dopo 12. L'icona si spende al quarto. Misurati in Pocky, funzione non trovata.
+    /// Swap, Sabbatma and Invitation, counting from the label: whoever leaves the seat goes down after 23 steps and the circle opens 21 later; on an already empty seat it opens after 12.
+    /// From the circle, the turn passes after 32; from a seat left empty after 12. The icon is spent at the fourth. Measured in the original, function not found.
     /// </summary>
     public const int SeatLeaves = 23, CircleFollows = 21, CircleOpens = 12, TurnFollows = 32, TurnAfterReturn = 12, SwapSpends = 4;
     /// <summary>
-    /// La fusione a metà battaglia, contando da quando si è scelto il posto (misurati in Pocky; il cerchio comincia all'ottavo in 0x001C7620): l'icona si spende, il pannello
-    /// esce, i genitori cominciano a sfumare, il posto del figlio scende, e il cerchio si apre dopo l'etichetta "Summon". Se il figlio resta in riserva il turno passa a MeltLeft.
+    /// A fusion in mid-battle, counting from when the seat was chosen (measured in the original; the circle starts at the eighth in 0x001C7620): the icon is spent, the panel
+    /// leaves, the parents start to fade, the child's seat goes down, and the circle opens after the "Summon" label. If the child stays in the stock the turn passes at MeltLeft.
     /// </summary>
     public const int MeltLabel = 2, MeltCircle = 8, MeltSpends = 13, MeltCloses = 45, ParentsFade = 47, SeatSinks = 78, SinkCircle = 18, MeltLeft = 94;
-    /// <summary>Il cerchio verde, due strati: quanto si vedono, e quanto è grande il primo (0x00402AA0, moti 3 e 4). L'altro cresce e resta com'è.</summary>
+    /// <summary>The green circle, two layers: how visible they are, and how big the first is (0x00402AA0, motions 3 and 4). The other grows and stays as it is.</summary>
     public static (float Seen, float First, float Second) Melting(int step) => step < 0 || step > 33 ? (0, 0, 0)
         : step <= 8 ? (step / 8f, step / 8f, step / 8f) : (1 - (step - 9) / 24f, 1 + 0.5f * (step - 9) / 24f, 1);
-    /// <summary>Quanto si fa buio il pannello intanto (misurato).</summary>
+    /// <summary>How dark the panel gets meanwhile (measured).</summary>
     public static float MeltDark(int step) => Math.Min(Math.Clamp((step - 2) / 10f, 0, 1), Math.Clamp((MeltCloses - step) / 9f, 0, 1));
     private const int Rises = 7, EmptyBack = 7;
-    /// <summary>Un riquadro che scende: di quanto, in parti della sua altezza, e quanto si vede. Sei passi, un settimo l'uno.</summary>
+    /// <summary>A panel going down: how far, in parts of its height, and how visible. Six steps, one seventh each.</summary>
     public static (float Down, float Seen) SeatDown(int step) => step < 0 ? (0, 1) : step > 5 ? (1, 0) : ((step + 1) / 7f, step switch { < 3 => 1, 3 => 0.6f, 4 => 0.3f, _ => 0.1f });
-    /// <summary>E uno che sale dentro il cerchio: lo stesso al contrario, da due passi dopo che si è aperto.</summary>
+    /// <summary>And one rising inside the circle: the same backwards, from two steps after it has opened.</summary>
     public static (float Down, float Seen) SeatUp(int step) => SeatDown(Rises - step);
-    /// <summary>EMPTY che prende il posto di chi è tornato in riserva: scende al suo posto, e subito dopo è fermo.</summary>
+    /// <summary>EMPTY taking the place of whoever went back to the stock: it goes down to its place, and is still right after.</summary>
     public static (float Down, float Seen) SeatEmpties(int step) => step < EmptyBack ? SeatDown(step) : (0, 1);
     public static bool SeatStill(int step) => step > Rises;
-    /// <summary>Quanto si vede il riquadro di chi è caduto, contando dalla croce: se ne va in venti passi. Misurato in Pocky; Flynn invece resta.</summary>
+    /// <summary>How visible the panel of a fallen one is, counting from the cross: it goes in twenty steps. Measured in the original; Flynn's stays instead.</summary>
     public static float Fallen(int step) => Math.Clamp(1 - step / (float)SeatFades, 0, 1);
-    /// <summary>E quanto si vede la scritta EMPTY che ne prende il posto.</summary>
+    /// <summary>And how visible the EMPTY text that takes its place is.</summary>
     public static float Emptied(int step) => Math.Clamp((step - SeatFades) / (float)EmptyComes, 0, 1);
 
-    /// <summary>Come <see cref="Wave"/>, ma una volta sola: prima sta all'inizio, dopo resta alla fine.</summary>
+    /// <summary>Like <see cref="Wave"/>, but only once: before, it stays at the start, after, it stays at the end.</summary>
     public static float Once(int step, params (float From, float To, int Steps)[] legs)
     {
         int round = -1;
@@ -48,7 +48,7 @@ public static class Beats
         return Wave(Math.Clamp(step, 0, round), legs);
     }
 
-    /// <summary>A che punto è un giro di tratti, che ricomincia da capo.</summary>
+    /// <summary>Where a cycle of stretches is, which starts over from the beginning.</summary>
     public static float Wave(int step, params (float From, float To, int Steps)[] legs)
     {
         int round = 0;
@@ -62,16 +62,15 @@ public static class Beats
         return legs[^1].To;
     }
 
-    /// <summary>Il cursore, in tutte le schermate: da pieno a metà in 20 passi, e ritorno in 40 (0x0028A688, gruppo 2; uguale in altre otto tabelle).</summary>
+    /// <summary>The cursor, on all screens: from full to half in 20 steps, and back in 40 (0x0028A688, group 2; the same in eight other tables).</summary>
     public static float Cursor(int step) => Wave(step, (1, 0.5f, 20), (0.5f, 1, 40));
 
-    /// <summary>La luce del pulsante scelto in una striscia: si somma al suo colore (0x0028A688, gruppo 1).</summary>
-    /// <summary>Lo schermo di sotto si spegne mentre tocca a chi si porta, e quando la sua candela si consuma: un nero che scende in quattro passi, resta e risale. Dura uguale nei due casi (misurato in Pocky, funzione non trovata).</summary>
+    /// <summary>The bottom screen goes dark while it is the turn of the partner, and when the candle being escorted burns out: a black that comes down in four steps, stays and goes back up. It lasts the same in both cases (measured in the original, function not found).</summary>
     public const int HushLasts = 39;
     public static float Hush(int step) => 0.507f * Math.Clamp(Math.Min(step, HushLasts + 4 - step), 0, 4) / 4;
 
     private static readonly int[] _strides = { 95, 65, 40, 20, 5, 0 };
-    /// <summary>Il ritratto di chi si porta, mentre tocca a lui: quanto è lontano dal suo posto. Entra da destra rallentando (misurato in Pocky) ed esce a sinistra di 80 punti a passo (moto 6 di 0x003AD98C). Null se non c'è.</summary>
+    /// <summary>The partner's portrait, during the partner's turn: how far it is from its place. It comes in from the right slowing down (measured in the original) and leaves to the left by 80 points per step (motion 6 of 0x003AD98C). Null if it is not there.</summary>
     public static (int Away, float Seen)? Bust(int step) => step switch
     {
         < 5 or > HushLasts + 5 => null,
@@ -79,11 +78,12 @@ public static class Beats
         _ => (_strides[Math.Min(step - 5, _strides.Length - 1)], 1),
     };
 
+    /// <summary>The light of the chosen button in a strip: it is added to its color (0x0028A688, group 1).</summary>
     public static float Lit(int step) => Wave(step, (0, 0.8f, 20), (0.8f, 0, 40));
 
     /// <summary>
-    /// Di quanti pixel è salito il pulsante scelto: tre in 6 passi, e torna giù in 9 (stesso gruppo). Il gioco conta in
-    /// 4096esimi e tronca: rifatto uguale, perché così i pixel cadono negli stessi passi.
+    /// How many pixels the chosen button has risen: three in 6 steps, and back down in 9 (same group). The game counts in
+    /// 4096ths and truncates: redone the same way, because like this the pixels fall on the same steps.
     /// </summary>
     public static int Lift(int step)
     {
@@ -92,58 +92,58 @@ public static class Beats
     }
 
     /// <summary>
-    /// Dove sta la luce che corre sotto la riga scelta: da 300 a -60 in 40 passi, da destra a sinistra (0x0028A688, posizione 8;
-    /// uguale in 0x0026A02C). Fuori dalla riga non si vede.
+    /// Where the light running under the chosen row is: from 300 to -60 in 40 steps, from right to left (0x0028A688, position 8;
+    /// the same in 0x0026A02C). Outside the row it is not visible.
     /// </summary>
     public static int Shine(int step) => 300 - 9 * ((step % 41 + 41) % 41);
 
-    /// <summary>Come <see cref="Shine"/>, dove la riga è larga la metà (0x002D931C, posizione 5).</summary>
+    /// <summary>Like <see cref="Shine"/>, where the row is half as wide (0x002D931C, position 5).</summary>
     public static int ShortShine(int step) => 180 - 6 * ((step % 41 + 41) % 41);
 
-    /// <summary>La stessa luce negli elenchi della battaglia: da 230 a 0 (0x00199A94, posizione 6). Il suo ritaglio parte 57 pixel più a sinistra.</summary>
+    /// <summary>The same light in the battle lists: from 230 to 0 (0x00199A94, position 6). Its clip starts 57 pixels further left.</summary>
     public static int BattleShine(int step) => 230 - (int)(5.75f * ((step % 41 + 41) % 41));
 
     /// <summary>
-    /// I pulsanti della battaglia entrano da destra, coi tempi delle finestre dei messaggi: prima la loro fascia, poi uno per
-    /// passo (0x00199A94, gruppo 0: 320 pixel in otto passi; gli scarti e il ritardo misurati in Pocky). 0: è al suo posto.
+    /// The battle buttons come in from the right, with the timing of the message windows: first their band, then one per
+    /// step (0x00199A94, group 0: 320 pixels in eight steps; the offsets and the delay measured in the original). 0: it is in its place.
     /// </summary>
     public static int Enters(int step, int button) => StageChoice.Comes[Math.Clamp(step - 1 - button, 0, StageChoice.Comes.Length - 1)];
 
-    /// <summary>Dopo quanti passi sono entrati tutti, e il primo si accende.</summary>
+    /// <summary>After how many steps all have come in, and the first one lights up.</summary>
     public static int Entered(int buttons) => StageChoice.Comes.Length - 1 + buttons;
 
-    /// <summary>Una riga dell'elenco che compare: quattro passi, e ognuna comincia uno dopo quella di sopra (stessa tabella, opacità 1; ritardo misurato).</summary>
+    /// <summary>A list row appearing: four steps, and each starts one after the one above (same table, opacity 1; delay measured).</summary>
     public static float Row(int step, int row) => Math.Clamp((step - row) / 4f, 0, 1);
 
-    /// <summary>Dopo quanti passi l'elenco è tutto visibile: solo allora una riga risulta scelta, e i tasti rispondono.</summary>
+    /// <summary>After how many steps the list is all visible: only then is a row shown as chosen, and the buttons respond.</summary>
     public static int Listed(int rows) => 4 + Math.Max(0, rows - 1);
 
-    /// <summary>La cornice del posto scelto nella squadra, nel menu del campo (0x0028BA60, gruppo 2).</summary>
+    /// <summary>The frame of the chosen place in the party, in the field menu (0x0028BA60, group 2).</summary>
     public static float Seat(int step) => Wave(step, (0.5f, 1, 10), (1, 0.5f, 20));
 
-    /// <summary>"Fusing", mentre si aspetta (0x0028C2A8, gruppo 4). Che sia questo gruppo è dedotto: è l'unico di quella schermata che va e viene.</summary>
+    /// <summary>"Fusing", while waiting (0x0028C2A8, group 4). That it is this group is inferred: it is the only one on that screen that comes and goes.</summary>
     public static float Fusing(int step) => Wave(step, (0, 1, 20), (1, 0, 10));
 
-    /// <summary>Quanto bianco si somma al nemico mirato: su in 15 passi e giù in 15 (misurato, funzione non trovata: non è in queste tabelle).</summary>
+    /// <summary>How much white is added to the targeted enemy: up in 15 steps and down in 15 (measured, function not found: it is not in these tables).</summary>
     public static float Aimed(int step) => 1 - Math.Abs((step % 30 + 30) % 30 - 15) / 15f;
 
-    /// <summary>Quale dei due disegni ha il segno sul nemico mirato: sedici passi l'uno (0x002E8294).</summary>
+    /// <summary>Which of the two drawings the mark on the targeted enemy has: sixteen steps each (0x002E8294).</summary>
     public static int Sign(int step) => (step % 32 + 32) % 32 / 16;
 
-    /// <summary>La posa della figurina nelle icone del turno: due, otto passi l'una (0x001F4FC4).</summary>
+    /// <summary>The pose of the small figure in the turn icons: two, eight steps each (0x001F4FC4).</summary>
     public static int Pose(int step) => (step % 18 + 18) % 18 / 9;
 
-    /// <summary>Un'icona del turno che entra: il rombo, il bagliore che cresce e svanisce, l'alone che si apre, la figurina e se è ancora ferma nella sua terza posa.</summary>
+    /// <summary>A turn icon coming in: the rhombus, the glow that grows and fades, the halo that opens, the small figure and whether it is still held in its third pose.</summary>
     public readonly record struct IconEntry(float Rhomb, float GlowScale, float Glow, float RingScale, float Ring, bool Figure, bool Still);
 
-    /// <summary>Quanti passi separano un'icona dalla prossima, quando comincia un turno (0x001F54A8).</summary>
+    /// <summary>How many steps separate one icon from the next, when a turn begins (0x001F54A8).</summary>
     public const int IconEvery = 2;
 
     /// <summary>
-    /// Le icone entrano una per volta (0x00206204, 0x001F5494): il rombo da zero in 4 passi (gruppo 2), due passi dopo il bagliore (gruppo 5), altri due e c'è
-    /// la figurina, con l'alone che raddoppia e sparisce (gruppi 1 e 3). Finito l'alone la figurina comincia a muoversi.
+    /// The icons come in one at a time (0x00206204, 0x001F5494): the rhombus from zero in 4 steps (group 2), two steps later the glow (group 5), two more and there is
+    /// the small figure, with the halo that doubles and vanishes (groups 1 and 3). Once the halo is over the figure starts to move.
     /// </summary>
-    /// <param name="age">1 al primo passo in cui si vede.</param>
+    /// <param name="age">1 at the first step in which it is seen.</param>
     public static IconEntry IconEnters(int age)
     {
         int glow = age - 2, ring = age - 4;
@@ -151,7 +151,7 @@ public static class Beats
         return new(Math.Clamp(age / 4f, 0, 1), wide, light, ring is < 1 or > 3 ? 0 : 1 + ring / 4f, ring is < 1 or > 3 ? 0 : 1 - ring / 4f, ring >= 1, ring <= 4);
     }
 
-    /// <summary>La stessa fra un passo e il prossimo. La figurina compare e si muove ai passi interi.</summary>
+    /// <summary>The same between one step and the next. The figure appears and moves at whole steps.</summary>
     public static IconEntry IconEnters(double age)
     {
         int step = (int)Math.Floor(age);
@@ -162,59 +162,59 @@ public static class Beats
     }
 
     /// <summary>
-    /// Di quanto è fuori, in diagonale, la striscia col nome di chi tocca: entra in quattro passi, uno dopo la prima icona, e se ne va allo stesso modo sette
-    /// passi prima che entri la prossima. Misurato in Pocky al pixel; la funzione che la muove non l'ho trovata (0x001E1000 è la fascia grande).
+    /// How far out, diagonally, the ribbon with the name of whoever is acting is: it comes in in four steps, one after the first icon, and leaves the same way seven
+    /// steps before the next one comes in. Measured in the original to the pixel; I did not find the function that moves it (0x001E1000 is the big band).
     /// </summary>
     public const int RibbonLeaves = 7, RibbonTakes = 4;
     public static (float X, float Y) RibbonOut(float steps) => (12.7f * Math.Clamp(steps, 0, RibbonTakes), -13f * Math.Clamp(steps, 0, RibbonTakes));
 
     /// <summary>
-    /// Finito un discorso a battaglia in corso: dopo quanti passi torna il menu, o comincia l'altro turno se le icone sono finite, e quando se ne va la striscia, che torna per
-    /// quello. <c>OpeningMenu</c>: all'apertura, dalla prima icona al menu. Misurati in Pocky con il Minotaur (incontro 8, Flynn solo); chi li conta non l'ho trovato.
+    /// At the end of a talk with the battle under way: after how many steps the menu comes back, or the other turn begins if the icons are used up, and when the strip leaves, which comes back for
+    /// that. <c>OpeningMenu</c>: at the opening, from the first icon to the menu. Measured in the original with the Minotaur (encounter 8, Flynn alone); I did not find what counts them.
     /// </summary>
     public const int SceneReturns = 9, SceneTurns = 14, SceneRibbon = 4, OpeningMenu = 4;
 
-    /// <summary>Il velo sopra una mezza icona (0x001F4FC4, gruppo 6).</summary>
+    /// <summary>The veil over a half icon (0x001F4FC4, group 6).</summary>
     public static float HalfVeil(int step) => Wave(step, (1, 0.5f, 15), (0.5f, 1, 15));
 
-    /// <summary>Ogni quanti passi una mezza icona manda il suo anello, e per quanti il rombo mostra l'altro disegno (0x001F5CB8).</summary>
+    /// <summary>Every how many steps a half icon sends out its ring, and for how many the rhombus shows the other drawing (0x001F5CB8).</summary>
     public const int HalfRound = 32, HalfGlows = 15;
 
     /// <summary>
-    /// Il lampo di un'icona che diventa mezza: arriva grande dodici volte, in 8 passi, e sparisce in 32 girando, prima svelto e poi
-    /// piano (0x001F4FC4, gruppo 10; i giri in 0x001F5680). Al passo 14 l'icona prende l'aspetto di una mezza.
+    /// The flash of an icon turning into a half one: it arrives twelve times as big, in 8 steps, and vanishes in 32 while spinning, fast at first and then
+    /// slowly (0x001F4FC4, group 10; the turns in 0x001F5680). At step 14 the icon takes the look of a half one.
     /// </summary>
     public const int HalfStarts = 14;
     public static (float Scale, float Light, float Turn) HalfFlash(int step) => step is < 0 or > 37 ? default
         : (step <= 8 ? 12 - 11 * step / 8f : 1, step <= 4 ? step / 4f : 1 - (step - 5) / 32f, MathF.PI / 16 * Math.Min(step, 9) + MathF.PI / 64 * Math.Max(step - 9, 0));
 
-    /// <summary>L'anello di una mezza icona: si allarga da 0,9 a 2 mentre sparisce, in 20 passi (gruppo 11). Con luce 0 non c'è.</summary>
+    /// <summary>The ring of a half icon: it widens from 0.9 to 2 while vanishing, in 20 steps (group 11). With light 0 it is not there.</summary>
     public static (float Scale, float Light) HalfRing(int step)
     {
         int at = (step % HalfRound + HalfRound) % HalfRound - 1;
         return at is < 0 or > 20 ? (0, 0) : (0.9f + 1.1f * at / 20, 1 - at / 20f);
     }
 
-    /// <summary>I passi fra la scelta e il puntatore sul nemico: misurati in Pocky.</summary>
+    /// <summary>The steps between the choice and the pointer on the enemy: measured in the original.</summary>
     public const int AimWaits = 6;
     private const int TagOpens = 4;
 
-    /// <summary>Un tasto della striscia in fondo che rientra: quanto sta più in basso e quanto si vede. Sale di 21 in tre passi, scende di 3 nel quarto (0x0028DA74, moto 0).</summary>
+    /// <summary>A button of the bottom strip coming back in: how much lower it is and how visible. It rises by 21 in three steps, goes down by 3 in the fourth (0x0028DA74, motion 0).</summary>
     public static (int Low, float Seen) Keyed(int step) => step <= 0 ? (18, 0) : (step >= 4 ? 0 : 18 - 7 * step, Math.Min(1, step / 4f));
 
-    /// <summary>Lo stesso tasto quando la striscia se ne va: si alza di 3 per due passi, cade e sparisce. Misurato in Pocky dopo "Load complete."; quanto si vede è a occhio.</summary>
+    /// <summary>The same button when the strip leaves: it rises by 3 for two steps, falls and vanishes. Measured in the original after "Load complete."; how visible it is is by eye.</summary>
     public static (int Low, float Seen) Dropped(int step) => step switch { < 0 => (0, 1), < 2 => (-3, 0.75f), 2 => (4, 0.5f), 3 => (11, 0.25f), _ => (18, 0) };
 
-    /// <summary>Quanta strada della targhetta si vede, dal corpo in fuori: un quarto a passo (0x003429C8).</summary>
+    /// <summary>How much of the name plate's length is visible, from the body outwards: a quarter per step (0x003429C8).</summary>
     public static float TagShown(int step) => Math.Clamp((step + 1) / (float)TagOpens, 0, 1);
 
-    /// <summary>La targhetta del bersaglio scende di 3 pixel e risale, in 40 passi, dopo i 4 in cui si apre (0x00342B54, 0x003428A4).</summary>
+    /// <summary>The target's name plate goes down by 3 pixels and back up, in 40 steps, after the 4 in which it opens (0x00342B54, 0x003428A4).</summary>
     public static float Sway(int step) => step < 4 ? 0 : (step - 4) % 40 is var t && t < 20 ? 3 * t / 20f : 3 - 3 * (t - 20) / 20f;
 
     /// <summary>
-    /// Il segno sul corpo di chi si mira (0x00342B54), in ritagli di buttleup: "?" se non lo si conosce, "!" se è debole (spento, se sorride: non
-    /// darebbe icone), la croce se annulla (1), riflette (3) o assorbe (4), grigia se chi attacca perfora. Se no un punto, rosso sotto il 20% dei PV.
-    /// Con la croce c'è anche il segno di che cosa fa.
+    /// The mark on the body of whoever is targeted (0x00342B54), as clips of buttleup: "?" if not known, "!" if weak (unlit, if it is smirking: it would not
+    /// give icons), the cross if it nulls (1), repels (3) or drains (4), grey if the attacker pierces. Otherwise a dot, red below 20% of HP.
+    /// With the cross there is also the sign of what it does.
     /// </summary>
     public static (int Mark, int? Word) Aim(bool known, int kind, bool pierced, bool smirking, bool low, int step) => !known ? (115 + Sign(step), null) : kind switch
     {
@@ -225,6 +225,6 @@ public static class Beats
         _ => (low ? 52 : 51, null),
     };
 
-    /// <summary>L'anello attorno a chi con Tetrakarn o Makarakarn rifletterebbe il colpo scelto (0x0032B72C, avanza a 0x003428A4): quanto si vede e di quanti gradi è girato lo spicchio di luce.</summary>
+    /// <summary>The ring around whoever, with Tetrakarn or Makarakarn, would reflect the chosen hit (0x0032B72C, advances at 0x003428A4): how visible it is and by how many degrees the wedge of light is turned.</summary>
     public static (float Light, int Turn) Shield(int step) => (Math.Abs(step % 30 - 15) / 15f, step * 12 % 360);
 }

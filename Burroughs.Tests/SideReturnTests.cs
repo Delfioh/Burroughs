@@ -16,7 +16,7 @@ public class SideReturnTests
         Assert.Equal(1, SideReturn.Gain(0));
     }
 
-    /// <summary>Rialzata del suo guadagno, l'onda è quella di prima più la copia; e la copia ha la sua coda.</summary>
+    /// <summary>Raised back by its gain, the wave is the same as before plus the copy; and the copy has its own tail.</summary>
     [Fact]
     public void WhatIsSentComesBackABlockLater()
     {
@@ -32,7 +32,7 @@ public class SideReturnTests
     [Fact]
     public void AHalfRateWaveWaitsHalfTheSamples() => Assert.NotEqual(0, SideReturn.Mix(new short[] { 12700 }, Rate / 2, 127)[Late / 2]);
 
-    /// <summary>Un'onda che gira resta lunga uguale: all'inizio del giro torna la fine di quello prima.</summary>
+    /// <summary>A looping wave keeps the same length: the end of the previous pass comes back at the start of the loop.</summary>
     [Fact]
     public void ALoopHearsItsOwnEnd()
     {

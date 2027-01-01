@@ -5,12 +5,12 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La schermata del Guanto da toccare, stato per stato (0x00221214 e 0x002ED5D0).</summary>
+/// <summary>The Gauntlet screen to be touched, state by state (0x00221214 and 0x002ED5D0).</summary>
 public class EngageSheetTests
 {
     private const int Tall = 60;
 
-    /// <param name="touched">I passi dal tocco; meno di zero se nessuno l'ha toccato.</param>
+    /// <param name="touched">The steps since the touch; less than zero if nobody has touched it.</param>
     private static StageEngage After(int waits, int touched = -1)
     {
         var glove = new StageEngage();
@@ -28,7 +28,7 @@ public class EngageSheetTests
     public void It_opens_in_five_beats_of_eight()
     {
         Assert.Empty(Look(After(7)));
-        Assert.Equal((30, 15), (One(After(12), 11).High!.Value, One(After(12), 11).Down)); // la fascia cresce dal suo mezzo
+        Assert.Equal((30, 15), (One(After(12), 11).High!.Value, One(After(12), 11).Down)); // the band grows from its middle
         Assert.Equal(new[] { 11, 12, 13, 16 }, Look(After(20)).Select(p => p.Part));
         Assert.Equal(0.5f, One(After(28), 14).Alpha);
         Assert.Equal((0.5f, 0.5f), (One(After(36), 17).Alpha, EngageSheet.Prompted(After(36))));
@@ -51,7 +51,7 @@ public class EngageSheetTests
         Assert.Equal((320, 0), (One(After(40, 0), 30).Right, One(After(40, 8), 30).Right));
         Assert.Equal(1, EngageSheet.Prompted(After(40, 8)));
         Assert.Equal(0, EngageSheet.Prompted(After(40, StageEngage.Works)));
-        // Nove punti accesi in tre tinte, e il giro va avanti ogni cinque passi.
+        // Nine lit dots in three tints, and the cycle advances every five steps.
         int[] Tints(int since) => Look(After(40, since)).Where(p => p.At is >= 34 and <= 42).Select(p => p.Part).ToArray();
         Assert.Equal(new[] { 32, 33, 31, 31, 32, 33, 31, 31, 31 }, Tints(StageEngage.Works));
         Assert.Equal(new[] { 33, 31, 31, 32, 33, 31, 31, 32, 31 }, Tints(StageEngage.Works + 5));

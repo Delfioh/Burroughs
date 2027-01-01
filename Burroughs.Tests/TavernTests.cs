@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Dove si prendono gli incarichi: la lavagna, le chiacchiere, le consegne, le cacce. Nomi e numeri sono inventati, tranne le bandiere degli eventi.</summary>
+/// <summary>Where quests are taken: the blackboard, the chats, the deliveries, the hunts. Names and numbers are made up, except the event flags.</summary>
 public class TavernTests
 {
     private const int Yarn = 40, Wolf = 9;
@@ -50,7 +50,7 @@ public class TavernTests
         return new Rankings(TbcrFile.Parse(Fake.Tbcr((32, subject), (32, rows), (32, hunts), (32, rows))));
     }
 
-    /// <summary>Una taverna con le frasi finte: ogni procedura finisce subito, tranne la consegna, che è quella vera (0FD).</summary>
+    /// <summary>A tavern with fake phrases: every procedure ends at once, except the delivery, which is the real one (0FD).</summary>
     private sealed class Visit
     {
         public readonly List<string> Said = new();
@@ -83,7 +83,7 @@ public class TavernTests
             };
         }
 
-        /// <summary>La domanda vera, col comando vero (005): la risposta è quella che il motore ricorda.</summary>
+        /// <summary>The real question, with the real command (005): the answer is the one the engine remembers.</summary>
         private Script Asks() => new(Flw0File.Parse(Fake.Flw0("p", (Op.PushIS, 5, 0u), (Op.Comm, 0x005, 0u), (Op.End, 0, 0u))), "p", Stage, new Shared(), new Dictionary<int, int> { [0x005] = 1 });
 
         public NextEvent? Run(int steps, Func<bool>? until = null)
@@ -106,12 +106,12 @@ public class TavernTests
             Run(10);
             Assert.True(Tavern.Press());
             Assert.False(Tavern.Press());
-            Run(20, () => Tavern.Phase != Tavern.Phases.Shutting); // quello che si è scelto comincia a finestra uscita
+            Run(20, () => Tavern.Phase != Tavern.Phases.Shutting); // what was chosen starts once the window is gone
         }
     }
 
     [Fact]
-    public void Chi_c_e_dice_se_al_suo_posto_si_vede_un_uomo_o_una_donna()
+    public void The_roster_says_whether_a_man_or_a_woman_is_shown_there()
     {
         var here = new[] { new Patron(2, 1, "Hunter man", "n002_01", 0, 0) { Kind = 1 }, new Patron(2, 3, "Hunter woman", "n002_02", 0, 0) { Kind = 2 }, new Patron(2, 5, "Bartender", "n002_03", 0, 0) };
         Assert.Equal(new[] { 1, 0, 2, 0, 1, 0 }, new[] { 1, 2, 3, 4, 5, 6 }.Select(seat => Patron.LookAt(here, seat)));
@@ -130,7 +130,7 @@ public class TavernTests
         Assert.True(visit.Stage.Log.Is(221, 0));
         var back = new Visit(5, true, Array.Empty<int>(), null, 5000, trial);
         back.Run(60);
-        Assert.Equal("qc_confirm", back.Said[0]); // tornando da una chiacchiera non si guarda
+        Assert.Equal("qc_confirm", back.Said[0]); // coming back from a chat one does not look
     }
 
     [Fact]
@@ -141,11 +141,11 @@ public class TavernTests
         var flags = new HashSet<int> { 445 };
         NextEvent? Enter(int hall) => new Tavern(hall, false, stage, flags, Guests(), null, n => n) { Talks = () => false }.Step();
 
-        Assert.Null(Enter(1)); // a Mikado no
+        Assert.Null(Enter(1)); // not in Mikado
         Assert.Equal("e270_02", Enter(3)?.Name);
         flags.UnionWith(new[] { 446, 565 });
         foreach (int q in new[] { 1, 5 }) { stage.Log.Give(q, begins: true); stage.Log.End(q); }
-        Assert.Null(Enter(3)); // uno su quattro: quello che non ne dà non conta
+        Assert.Null(Enter(3)); // one in four: the one that gives none does not count
         Assert.Equal(new[] { 0x533, 0x534, 0x535 }, flags.Where(f => f is 529 or 530 or 531 or >= 0x533 and <= 0x535).Order());
         foreach (int q in new[] { 2, 3, 4 }) { stage.Log.Give(q, begins: true); stage.Log.End(q); }
         Assert.Equal("e271_01", Enter(3)?.Name);
@@ -169,8 +169,8 @@ public class TavernTests
         Assert.Equal((20, 20, "s8"), (names.Length, names.Distinct().Count(), names[0]));
         Assert.DoesNotContain("s3", names);
         var later = Names(30).Samurai(f => f == 0x25, n => 0).Names;
-        Assert.Equal(("s8", 6), (later[0], Array.IndexOf(later, "s3"))); // il settimo è il primo posto che si apre ai compagni
-        Assert.Equal(4, Names(4).Samurai(f => f is 0x25 or 0x55, n => 0).Names.Count(n => n != "")); // finiti i nomi ci si ferma
+        Assert.Equal(("s8", 6), (later[0], Array.IndexOf(later, "s3"))); // the seventh is the first seat that opens to the allies
+        Assert.Equal(4, Names(4).Samurai(f => f is 0x25 or 0x55, n => 0).Names.Count(n => n != "")); // when the names run out it stops
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class TavernTests
         visit.Choose(0);
         visit.Run(100, () => visit.Tavern.Phase == Tavern.Phases.Ranking);
         Assert.Equal("Funghi", visit.Tavern.Board?.Subject);
-        Assert.False(visit.Tavern.Press()); // si sta ancora aprendo
+        Assert.False(visit.Tavern.Press()); // it is still opening
         visit.Run(Tavern.Unrolls + 1);
         Assert.True(visit.Tavern.Press());
         visit.Choose(0);
@@ -203,10 +203,9 @@ public class TavernTests
         Assert.Contains("qc_NoneQuest", visit.Said);
     }
 
-    /// <summary>Prima si scurisce la scena, poi entrano la materia e le righe, dal terzo al primo; e la telecamera resta lì finché K non ha finito.</summary>
     /// <summary>
-    /// Il torneo c'è solo con la coppa (0x002355AC): il posto di Flynn lo decide la speranza, e l'oste commenta quello. Senza, le materie dei cacciatori, con
-    /// Flynn dal sesto posto con la 108. Negli altri due mondi c'è solo il cartello.
+    /// The tournament is there only with the cup (0x002355AC): Flynn's place is decided by hope, and the host comments on that. Without it, the hunters' subjects, with
+    /// Flynn from sixth place with 108. In the other two worlds there is only the sign.
     /// </summary>
     [Theory]
     [InlineData(2, false, 0, "d", -1, "qc_LookBoard", "qc_RankOut_Hunter")]
@@ -218,7 +217,7 @@ public class TavernTests
     {
         var visit = new Visit(hall, back: true, cup ? new[] { 565, 448 } : Array.Empty<int>(), Fetch(150, (Yarn, 1)) with { Hopes = true }, Fetch(151, (Yarn, 1)) with { Hopes = true });
         for (int q = 0; q < done; q++) { visit.Stage.Log.Begin(150 + q); visit.Stage.Log.End(150 + q); }
-        visit.Choose(1); // la prima voce, qui, è la cura
+        visit.Choose(1); // the first entry, here, is healing
         visit.Run(60, () => visit.Tavern.Phase == Tavern.Phases.Ranking);
         Assert.Equal(subject, visit.Tavern.Board?.Subject);
         Assert.Equal(place, visit.Tavern.Board is { } board ? Array.IndexOf(board.Names, "Flynn") : -1);
@@ -229,7 +228,7 @@ public class TavernTests
         Assert.Equal(place == 0, visit.Flags.Contains(1060));
     }
 
-    /// <summary>Le voci di Mikado, e quelle di Tokyo dove la prima è la cura (0x0038315C).</summary>
+    /// <summary>The entries of Mikado, and those of Tokyo where the first is healing (0x0038315C).</summary>
     [Theory]
     [InlineData(1, "qc_LookBoard,qc_NpcSelect,qc_DeliveryNG")]
     [InlineData(2, "qc_HealingYN,qc_LookBoard,qc_NpcSelect,qc_DeliveryNG")]
@@ -245,7 +244,7 @@ public class TavernTests
         }
     }
 
-    /// <summary>La cura costa cento: si paga contando, poi si beve. Chi rifiuta o non li ha se li tiene.</summary>
+    /// <summary>Healing costs a hundred: it is paid while counting, then one drinks. Whoever refuses or does not have it keeps it.</summary>
     [Theory]
     [InlineData(450, 0, 350, "qc_Healing")]
     [InlineData(100, 0, 0, "qc_Healing")]
@@ -257,7 +256,7 @@ public class TavernTests
         (visit.Stage.Purse, visit.Stage.Earn) = (() => macca, n => macca += n);
         var bar = visit.Tavern;
         visit.Run(400, () => bar.Phase == Tavern.Phases.Choosing && bar.Purse.Seen == 1);
-        Assert.Equal((macca, -Tavern.Fee), (bar.Left, bar.Owed)); // il prezzo si vede già guardando la voce
+        Assert.Equal((macca, -Tavern.Fee), (bar.Left, bar.Owed)); // the price is seen already when looking at the entry
         visit.Stage.Move(1);
         visit.Run(6);
         Assert.Equal(0, bar.Purse.Seen);
@@ -271,7 +270,7 @@ public class TavernTests
         int least = macca;
         visit.Run(200, () => { if (bar.Phase == Tavern.Phases.Counting) least = Math.Min(least, bar.Left); return visit.Said.Count > 2; });
         Assert.Equal(then, visit.Said[2]);
-        Assert.Equal((left, left), (macca, least)); // il conto arriva dove arrivano i soldi
+        Assert.Equal((left, left), (macca, least)); // the count gets as far as the money goes
         visit.Run(60, () => bar.Phase == Tavern.Phases.Choosing);
         Assert.Equal("qc_confirm", visit.Said[^1]);
     }
@@ -295,7 +294,7 @@ public class TavernTests
         Assert.NotEqual("s8", Names(30).Ranked(_ => false, n => 0).Names[0]);
     }
 
-    /// <summary>Vinto il torneo il risultato resta un quarto d'ora di gioco, poi tornano le materie.</summary>
+    /// <summary>Once the tournament is won, the result stays for a quarter hour of play, then the subjects come back.</summary>
     [Theory]
     [InlineData(0, "Finale", "qc_N_RouteReAct")]
     [InlineData(1000, "d", "qc_RankOut_Hunter")]
@@ -344,6 +343,7 @@ public class TavernTests
         Assert.False(bar.Shown);
     }
 
+    /// <summary>First the scene darkens, then the subject and the rows come in, from third to first; and the camera stays there until K has finished.</summary>
     [Fact]
     public void The_ranking_comes_in_the_way_the_game_moves_it()
     {
@@ -377,8 +377,8 @@ public class TavernTests
         visit.Choose(1);
         visit.Choose(1);
         visit.Run(60, () => visit.Tavern.Phase == Tavern.Phases.Picking && visit.Stage.Choice is { Lettered: true });
-        Assert.Equal(new[] { "qc_confirm", "qc_NpcSelect", "n001_01", "qc_NpcSelect" }, visit.Said); // il secondo dell'elenco è l'oste
-        Assert.Equal((1, visit.Tavern.People[1].Number), (visit.Stage.Choice!.Chosen, visit.Tavern.Aimed)); // il cursore torna su chi ha parlato
+        Assert.Equal(new[] { "qc_confirm", "qc_NpcSelect", "n001_01", "qc_NpcSelect" }, visit.Said); // the second in the list is the host
+        Assert.Equal((1, visit.Tavern.People[1].Number), (visit.Stage.Choice!.Chosen, visit.Tavern.Aimed)); // the cursor goes back to whoever spoke
         Assert.True(visit.Tavern.Back());
         Assert.Equal(visit.Tavern.People[1].Number, visit.Tavern.Aimed);
         visit.Run(60, () => visit.Tavern.Phase == Tavern.Phases.Choosing && visit.Stage.Choice is { Lettered: true });
@@ -407,11 +407,11 @@ public class TavernTests
         visit.Bag[Yarn] = 5;
         visit.Choose(2);
         visit.Run(60, () => visit.Tavern.Phase == Tavern.Phases.Listing);
-        Assert.Equal(new[] { 101 }, visit.Tavern.Ready.Select(q => q.Number)); // la schermata c'è anche per una sola
+        Assert.Equal(new[] { 101 }, visit.Tavern.Ready.Select(q => q.Number)); // the screen is there even for only one
         visit.Tavern.Pick(visit.Tavern.Ready[0]);
         visit.Run(300, () => visit.Said[^1] == "qc_confirm" && visit.Said.Count > 2);
         Assert.Equal((2, 2, true), (visit.Bag[Yarn], visit.Bag[7], visit.Stage.Log.Is(101, 3)));
-        Assert.Contains("qc_QuestClear", visit.Said); // ne manca ancora uno, e si resta qui
+        Assert.Contains("qc_QuestClear", visit.Said); // one is still missing, and one stays here
 
         visit.Stage.Log.End(103);
         visit.Bag[Yarn + 1] = 1;
@@ -429,17 +429,17 @@ public class TavernTests
         (visit.Bag[Yarn], visit.Bag[Yarn + 1]) = (6, 1);
         int[] Listed() { visit.Run(400, () => visit.Tavern.Phase == Tavern.Phases.Listing); return visit.Tavern.Ready.Select(q => q.Number).ToArray(); }
         visit.Choose(2);
-        Assert.Equal(new[] { 1, 2 }, Listed()); // quella di un altro locale non c'è
+        Assert.Equal(new[] { 1, 2 }, Listed()); // the one of another establishment is not there
         visit.Tavern.Pick(visit.Tavern.Ready[1]);
-        Assert.Equal(new[] { 1 }, Listed()); // quella che non si ripete se ne va
+        Assert.Equal(new[] { 1 }, Listed()); // the one that does not repeat goes away
         visit.Tavern.Pick(visit.Tavern.Ready[0]);
-        Assert.Equal(new[] { 1 }, Listed()); // l'altra ricomincia, e la roba basta ancora
+        Assert.Equal(new[] { 1 }, Listed()); // the other starts again, and there is still enough stuff
         visit.Tavern.Pick(null);
         visit.Run(5);
         Assert.Equal((3, "qc_confirm", 1), (visit.Bag[Yarn], visit.Said[^1], visit.Said.Count(s => s == "qc_DeliveryStart")));
     }
 
-    /// <summary>0x00201998: un demone chiesto si dà come un oggetto, e ci lascia; se si è smarrito l'oste lo dice e la consegna non si fa.</summary>
+    /// <summary>0x00201998: a requested demon is given like an item, and leaves us; if it has gone missing the host says so and the delivery is not made.</summary>
     [Fact]
     public void A_demon_asked_for_leaves_us_unless_it_is_lost()
     {
@@ -495,7 +495,7 @@ public class TavernTests
         var prey = new Sentry(10, 3, default, 0, 1, 101, 103, 0, 0, false);
         Assert.False(prey.Holds(_ => true));
         Assert.False(prey.Holds(_ => true, q => q == 102));
-        Assert.False(prey.Holds(_ => true, q => q == 103)); // con tutte le bandiere alzate c'è anche la sua: è già stata battuta
+        Assert.False(prey.Holds(_ => true, q => q == 103)); // with all the flags raised its own is there too: it has already been beaten
         Assert.True(prey.Holds(_ => false, q => q == 103));
     }
 
@@ -504,6 +504,6 @@ public class TavernTests
     {
         var odd = Fetch(1) with { Needs = new[] { ((QuestNeed)5, 1, 1) } };
         Assert.False(odd.Met(_ => 99, _ => 99));
-        Assert.True((odd with { Needs = Array.Empty<(QuestNeed, int, int)>() }).Met(_ => 0, _ => 0)); // chi non chiede niente lo chiude il suo script
+        Assert.True((odd with { Needs = Array.Empty<(QuestNeed, int, int)>() }).Met(_ => 0, _ => 0)); // one that asks for nothing is closed by its script
     }
 }

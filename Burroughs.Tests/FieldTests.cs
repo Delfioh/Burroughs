@@ -10,10 +10,10 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>A piedi: pavimenti, muri, passo, telecamera, aria della zona. La stanza e i numeri della tabella sono inventati.</summary>
+/// <summary>On foot: floors, walls, footstep, camera, air of the area. The room and the numbers of the table are made up.</summary>
 public class FieldTests
 {
-    /// <summary>0x0020DC34, e i tempi letti nella memoria di Pocky: al passo 35 è a 29, al 37 ha ricominciato.</summary>
+    /// <summary>0x0020DC34, and the timings read in the memory of the original: at step 35 it is at 29, at 37 it has started again.</summary>
     [Fact]
     public void Four_carpets_rise_under_whoever_picks_up()
     {
@@ -23,7 +23,7 @@ public class FieldTests
         Assert.True(Finding.Carpet(36, false).Light < 0.01f && Finding.Carpet(28, false).Light is > 0.1f and < 0.4f);
     }
 
-    /// <summary>0x0020F564: dritta davanti la telecamera, il riquadro sta di lato; da vicino è più piccolo, sul mondo davanti e in alto.</summary>
+    /// <summary>0x0020F564: straight ahead of the camera, the panel is to the side; up close it is smaller, on the world map in front and above.</summary>
     [Fact]
     public void The_poisoned_have_a_square_beside_them()
     {
@@ -37,7 +37,7 @@ public class FieldTests
         Assert.Equal(new[] { 0xFFFFFFFF, 0xFFF0F0FF, 0xFFC0C0FF, 0xFF4040FF }, new int?[] { null, 0, 1, 12 }.Select(Bane.Tint));
     }
 
-    /// <summary>Pavimento a zero, largo 4000 e centrato, e quattro muri alti 600 rivolti in dentro.</summary>
+    /// <summary>Floor at zero, 4000 wide and centered, and four walls 600 high facing inward.</summary>
     internal static Ground Room(float half = 2000)
     {
         float h = half;
@@ -55,7 +55,7 @@ public class FieldTests
         return new Ground(Map4File.Parse(data.ToArray()));
     }
 
-    /// <summary>I numeri sono quelli letti nella memoria di Pocky, passo per passo, con un colpo da fermo.</summary>
+    /// <summary>The numbers are those read in the memory of the original, step by step, with a swing from standstill.</summary>
     [Fact]
     public void A_sword_stroke_lunges_and_can_be_walked_out_of()
     {
@@ -82,7 +82,7 @@ public class FieldTests
         Assert.Equal(122, walker.Body.Z, 0.01f);
     }
 
-    /// <summary>Letti nel codice, non misurati: quanto si avanza, quando si taglia e da quando si può ripetere.</summary>
+    /// <summary>Read in the code, not measured: how far one advances, when it cuts and from when it can be repeated.</summary>
     [Theory]
     [InlineData(1, 46, 6, 9, 21)]
     [InlineData(2, 112, 9, 14, 26)]
@@ -209,7 +209,7 @@ public class FieldTests
         Assert.False(ground.Blocked(new Vector3(0, 100, 0), new Vector3(0, 100, 420)));
     }
 
-    /// <summary>La seconda levetta: gira quanto si inclina, con gradualità, dalla stessa parte di R.</summary>
+    /// <summary>The second stick: it turns as much as it is tilted, gradually, the same way as R.</summary>
     [Fact]
     public void The_right_stick_turns_the_camera_as_far_as_it_leans()
     {
@@ -220,13 +220,13 @@ public class FieldTests
             for (int i = 0; i < steps; i++) { camera.Rotate(ground, walker, 0); camera.Place(ground, walker); }
             return camera.Angle;
         }
-        Assert.InRange(180 - After(1, 1), 0.5f, 3); // non parte di scatto
+        Assert.InRange(180 - After(1, 1), 0.5f, 3); // it does not start abruptly
         Assert.Equal(5, After(1, 25) - After(1, 26), 1);
         Assert.Equal(2.5, After(0.5f, 25) - After(0.5f, 26), 1);
         Assert.True(After(-1, 10) > 180);
     }
 
-    /// <summary>In su e in giù l'occhio gira attorno a ciò che guarda, fra 20 gradi sotto e 45 sopra; L e R insieme lo raddrizzano.</summary>
+    /// <summary>Up and down the eye turns around what it looks at, between 20 degrees below and 45 above; L and R together straighten it.</summary>
     [Fact]
     public void The_right_stick_tilts_the_camera_within_its_limits()
     {
@@ -247,7 +247,7 @@ public class FieldTests
         Assert.Equal(plain, Pitch(), 1);
     }
 
-    /// <summary>Lasciata la levetta, per due secondi la telecamera non torna da sola alle spalle; mai toccata, è quella del gioco.</summary>
+    /// <summary>With the stick released, for two seconds the camera does not go back behind by itself; if never touched, it is the game's.</summary>
     [Fact]
     public void After_the_right_stick_the_camera_waits_before_going_behind()
     {
@@ -270,7 +270,7 @@ public class FieldTests
         var ground = Room(20000);
         var walker = new Walker(Vector3.Zero, 0);
         var camera = new FieldCamera(ground, walker, 0);
-        // Il verso della levetta resta quello del mondo: così l'angolo da raggiungere non scappa.
+        // The direction of the stick stays that of the world: this way the angle to reach does not run away.
         for (int i = 0; i < 200; i++) { camera.Rotate(ground, walker, 0); walker.Step(ground, new Vector2(0, 1), 90); camera.Place(ground, walker); }
         Assert.InRange(MathF.Abs(Turn.Between(camera.Angle, walker.Heading)), 0, 1);
     }
@@ -306,13 +306,13 @@ public class FieldTests
         Assert.Equal(0, FieldLook.Of(table, 0).Filter);
         Assert.Equal(look, FieldLook.Of(table, 0, 5));
 
-        // L'unica zona con un'aria che dipende dalla storia (0x0027D700).
+        // The only area with an air that depends on the story (0x0027D700).
         int? Air(int map, int zone, params int[] up) => FieldLook.Instead(map, zone, up.Contains);
         Assert.Equal(new int?[] { null, 6, 6, null, null, null }, new[] { Air(18, 4), Air(18, 4, 0xD2), Air(18, 5, 0xD2), Air(18, 3, 0xD2), Air(17, 4, 0xD2), Air(18, 4, 0xD2, 0xD4) });
         BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(FieldLook.ZonesAt + 2 * 8), 1);
         Assert.Equal((0, 1), (FieldLook.Sky(table, 1), FieldLook.Sky(table, 2)));
 
-        // Le luci delle figure: la prima viene da dove dice l'angolo, girato dall'altra parte; le ombre dallo stesso lato, a 50 gradi.
+        // The lights of the figures: the first comes from where the angle says, turned the other way; the shadows from the same side, at 50 degrees.
         (row[0x14], row[0x17], row[0x20], row[0x23], row[0x24], row[0x26]) = (255, 51, 102, 204, 51, 153);
         Short(row, 0x1A, 90);
         BinaryPrimitives.WriteSingleLittleEndian(row[0x1C..], -1);
@@ -329,12 +329,12 @@ public class FieldTests
     [Fact]
     public void Lamps_follow_the_camera()
     {
-        // Numeri veri: Naraku zona 2, telecamera e luci lette nello stesso fotogramma.
+        // Real numbers: Naraku area 2, camera and lights read in the same frame.
         Vector3 eye = new(487.68f, 170.35f, 2345.31f), look = new(655.49f, 150.35f, 1960.29f);
         var (rim, fill) = FieldLook.Lamps(eye, look, 0.35f);
         Assert.Equal(120.48f, (rim - eye).Length(), 1);
         Assert.True((fill - new Vector3(607.60f, 130.35f, 2070.17f)).Length() < 0.05f);
-        Assert.Equal(new Vector3(0, 0, 50), FieldLook.Lamps(new Vector3(0, 0, 50), default, 0).Rim); // da vicino non passa dietro l'occhio
+        Assert.Equal(new Vector3(0, 0, 50), FieldLook.Lamps(new Vector3(0, 0, 50), default, 0).Rim); // up close it does not go behind the eye
     }
 
     [Fact]
@@ -368,7 +368,7 @@ public class FieldTests
     [Fact]
     public void Lz11_copies_short_medium_and_long()
     {
-        // Tre byte com'è, poi copie da 3 indietro lunghe 6, 0x20 e 0x120.
+        // Three bytes as they are, then copies of 3 from behind 6, 0x20 and 0x120 long.
         byte[] packed =
         {
             0x11, 0x49, 0x01, 0, 0b00011100, 1, 2, 3, 5 << 4, 2, 0x20 - 0x11 >> 4, (0x20 - 0x11 & 15) << 4, 2,

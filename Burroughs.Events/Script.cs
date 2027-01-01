@@ -6,13 +6,13 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Chi esegue i comandi nativi. Risponde falso per farsi richiamare al passo dopo, come nel gioco.</summary>
+/// <summary>Whoever executes the native commands. Returns false to be called again at the next step, as in the game.</summary>
 public interface ICommands
 {
     bool Run(int command, Script script);
 }
 
-/// <summary>Le variabili che tutti gli script vedono (0x004C4744 interi, 0x004C4D44 con la virgola).</summary>
+/// <summary>The variables that all scripts see (0x004C4744 integers, 0x004C4D44 floating point).</summary>
 public sealed class Shared
 {
     public const int Count = 384;
@@ -21,15 +21,15 @@ public sealed class Shared
 }
 
 /// <summary>
-/// Una procedura di uno script .bf in esecuzione (ciclo a 0x0019DFBC, istruzioni a 0x0044DED0). A ogni passo va avanti finché un comando
-/// chiede di aspettare. <see cref="Elapsed"/> conta quante volte l'ha già chiesto: i comandi che durano lo usano come orologio.
+/// A procedure of a .bf script being executed (loop at 0x0019DFBC, instructions at 0x0044DED0). At every step it goes on until a command
+/// asks to wait. <see cref="Elapsed"/> counts how many times it has already asked: the commands that take time use it as a clock.
 /// </summary>
 public sealed class Script
 {
     private enum Kind : byte { Whole, Real, Return, Text }
     private readonly record struct Value(Kind Kind, int Whole, float Real = 0);
 
-    /// <summary>Quante istruzioni senza mai aspettare: oltre è un giro a vuoto, e il gioco vero si bloccherebbe.</summary>
+    /// <summary>How many instructions without ever waiting: beyond that it is an endless loop, and the real game would hang.</summary>
     private const int Limit = 1_000_000;
 
     private readonly Flw0File _file;
@@ -44,37 +44,37 @@ public sealed class Script
     private int _next;
 
     public string Name { get; }
-    /// <summary>A quale istruzione è, contando come il file: PushI e PushF ne occupano due.</summary>
+    /// <summary>Which instruction it is at, counting like the file: PushI and PushF take two.</summary>
     public int Index => _next < _file.Code.Count ? _file.Code[_next].Index : -1;
     public int Elapsed { get; private set; }
     public bool Done { get; private set; }
 
-    /// <param name="takes">Quanti argomenti toglie ogni comando (la tabella a 0x00406038).</param>
+    /// <param name="takes">How many arguments each command takes (the table at 0x00406038).</param>
     public Script(Flw0File file, string procedure, ICommands commands, Shared shared, IReadOnlyDictionary<int, int> takes)
     {
         (_file, _commands, _shared, _takes, Name) = (file, commands, shared, takes, procedure);
         for (int i = 0; i < file.Code.Count; i++) _at[file.Code[i].Index] = i;
         var start = file.Procedures.Where(p => p.Name == procedure).ToArray();
-        if (start.Length == 0) throw new InvalidDataException($"La procedura {procedure} non c'è.");
+        if (start.Length == 0) throw new InvalidDataException($"There is no procedure {procedure}.");
         Go(start[0].Index);
     }
 
-    /// <summary>L'argomento numero i, contando dall'ultimo messo.</summary>
+    /// <summary>Argument number i, counting from the last one pushed.</summary>
     public int Int(int i) => ToInt(_stack[^(i + 1)]);
     public float Float(int i) => ToFloat(_stack[^(i + 1)]);
-    /// <summary>Null se non è un testo.</summary>
+    /// <summary>Null if it is not a text.</summary>
     public string? Text(int i) => _stack[^(i + 1)] is { Kind: Kind.Text } v ? _file.TextAt(v.Whole) : null;
-    /// <summary>L'ultima risposta: per chi ha chiamato la procedura è il suo risultato.</summary>
+    /// <summary>The last answer: for whoever called the procedure it is its result.</summary>
     public int Answered => ToInt(_answer);
     public void Answer(int value) => _answer = new(Kind.Whole, value);
     public void Answer(float value) => _answer = new(Kind.Real, 0, value);
 
-    /// <summary>Un passo. Falso quando è finita.</summary>
+    /// <summary>One step. False when it is over.</summary>
     public bool Step()
     {
         for (int i = 0; !Done; i++)
         {
-            if (i == Limit) throw new InvalidOperationException($"{Name} gira senza mai aspettare, istruzione {Index}.");
+            if (i == Limit) throw new InvalidOperationException($"{Name} loops without ever waiting, instruction {Index}.");
             if (!One()) { Elapsed++; return true; }
             Elapsed = 0;
         }
@@ -83,13 +83,13 @@ public sealed class Script
 
     private void Go(int index)
     {
-        if (!_at.TryGetValue(index, out _next)) throw new InvalidDataException($"{Name} salta a {index}, che non è un'istruzione.");
+        if (!_at.TryGetValue(index, out _next)) throw new InvalidDataException($"{Name} jumps to {index}, which is not an instruction.");
     }
 
-    /// <summary>Un'istruzione; falso se bisogna rifarla al passo dopo.</summary>
+    /// <summary>One instruction; false if it has to be redone at the next step.</summary>
     private bool One()
     {
-        if (_next >= _file.Code.Count) throw new InvalidDataException($"{Name} esce dal codice.");
+        if (_next >= _file.Code.Count) throw new InvalidDataException($"{Name} runs past the end of the code.");
         var one = _file.Code[_next];
         int n = one.Operand;
         switch (one.Op)
@@ -101,7 +101,7 @@ public sealed class Script
             case Op.PushReg: _stack.Add(_answer); break;
             case Op.PopIX: _shared.Whole[n] = ToInt(Pop()); break;
             case Op.PopFX: _shared.Real[n] = ToFloat(Pop()); break;
-            case Op.PushIS: Push(n); break; // senza segno: chi vuole un numero negativo aggiunge Minus
+            case Op.PushIS: Push(n); break; // unsigned: whoever wants a negative number adds Minus
             case Op.PushLIX: Push(_whole.GetValueOrDefault(n)); break;
             case Op.PushLFX: Push(_real.GetValueOrDefault(n)); break;
             case Op.PopLIX: _whole[n] = ToInt(Pop()); break;
@@ -126,7 +126,7 @@ public sealed class Script
             case Op.Minus: Push(Pop() is var m && IsReal(m) ? new Value(Kind.Real, 0, -ToFloat(m)) : new Value(Kind.Whole, -ToInt(m))); break;
             case Op.Not: Push(Truth(Pop()) ? 0 : 1); break;
             case >= Op.Add and <= Op.GreaterEq: Two(one.Op); break;
-            default: throw new InvalidDataException($"{Name}: istruzione {one.Op} che il gioco non ha.");
+            default: throw new InvalidDataException($"{Name}: instruction {one.Op}, which the game does not have.");
         }
         _next++;
         return true;
@@ -134,8 +134,8 @@ public sealed class Script
 
     private bool Command(int number)
     {
-        if (!_takes.TryGetValue(number, out int takes)) throw new InvalidDataException($"{Name} chiama il comando {number:X3}, che non esiste.");
-        // Quattro script del gioco (e172_01, e173, e175, e176) dimenticano un argomento: là la pila resta sfasata e da lì in poi tutto vale zero (visto in Pocky). Tre non li apre nessuno.
+        if (!_takes.TryGetValue(number, out int takes)) throw new InvalidDataException($"{Name} calls command {number:X3}, which does not exist.");
+        // Four scripts of the game (e172_01, e173, e175, e176) forget an argument: there the stack stays out of line and from then on everything is zero (seen in the original). Three are never opened by anyone.
         while (_stack.Count < takes) _stack.Insert(0, default);
         if (!_commands.Run(number, this)) return false;
         _stack.RemoveRange(_stack.Count - takes, takes);
@@ -143,7 +143,7 @@ public sealed class Script
         return true;
     }
 
-    /// <summary>Il primo a uscire dalla pila sta a sinistra: PushIS 5, PushIS 8, Sub fa 3 (0x002A0FEC). Basta un numero con la virgola e lo sono tutti.</summary>
+    /// <summary>The first one off the stack goes on the left: PushIS 5, PushIS 8, Sub gives 3 (0x002A0FEC). One floating point number is enough to make all of them so.</summary>
     private void Two(Op op)
     {
         Value a = Pop(), b = Pop();
@@ -164,7 +164,7 @@ public sealed class Script
         Push(op switch
         {
             Op.Add => i + j, Op.Sub => i - j, Op.Mul => i * j,
-            Op.Div => j == 0 ? throw new DivideByZeroException($"{Name} divide per zero, istruzione {Index}.") : i / j,
+            Op.Div => j == 0 ? throw new DivideByZeroException($"{Name} divides by zero, instruction {Index}.") : i / j,
             _ => Holds(op, i.CompareTo(j), i != 0, j != 0),
         });
     }
@@ -181,7 +181,7 @@ public sealed class Script
 
     private Value Pop()
     {
-        if (_stack.Count == 0) throw new InvalidDataException($"{Name}: la pila è vuota all'istruzione {Index}.");
+        if (_stack.Count == 0) throw new InvalidDataException($"{Name}: the stack is empty at instruction {Index}.");
         var last = _stack[^1];
         _stack.RemoveAt(_stack.Count - 1);
         return last;

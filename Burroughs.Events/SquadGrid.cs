@@ -3,28 +3,28 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Come si muove il cursore nel pannello di Party e Stock: quattro posti accanto a Flynn compreso, poi tutti quelli dello Stock, anche vuoti. A grandezza normale lo Stock sta in pagine da dodici posti
-/// (0x00293A84), e si gira pagina uscendo di lato (0x0026D080), restando alla stessa altezza; rimpicciolito sta tutto insieme. L'ultima fila può essere corta: chi ci arriva da una colonna che non
-/// ha si ferma sull'ultimo posto. Misurato in Pocky con ventidue posti.
+/// How the cursor moves in the Party and Stock panel: four places next to each other, Flynn included, then all those of the Stock, empty ones too. At normal size the Stock is in pages of twelve places
+/// (0x00293A84), and the page turns by going out sideways (0x0026D080), staying at the same height; shrunk, it is all together. The last row can be short: whoever reaches it from a column it does not
+/// have stops on the last place. Measured in the original with twenty-two places.
 /// </summary>
-/// <param name="Capacity">I posti dello Stock.</param>
-/// <param name="Small">Se il pannello è rimpicciolito.</param>
+/// <param name="Capacity">The places of the Stock.</param>
+/// <param name="Small">Whether the panel is shrunk.</param>
 public readonly record struct SquadGrid(int Capacity, bool Small)
 {
     public const int Beside = 4, PageSize = 12;
-    /// <summary>In quanti passi le caselle vanno al posto nuovo quando il pannello cambia misura (0x002939A4).</summary>
+    /// <summary>In how many steps the slots go to their new place when the panel changes size (0x002939A4).</summary>
     public const int Slides = 8;
 
     public int Pages => Small ? 1 : Math.Max(1, (Capacity + PageSize - 1) / PageSize);
-    /// <summary>Quanti posti dello Stock si vedono in quella pagina.</summary>
+    /// <summary>How many Stock places are seen on that page.</summary>
     public int Shown(int page) => Small ? Capacity : Math.Clamp(Capacity - page * PageSize, 0, PageSize);
-    /// <summary>Il primo posto dello Stock in quella pagina.</summary>
+    /// <summary>The first Stock place on that page.</summary>
     public int First(int page) => Beside + (Small ? 0 : page * PageSize);
-    /// <summary>In che pagina sta un posto; accanto a Flynn vale quella che si vedeva.</summary>
+    /// <summary>Which page a place is on; next to Flynn the one that was in view applies.</summary>
     public int PageOf(int seat, int now) => Math.Clamp(Small ? 0 : seat < Beside ? now : (seat - Beside) / PageSize, 0, Pages - 1);
 
-    /// <param name="reach">Dove adesso si può andare: gli altri posti si saltano.</param>
-    /// <returns>Il posto nuovo e se si è girata pagina; quello di prima se non ci si è mossi.</returns>
+    /// <param name="reach">Where one can go now: the other places are skipped.</param>
+    /// <returns>The new place and whether the page turned; the previous one if there was no movement.</returns>
     public (int Seat, bool Turned) Step(int seat, int page, int across, int down, Func<int, bool> reach)
     {
         int first = First(page), shown = Shown(page), rows = 1 + (shown + 3) / 4, to = seat;

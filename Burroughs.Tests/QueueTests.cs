@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La fila dei bersagli: chi è colpito prima, chi si salta, e che cosa si legge su chi è curato.</summary>
+/// <summary>The queue of targets: who is hit first, who is skipped, and what is shown over someone being healed.</summary>
 public class QueueTests
 {
     private static Fighter One(int hp, bool enemy = false, int ailments = 0) =>
@@ -37,7 +37,7 @@ public class QueueTests
         Hit On(Fighter f, bool back = false) => new(f, f, Outcome.Normal, -1) { Back = back };
         Assert.Equal(new[] { 0, 1, 2 }, BattleRules.Places(line, new[] { On(a), On(b), On(c) }, false));
         Assert.Equal(new[] { 0, 1, 0, 1, 2 }, BattleRules.Places(line, new[] { On(a), On(a), On(c, true), On(b), On(b) }, false));
-        Assert.Equal(new[] { 0, 1, 2 }, BattleRules.Places(line, new[] { On(c), On(a), On(c) }, true)); // a caso: uno dietro l'altro
+        Assert.Equal(new[] { 0, 1, 2 }, BattleRules.Places(line, new[] { On(c), On(a), On(c) }, true)); // random: one after another
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class QueueTests
             var skill = new Skill(1, "", 0, 0, Reach.RandomFoes, 0, 60, 90, 0, 0) { MinHits = 3, MaxHits = 6 };
             var foes = new[] { a, b, c };
             var line = rules.Line(who, null, skill, foes, field);
-            Assert.Equal((seed, 500, 60, 400, 400), (field.Random.State, who.Hp, a.Hp, b.Hp, c.Hp)); // provare non costa niente
+            Assert.Equal((seed, 500, 60, 400, 400), (field.Random.State, who.Hp, a.Hp, b.Hp, c.Hp)); // trying costs nothing
             Assert.Equal(rules.Perform(who, skill, foes, field).Hits.Where(h => !h.Back).Select(h => h.Target), line.Select(q => q.On));
         }
     }
@@ -62,9 +62,9 @@ public class QueueTests
         const int Poison = 1 << (int)Ailment.Poison;
         var full = One(500);
         full.Mp = 3;
-        Assert.Equal((500, 20), Told(full, 500, 20, 0)); // Soma su chi ha i PV pieni
+        Assert.Equal((500, 20), Told(full, 500, 20, 0)); // Soma on someone with full HP
         Assert.Equal((70, 0), Told(One(500, ailments: Poison), 70, 0, Poison));
-        Assert.Equal((0, 0), Told(One(500), 70, 0, Poison)); // non gli serve: nessun numero
+        Assert.Equal((0, 0), Told(One(500), 70, 0, Poison)); // they do not need it: no number
 
         static (int, int) Told(Fighter on, int hp, int mp, int cures)
         {

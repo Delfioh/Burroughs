@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La città: chi compare negli elenchi, dove si va, quanto ci si mette. Posti, stanze e gente sono inventati.</summary>
+/// <summary>The town: who appears in the lists, where one goes, how long it takes. Places, rooms and people are made up.</summary>
 public class CityTests
 {
     private static void Text(byte[] row, int at, string text) => Encoding.ASCII.GetBytes(text).CopyTo(row, at);
@@ -41,7 +41,7 @@ public class CityTests
         Text(r, 0x5C, "0");
         Text(r, 0x6C, asks);
         Text(r, 0x80, "Un posto.");
-        r[0x7C] = (byte)(happens != 0 ? 1 : 0); // la storia
+        r[0x7C] = (byte)(happens != 0 ? 1 : 0); // the story
         return r;
     }
 
@@ -125,19 +125,19 @@ public class CityTests
         }
     }
 
-    /// <summary>Una porta della mappa porta dritto in una stanza; uscendone non c'è una città a cui tornare.</summary>
+    /// <summary>A door on the map leads straight into a room; on leaving there is no town to go back to.</summary>
     [Fact]
     public void A_room_entered_from_a_map_is_over_when_one_leaves()
     {
         var trip = new Trip();
         Assert.Null(trip.Town.Call(7));
         trip.Run(60);
-        Assert.Equal("n007/n007_01", Assert.Single(trip.Played)); // è da sola: le si parla subito
+        Assert.Equal("n007/n007_01", Assert.Single(trip.Played)); // it is alone: it is spoken to at once
         trip.Talking = false;
         Assert.Null(trip.Run(60));
         Assert.Equal((Town.Phases.Gone, null, null), (trip.Town.Phase, trip.Town.Room, trip.Town.Map));
 
-        trip.Flags.Add(50); // adesso lì dentro succede qualcosa
+        trip.Flags.Add(50); // now something happens in there
         Assert.Equal((88, "e088_02"), (trip.Town.Call(6)!.Event!.Event, trip.Town.Call(6)!.Event!.Name));
         Assert.Null(trip.Town.Call(99));
         Assert.Equal(Town.Phases.Gone, trip.Town.Phase);
@@ -146,18 +146,18 @@ public class CityTests
     [Fact]
     public void The_list_stays_while_the_light_comes_and_the_question_rises_after_it()
     {
-        var town = new Town(City(), Rooms(), new HashSet<int> { 5 }, _ => true) { Knows = (_, _) => true }; // lo script d'ingresso c'e', e non dice niente
+        var town = new Town(City(), Rooms(), new HashSet<int> { 5 }, _ => true) { Knows = (_, _) => true }; // the entry script is there, and says nothing
         town.Enter(1);
         int opened = 0, still = 0;
         for (int i = 1; i <= 60; i++)
         {
             town.Step();
-            Assert.True(town.Lists, $"passo {i}: l'elenco non deve mai sparire");
+            Assert.True(town.Lists, $"step {i}: the list must never disappear");
             Assert.Equal(i > Town.Fades, town.Points);
             if (opened == 0 && town.Strip.Open) opened = i;
             if (still == 0 && town.Strip.Open && town.Strip.Drop == 0 && town.Strip.Shift == 0) still = i;
         }
-        Assert.Equal((12, 31), (opened, still)); // Pocky: ferma al passo 31; al 18 mancano 16 punti, quindi si apre al 12
+        Assert.Equal((12, 31), (opened, still)); // the original: still at step 31; at 18 16 pixels are missing, so it opens at 12
         town.Press();
         for (int i = 0; i < 9; i++) town.Step();
         Assert.True(town.Lists);
@@ -172,7 +172,7 @@ public class CityTests
         Assert.Equal(Town.Phases.Entering, town.Phase);
         var dark = new List<float>();
         for (int i = 0; i < 2; i++) { town.Step(); dark.Add(town.Dark); }
-        Assert.Equal(new[] { 0.8f, 0 }, dark); // Pocky, al castello di Mikado: 0,18 di luce, poi piena
+        Assert.Equal(new[] { 0.8f, 0 }, dark); // The original, at the castle of Mikado: 0.18 of light, then full
         Assert.NotEqual(Town.Phases.Entering, town.Phase);
     }
 
@@ -196,7 +196,7 @@ public class CityTests
         Assert.True(town.Press());
         Assert.Equal(Town.Phases.Welcoming, town.Phase);
         town.Step();
-        Assert.Equal((Town.Phases.Choosing, 1), (town.Phase, asked)); // si è ancora qui
+        Assert.Equal((Town.Phases.Choosing, 1), (town.Phase, asked)); // one is still here
         busy = false;
         Assert.True(town.Press());
         Assert.Equal(Town.Phases.Shutting, town.Phase);
@@ -205,7 +205,7 @@ public class CityTests
         for (int i = 0; i < 60; i++) town.Step();
         town.Move(1);
         busy = true;
-        Assert.True(town.Press()); // una stanza qualunque
+        Assert.True(town.Press()); // any room
         Assert.Equal((Town.Phases.Shutting, 2), (town.Phase, asked));
     }
 
@@ -237,7 +237,7 @@ public class CityTests
     {
         var trip = new Trip();
         trip.Town.Enter(1);
-        Assert.False(trip.Town.Move(1)); // mentre si apre non si sceglie
+        Assert.False(trip.Town.Move(1)); // while it opens one cannot choose
         trip.Run(Town.Fades);
         Assert.Equal((Town.Phases.Choosing, 0f), (trip.Town.Phase, trip.Town.Dark));
         Assert.True(trip.Town.Press());
@@ -270,7 +270,7 @@ public class CityTests
         trip.Talking = false;
         trip.Run(1 + Town.Departs + Town.Fades + 1);
         Assert.Equal(("Castello", "Ritorno"), (trip.Town.Map!.Name, trip.Town.Place!.Name));
-        // Al ritorno la voce scelta è ancora quella.
+        // On return the chosen entry is still that one.
         trip.Run(Town.Fades);
         trip.Town.Press();
         trip.Run(Town.Shuts + Town.Departs + Town.Fades + 1);
@@ -288,8 +288,8 @@ public class CityTests
         trip.Run(Town.Shuts + Town.Departs + Town.Fades + 1);
         Assert.Equal((Town.Phases.Entering, 11), (trip.Town.Phase, trip.Town.Room!.Backdrop));
         trip.Run(Town.Fades);
-        Assert.Equal(new[] { 1, 2 }, trip.Town.People.Select(p => p.Length)); // i due dello stesso gruppo sono una voce sola
-        Assert.False(trip.Town.Move(1)); // finché l'elenco entra nessuno risponde, e nessuno è in luce
+        Assert.Equal(new[] { 1, 2 }, trip.Town.People.Select(p => p.Length)); // the two of the same group are a single entry
+        Assert.False(trip.Town.Move(1)); // while the list is coming in nobody answers, and nobody is lit
         Assert.Equal(2, trip.Lit);
         trip.Run(StageChoice.Opens + 1);
         Assert.Equal(0, trip.Lit);
@@ -300,7 +300,7 @@ public class CityTests
         Assert.Equal((Town.Phases.Answering, 0), (trip.Town.Phase, trip.Played.Count));
         trip.Run(1);
         Assert.Equal((Town.Phases.Talking, "n006/n006_02", null), (trip.Town.Phase, trip.Played.Single(), trip.Asks));
-        trip.Flags.Add(4); // parlando è arrivato qualcuno
+        trip.Flags.Add(4); // while talking someone has arrived
         trip.Talking = false;
         trip.Run(1);
         Assert.Equal((Town.Phases.Meeting, 3), (trip.Town.Phase, trip.Town.People.Count));
@@ -308,7 +308,7 @@ public class CityTests
         trip.Run(StageChoice.Opens);
         Assert.True(trip.Town.Back());
         trip.Run(StageChoice.Shuts + 1);
-        Assert.Equal((Town.Phases.Closing, 0.1f), (trip.Town.Phase, trip.Town.Dark)); // uscendo la fascia si spegne mentre fa buio (Pocky)
+        Assert.Equal((Town.Phases.Closing, 0.1f), (trip.Town.Phase, trip.Town.Dark)); // on leaving, the band goes out while it gets dark (seen in the original)
         trip.Run(Town.Fades);
         Assert.Equal((Town.Phases.Rising, null, "Stanza"), (trip.Town.Phase, trip.Town.Room, trip.Town.Place!.Name));
     }

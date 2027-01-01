@@ -17,7 +17,7 @@ public class IslesTests
     public void Entering_somewhere_finds_its_blocks_already_there()
     {
         var isles = Of(At(-500, 1), At(-1000, 2));
-        isles.Step(0, default); // la zona si monta prima di sapere dove si arriva
+        isles.Step(0, default); // the area is set up before the arrival point is known
         Assert.All(isles.All, b => Assert.Equal(IsleState.Away, b.State));
         isles.Enter(2, default);
         Assert.Equal(new[] { IsleState.Away, IsleState.Standing }, isles.All.Select(b => b.State));
@@ -25,13 +25,13 @@ public class IslesTests
         Assert.Equal((IsleState.Standing, 0, IsleState.Away, -1), (isles.All[0].State, isles.All[0].Model, isles.All[1].State, isles.All[1].Model));
     }
 
-    /// <summary>0x001E2C94: chi è accanto spunta dopo un passo ogni cento di distanza, in quindici passi e uno; lasciato, sparisce in altrettanti.</summary>
+    /// <summary>0x001E2C94: the one next to you appears after one step per hundred of distance, in fifteen steps and one; once left, it disappears in as many.</summary>
     [Fact]
     public void Blocks_rise_ahead_and_sink_behind()
     {
         var isles = Of(At(-500, 1, 2), At(-1000, 2, 3));
         isles.Step(1, default);
-        Assert.Equal(new[] { IsleState.Standing, IsleState.Away }, isles.All.Select(b => b.State)); // entrando, quello accanto c'è già
+        Assert.Equal(new[] { IsleState.Standing, IsleState.Away }, isles.All.Select(b => b.State)); // on entering, the one next to you is already there
         Assert.Equal(new[] { 0, -1 }, isles.All.Select(b => b.Model));
         Assert.Empty(isles.Step(2, default));
         Assert.Equal(IsleState.Coming, isles.All[1].State);
@@ -46,7 +46,7 @@ public class IslesTests
         Run(isles, 16, 3);
         Assert.Equal((IsleState.Away, -1), (isles.All[0].State, isles.All[0].Model));
         Run(isles, 1, 0);
-        Assert.Equal(IsleState.Sinking, isles.All[1].State); // fuori dai riquadri se ne vanno tutti
+        Assert.Equal(IsleState.Sinking, isles.All[1].State); // outside the panels they all go away
     }
 
     [Fact]

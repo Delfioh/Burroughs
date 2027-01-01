@@ -6,10 +6,10 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>L'evento da eseguire dopo: per numero di procedura oppure per nome.</summary>
+/// <summary>The event to run next: by procedure number or by name.</summary>
 public sealed record NextEvent(int Event, int Procedure = 0, string? Name = null);
 
-/// <summary>Un'immagine in primo piano. Il numero è quello di tex/stex/bg.</summary>
+/// <summary>A close-up picture. The number is that of tex/stex/bg.</summary>
 public sealed class StagePicture
 {
     public int Number { get; }
@@ -20,49 +20,49 @@ public sealed class StagePicture
 
 public enum FigureKind
 {
-    /// <summary>In piedi dentro la mappa o sul campo di battaglia, dove guarda la telecamera (0A9 e 0AC, 0x0030A0B8).</summary>
+    /// <summary>Standing inside the map or on the battlefield, where the camera looks (0A9 and 0AC, 0x0030A0B8).</summary>
     InWorld,
-    /// <summary>In piedi davanti a un'immagine.</summary>
+    /// <summary>Standing in front of a picture.</summary>
     Standing,
-    /// <summary>A mezzo busto (tex/stex/bustup).</summary>
+    /// <summary>Bust portrait (tex/stex/bustup).</summary>
     Bust,
-    /// <summary>In collegamento sul Guanto, dentro una finestra (tex/ConnectChar2D).</summary>
+    /// <summary>Calling on the gauntlet, inside a window (tex/ConnectChar2D).</summary>
     Call,
 }
 
-/// <summary>Un personaggio disegnato. A figura intera ha le sue animazioni (event/npcgtix/npcNNN.bin), a mezzo busto cambia faccia.</summary>
+/// <summary>A drawn character. Full-length ones have their own animations (event/npcgtix/npcNNN.bin), bust portraits change face.</summary>
 public sealed class StageFigure
 {
     public int Number { get; }
     public FigureKind Kind { get; }
-    /// <summary>Quanto è spostato di lato, in pixel. Per i busti 0 è a sinistra, 1 a destra, 2 al centro.</summary>
+    /// <summary>How far it is moved sideways, in pixels. For bust portraits 0 is left, 1 right, 2 center.</summary>
     public int Side { get; private set; }
-    /// <summary>Di quanti pixel al passo torna al suo posto (08F, 0x001DFC00): da fermo non si muove, e arrivata ci resta.</summary>
+    /// <summary>By how many pixels per step it goes back to its place (08F, 0x001DFC00): when still it does not move, and once arrived it stays there.</summary>
     internal int Glide;
-    /// <summary>È un demone, e il numero è il suo: si usa il disegno che ha in battaglia.</summary>
+    /// <summary>It is a demon, and the number is its own: the drawing it has in battle is used.</summary>
     public bool Demon { get; internal init; }
-    /// <summary>Come la chiamano i testi: un demone è il suo numero col meno davanti, in sedici bit (0x00252488).</summary>
+    /// <summary>What the texts call it: a demon is its number with a minus in front, in sixteen bits (0x00252488).</summary>
     public int Name => Demon ? (ushort)-Number : Number;
-    /// <summary>Dentro la mappa: di quanti decimi della distanza fra la telecamera e ciò che guarda sta a destra (0x001A7898).</summary>
+    /// <summary>Inside the map: how many tenths of the distance between the camera and what it looks at it is to the right (0x001A7898).</summary>
     public float Aside { get; internal init; }
-    /// <summary>Dentro la mappa: di quanto sta davanti a ciò che la telecamera guarda.</summary>
+    /// <summary>Inside the map: how far in front of what the camera looks at it is.</summary>
     public float Nearer { get; internal init; }
     public float Alpha { get; internal set; } = 1;
-    /// <summary>Chi tace, quando il testo dice chi parla, è a metà luce (0x002B7510).</summary>
-    public bool Speaks { get => _speaks || Demon && Number is >= 873 and <= 875; internal set => _speaks = value; } // quei tre non si scuriscono mai
+    /// <summary>Whoever is silent, when the text says who is talking, is at half light (0x002B7510).</summary>
+    public bool Speaks { get => _speaks || Demon && Number is >= 873 and <= 875; internal set => _speaks = value; } // those three never darken
     private bool _speaks = true;
     public int Pose { get; private set; } = 1;
-    /// <summary>La faccia di prima e quanto se ne vede ancora: se ne va in 6 passi.</summary>
+    /// <summary>The previous face and how much of it is still visible: it goes in 6 steps.</summary>
     public (int Pose, float Share) Before { get; private set; }
-    /// <summary>I busti di lato entrano da 48 pixel più in fuori.</summary>
+    /// <summary>Side bust portraits come in from 48 pixels further out.</summary>
     public float Slide { get; private set; }
-    /// <summary>La finestra del Guanto si apre dal centro, schiarendo mentre cresce; chiudendosi sfuma e basta (0x00285948).</summary>
+    /// <summary>The gauntlet window opens from the center, brightening as it grows; on closing it just fades (0x00285948).</summary>
     public float Scale => Kind == FigureKind.Call && Pace > 0 ? Alpha : 1;
-    /// <summary>Da quanti passi c'è: ci vanno a tempo la scritta LIVE e la luce che scorre.</summary>
+    /// <summary>For how many steps it has been there: the LIVE text and the running light keep time with it.</summary>
     public int Age { get; private set; }
-    /// <summary>La scritta LIVE va e viene in 30 passi (0x0026E910). Burroughs non ce l'ha: non è in collegamento, abita lì.</summary>
+    /// <summary>The LIVE text comes and goes in 30 steps (0x0026E910). Burroughs does not have it: this is not a call, Burroughs lives there.</summary>
     public float Live => Kind != FigureKind.Call || Number == Navigator ? 0 : 0.5f + Math.Abs(Age % 30 - 15) / 30f;
-    /// <summary>Dov'è la fascia di luce che scende per la finestra: 160 pixel in 150 passi.</summary>
+    /// <summary>Where the band of light going down the window is: 160 pixels in 150 steps.</summary>
     public float Sweep => -10 + 160 * (Age % 150) / 150f;
     private const int Navigator = 2;
     internal float Pace;
@@ -78,7 +78,7 @@ public sealed class StageFigure
         else Slide = side == 0 ? -48 : 48;
     }
 
-    /// <summary>Verso chi punta la finestra dei messaggi: gruppi di 0x002860B4 e, per chi è nella mappa, 0x0030A0B8.</summary>
+    /// <summary>Which way the message window points: groups of 0x002860B4 and, for whoever is on the map, 0x0030A0B8.</summary>
     public int Tail => Kind switch
     {
         FigureKind.Call => 5,
@@ -106,10 +106,10 @@ public sealed class StageFigure
 }
 
 /// <summary>
-/// Il risveglio (comando 025, 0x00222428): due palpebre che si aprono, sbattono due volte e si riaprono, sotto un bianco che sfuma.
+/// The awakening (command 025, 0x00222428): two eyelids that open, blink twice and open again, under a white that fades.
 /// </summary>
-/// <param name="Lid">Di quanto ogni palpebra è spostata dallo schermo: 40 è chiusa, -180 è fuori.</param>
-/// <param name="White">Quanto copre il bianco.</param>
+/// <param name="Lid">How far each eyelid is moved off the screen: 40 is shut, -180 is out.</param>
+/// <param name="White">How much the white covers.</param>
 public readonly record struct Waking(int Lid, float White)
 {
     public const int Lasts = 300, Shut = 40, Wide = -180;
@@ -129,14 +129,14 @@ public readonly record struct Waking(int Lid, float White)
 }
 
 /// <summary>
-/// La dissolvenza di fumo (SmokeFade, 0x001AD5F8): un bianco che copre tutto e, sotto, il fumo che si somma. I tempi stanno in
-/// event/smoke_fade.tbl, quattro per riga: apertura, ritardo del fumo, chiusura, ritardo.
+/// The smoke fade (SmokeFade, 0x001AD5F8): a white that covers everything and, under it, the smoke added on. The timings are in
+/// event/smoke_fade.tbl, four per row: opening, smoke delay, closing, delay.
 /// </summary>
-/// <param name="White">Quanto copre il bianco.</param>
-/// <param name="Smoke">Quanto si vede il fumo.</param>
+/// <param name="White">How much the white covers.</param>
+/// <param name="Smoke">How visible the smoke is.</param>
 public readonly record struct SmokeFade(float White, float Smoke)
 {
-    /// <summary>In chiusura il gioco fa partire il fumo da qui, e non dal ritardo della tabella: sembra una svista, dura per questo 30 passi in più.</summary>
+    /// <summary>On closing the game starts the smoke from here, and not from the table's delay: it looks like an oversight, and because of it it lasts 30 steps longer.</summary>
     private const int ClosingFrom = 50;
 
     public static SmokeFade At(ReadOnlySpan<int> times, bool closes, int step)
@@ -158,64 +158,64 @@ public readonly record struct SmokeFade(float White, float Smoke)
     }
 }
 
-/// <summary>Una battuta in corso: la finestra si apre, scrive due lettere a passo, aspetta il tasto, passa alla pagina dopo o si chiude.</summary>
+/// <summary>A line of dialogue in progress: the window opens, writes two letters per step, waits for the button, goes to the next page or closes.</summary>
 public sealed class StageMessage
 {
-    /// <summary>Passi per aprirsi, prima di scrivere e per chiudersi, e lettere scritte a ogni passo. Misurati in Pocky.</summary>
+    /// <summary>Steps to open, before writing and to close, and letters written at every step. Measured in the original.</summary>
     public const int Opens = 8, Pauses = 2, Closes = 6, Letters = 2;
-    /// <summary>La fascia del narratore si spegne prima che la finestra sia chiusa.</summary>
+    /// <summary>The narrator's band goes off before the window has closed.</summary>
     private const int Dims = 4;
     private readonly DialoguePage[] _pages;
     private int _page, _steps, _closing = -1;
 
     internal StageMessage(DialoguePage[] pages, bool narrates = false, bool stays = false, bool explains = false, bool open = false) =>
         (_pages, Narrates, Stays, Explains, _steps) = (pages, narrates, stays, explains, open ? Opens + 1 : 0);
-    /// <summary>È una domanda: finita di leggere resta aperta, finché non si risponde.</summary>
+    /// <summary>It is a question: once read it stays open, until it is answered.</summary>
     public bool Stays { get; }
     public bool Asked { get; private set; }
     internal void Close() { if (_closing < 0) _closing = 0; }
-    /// <summary>Le voci di un'Orda che parla in coro; null se parla uno solo.</summary>
+    /// <summary>The voices of a Horde talking in chorus; null if only one is talking.</summary>
     public ChoirVoice[]? Choir { get; internal init; }
-    /// <summary>Quanto è grande il fumetto di una voce: arriva in fondo prima che si veda del tutto, e andandosene non rimpicciolisce.</summary>
+    /// <summary>How big a voice's bubble is: it reaches full size before it is fully visible, and on leaving it does not shrink.</summary>
     public float Grown(ChoirVoice voice) => _closing >= 0 ? 1 : Math.Clamp((_steps - voice.Late) / (float)Events.Choir.Grows, 0, 1);
-    /// <summary>Quanto si vede il fumetto di una voce.</summary>
+    /// <summary>How visible a voice's bubble is.</summary>
     public float Heard(ChoirVoice voice) => _closing >= 0 ? Math.Clamp((Events.Choir.Leaves - _closing) / (Events.Choir.Leaves - 1f), 0, 1) : Math.Clamp((_steps - voice.Late) / (float)Events.Choir.Clears, 0, 1);
-    /// <summary>I passi da quando c'è.</summary>
+    /// <summary>The steps since it has been there.</summary>
     public int Steps => _steps;
     public bool Leaving => _closing >= 0;
     private bool Sung => Choir!.All(v => _steps >= v.Late + Events.Choir.Comes);
-    /// <summary>Chiusa da fuori, senza che nessuno dica altro dopo.</summary>
+    /// <summary>Closed from outside, without anybody saying anything else afterwards.</summary>
     internal bool Sent { get; set; }
-    /// <summary>Se ne va da sola: sotto non c'è la A.</summary>
+    /// <summary>It leaves by itself: there is no A underneath.</summary>
     public bool Leaves { get; internal set; }
-    /// <summary>Il testo compare tutto insieme.</summary>
+    /// <summary>The text appears all at once.</summary>
     internal bool Whole { get; set; }
-    /// <summary>Lo dice il gioco e non un personaggio: la fascia in basso, a tutta larghezza.</summary>
+    /// <summary>The game says it and not a character: the band at the bottom, full width.</summary>
     public bool Narrates { get; }
-    /// <summary>Le istruzioni per chi gioca: un riquadro in mezzo allo schermo, con la scena scurita dietro (comando 043).</summary>
+    /// <summary>The instructions for the player: a panel in the middle of the screen, with the scene darkened behind (command 043).</summary>
     public bool Explains { get; }
-    /// <summary>Di quanto le istruzioni scuriscono tutto. In battaglia (260) niente: lì si scurisce, e poco, solo ciò che sta dietro alle icone.</summary>
+    /// <summary>How much the instructions darken everything. In battle (260) not at all: there only what is behind the icons is darkened, and only a little.</summary>
     public float Shade { get; internal init; } = 0.53f;
-    /// <summary>Verso chi punta la finestra; null se chi parla non si vede.</summary>
+    /// <summary>Which way the window points; null if the speaker is not visible.</summary>
     public int? Tail { get; internal set; }
     public DialoguePage Page => _pages[_page];
     internal IEnumerable<int> Lines => _pages.Select(p => p.Voice);
     public int Shown { get; private set; }
     public bool Written => Shown >= Page.Text.Length;
-    /// <summary>È tutto scritto, e aspetta il tasto.</summary>
+    /// <summary>It is all written, and waits for the button.</summary>
     public bool Waits => _closing < 0 && (Choir != null || _steps >= Opens + Pauses) && Written;
-    /// <summary>Finita di scrivere una domanda il gioco passa già al comando dopo (stato 4 di 0x00286928, misurato in e029_03): ad aspettare A è chi apre le risposte.</summary>
+    /// <summary>Once a question has been written the game already moves to the next command (state 4 of 0x00286928, measured in e029_03): whoever opens the answers is the one waiting for A.</summary>
     internal bool Put => Stays && Waits && _page == _pages.Length - 1;
     public float Alpha => _closing >= 0 ? Math.Max(0, 1 - _closing / (float)(Narrates ? Dims : Closes)) : Math.Min(1, _steps / (float)Opens);
     internal bool Gone => _closing >= Closes;
-    /// <summary>La finestra cresce dal centro.</summary>
+    /// <summary>The window grows from the center.</summary>
     public float Growth => _closing >= 0 ? 1 : Math.Min(1, _steps / (float)Opens);
-    /// <summary>La targhetta arriva da sinistra, passa il segno di 10 pixel e torna.</summary>
+    /// <summary>The name plate arrives from the left, overshoots the mark by 10 pixels and comes back.</summary>
     public int PlateShift => _closing >= 0 || _steps >= Opens ? 0 : _steps == Opens - 1 ? 5 : 35 * _steps - 200;
-    /// <summary>La punta spunta per ultima.</summary>
+    /// <summary>The tip pops out last.</summary>
     public float TailGrowth => _closing >= 0 ? 0 : Math.Clamp((_steps - Opens + 1) / 3f, 0, 1);
 
-    /// <returns>Vero quando si comincia a scrivere: è lì che attacca la voce, non all'apertura (misurato in Pocky, 11 passi dopo il comando).</returns>
+    /// <returns>True when writing starts: that is where the voice begins, not at the opening (measured in the original, 11 steps after the command).</returns>
     internal bool Advance()
     {
         if (_closing >= 0) { _closing++; return false; }
@@ -228,18 +228,18 @@ public sealed class StageMessage
         int lead = Page.Voice > 0 ? Lead : 0;
         bool speaks = ++_steps > Opens + Pauses - lead && !_begun;
         if (speaks) (_begun, _holds) = (true, Math.Max(0, lead - (Opens + Pauses + 1 - _steps)));
-        if (_steps <= Opens + Pauses - (Whole ? 1 : 0)) return speaks; // intero, compare insieme alle voci
+        if (_steps <= Opens + Pauses - (Whole ? 1 : 0)) return speaks; // whole, it appears together with the entries
         if (_holds-- > 0) return speaks;
         Shown = Whole ? Page.Text.Length : Math.Min(Page.Text.Length, Shown + Letters);
         return speaks;
     }
     private bool _begun;
     private int _holds;
-    /// <summary>Di quanti passi la voce precede le lettere (<see cref="EventStage.Leads"/>).</summary>
+    /// <summary>By how many steps the voice precedes the letters (<see cref="EventStage.Leads"/>).</summary>
     internal int Lead { get; set; }
 
-    /// <summary>Il tasto: finisce di scrivere, oppure va avanti.</summary>
-    /// <returns>Vero se è passato a un'altra pagina.</returns>
+    /// <summary>The button: finishes writing, or goes on.</summary>
+    /// <returns>True if it has moved to another page.</returns>
     internal bool Press()
     {
         if (_closing >= 0 || (Choir != null ? !Written : _steps < Opens + Pauses)) return false;
@@ -251,42 +251,42 @@ public sealed class StageMessage
     }
 }
 
-/// <summary>Una scelta tra le righe di un testo (comando 005).</summary>
+/// <summary>A choice among the rows of a text (command 005).</summary>
 public sealed class StageChoice
 {
     /// <summary>
-    /// La finestra, che è una sola per script, taverna, negozi e stanze della città, entra vuota da destra in dieci passi (0x002B9220) e in quattro esce a sinistra (0x002BF9F0), uno per
-    /// chiudere: finché si muove nessun tasto vale. Entrando sfuma, un ottavo a passo; uscendo no (misurato: contatore e valore a `+122` e `+E4`). Alle domande del comando 005 poi A non risponde per altri dieci (`+5E`, 0x001151C4, 0x00114BC8), a meno
-    /// che non si sposti il cursore, che azzera l'attesa (0x00114B60). B non aspetta.
+    /// The window, which is one and the same for scripts, tavern, shops and town rooms, comes in empty from the right in ten steps (0x002B9220) and in four leaves to the left (0x002BF9F0), one to
+    /// close: as long as it is moving no button counts. Coming in it fades in, an eighth per step; going out it does not (measured: counter and value at `+122` and `+E4`). Then on the questions of command 005 A does not answer for another ten (`+5E`, 0x001151C4, 0x00114BC8), unless
+    /// the cursor is moved, which resets the wait (0x00114B60). B does not wait.
     /// </summary>
     public const int Opens = 10, Pauses = 10, Shuts = 5, Clears = 8;
-    /// <summary>Quanto manca al suo posto, in pixel dello schermo basso, largo 320.</summary>
+    /// <summary>How far it is from its place, in pixels of the bottom screen, 320 wide.</summary>
     public static readonly int[] Comes = { 320, 265, 215, 170, 130, 95, 65, 40, 20, 5, 0 };
     private const int Away = -320, Leaves = 80;
     private readonly bool _backs;
     private int _steps, _wait, _shuts;
 
-    /// <param name="backs">Se B vale l'ultima voce.</param>
-    /// <param name="pauses">Se A aspetta ancora un po', a finestra aperta.</param>
-    /// <param name="written">Se si apre solo quando la frase sopra è tutta scritta.</param>
+    /// <param name="backs">Whether B counts as the last entry.</param>
+    /// <param name="pauses">Whether A waits a while longer, with the window open.</param>
+    /// <param name="written">Whether it opens only when the sentence above is all written.</param>
     public StageChoice(string[] options, bool backs = false, bool pauses = false, bool written = false, int chosen = 0)
     {
         (Options, _backs, _wait, Waits) = (options, backs, pauses ? Pauses : 0, written);
         Point(chosen);
     }
     public IReadOnlyList<string> Options { get; }
-    /// <summary>Se B risponde.</summary>
+    /// <summary>Whether B answers.</summary>
     public bool Backs => _backs;
     public int Chosen { get; private set; }
     internal bool Waits { get; }
     public bool Taken { get; private set; }
-    /// <summary>Risposto, e la finestra è uscita: solo adesso succede qualcosa.</summary>
+    /// <summary>Answered, and the window has left: only now does something happen.</summary>
     public bool Shut => _shuts >= Shuts;
     public int Slide => Taken ? Math.Max(Away, -Leaves * _shuts) : Comes[Math.Min(_steps, Opens)];
     public float Alpha => Math.Min(1, _steps / (float)Clears);
-    /// <summary>Le scritte ci sono solo a finestra ferma.</summary>
+    /// <summary>The texts are there only with the window still.</summary>
     public bool Lettered => _steps >= Opens && !Taken;
-    /// <summary>Se A adesso risponde.</summary>
+    /// <summary>Whether A answers now.</summary>
     public bool Ready => Lettered && _wait == 0;
 
     internal void Tick() { if (Taken) _shuts++; else if (_steps++ >= Opens && _wait > 0) _wait--; }
@@ -298,11 +298,11 @@ public sealed class StageChoice
         _wait = 0;
         return true;
     }
-    /// <returns>Vero se la risposta è stata presa adesso.</returns>
+    /// <returns>True if the answer has been taken just now.</returns>
     internal bool Take() => Ready && (Taken = true);
-    /// <summary>Si va via senza rispondere: la finestra si chiude lo stesso.</summary>
+    /// <summary>You leave without answering: the window closes all the same.</summary>
     internal bool Quit() => Lettered && (Taken = true);
-    /// <summary>B: l'ultima voce (0x00114C80).</summary>
+    /// <summary>B: the last entry (0x00114C80).</summary>
     internal bool Back()
     {
         if (!_backs || !Lettered) return false;
@@ -312,8 +312,8 @@ public sealed class StageChoice
 }
 
 /// <summary>
-/// Il Guanto da toccare (comando 05E): si apre, aspetta il tocco, lavora, dice che ha finito e sbianca. I tempi sono gli stati di 0x00221214:
-/// cinque tempi da otto per aprirsi, in cui non si tocca; 9 dopo il tocco, 91 di lavoro, 9 di passaggio, 57 a lavoro finito, il bianco in 30, e altri 11.
+/// The gauntlet to be touched (command 05E): it opens, waits for the touch, works, says it has finished and turns white. The timings are the states of 0x00221214:
+/// five stages of eight to open, during which it cannot be touched; 9 after the touch, 91 of work, 9 of transition, 57 with the work finished, the white in 30, and another 11.
 /// </summary>
 public sealed class StageEngage
 {
@@ -325,18 +325,18 @@ public sealed class StageEngage
     public bool Touched => _since != null;
     public bool Working => _since >= Works;
     public bool Finished => _since >= Ends;
-    /// <summary>Lo stato di 0x00221214: si apre, aspetta, toccato, lavora, passa, ha finito, sbianca.</summary>
+    /// <summary>The state of 0x00221214: opens, waits, touched, works, moves on, has finished, turns white.</summary>
     public int Phase => _since switch { null => _age < Opens ? 0 : 1, < Works => 2, < Turns => 3, < Ends => 4, < Whitens => 5, _ => 6 };
-    /// <summary>I cinque tempi in cui si apre, da otto passi l'uno.</summary>
+    /// <summary>The five stages in which it opens, of eight steps each.</summary>
     public int Opening => Math.Min(_age / 8, 4);
-    /// <summary>I passi da quando è cominciato lo stato, o il tempo dell'apertura.</summary>
+    /// <summary>The steps since the state, or the stage of the opening, began.</summary>
     public int Step => Phase switch { 0 => _age % 8, 1 => _age - Opens, 2 => _since!.Value, 3 => _since!.Value - Works, 4 => _since!.Value - Turns, 5 => _since!.Value - Ends, _ => _since!.Value - Whitens };
-    /// <summary>I passi da quando c'è.</summary>
+    /// <summary>The steps since it has been there.</summary>
     public int Age => _age;
-    /// <summary>Quanto è bianco lo schermo.</summary>
+    /// <summary>How white the screen is.</summary>
     public float White => Math.Clamp(((_since ?? 0) - Whitens) / (float)Whites, 0, 1);
     internal bool Over => _since >= Lasts;
-    /// <returns>Vero se è stato toccato adesso.</returns>
+    /// <returns>True if it has been touched just now.</returns>
     public bool Touch()
     {
         if (_age < Opens || Touched) return false;
@@ -347,60 +347,60 @@ public sealed class StageEngage
 }
 
 /// <summary>
-/// Il Guanto esamina il posto in cui si è entrati (0E7, 0x00272C40): Flynn lo alza, davanti a lui si apre la scheda del luogo, poi il
-/// buio e si torna a camminare. La ripresa e il modello li mette chi ospita la scena.
+/// The gauntlet scans the place just entered (0E7, 0x00272C40): Flynn raises it, the place's card opens in front of Flynn, then
+/// darkness and walking resumes. The shot and the model are supplied by whoever hosts the scene.
 /// </summary>
 public sealed class StageScan
 {
     public const int Lasts = 332, Darkens = 10, Black = 3, Rests = 16, Pose = 33;
-    /// <summary>Prima di alzare il braccio Flynn sta fermo: il gesto parte al passo 20 dello stato 0x41 (0x001BD728). In Pocky ventidue passi dal comando (e508_15).</summary>
+    /// <summary>Before raising the arm Flynn stands still: the gesture starts at step 20 of state 0x41 (0x001BD728). In the original twenty-two steps from the command (e508_15).</summary>
     public const int Waits = 22;
-    /// <summary>I passi da quando è cominciato.</summary>
+    /// <summary>The steps since it started.</summary>
     public int Age { get; internal set; }
-    /// <summary>Il riquadro "Activating..." al posto della mappina: entra da destra in otto passi, e due passi dopo che comincia il buio se ne va a sinistra (0x00265120, 0x002652C0; i moti 5 e 6 a 0x00404ACC).</summary>
-    /// <returns>Quanto è spostato, o niente se se n'è andato.</returns>
+    /// <summary>The "Activating..." panel in place of the minimap: it comes in from the right in eight steps, and two steps after the darkness starts it leaves to the left (0x00265120, 0x002652C0; motions 5 and 6 at 0x00404ACC).</summary>
+    /// <returns>How far it is moved, or nothing if it has gone.</returns>
     public int? Aside => Age < Slides ? Wide - Wide * Age / Slides : Age - Lasts - 2 is var gone && gone <= 0 ? 0 : gone < Slides ? -Wide * gone / Slides : null;
     private const int Slides = 8, Wide = 320;
-    /// <summary>I quadretti accesi, due coppie opposte che girano sugli otto del bordo: avanzano ogni quattro passi (0x0039BF20).</summary>
+    /// <summary>The lit squares, two opposite pairs going round the eight of the border: they advance every four steps (0x0039BF20).</summary>
     public (int Bright, int Soft)[] Lights { get { int n = (Age + 1) / 4 % 8; return new[] { (n, (n + 1) % 8), ((n + 4) % 8, (n + 5) % 8) }; } }
-    /// <summary>I suoni e quando partono: il primo è il gesto, gli altri il cartello, la griglia e la scheda.</summary>
+    /// <summary>The sounds and when they start: the first is the gesture, the others the sign, the grid and the card.</summary>
     internal static readonly (int At, int Sound)[] Sounds = { (2, 0x1000179), (45, 0x10001FD), (45, 0x1000202), (156, 0x1000201), (240, 0x10001FE) };
 }
 
 /// <summary>
-/// Ciò che gli script comandano: immagini, sfumature, la scena 3D, messaggi, voci, musica, filmati, e sulla mappa Flynn, la telecamera e chi appare. Qui c'è solo lo stato, un
-/// passo per volta; chi disegna lo guarda e risponde alle domande (la scena è pronta? il filmato è finito?). Ogni comando porta l'indirizzo
-/// della funzione del gioco. I comandi che non conosce non fanno niente e finiscono in <see cref="Unknown"/>.
+/// What the scripts command: pictures, fades, the 3D scene, messages, voices, music, movies, and on the map Flynn, the camera and who appears. Here there is only the state, one
+/// step at a time; whoever draws looks at it and answers the questions (is the scene ready? has the movie finished?). Every command carries the address
+/// of the game's function. The commands it does not know do nothing and end up in <see cref="Unknown"/>.
 /// </summary>
 public sealed class EventStage : ICommands
 {
-    /// <summary>Le maniglie delle immagini: nel gioco sono numeri opachi, l'importante è che non siano piccoli.</summary>
+    /// <summary>The handles of the pictures: in the game they are opaque numbers, what matters is that they are not small.</summary>
     private const int Handles = 0x200000;
     private readonly List<StagePicture?> _pictures = new();
     private readonly List<StageFigure?> _figures = new();
     private const int FigureHandles = 0x300000, CardHandles = 0x400000;
     private readonly List<CloseCard?> _cards = new();
     private float _lifts;
-    /// <summary>Alla prossima domanda B vale l'ultima voce (0x002118CC).</summary>
+    /// <summary>At the next question B counts as the last entry (0x002118CC).</summary>
     private bool _backs;
     private bool _settled;
 
     public ISet<int> Flags { get; init; } = new FlagSet();
     public IEnumerable<StagePicture> Pictures => _pictures.OfType<StagePicture>();
-    /// <summary>Il sipario davanti a tutto: 0 è aperto. Le finestre dei messaggi stanno sopra.</summary>
+    /// <summary>The curtain in front of everything: 0 is open. The message windows are above it.</summary>
     public float Curtain { get; private set; }
     public bool White { get; private set; }
-    /// <summary>La caduta tra le nuvole (event/oc).</summary>
+    /// <summary>The fall among the clouds (event/oc).</summary>
     public bool Scene { get; private set; }
     public int Music { get; private set; }
-    /// <summary>Un comando ha cambiato musica: quale (0 nessuna), in quanti passi sale e in quanti scende quella di prima.</summary>
+    /// <summary>A command has changed the music: which one (0 none), in how many steps it rises and in how many the previous one goes down.</summary>
     public Action<int, int, int>? Tuned { get; set; }
-    /// <summary>La musica si ferma dov'è (0DD), o torna quella del posto riprendendo da lì (0DE).</summary>
+    /// <summary>The music stops where it is (0DD), or that of the place comes back, resuming from there (0DE).</summary>
     public Action? Paused { get; set; }
     public Action? Resumed { get; set; }
-    /// <summary>Dove si va si arriva in silenzio, finché laggiù non succede qualcosa (il terzo sogno, e054_02).</summary>
+    /// <summary>Where you are going you arrive in silence, until something happens over there (the third dream, e054_02).</summary>
     public bool Unsung { get; set; }
-    /// <summary>In quanti passi se ne va una musica quando ne arriva un'altra (0x0032C94C) e quando la si spegne (083).</summary>
+    /// <summary>In how many steps a piece of music goes away when another arrives (0x0032C94C) and when it is turned off (083).</summary>
     public const int MusicYields = 45, MusicEnds = 15;
 
     private const int CallOpens = 0x171, CallCloses = 0x172; // 0x001DFC54, 0x001DFD2C
@@ -423,221 +423,221 @@ public sealed class EventStage : ICommands
         }
     }
     private StageMessage? _message;
-    /// <summary>Le voci che stanno per servire, tutte quelle di un testo appena si apre: chi le suona intanto le prepara.</summary>
+    /// <summary>The voices about to be needed, all those of a text as soon as it opens: whoever plays them prepares them meanwhile.</summary>
     public Action<int[]>? Foresees { get; set; }
     /// <summary>
-    /// Nostro, non del gioco: quanti passi ci mette un suono a uscire dalle casse. Di tanto si manda prima la voce, mentre la finestra si apre, e voltando pagina si aspettano le lettere:
-    /// così si sentono e si leggono insieme. Zero nei confronti.
+    /// Ours, not in the original: how many steps a sound takes to come out of the speakers. The voice is sent that much earlier, while the window is opening, and on turning the page the letters wait:
+    /// this way they are heard and read together. Zero in comparisons.
     /// </summary>
     public int Leads { get; set; }
     public int? Movie { get; private set; }
-    /// <summary>Di chi si sta chiedendo il nome: 0 il protagonista.</summary>
-    /// <summary>A quale banco porta la porta che ha fatto partire lo script (comando 0DB).</summary>
+    /// <summary>Which counter the door that started the script leads to (command 0DB).</summary>
     public int Booth { get; set; }
+    /// <summary>Whose name is being asked: 0 the protagonist.</summary>
     public int? Naming { get; private set; }
-    /// <summary>L'ultima cosa scritta che non sia il nome di Flynn: quello del terminale, o una parola che qualcuno aspetta.</summary>
+    /// <summary>The last thing typed that is not Flynn's name: the terminal's, or a word somebody is waiting for.</summary>
     public string Typed { get; private set; } = "";
-    /// <summary>Che cosa si sta scrivendo (0x002CDB6C).</summary>
     public const int Compares = 0x084;
+    /// <summary>What is being typed (0x002CDB6C).</summary>
     public const int NamesHero = 0, NamesTerminal = 1;
-    /// <summary>L'evento e la procedura che lo script ha chiesto dopo di sé.</summary>
+    /// <summary>The event and the procedure the script has asked for after itself.</summary>
     public NextEvent? Next { get; private set; }
-    /// <summary>La mappa, la zona e il punto d'arrivo, e la procedura da eseguire appena arrivati.</summary>
+    /// <summary>The map, the area and the landing, and the procedure to run as soon as you arrive.</summary>
     public (int Map, int Part, int Place)? Travel { get; private set; }
     public (int Event, string Procedure)? OnArrival { get; private set; }
-    /// <summary>Prenota un incontro della storia (comando 0C4): il prossimo nemico toccato, chiunque sia, porta a quello.</summary>
+    /// <summary>Books a story encounter (command 0C4): the next enemy touched, whoever it is, leads to that one.</summary>
     public Action<int>? Ambush { get; set; }
-    /// <summary>Si combatte subito quell'incontro (0D6).</summary>
+    /// <summary>That encounter is fought at once (0D6).</summary>
     public Action<int>? Duel { get; set; }
-    /// <summary>L'evento con cui si va avanti vinta la battaglia, quando lo script lo dice insieme all'incontro (045).</summary>
+    /// <summary>The event to go on with once the battle is won, when the script says so together with the encounter (045).</summary>
     public Action<NextEvent?>? Sequel { get; set; }
-    /// <summary>I compagni che seguono Flynn: 3 Jonathan, 4 Walter, 5 Isabeau. In battaglia ne viene uno (078, 079).</summary>
+    /// <summary>The companions following Flynn: 3 Jonathan, 4 Walter, 5 Isabeau. One of them comes into battle (078, 079).</summary>
     public List<int> Beside { get; init; } = new();
-    /// <summary>Lo script ha aperto il menu del campo (0C5): si apre appena ha finito. Lo legge chi ha il menu.</summary>
+    /// <summary>The script has opened the field menu (0C5): it opens as soon as the script has finished. Whoever has the menu reads it.</summary>
     public bool Camps { get; set; }
     /// <summary>
-    /// La pedina di Flynn sulla mappa del mondo: come sta (0EC: 1 cammina, 2 rimpicciolisce, 3 ricresce, 4 non c'è), da dove a dove vola (0E9, zona e punto;
-    /// la zona 0 è dove sta), se sta ancora volando (0EA), e la zona in cui la si posa (0EB).
+    /// Flynn's token on the world map: how it is (0EC: 1 walks, 2 shrinks, 3 grows back, 4 not there), from where to where it flies (0E9, area and point;
+    /// area 0 is where it is), whether it is still flying (0EA), and the area where it is set down (0EB).
     /// </summary>
     public Action<int>? Token { get; set; }
     public Action<(int Part, int Place), (int Part, int Place)>? Fly { get; set; }
     public Func<bool>? Flying { get; set; }
     public Action<int, int>? Land { get; set; }
     public List<int> Unknown { get; } = new();
-    /// <summary>Avvisa di un comando sconosciuto: numero, procedura e istruzione. Anche se si ripete.</summary>
+    /// <summary>Warns of an unknown command: number, procedure and instruction. Even if it repeats.</summary>
     public Action<int, string, int>? Puzzled { get; set; }
 
     public IEnumerable<StageFigure> Figures => _figures.OfType<StageFigure>();
-    /// <summary>Dalla fascia di un incarico concluso alla fine del conto spariscono tutti, di netto, e poi tornano (063: 0x00221C60, 0x002D652C, e 0x00295780 per il demone che parla).</summary>
+    /// <summary>From the band of a completed quest to the end of the tally everyone disappears, outright, and then comes back (063: 0x00221C60, 0x002D652C, and 0x00295780 for the talking demon).</summary>
     public bool Cleared => _closing == Closing.Pays;
-    /// <summary>Le figure che si vedono.</summary>
+    /// <summary>The figures that are visible.</summary>
     public IEnumerable<StageFigure> Shown => Cleared ? Array.Empty<StageFigure>() : Figures;
-    /// <summary>L'animazione che Flynn deve fare e in quanti passi ci arriva; null quando fa da sé.</summary>
+    /// <summary>The animation Flynn has to play and in how many steps it is reached; null when Flynn acts alone.</summary>
     public (int Number, float Blend)? Pose { get; private set; }
-    /// <summary>La ripresa in corso: map/mNNN/camNNN_nn.bccam.</summary>
+    /// <summary>The shot in progress: map/mNNN/camNNN_nn.bccam.</summary>
     public (int Map, int Shot)? Filmed { get; private set; }
-    /// <summary>Da dove guarda la telecamera ferma di un evento, e verso dove in gradi. Flynn allora non si vede.</summary>
+    /// <summary>Where an event's still camera looks from, and in which direction in degrees. Flynn is then not visible.</summary>
     public (Vector3 From, float Facing)? View { get; private set; }
-    /// <summary>Chi parla con qualcuno sulla mappa lo guarda in faccia: lo decide il gioco, non lo script.</summary>
+    /// <summary>Whoever talks to someone on the map looks them in the face: the game decides it, not the script.</summary>
     public void Regard((Vector3 From, float Facing) view) => View = view;
     public SmokeFade Smoke { get; private set; }
-    /// <summary>Un velo steso sulla scena, separato dal sipario: vero se è bianco, null se non c'è.</summary>
+    /// <summary>A veil spread over the scene, separate from the curtain: true if it is white, null if there is none.</summary>
     public bool? Veil { get; private set; }
     public float VeilAlpha { get; private set; } = 1;
-    /// <summary>Il colore del velo, quando non è bianco o nero (016).</summary>
+    /// <summary>The color of the veil, when it is not white or black (016).</summary>
     public (byte R, byte G, byte B)? VeilTint { get; private set; }
-    /// <summary>La procedura che segue la prossima battaglia, detta prima di cominciarla (0E0, 0x003240B4).</summary>
+    /// <summary>The procedure that follows the next battle, said before starting it (0E0, 0x003240B4).</summary>
     private NextEvent? _ahead;
-    /// <summary>Un demone si unisce alla squadra senza trattative (201, 0x0030ADE8).</summary>
+    /// <summary>A demon joins the party without negotiation (201, 0x0030ADE8).</summary>
     public Action<int>? Joins { get; set; }
     public StageChoice? Choice { get; private set; }
-    /// <summary>L'ultima risposta data. Dopo una domanda della mappa il gioco guarda questa, non il risultato dello script (0x00297674).</summary>
+    /// <summary>The last answer given. After a question of the map the game looks at this, not at the script's result (0x00297674).</summary>
     public int Picked { get; private set; }
     public StageEngage? Engage { get; private set; }
-    /// <summary>Si sta parlando con un demone per reclutarlo o per averne qualcosa.</summary>
+    /// <summary>A demon is being talked to, to recruit it or to get something from it.</summary>
     public Negotiation? Parley { get; set; }
-    /// <summary>In battaglia: ciò che i suoi script possono chiedere in più.</summary>
-    /// <summary>Da che parte pende Flynn.</summary>
+    /// <summary>Which way Flynn leans.</summary>
     public Func<int> Leaning { get; set; } = () => 0;
+    /// <summary>In battle: what its scripts can ask in addition.</summary>
     public BattleCues? Battle { get; set; }
-    /// <summary>Il Guanto che esamina il posto.</summary>
+    /// <summary>The gauntlet scanning the place.</summary>
     public StageScan? Scan { get; private set; }
-    /// <summary>La scheda di un incarico, mentre la si legge.</summary>
+    /// <summary>The card of a quest, while it is being read.</summary>
     public QuestSheet? Sheet { get; private set; }
-    /// <summary>Un incarico appena concluso.</summary>
+    /// <summary>A quest just completed.</summary>
     public QuestEnd? Ended { get; private set; }
-    /// <summary>Lo script chiede la città: quale schermata, o null per quella di prima (0F9, 0F8).</summary>
+    /// <summary>The script asks for the town: which screen, or null for the previous one (0F9, 0F8).</summary>
     public (int? Map, int How)? Town { get; private set; }
-    /// <summary>Lo script chiede la taverna, o un altro posto dove si prendono gli incarichi (059): quale, e se ci si era già.</summary>
+    /// <summary>The script asks for the tavern, or another place where quests are taken (059): which one, and whether you had already been there.</summary>
     public (int Hall, bool Back)? Hall { get; set; }
-    /// <summary>Il negozio che uno script apre (0F7): il numero, e se vende oggetti.</summary>
+    /// <summary>The shop a script opens (0F7): the number, and whether it sells items.</summary>
     public (int Number, bool Goods)? Market { get; set; }
-    /// <summary>Il banco a cui si sta.</summary>
+    /// <summary>The counter you are at.</summary>
     public Counter? Counter { get; set; }
-    /// <summary>Un evento che si svolge in quel locale: lo si vede dietro (032, 033).</summary>
+    /// <summary>An event taking place in that establishment: it is seen behind (032, 033).</summary>
     public int? Inside { get; private set; }
-    /// <summary>Chi si può scegliere quando si chiede con chi parlare (0FE).</summary>
+    /// <summary>Who can be chosen when asked whom to talk to (0FE).</summary>
     public string[] Patrons { get; set; } = Array.Empty<string>();
-    /// <summary>Con chi si è parlato per ultimo: il cursore torna lì (0x00222F38, tenuto da 0x0038516C).</summary>
+    /// <summary>Whom you talked to last: the cursor goes back there (0x00222F38, kept by 0x0038516C).</summary>
     public int Met { get; set; }
-    /// <summary>Ciò che si sta consegnando (0FD).</summary>
+    /// <summary>What is being delivered (0FD).</summary>
     public Handover? Handing { get; set; }
-    /// <summary>La risposta di uno script della città (0FA).</summary>
+    /// <summary>The answer of a town script (0FA).</summary>
     public int? Reply { get; set; }
-    /// <summary>La targhetta dei soldi, o di un oggetto, in alto a destra.</summary>
+    /// <summary>The name plate of the money, or of an item, at the top right.</summary>
     public SideTag? Tag { get; private set; }
-    /// <summary>Il Guanto sta cercando, o riceve qualcosa.</summary>
+    /// <summary>The gauntlet is searching, or receiving something.</summary>
     public SearchWindow? Search { get; private set; }
-    /// <summary>Il fondale di una stanza della città: sta sotto alle immagini, e gli script non lo tolgono.</summary>
+    /// <summary>The backdrop of a town room: it is under the pictures, and scripts do not remove it.</summary>
     public int? Wall { get; private set; }
-    /// <summary>Le palpebre che si aprono: null quando non ci sono.</summary>
+    /// <summary>The eyelids opening: null when they are not there.</summary>
     public Waking? Eyes { get; private set; }
-    /// <summary>Il palco dei primi piani, quando uno script lo apre.</summary>
+    /// <summary>The stage of the close-ups, when a script opens it.</summary>
     public CloseStage? Close { get; private set; }
-    /// <summary>Le 28 riprese dei primi piani.</summary>
+    /// <summary>The 28 shots of the close-ups.</summary>
     public IReadOnlyList<CloseCut> Cuts { get; set; } = Array.Empty<CloseCut>();
     public IReadOnlyList<int[]> SmokeTimes { get; set; } = Array.Empty<int[]>();
 
-    /// <summary>A che punto sono gli incarichi, e che cosa chiedono.</summary>
+    /// <summary>How far the quests are, and what they ask for.</summary>
     public QuestLog Log { get; init; } = new();
     public IReadOnlyDictionary<int, Quest> Quests { get; set; } = new Dictionary<int, Quest>();
-    /// <summary>Il testo lungo di un incarico (event/quest/questNNN.mbm).</summary>
+    /// <summary>The long text of a quest (event/quest/questNNN.mbm).</summary>
     public Func<Quest, DialoguePage?>? About { get; set; }
-    /// <summary>La nota di quel punto della sua storia: la frase con quel numero, nello stesso file (0x002900B0).</summary>
+    /// <summary>The note for that point of its story: the sentence with that number, in the same file (0x002900B0).</summary>
     public Func<Quest, int, DialoguePage?>? Noted { get; set; }
-    /// <summary>Il compito, quando va composto (<see cref="Quest.Phrase"/>).</summary>
+    /// <summary>The task, when it has to be composed (<see cref="Quest.Phrase"/>).</summary>
     public Func<Quest, string?>? Asked { get; set; }
-    /// <summary>Le frasi fatte degli incarichi (event/quest/QuestSys.mbm): 0 "è stato accettato", con {0} al posto del nome.</summary>
+    /// <summary>The stock sentences of the quests (event/quest/QuestSys.mbm): 0 "has been accepted", with {0} in place of the name.</summary>
     public IReadOnlyDictionary<int, DialoguePage[]> Notices { get; set; } = new Dictionary<int, DialoguePage[]>();
-    /// <summary>Gli oggetti che un incarico può dare a sorte.</summary>
+    /// <summary>The items a quest can give at random.</summary>
     public IReadOnlyList<QuestLot> Lots { get; set; } = Array.Empty<QuestLot>();
-    /// <summary>Un incarico pagato: gli oggetti.</summary>
+    /// <summary>A quest paid: the items.</summary>
     public Action<QuestPaid>? Paid { get; set; }
-    /// <summary>La schermata dei risultati di un incarico, passata la fascia: la apre chi ospita, e la funzione che rende dice quando è stata chiusa.</summary>
+    /// <summary>The results screen of a quest, once the band has passed: the host opens it, and the function it returns says when it has been closed.</summary>
     public Func<QuestPaid, Func<bool>>? Tally { get; set; }
     private QuestPaid? _due;
     private Func<bool>? _tallied;
 
-    /// <summary>I testi dell'evento in corso.</summary>
+    /// <summary>The texts of the event in progress.</summary>
     public IReadOnlyDictionary<int, DialoguePage[]> Lines { get; set; } = new Dictionary<int, DialoguePage[]>();
-    /// <summary>La scena 3D è pronta? Se nessuno risponde, sì.</summary>
+    /// <summary>Is the 3D scene ready? If nobody answers, yes.</summary>
     public Func<bool>? SceneReady { get; set; }
-    /// <summary>La ripresa è ancora in corso? Se nessuno risponde, no.</summary>
+    /// <summary>Is the shot still in progress? If nobody answers, no.</summary>
     public Func<bool>? Filming { get; set; }
-    /// <summary>Rimette Flynn su un punto d'arrivo.</summary>
+    /// <summary>Puts Flynn back on a landing.</summary>
     public Action<int, int, int>? Place { get; set; }
-    /// <summary>Un effetto sonoro.</summary>
+    /// <summary>A sound effect.</summary>
     public Action<int>? Sound { get; set; }
-    /// <summary>Un effetto sonoro che lo script può fermare più tardi: dice con che numero richiamarlo.</summary>
+    /// <summary>A sound effect that the script can stop later: it says with which number to call it back.</summary>
     public Func<int, int>? Ring { get; set; }
-    /// <summary>I conti del Play Log: quale, di quanto, e se invece si tiene solo il più alto.</summary>
+    /// <summary>The Play Log counts: which one, by how much, and whether instead only the highest is kept.</summary>
     public Action<int, int, bool>? Deeds { get; set; }
-    /// <summary>Che cosa Mido ha da annunciare: il messaggio, la razza e il nome. C'è solo mentre parla lui.</summary>
+    /// <summary>What Mido has to announce: the message, the race and the name. It is there only while Mido is talking.</summary>
     public Func<IEnumerable<(int Message, string Race, string Name)>>? News { get; set; }
-    /// <summary>Ferma un effetto fatto partire da <see cref="Ring"/>.</summary>
+    /// <summary>Stops an effect started by <see cref="Ring"/>.</summary>
     public Action<int>? Silence { get; set; }
-    /// <summary>Una delle sei voci del prologo: riga di snd/voice_pan.tbl.</summary>
+    /// <summary>One of the six voices of the prologue: row of snd/voice_pan.tbl.</summary>
     public Action<int>? Speak { get; set; }
-    /// <summary>La voce di una battuta, snd/voice/nnnnnn.bcwav, e il suo modo (<see cref="Burroughs.Formats.VoiceManner"/>).</summary>
+    /// <summary>The voice of a line, snd/voice/nnnnnn.bcwav, and its manner (<see cref="Burroughs.Formats.VoiceManner"/>).</summary>
     public Action<int, int>? Voice { get; set; }
-    /// <summary>La voce si taglia: succede premendo A quando il testo è già tutto scritto (0x0010EDD4; il gioco lo fa se è acceso il primo bit dell'opzione, e di serie lo è).</summary>
+    /// <summary>The voice is cut off: it happens on pressing A when the text is already all written (0x0010EDD4; the game does it if the first bit of the option is on, and by default it is).</summary>
     public Action? Hush { get; set; }
-    /// <summary>Denaro ricevuto (207).</summary>
+    /// <summary>Money received (207).</summary>
     public Action<int>? Earn { get; set; }
-    /// <summary>Quanto denaro ha Flynn (206).</summary>
+    /// <summary>How much money Flynn has (206).</summary>
     public Func<int>? Purse { get; set; }
-    /// <summary>Un numero a caso da zero a quello dato, compreso (00B). Se nessuno risponde, zero.</summary>
+    /// <summary>A random number from zero to the given one, inclusive (00B). If nobody answers, zero.</summary>
     public Func<int, int>? Dice { get; set; }
-    /// <summary>Da quanti secondi si gioca, e quale difficoltà (234, 262).</summary>
+    /// <summary>For how many seconds the game has been played, and which difficulty (234, 262).</summary>
     public Func<int>? Played { get; set; }
-    /// <summary>Quanto dà un negozio per quella cosa: chi compra per strada paga il triplo (272, 0x002466DC).</summary>
+    /// <summary>How much a shop gives for that thing: whoever buys in the street pays triple (272, 0x002466DC).</summary>
     public Func<int, int>? Selling { get; set; }
-    /// <summary>Per quanti minuti di gioco quel compratore non vuole altro (0ED), e se adesso ne vuole (0EE).</summary>
+    /// <summary>For how many minutes of play that buyer wants nothing else (0ED), and whether they want some now (0EE).</summary>
     public Action<int, int>? Rest { get; set; }
     public Func<int, bool>? Rested { get; set; }
-    /// <summary>Una caratteristica di Flynn, da 0 forza a 4 fortuna: la chiede chi la mette alla prova (258).</summary>
+    /// <summary>A stat of Flynn, from 0 strength to 4 luck: whoever puts it to the test asks for it (258).</summary>
     public Func<int, int>? Stat { get; set; }
     public Func<int> Difficulty { get; set; } = () => 0;
-    /// <summary>Quanto si deve a Caronte (05C, 05D), e quanto chiederebbe adesso (233).</summary>
+    /// <summary>How much is owed to Charon (05C, 05D), and how much Charon would ask now (233).</summary>
     public Func<int>? Debt { get; set; }
     public Action<int>? Owe { get; set; }
     public Func<int>? Price { get; set; }
-    /// <summary>Come finisce la sconfitta (232): uno si torna indietro, zero è finita.</summary>
+    /// <summary>How the defeat ends (232): one you go back, zero it is over.</summary>
     public int? Verdict { get; set; }
-    /// <summary>Tutta la squadra si riposa (07B).</summary>
+    /// <summary>The whole party rests (07B).</summary>
     public Action? Heal { get; set; }
-    /// <summary>I rumori della mappa zittiti da uno script (0F3, 0x002FE9A8).</summary>
+    /// <summary>The map noises silenced by a script (0F3, 0x002FE9A8).</summary>
     public bool Hushed { get; private set; }
-    /// <summary>Un oggetto e quanti: se sono meno di zero, si tolgono.</summary>
+    /// <summary>An item and how many: if fewer than zero, they are taken away.</summary>
     public Action<int, int>? Give { get; set; }
-    /// <summary>Un demone si unisce perché lo vuole la storia; e se uno dei nostri è in forze (niente: non c'è).</summary>
+    /// <summary>A demon joins because the story wants it; and whether one of ours is in shape (nothing: not there).</summary>
     public Action<int>? Recruit { get; set; }
     public Func<int, bool?>? Ready { get; set; }
-    /// <summary>La storia è finita: si torna al titolo.</summary>
+    /// <summary>The story is over: back to the title.</summary>
     public bool Over { get; private set; }
-    /// <summary>Quanto si paga per farsi curare in un bar; quanto si pende quando si è scelta una parte; la mappa dei Dominii.</summary>
+    /// <summary>How much it costs to be healed in a bar; how much you lean once a side is chosen; the map of the Domains.</summary>
     private const int HealFee = 100, Sworn = 800, Domains = 24;
-    /// <summary>Quanti se ne hanno di un oggetto; se un demone è con noi; se c'è posto per altri tanti.</summary>
+    /// <summary>How many of an item one has; whether a demon is with us; whether there is room for that many more.</summary>
     public Func<int, int>? Count { get; set; }
     public Func<int, bool>? Follows { get; set; }
     public Func<int, bool>? Room { get; set; }
-    /// <summary>Flynn si mette addosso qualcosa.</summary>
+    /// <summary>Flynn puts something on.</summary>
     public Action<int>? Dress { get; set; }
-    /// <summary>La terra trema: per quanti passi e di quanto.</summary>
+    /// <summary>The ground shakes: for how many steps and by how much.</summary>
     public Action<int, int>? Quake { get; set; }
-    /// <summary>Da qui l'immagine sullo schermo si ferma e si scioglierà nella battaglia (030).</summary>
+    /// <summary>From here the picture on screen freezes and will dissolve into the battle (030).</summary>
     public Action<bool>? Weaves { get; set; }
-    /// <summary>Un passaggio che da adesso si conosce: niente più punto di domanda (0x0027D67C).</summary>
+    /// <summary>A passage that is known from now on: no more question mark (0x0027D67C).</summary>
     public Action<uint>? Acquaints { get; set; }
-    /// <summary>Il numero che i testi dicono (F878): lo mette chi li apre, o lo script (042).</summary>
+    /// <summary>The number the texts say (F878): set by whoever opens them, or by the script (042).</summary>
     public int Number { get; set; }
-    /// <summary>L'oggetto che un demone sta portando in dono.</summary>
+    /// <summary>The item a demon is bringing as a gift.</summary>
     public int Offering { get; set; }
-    /// <summary>L'animo di Flynn si sposta, verso la legge o verso il caos (07D).</summary>
+    /// <summary>Flynn's disposition shifts, toward law or toward chaos (07D).</summary>
     public Action<int>? Lean { get; set; }
 
     public EventStage() { }
-    /// <param name="white">Se si arriva da una sfumatura nel bianco, come dal titolo.</param>
+    /// <param name="white">Whether one arrives from a fade into white, as from the title.</param>
     public EventStage(bool white) => (White, Curtain) = (white, white ? 1 : 0);
 
     public void Press()
@@ -648,22 +648,22 @@ public sealed class EventStage : ICommands
         else if (Choice is { } choice) { if (choice.Take()) Hush?.Invoke(); } // 0x00114E0C
         else if (Message is { } m)
         {
-            if (m.Waits && !m.Stays) Hush?.Invoke(); // aprendo le risposte la voce continua: la ferma chi risponde
+            if (m.Waits && !m.Stays) Hush?.Invoke(); // on opening the answers the voice goes on: whoever answers stops it
             if (m.Press()) Say(m);
         }
     }
 
-    /// <summary>B davanti a una domanda: l'ultima voce, se chi l'ha fatta lo permette. Davanti alla scheda con una nota nuova la chiude, come A (0x00196B08).</summary>
+    /// <summary>B in front of a question: the last entry, if whoever asked it allows it. In front of the card with a new note it closes it, like A (0x00196B08).</summary>
     public void Back() { if (Sheet is { Leaves.Length: > 1 } sheet) sheet.Press(); else if (Choice?.Back() == true) Hush?.Invoke(); }
 
-    /// <summary>Si sposta sulla scelta di sopra o di sotto.</summary>
-    /// <returns>Falso se non c'è niente da scegliere.</returns>
+    /// <summary>Moves to the choice above or below.</summary>
+    /// <returns>False if there is nothing to choose.</returns>
     public bool Move(int by)
     {
         return Choice?.Move(by) == true;
     }
 
-    /// <summary>Una stanza della città: il fondale e chi c'è, in luce solo chi si sta per scegliere; null la toglie.</summary>
+    /// <summary>A town room: the backdrop and who is there, lit only whoever is about to be chosen; null removes it.</summary>
     public void Furnish(int? wall, IReadOnlyList<CityPerson[]> people, int chosen)
     {
         if (wall != Wall) _figures.Clear();
@@ -675,53 +675,53 @@ public sealed class EventStage : ICommands
         Favor(people, chosen);
     }
 
-    /// <summary>Una domanda della città, che nessuno script fa: la fascia in basso e le voci si aprono insieme, e i testi compaiono interi alla fine (visto in Pocky).</summary>
+    /// <summary>A question of the town, which no script asks: the band at the bottom and the entries open together, and the texts appear whole at the end (seen in the original).</summary>
     public void Ask(string text, StageChoice choice)
     {
         Message = new StageMessage(new[] { new DialoguePage("", text, 0) }, narrates: true, stays: true);
         Message.Whole = true;
         Choice = choice;
     }
-    /// <summary>In luce c'è uno solo, o tutti; con un posto che non c'è, nessuno.</summary>
+    /// <summary>Only one is lit, or all; with a place that does not exist, nobody.</summary>
     private void Favor(IReadOnlyList<CityPerson[]> people, int chosen)
     {
         foreach (var f in Figures) f.Speaks = chosen < 0 || chosen < people.Count && people[chosen].Any(p => p.Figure == f.Number);
     }
 
-    /// <summary>Una frase detta da chi sta al banco: anche questa non viene da uno script, ma i testi sono quelli del gioco.</summary>
+    /// <summary>A sentence said by whoever is at the counter: this too does not come from a script, but the texts are the game's.</summary>
     internal void Tell(DialoguePage[] pages, bool stays) => (Message, Choice) = (new StageMessage(pages, stays: stays), null);
 
-    /// <summary>Le voci da scegliere sotto una frase già detta.</summary>
-    /// <param name="written">Se le voci aspettano che la frase sia finita.</param>
+    /// <summary>The entries to choose under a sentence already said.</summary>
+    /// <param name="written">Whether the entries wait for the sentence to be finished.</param>
     internal void Propose(string[] options, int chosen = 0, bool written = false) => Choice = new StageChoice(options, written: written, chosen: chosen);
 
     internal void Put(StageMessage? message, StageChoice? choice) => (Message, Choice) = (message, choice);
 
     public void Settle() => (Message, Choice) = (null, null);
-    /// <summary>Nessuno dice altro: la finestra si chiude con calma.</summary>
+    /// <summary>Nobody says anything else: the window closes calmly.</summary>
     public void Dismiss() { Choice = null; if (Message is { } m) { m.Sent = true; m.Close(); } }
-    /// <summary>Un sipario calato o alzato da fuori, tra un evento e la città.</summary>
+    /// <summary>A curtain dropped or raised from outside, between an event and the town.</summary>
     public void Cover(bool dark) => (White, Curtain, _lifts) = (false, dark ? 1 : 0, 0);
-    /// <summary>Coperto di bianco, com'era rimasta la battaglia: se nessuno script comanda, si riapre da sé.</summary>
+    /// <summary>Covered in white, as the battle had been left: if no script gives orders, it reopens by itself.</summary>
     public void Blanch() => (White, Curtain, _lifts) = (true, 1, 1 / 10f);
     public bool Blanched => White && Curtain >= 1;
-    /// <summary>La musica di dove si è.</summary>
+    /// <summary>The music of where you are.</summary>
     public void Tune(int music) => Music = music;
 
-    /// <summary>Lo script porta a un terminale (0x002F670C).</summary>
+    /// <summary>The script leads to a terminal (0x002F670C).</summary>
     public int? Terminal { get; private set; }
     public int? TakeTerminal() { var to = Terminal; Terminal = null; return to; }
     public (int? Map, int How)? TakeTown() { var to = Town; Town = null; return to; }
     public void MovieEnded() => Movie = null;
     public void Named(string? typed = null) => (Typed, Naming) = (typed ?? Typed, null);
-    /// <summary>Chi esegue prende la richiesta e la toglie.</summary>
+    /// <summary>The executor takes the request and removes it.</summary>
     public NextEvent? TakeNext() { var next = Next; Next = null; return next; }
     public (int Map, int Part, int Place)? TakeTravel() { var to = Travel; Travel = null; return to; }
     public (int Event, string Procedure)? TakeArrival() { var on = OnArrival; OnArrival = null; return on; }
 
     /// <summary>
-    /// Finito uno script, anche se ne segue un altro, il gioco porta via tutto ciò che aveva messo in scena (0x0019F608): i primi piani (0x002F5988), le figure e i
-    /// quadri (0x002E1FB4), il velo (0x0031BFCC), la caduta (0x0031ECB0), e chiude la finestra (0x00289984). Resta solo il sipario.
+    /// Once a script is finished, even if another one follows, the game takes away everything it had put on stage (0x0019F608): the close-ups (0x002F5988), the figures and the
+    /// pictures (0x002E1FB4), the veil (0x0031BFCC), the fall (0x0031ECB0), and closes the window (0x00289984). Only the curtain remains.
     /// </summary>
     public void Sweep()
     {
@@ -734,10 +734,10 @@ public sealed class EventStage : ICommands
         if (Message is { Gone: false } open) open.Close();
     }
 
-    /// <summary>L'evento è finito: si torna a camminare, e la mappa si riapre dal nero in dieci passi (misurato).</summary>
+    /// <summary>The event is over: back to walking, and the map reopens from black in ten steps (measured).</summary>
     public void Leave()
     {
-        (Pose, Filmed, View, Smoke, Message, _settled, Seat) = (null, null, null, default, null, false, 0); // 0x002A7530: anche la punta torna in mezzo
+        (Pose, Filmed, View, Smoke, Message, _settled, Seat) = (null, null, null, default, null, false, 0); // 0x002A7530: the window's tip goes back to the middle too
         _figures.Clear();
         _cards.Clear();
         (Eyes, Close, Veil, Choice, Engage, Tag, Sheet, Ended, Scan, Search) = (null, null, null, null, null, null, null, null, null, null);
@@ -746,22 +746,22 @@ public sealed class EventStage : ICommands
         if (Curtain > 0) _lifts = 1 / 10f;
     }
 
-    /// <summary>Mette in scena un effetto di battaglia col suo numero, o con 0 li toglie; dice quanti passi dura.</summary>
+    /// <summary>Puts on stage a battle effect with its number, or with 0 removes them; says how many steps it lasts.</summary>
     public Func<int, int>? Flare { get; set; }
     private readonly List<int> _flares = new();
 
-    /// <summary>Quanto tremano immagini e figure, in pixel, e le lastre dei primi piani.</summary>
+    /// <summary>How much pictures and figures shake, in pixels, and the plates of the close-ups.</summary>
     private readonly Random _whim = new();
     public SceneTremor Trembles { get; } = new(new Random());
     public SceneTremor CloseTrembles { get; } = new(new Random());
 
-    /// <summary>Le linee di velocità dietro alle figure (comando 0A7, FILTER10), finché durano.</summary>
+    /// <summary>The speed lines behind the figures (command 0A7, FILTER10), as long as they last.</summary>
     public ScreenFilter? Streaks { get; private set; }
     private int _linesLeft;
     private readonly Random _dice = new();
     private const float Flash = 0.8f;
 
-    /// <summary>Ciò che va avanti da solo, dopo lo script.</summary>
+    /// <summary>What goes on by itself, after the script.</summary>
     public void Tick()
     {
         for (int i = 0; i < _flares.Count; i++) if (_flares[i] > 0) _flares[i]--;
@@ -788,21 +788,21 @@ public sealed class EventStage : ICommands
         {
             ended.Tick();
             if (ended.Sound is not 0 and var sound) Sound?.Invoke(sound);
-            if (ended.Sound == QuestEnd.Cheers) Tuned?.Invoke(QuestEnd.Fanfare, 0, MusicYields); // il 60 che gli si passa 0x0032C94C non lo guarda
+            if (ended.Sound == QuestEnd.Cheers) Tuned?.Invoke(QuestEnd.Fanfare, 0, MusicYields); // 0x0032C94C does not look at the 60 passed to it
         }
         if (_lifts > 0 && (Curtain = Math.Max(0, Curtain - _lifts)) == 0) _lifts = 0;
         if (Close is not { Flying: true } && Message is { } m && m.Advance()) Say(m);
         if (Message is { Sent: true, Gone: true }) Message = null;
     }
 
-    /// <summary>Comincia una pagina: la voce, chi parla, le facce.</summary>
+    /// <summary>A page begins: the voice, who is talking, the faces.</summary>
     private void Say(StageMessage m)
     {
         if (m.Page.Voice > 0) Voice?.Invoke(m.Page.Voice, m.Page.Manner);
         Turn(m);
     }
 
-    /// <summary>Le facce e le luci cambiano subito, anche se la finestra aspetta la fine di un volo.</summary>
+    /// <summary>Faces and lights change at once, even if the window is waiting for the end of a flight.</summary>
     private void Turn(StageMessage m)
     {
         foreach (var face in m.Page.Faces ?? Array.Empty<DialogueFace>())
@@ -810,8 +810,8 @@ public sealed class EventStage : ICommands
             if (Close?.Of(face.Person) is { } near) CloseStage.Face(near, face.Pose, face.Dress, face.Shade);
             else foreach (var f in Figures) if (f.Name == face.Person) f.Face(face.Pose);
         }
-        if (m.Page.Person is { } lit) Light(lit == 0 ? null : lit); // anche se parla un busto: chi sta dietro si spegne, e spento resta (0x00118E3C; e695_03 in Pocky)
-        if (Battle?.Speaker != null) { m.Tail = Middle; return; } // il demone sta in mezzo
+        if (m.Page.Person is { } lit) Light(lit == 0 ? null : lit); // even if a bust portrait is talking: whoever is behind goes dark, and stays dark (0x00118E3C; e695_03 in the original)
+        if (Battle?.Speaker != null) { m.Tail = Middle; return; } // the demon stands in the middle
         if (m.Page.Person is { } who)
         {
             _points = who == 0 ? null : Close?.Of(who) is { } card ? Close.Side(card) : Figures.LastOrDefault(f => f.Name == who && (f.Alpha > 0 || f.Pace > 0))?.Tail ?? Nowhere;
@@ -821,16 +821,16 @@ public sealed class EventStage : ICommands
 
     private const int Middle = 5, Nowhere = 2, Rightmost = 6;
     /// <summary>
-    /// Verso chi punta la finestra, come l'ha detto l'ultimo testo che nomina qualcuno (0x00108018): chi non è in scena la toglie, chi vale 0 la rimette in mezzo. Resta così anche per i testi dopo,
-    /// che non nominano nessuno; se non l'ha detto nessuno sta in mezzo (0x001AA144), e nei bar di Tokyo a destra per l'ultimo posto (0x003823C8).
+    /// Which way the window points, as the last text naming someone said (0x00108018): whoever is not in the scene removes it, whoever is 0 puts it back in the middle. It stays so for the later texts too,
+    /// which name nobody; if nobody has said it, it is in the middle (0x001AA144), and in the Tokyo bars to the right for the last place (0x003823C8).
     /// </summary>
     private int? _points;
     private bool _barside;
-    /// <summary>A che posto siede chi parla in un locale, da 1; 0 altrove.</summary>
+    /// <summary>At what place the speaker sits in an establishment, from 1; 0 elsewhere.</summary>
     public int Seat { get => _seat; set => (_seat, _points) = (value, null); }
     private int _seat;
 
-    /// <summary>Chi parla sta acceso e gli altri spenti; con niente si accendono tutti: lo fanno i testi di chi racconta detti con 006 e 04E, e nessun altro (0x00201040, 0x00220458).</summary>
+    /// <summary>The speaker stays lit and the others dark; with nothing they all light up: the narrator's texts said with 006 and 04E do so, and no others (0x00201040, 0x00220458).</summary>
     public void Light(int? who)
     {
         Close?.Light(who);
@@ -843,7 +843,7 @@ public sealed class EventStage : ICommands
         {
             bool open = Parley is { Keeps: true } && Message is { Gone: false, Narrates: false } && !narrates;
             Message = Pages(s.Int(0), system) is { Length: > 0 } pages ? new StageMessage(pages, narrates, stays, explains, open) { Shade = shade, Choir = choir ? Events.Choir.Of(Events.Choir.Voices(Battle?.Standing?.Invoke() ?? 100), _whim) : null } : null;
-            if (narrates) { if (lights) Light(null); _points = null; } // 0x001ECBA4; non 021, 026 e 051
+            if (narrates) { if (lights) Light(null); _points = null; } // 0x001ECBA4; not 021, 026 and 051
             if (Message is { } said) Turn(said);
         }
         if (Message is { Asked: true } || !held && Message is { Put: true }) return true;
@@ -852,7 +852,7 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>Le novità di Mido, una finestra dopo l'altra.</summary>
+    /// <summary>Mido's news, one window after another.</summary>
     private bool Announce(Script s)
     {
         if (s.Elapsed == 0)
@@ -867,11 +867,11 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>In una trattativa i testi sono quelli del demone, o del gioco che racconta, e hanno dentro nomi e cifre del momento.</summary>
+    /// <summary>In a negotiation the texts are the demon's, or the game's narrating, and contain names and figures of the moment.</summary>
     private DialoguePage[]? Pages(int number, bool system) => Parley != null ? Parley.Line(number, system)
-        : Lines.GetValueOrDefault(number)?.Select(p => p.Put("{number}", $"{Number}").Put("{typed}", Typed)).Select(p => Handing == null ? p.Put("{many}", $"{Number}") : p).ToArray(); // il prezzo della cura; in una consegna è quanti se ne danno
+        : Lines.GetValueOrDefault(number)?.Select(p => p.Put("{number}", $"{Number}").Put("{typed}", Typed)).Select(p => Handing == null ? p.Put("{many}", $"{Number}") : p).ToArray(); // the price of the healing; in a delivery it is how many are given
 
-    /// <summary>I comandi di chi parla con un demone; niente se il comando vale come sempre.</summary>
+    /// <summary>The commands of someone talking with a demon; nothing if the command works as usual.</summary>
     private bool? Bargain(int command, Script s)
     {
         if (Parley is not { } parley) return null;
@@ -884,10 +884,10 @@ public sealed class EventStage : ICommands
         }
     }
 
-    /// <summary>L'incarico comincia, e il narratore lo dice (0x00222F4C).</summary>
+    /// <summary>The quest starts, and the narrator says so (0x00222F4C).</summary>
     private bool Accept(Script s) => Announce(s, 0, () => { if (Quests.GetValueOrDefault(s.Int(0)) is { } begun) Log.Begin(begun); else Log.Begin(s.Int(0)); });
 
-    /// <summary>Che cosa è successo a un incarico, scritto in una finestra.</summary>
+    /// <summary>What has happened to a quest, written in a window.</summary>
     private bool Announce(Script s, int notice, Action happens)
     {
         if (s.Elapsed == 0)
@@ -909,15 +909,15 @@ public sealed class EventStage : ICommands
         return done;
     }
 
-    /// <summary>Il luogo in cui si è adesso è noto (0E7, 0x001BD774).</summary>
+    /// <summary>The place you are in now is known (0E7, 0x001BD774).</summary>
     public Action? Surveys { get; set; }
 
-    /// <summary>Uno script ha chiesto l'esame: chi è fuori posto ci torna, al passo 1 (0x001BD5F4).</summary>
+    /// <summary>A script has asked for the scan: whoever is out of place goes back to it, at step 1 (0x001BD5F4).</summary>
     public Action? Straightens { get; set; }
 
-    /// <summary>L'esame, un passo per volta, anche senza uno script: arrivando in certi luoghi il gioco lo fa da sé (stato 0x41 di 0x001B7E78).</summary>
-    /// <param name="dark">0E7 con 1: alla fine lo schermo resta nero, e la luce la ridà lo script (0x00272E6C). Confrontato con Pocky in e070_01.</param>
-    /// <returns>Se è finito.</returns>
+    /// <summary>The scan, one step at a time, without a script too: on arriving at certain places the game does it by itself (state 0x41 of 0x001B7E78).</summary>
+    /// <param name="dark">0E7 with 1: at the end the screen stays black, and the script gives the light back (0x00272E6C). Compared with the original in e070_01.</param>
+    /// <returns>Whether it is over.</returns>
     public bool Examine(int step, bool dark = false)
     {
         if ((step -= StageScan.Waits) < 0) return false;
@@ -940,41 +940,41 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>La scheda di un incarico.</summary>
-    /// <param name="news">Va avanti: si apre sulla nota nuova.</param>
+    /// <summary>The card of a quest.</summary>
+    /// <param name="news">It goes forward: it opens on the new note.</param>
     public void Show(int number, bool news = false) => Sheet = Quests.GetValueOrDefault(number) is { } quest
         ? new QuestSheet(quest, About?.Invoke(quest) ?? new DialoguePage("", "", 0), Asked?.Invoke(quest) ?? quest.Task, quest.Pay(Log.Is(quest.Number, Done)), Log.Leaves(quest), news ? QuestLeaf.Note : QuestLeaf.Info,
             leaf => leaf == QuestLeaf.Note ? Noted?.Invoke(quest, Log.StepOf(quest.Number)) : Counted?.Invoke(quest)) : null;
-    /// <summary>Quanto si ha di ciò che un incarico chiede: la linguetta Brief.</summary>
+    /// <summary>How much one has of what a quest asks for: the Brief tab.</summary>
     public Func<Quest, DialoguePage?>? Counted { get; set; }
-    /// <summary>L e R davanti a una scheda: la linguetta accanto.</summary>
+    /// <summary>L and R in front of a card: the tab next to it.</summary>
     public bool Leaf(int by) => Sheet?.Turn(by) == true;
 
-    /// <summary>Il nome di un oggetto, di un demone e di Flynn; un demone che se ne va dalla squadra, e se si è smarrito.</summary>
+    /// <summary>The name of an item, of a demon and of Flynn; a demon leaving the party, and whether it has got lost.</summary>
     public Func<int, string>? ThingOf { get; set; }
     public Func<int, string>? DemonOf { get; set; }
     public Func<string>? HeroOf { get; set; }
     public Action<int>? Release { get; set; }
     public Func<int, bool>? Astray { get; set; }
 
-    /// <summary>Se di un incarico c'è tutto (0x00251100): di uno che non esiste, no.</summary>
+    /// <summary>Whether everything for a quest is there (0x00251100): for one that does not exist, no.</summary>
     public bool Fulfilled(int number) => Quests.GetValueOrDefault(number) is { } quest && Log.Fulfills(quest, n => Count?.Invoke(n) ?? 0, Follows);
 
-    /// <summary>Consegna ciò che un incarico chiede: gli oggetti si tolgono, i demoni ci lasciano (0x002140F4).</summary>
+    /// <summary>Delivers what a quest asks for: the items are taken away, the demons leave us (0x002140F4).</summary>
     public void Yield(Quest quest)
     {
         foreach (var (what, number, many) in quest.Needs)
             if (what == QuestNeed.Item) Give?.Invoke(number, -many); else if (what == QuestNeed.Foe) Release?.Invoke(number);
     }
 
-    /// <summary>La voce scelta l'ultima volta a questo banco: il cursore riparte da lì.</summary>
+    /// <summary>The entry chosen last time at this counter: the cursor starts again from there.</summary>
     public int Recalled { get; set; }
-    /// <summary>Si scopre un segno della mappina: quale piano, e quale numero.</summary>
+    /// <summary>A mark of the minimap is uncovered: which floor, and which number.</summary>
     public Action<int, int>? Charts { get; set; }
 
     /// <summary>
-    /// Chi parla quando Flynn si sveglia (06B, 0x002F6038): a sorte uno di chi gli cammina accanto, o Burroughs, che è il 2 e ha due probabilità. Con qualcuno da portare in salvo
-    /// è sempre lei.
+    /// Who talks when Flynn wakes up (06B, 0x002F6038): at random one of those walking alongside, or Burroughs, who is 2 and has two chances. With someone to bring to safety
+    /// it is always Burroughs.
     /// </summary>
     private int Waker()
     {
@@ -984,7 +984,7 @@ public sealed class EventStage : ICommands
         return roll < Beside.Count ? Beside[roll] : burroughs;
     }
 
-    /// <summary>L'incarico preso si lascia, e lo si dice (067, 0x00223090).</summary>
+    /// <summary>The quest taken is dropped, and it is said (067, 0x00223090).</summary>
     private bool GiveUp(Script s)
     {
         const int abandoned = 2;
@@ -999,15 +999,15 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>A che punto è il comando 063: gli stati dell'originale, con quante cose si sono già date e quali incarichi si scartano.</summary>
+    /// <summary>Where command 063 is: the states of the original, with how many things have already been given and which quests are discarded.</summary>
     private enum Closing { Asks, Answers, Cancels, Delivers, Pays, Discards }
     private Closing _closing;
     private int _handed;
     private Queue<int> _discards = new();
 
     /// <summary>
-    /// Un incarico che si chiude (063, 0x00213B24). Se manca qualcosa risponde 0 e resta aperto. Una consegna fatta a qualcuno, o chi si accompagnava, si dà una cosa per
-    /// volta, chiedendo: a dire di no risponde 2. Poi il premio, e risponde 1; se era quello preso, chi ne segue un'altra strada si perde.
+    /// A quest closing (063, 0x00213B24). If something is missing it answers 0 and stays open. A delivery made to someone, or whoever was being accompanied, is given one thing at a
+    /// time, asking: saying no answers 2. Then the reward, and it answers 1; if it was the one taken, whoever follows another path of it is lost.
     /// </summary>
     private bool Conclude(Script s)
     {
@@ -1057,7 +1057,7 @@ public sealed class EventStage : ICommands
 
     private void Settled(int number) { Reward(number); _closing = Closing.Pays; }
 
-    /// <summary>La domanda su una delle cose da dare (0x00213E8C): "Hand over", col numero se sono più d'una; di chi si accompagna o di un demone il nome.</summary>
+    /// <summary>The question about one of the things to give (0x00213E8C): "Hand over", with the number if there is more than one; of someone accompanied or of a demon, the name.</summary>
     private void Request(Quest quest)
     {
         const int single = 8, several = 9, demon = 10;
@@ -1076,13 +1076,13 @@ public sealed class EventStage : ICommands
         if (Message is { } said) Turn(said);
     }
 
-    /// <summary>La fascia di un incarico concluso, e poi il conto. Si chiede a <see cref="Rewarded"/> finché non dice di sì.</summary>
+    /// <summary>The band of a completed quest, and then the tally. <see cref="Rewarded"/> is asked until it says yes.</summary>
     public void Reward(int number) => (Ended, _tallied, _due) = (Quests.GetValueOrDefault(number) is { } quest ? new QuestEnd(quest) : null, null, null);
 
-    /// <summary>Due delle domande di 064: se è fatto, e se c'è tutto ciò che chiede (0x0029923C).</summary>
+    /// <summary>Two of the questions of 064: whether it is done, and whether everything it asks for is there (0x0029923C).</summary>
     private const int Done = 3, All = 5;
 
-    /// <summary>Il premio si decide prima di segnare l'incarico come fatto (0x00213D48, poi 0x00214388), e si tira a sorte una volta sola.</summary>
+    /// <summary>The reward is decided before marking the quest as done (0x00213D48, then 0x00214388), and it is drawn at random only once.</summary>
     private QuestPaid Due(Quest quest)
     {
         var pay = quest.Pay(Log.Is(quest.Number, Done));
@@ -1104,7 +1104,7 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>Una domanda già scritta e le sue risposte; chi l'ha chiesta fa scegliere da sé.</summary>
+    /// <summary>A question already written and its answers; whoever asked it makes the choice themselves.</summary>
     private bool Offer(string[] options, int chosen = 0)
     {
         if (options.Length > 0) Choice = new StageChoice(options, backs: true, chosen: chosen); // 0x00201CB4
@@ -1114,8 +1114,8 @@ public sealed class EventStage : ICommands
     private string[] Options(int line) => Lines.GetValueOrDefault(line) is { } pages ? pages.SelectMany(p => p.Text.Split('\n')).Where(o => o.Trim() != "").ToArray() : Array.Empty<string>();
 
     /// <summary>
-    /// La consegna, una cosa per volta (0x00201998): che cosa cercava, quale oggetto e quanti o quale demone con "Deliver" e "Cancel", e il ringraziamento. Un demone
-    /// smarrito non si può dare: lo dice, e finisce lì.
+    /// The delivery, one thing at a time (0x00201998): what they were looking for, which item and how many or which demon with "Deliver" and "Cancel", and the thanks. A demon
+    /// that has got lost cannot be given: they say so, and it ends there.
     /// </summary>
     private bool Deliver()
     {
@@ -1141,7 +1141,7 @@ public sealed class EventStage : ICommands
                 break;
             case 3 when Choice is null or { Shut: true }:
                 bool gives = Choice is not { Chosen: > 0 };
-                Tag = null; // resta ferma mentre la finestra esce, poi sparisce di colpo (misurato in Pocky)
+                Tag = null; // it stays still while the window leaves, then vanishes all at once (measured in the original)
                 Settle();
                 if (!gives) { hand.Given = false; return true; }
                 Speak(hand.Items[hand.At].Demon ? farewell : thanks);
@@ -1154,13 +1154,13 @@ public sealed class EventStage : ICommands
     }
 
     private bool _put;
-    /// <summary>La domanda resta aperta finché non si risponde, poi si chiudono insieme.</summary>
+    /// <summary>The question stays open until it is answered, then they close together.</summary>
     private bool Choose(Script s, bool system = false)
     {
         if (s.Elapsed == 0) _put = false;
         if (!_put)
         {
-            if (Message is { Stays: true, Asked: false, Leaving: false }) return false; // le risposte si aprono con A (0x001150D4)
+            if (Message is { Stays: true, Asked: false, Leaving: false }) return false; // the answers open with A (0x001150D4)
             _put = true;
             var options = Pages(s.Int(0), system) is { } pages ? pages.SelectMany(p => p.Text.Split('\n')).Where(o => o.Trim() != "").ToArray() : Array.Empty<string>();
             if (options.Length == 0) { s.Answer(0); return true; }
@@ -1169,7 +1169,7 @@ public sealed class EventStage : ICommands
         }
         if (Choice is { Taken: true } made)
         {
-            if (Parley is not { Keeps: true }) Message?.Close(); // la frase si chiude mentre la finestra esce
+            if (Parley is not { Keeps: true }) Message?.Close(); // the sentence closes while the window leaves
             if (!made.Shut) return false;
             s.Answer(Picked = made.Chosen);
             Choice = null;
@@ -1207,7 +1207,7 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <param name="side">I mezzi busti entrano sempre dallo stesso lato: il loro secondo numero è la faccia (0x001ED280).</param>
+    /// <param name="side">Bust portraits always come in from the same side: their second number is the face (0x001ED280).</param>
     private bool Enlist(Script s, FigureKind kind, int? side = null, bool demon = false)
     {
         _figures.Add(new StageFigure(s.Int(0), side ?? s.Int(1), kind, kind == FigureKind.Bust ? s.Int(1) : 1) { Demon = demon });
@@ -1215,7 +1215,7 @@ public sealed class EventStage : ICommands
         return true;
     }
 
-    /// <summary>Una dissolvenza chiesta da fuori: in n passi, o subito.</summary>
+    /// <summary>A fade asked from outside: in n steps, or at once.</summary>
     private static (float Alpha, float Pace) Fade(int steps, bool comes) =>
         steps == 0 ? (comes ? 1 : 0, 0) : (comes ? 0 : 1, (comes ? 1f : -1f) / steps);
 
@@ -1247,8 +1247,8 @@ public sealed class EventStage : ICommands
     }
 
     /// <summary>
-    /// Dove ci si ritrova dopo uno scontro voluto da uno script partito da un punto della mappa: davanti a quel punto in ogni caso (0D0, 0x002EB59C),
-    /// o solo se non si è vinto (0D6 e 0CF, 0x002EB634). Gli altri due comandi non toccano il posto. Lo rimette 0x001B8260.
+    /// Where you find yourself after a fight wanted by a script started from a point of the map: in front of that point in any case (0D0, 0x002EB59C),
+    /// or only if you did not win (0D6 and 0CF, 0x002EB634). The other two commands do not touch the place. 0x001B8260 puts you back.
     /// </summary>
     public enum Footing { Here, Outside, OutsideUnlessWon }
 
@@ -1260,7 +1260,7 @@ public sealed class EventStage : ICommands
         Duel?.Invoke(encounter);
     }
 
-    /// <summary>Una sfumatura. Nel gioco schiarire dura n passi, chiudere n + 1: misurato.</summary>
+    /// <summary>A fade. In the game brightening lasts n steps, closing n + 1: measured.</summary>
     private bool Shade(Script s, bool closes)
     {
         int steps = s.Int(1);
@@ -1271,16 +1271,16 @@ public sealed class EventStage : ICommands
         return closes ? s.Elapsed > steps : s.Elapsed >= steps;
     }
 
-    /// <summary>I comandi della targhetta, uguali negli eventi e nelle trattative; niente se c'è anche altro da fare.</summary>
+    /// <summary>The commands of the name plate, the same in events and negotiations; nothing if there is also something else to do.</summary>
     private bool? Tagged(int command, Script s)
     {
         int Macca() => Parley?.World.Macca ?? Purse?.Invoke() ?? 0;
         switch (command)
         {
-            case 0x017 or 0x01C: Tag = new(null, Macca(), s.Int(0)); return true; // 0x00310794, 0x00321D8C: con ciò che arriva o se ne va
+            case 0x017 or 0x01C: Tag = new(null, Macca(), s.Int(0)); return true; // 0x00310794, 0x00321D8C: with what is coming in or going out
             case 0x208: Tag = new(null, Macca()); return true; // 0x002E4238
             case 0x20E: Tag = new(s.Int(0), Parley?.World.Count(s.Int(0)) ?? Count?.Invoke(s.Int(0)) ?? 0); return true; // 0x002DC04C
-            // Con una seconda riga ancora da pagare 209 aspetta che la targhetta sia uscita (0x0029CEE4, tipo 0xB; 5 passi in Pocky, 60 volte su 60), 20F mai.
+            // With a second line still to be paid 209 waits for the name plate to have left (0x0029CEE4, type 0xB; 5 steps in the original, 60 times out of 60), 20F never.
             case 0x209 or 0x20F: Tag?.Leave(); return command == 0x20F || Tag is not { Total: not (null or 0) }; // 0x002F1430, 0x002E4234
             case 0x20B or 0x210: return Tag is not { Busy: true }; // 0x0030B96C, 0x002ED3E0
             case 0x207: if (Tag is { Item: null } purse) purse.Run(s.Int(0)); return null; // 0x002E3A58
@@ -1302,20 +1302,20 @@ public sealed class EventStage : ICommands
             case 0x000: s.Answer(Flags.Contains(s.Int(0)) ? 1 : 0); return true;
             case 0x001: Flags.Add(s.Int(0)); return true;
             case 0x002: Flags.Remove(s.Int(0)); return true;
-            // Una schiera che parla in coro: nelle battaglie della storia (0x0030B828) e in LegionScr, dove la frase la dà la tabella (0x002F7C64).
+            // A horde talking in chorus: in the story battles (0x0030B828) and in LegionScr, where the table gives the sentence (0x002F7C64).
             case 0x003 or 0x235 or 0x25B: return Talk(s, narrates: false, choir: command != 0x003);
             case 0x004: return Talk(s, narrates: false, stays: true); // 0x001DC808
-            case 0x041: // 0x002ED50C: la finestra si chiude, e si aspetta che non ci sia più
+            case 0x041: // 0x002ED50C: the window closes, and it waits until it is gone
                 if (Message is not { Gone: false } open) { Message = null; return true; }
                 open.Close();
                 return false;
-            case 0x04F when News != null: return true; // la riga della pagina la scrive la pagina
-            case 0x04F: return Talk(s, narrates: false, stays: true, held: true); // 0x002ED47C: la domanda la fa chi chiama
+            case 0x04F when News != null: return true; // the row of the page is written by the page
+            case 0x04F: return Talk(s, narrates: false, stays: true, held: true); // 0x002ED47C: the question is asked by the caller
             case 0x071: s.Answer(Offering); return true; // 0x003237A0
-            case 0x020: _backs = true; return Talk(s, narrates: false, stays: true); // 0x002118A0: come 004, ma alla domanda B risponde
+            case 0x020: _backs = true; return Talk(s, narrates: false, stays: true); // 0x002118A0: like 004, but B answers the question
             case 0x005: return Choose(s); // 0x001DC7B4
             case 0x006 or 0x026: return Talk(s, narrates: true, lights: command == 0x006); // 0x001ECBA4, 0x001ECA84
-            case 0x27A or 0x27B: // 0x002D7AE4, 0x00309FDC: come 003 e 004, nei bar
+            case 0x27A or 0x27B: // 0x002D7AE4, 0x00309FDC: like 003 and 004, in the bars
                 _barside = true;
                 bool said = Talk(s, narrates: false, stays: command == 0x27B);
                 _barside = false;
@@ -1323,10 +1323,10 @@ public sealed class EventStage : ICommands
             case 0x207: Earn?.Invoke(s.Int(0)); return true; // 0x002E3A64
             case 0x206: s.Answer(Purse?.Invoke() ?? 0); return true;
             case 0x00B: s.Answer(Dice?.Invoke(s.Int(0)) ?? 0); return true; // 0x001B4B98
-            case 0x042: if (s.Int(0) == 24) Number = s.Int(1); return true; // 0x00211934: gli altri sono nomi, e li sa la battaglia
+            case 0x042: if (s.Int(0) == 24) Number = s.Int(1); return true; // 0x00211934: the others are names, and the battle knows them
             case 0x05C: s.Answer(Debt?.Invoke() ?? 0); return true;
             case 0x05D: Owe?.Invoke(s.Int(0)); return true;
-            case 0x233: // 0x00318A14: il prezzo diventa subito un debito
+            case 0x233: // 0x00318A14: the price becomes a debt at once
                 int price = Price?.Invoke() ?? 1;
                 Owe?.Invoke(price);
                 s.Answer(price);
@@ -1335,19 +1335,19 @@ public sealed class EventStage : ICommands
             case 0x234: s.Answer(Played?.Invoke() >= Charon.LongPlay ? 1 : 0); return true;
             case 0x262: s.Answer(Difficulty()); return true;
             case 0x141: s.Answer(s.Int(1) <= s.Int(0) && s.Int(0) <= s.Int(2) ? 1 : 0); return true; // 0x002DBFA8
-            case 0x019: s.Answer(0); return true; // le Play Coins del 3DS: qui non ce ne sono, quindi si paga in Macca
+            case 0x019: s.Answer(0); return true; // the 3DS Play Coins: there are none here, so one pays in Macca
             case 0x07B: Heal?.Invoke(); return true; // 0x002D88A0
             case 0x06B: s.Answer(Waker()); return true;
             case 0x022: // 0x001C2980
                 if (Search == null) Sound?.Invoke(SearchWindow.Opens);
                 Search ??= new(s.Int(0));
                 return true;
-            case 0x023: // 0x002008B4: aspetta che sia uscita
+            case 0x023: // 0x002008B4: waits for it to have left
                 if (Search == null) return true;
                 if (s.Elapsed == 0) Sound?.Invoke(SearchWindow.Closes);
                 Search.Dismiss();
                 return false;
-            // Suoni e conti della sconfitta (22F, 230, 269, 06E).
+            // Sounds and counts of the defeat (22F, 230, 269, 06E).
             case 0x22F or 0x230 or 0x269: return true;
             case 0x0F3: Hushed = s.Int(0) != 0; return true;
             case 0x20C: s.Answer(Count?.Invoke(s.Int(0)) ?? 0); return true; // 0x002DBFE8
@@ -1356,35 +1356,35 @@ public sealed class EventStage : ICommands
             case 0x05F: Recruit?.Invoke(s.Int(0)); return true; // 0x002CD6BC
             case 0x035: s.Answer(Ready?.Invoke(s.Int(0)) switch { null => -1, true => 0, false => 1 }); return true; // 0x0022100C
             case 0x0FC: s.Answer(HealFee); return true; // 0x002E2900
-            case 0x01D: Over = true; return true; // 0x002CD85C: la fine, coi titoli di coda
-            case 0x0CD: Travel = (Domains, s.Int(0), 0); return true; // 0x002EEE5C: in un Dominio
-            case 0x0F4: if (s.Int(0) == 0x164F) Travel = (101, 5, 0); return true; // 0x002CDA4C: l'unico numero che conosce porta a Tokyo, davanti alla mappa 17
-            // Gli effetti di battaglia (`EffectProcess`): il loro banco, il file EV_NNN, messi in scena, aspettati e tolti.
-            case 0x0BB or 0x0BF: return true; // 0x002D874C, 0x002FE158: qui non c'è niente da preparare né da aspettare che si carichi
+            case 0x01D: Over = true; return true; // 0x002CD85C: the end, with the credits
+            case 0x0CD: Travel = (Domains, s.Int(0), 0); return true; // 0x002EEE5C: into a Domain
+            case 0x0F4: if (s.Int(0) == 0x164F) Travel = (101, 5, 0); return true; // 0x002CDA4C: the only number it knows leads to Tokyo, in front of map 17
+            // The battle effects (`EffectProcess`): their bank, the file EV_NNN, put on stage, waited for and removed.
+            case 0x0BB or 0x0BF: return true; // 0x002D874C, 0x002FE158: here there is nothing to prepare or to wait for to load
             case 0x081: s.Answer(s.Int(0)); return true; // 0x002F5EC8
             case 0x0BD: _flares.Add(Flare?.Invoke(s.Int(0)) ?? 0); s.Answer(_flares.Count); return true; // 0x0031C00C
             case 0x0BE: return _flares.ElementAtOrDefault(s.Int(0) - 1) <= 0; // 0x00324010
             case 0x0BC: _flares.Clear(); Flare?.Invoke(0); return true; // 0x00221E60
             case 0x05B: Dress?.Invoke(s.Int(0)); return true; // 0x001ED3B0
             case 0x055: Terminal = s.Int(0); return true; // 0x002F670C
-            // 0x002231FC e 0x0031C418: va avanti (0x00349310, 0x00349348), e si mostra la scheda finché non la si chiude.
+            // 0x002231FC and 0x0031C418: goes forward (0x00349310, 0x00349348), and the card is shown until it is closed.
             case 0x06A or 0x276:
                 if (s.Elapsed == 0) Log.Advance(s.Int(0), command == 0x276 ? s.Int(1) : null);
                 return Present(s, news: true);
-            case 0x0DB: s.Answer(Booth); return true; // il banco dell'armaiolo di cui si è aperta la porta
+            case 0x0DB: s.Answer(Booth); return true; // the counter of the armory whose door has been opened
             case 0x0DC: Market = (s.Int(0), false); return true;
             case 0x0F1: return true; // 0x0030A868
             case Compares: s.Answer(string.Equals(Typed, s.Text(0), StringComparison.Ordinal) ? 1 : 0); return true; // 0x002CD6E4
             case 0x0EF: Quake?.Invoke(s.Int(0), s.Int(1)); return true; // 0x00222894, 0x00287C44
             case 0x080: Trembles.Start(s.Int(0) switch { 0 => 2, 1 => 4, _ => 6 }, s.Int(1)); return true; // 0x0018BF54
             case 0x092: CloseTrembles.Start(s.Int(0) switch { 0 => 0.5f, 1 => 1, _ => 3 }, s.Int(1)); return true; // 0x002220A8
-            case 0x0F0: Music = 0; Resumed?.Invoke(); return true; // 0x002FE8E4: torna la musica del posto (0x0027D35C), o quella della mappa del mondo (0x00266C58)
-            case 0x0F2: return true; // 0x002FB1F8: rifà i muri della zona secondo le bandiere: da noi Field.Lay, quando cambiano
-            case 0x09D or 0x27C: // chi viene avanti, e nel secondo con che faccia entra il nuovo
+            case 0x0F0: Music = 0; Resumed?.Invoke(); return true; // 0x002FE8E4: the music of the place comes back (0x0027D35C), or that of the world map (0x00266C58)
+            case 0x0F2: return true; // 0x002FB1F8: rebuilds the walls of the area according to the flags: here Field.Lay, when they change
+            case 0x09D or 0x27C: // who comes forward, and in the second one with which face the new one comes in
                 if (Card(s.Int(0)) is { } behind && Card(s.Int(1)) is { } ahead) Close?.Swap(behind, ahead, command == 0x09D ? null : (s.Int(2), s.Int(3), s.Int(4)));
                 return true;
             case 0x090: Close?.Vacate(); return true;
-            case 0x01B: // 0x001ED32C: un lampo bianco sotto i messaggi, fino a otto decimi; dal nono passo se ne va, e si aspettano ventun passi
+            case 0x01B: // 0x001ED32C: a white flash under the messages, up to eight tenths; from the ninth step it goes, and twenty-one steps are waited
                 (Veil, VeilTint, VeilAlpha) = (true, null, s.Elapsed < 9 ? Flash * s.Elapsed / 10f : Math.Max(0, Flash * (1 - (s.Elapsed - 9) / 12f)));
                 if (s.Elapsed < 21) return false;
                 (Veil, VeilAlpha) = (null, 1);
@@ -1393,8 +1393,8 @@ public sealed class EventStage : ICommands
             case 0x20D: Give?.Invoke(s.Int(0), s.Int(1)); return true; // 0x002DB9D0
             case 0x021: _backs = true; return Talk(s, narrates: true, stays: true); // 0x00221168
             case 0x051: return Talk(s, narrates: true, stays: true); // 0x001ECB34
-            case 0x038: if (int.TryParse(s.Text(1), out int spoken)) Voice?.Invoke(spoken, s.Int(0)); return true; // 0x001ED4D4: una voce per nome
-            case 0x007 or 0x053: return Shade(s, closes: true); // 0x002C9C58 lo schermo alto; 007 tutti e due
+            case 0x038: if (int.TryParse(s.Text(1), out int spoken)) Voice?.Invoke(spoken, s.Int(0)); return true; // 0x001ED4D4: a voice by name
+            case 0x007 or 0x053: return Shade(s, closes: true); // 0x002C9C58 the top screen; 007 both
             case 0x008 or 0x052: return Shade(s, closes: false); // 0x0021E8F0
             case 0x00C: return s.Elapsed >= s.Int(0);
             case 0x024: return Smother(s); // 0x002CF0A0
@@ -1411,14 +1411,14 @@ public sealed class EventStage : ICommands
             case 0x0FB: return Announce(s); // 0x0031172C
             case 0x06E: Deeds?.Invoke(s.Int(0), s.Int(1), false); return true; // 0x00202050
             case 0x06F: Deeds?.Invoke(s.Int(0), s.Int(1), true); return true; // 0x002CDDD8
-            case 0x03D: return Tune(s.Int(0), s.Int(1), MusicYields); // 0x00211E90: come 03B, su un volume suo che qui non conta
-            case 0x046 or 0x047: return Draw(s, closes: command == 0x047); // 0x001ED46C e il suo contrario
+            case 0x03D: return Tune(s.Int(0), s.Int(1), MusicYields); // 0x00211E90: like 03B, on a volume of its own that does not matter here
+            case 0x046 or 0x047: return Draw(s, closes: command == 0x047); // 0x001ED46C and its opposite
             case 0x048: (Veil, VeilTint, VeilAlpha) = (s.Int(0) != 0, null, 1); return true; // 0x002D886C
             case 0x049: (White, Curtain, _lifts) = (s.Int(0) == 1, 1, 1f / Math.Max(1, s.Int(1))); return true; // 0x002F49C8
             case 0x04C: return Whiten(s, closes: true); // 0x002FB54C
             case 0x04D: return Whiten(s, closes: false); // 0x002F4A2C
             case 0x056: (Veil, VeilTint) = (null, null); return true; // 0x002221B0
-            case 0x016: // 0x002CD880: un velo di quel colore, in tanti passi; resta finché non lo si toglie
+            case 0x016: // 0x002CD880: a veil of that color, in that many steps; it stays until removed
                 var tint = (uint)s.Int(0);
                 (Veil, VeilTint, VeilAlpha) = (true, ((byte)tint, (byte)(tint >> 8), (byte)(tint >> 16)), Math.Min(1, s.Elapsed / (float)Math.Max(1, s.Int(1))));
                 return VeilAlpha >= 1;
@@ -1430,10 +1430,10 @@ public sealed class EventStage : ICommands
             case 0x258: s.Answer(Stat?.Invoke(s.Int(0)) ?? 0); return true; // 0x002F7BCC
             case 0x201: Joins?.Invoke(s.Int(0)); return true;
             case 0x057 or 0x0C6: Next = new(s.Int(0), Name: s.Text(1)); return true; // 0x002012EC, 0x002E289C
-            case 0x036: Speak?.Invoke(s.Int(0)); return true; // 0x002CD910: aspetta solo che la voce sia caricata
-            case 0x03A: return true; // 0x002D7ADC: nel gioco non fa niente
+            case 0x036: Speak?.Invoke(s.Int(0)); return true; // 0x002CD910: only waits for the voice to be loaded
+            case 0x03A: return true; // 0x002D7ADC: in the game it does nothing
             case 0x043: return Talk(s, narrates: false, explains: true); // 0x001C291C
-            case 0x044: // 0x001ED3F4: segna di averlo visto e lo proietta
+            case 0x044: // 0x001ED3F4: marks it as seen and plays it
                 if (s.Elapsed == 0) { Flags.Add(0x800 + s.Int(0)); Movie = s.Int(0); }
                 return Movie == null;
             case 0x04A: Next = new(s.Int(0), s.Int(1)); return true; // 0x001ED3C8
@@ -1443,11 +1443,11 @@ public sealed class EventStage : ICommands
             case 0x05E: // 0x001ECC08
                 if (s.Elapsed == 0) Engage = new StageEngage();
                 if (Engage is { Over: false }) return false;
-                (Engage, Message, White, Curtain, _lifts) = (null, null, true, 1, 0); // il bianco resta: lo toglie chi viene dopo
+                (Engage, Message, White, Curtain, _lifts) = (null, null, true, 1, 0); // the white stays: whoever comes next removes it
                 (White, Curtain, _lifts) = (true, 1, 0);
                 return true;
             case 0x061: if (Quests.GetValueOrDefault(s.Int(0)) is { } given) Log.Give(given); else Log.Give(s.Int(0), begins: false); return true; // 0x002143B0
-            case 0x031: // 0x0030A960, 0x00381CF0: arrivano tutti gli incarichi che quella bacheca può offrire adesso
+            case 0x031: // 0x0030A960, 0x00381CF0: all the quests that board can offer now arrive
                 var fresh = Quests.Values.Where(q => !Log.Is(q.Number, 0) && Log.Offers(q, s.Int(0), Flags.Contains)).ToArray();
                 foreach (var q in fresh) Log.Give(q);
                 s.Answer(fresh.Length > 0 ? 1 : 0);
@@ -1461,9 +1461,9 @@ public sealed class EventStage : ICommands
             case 0x018: Log.Minds(s.Int(0), s.Int(1) == 1); return true; // 0x003492D8
             case 0x060: s.Answer(Log.Active); return true; // 0x00311328
             case 0x059: Hall = (s.Int(0), s.Int(1) != 0); return true; // 0x002FEB44
-            case 0x032: Inside = s.Int(0); return true; // 0x00317F34: lo stesso locale di 059, ma senza menu
+            case 0x032: Inside = s.Int(0); return true; // 0x00317F34: the same establishment as 059, but without a menu
             case 0x033: Inside = null; return true; // 0x0031C3E0
-            // La finestra delle voci, e le voci: lo script finisce lì, e a scegliere pensa la schermata.
+            // The window of the entries, and the entries: the script ends there, and the screen takes care of choosing.
             case 0x02D: s.Answer(Recalled); return true; // 0x002E28E8
             case 0x02C: return Offer(Options(s.Int(0)), s.Int(1)); // 0x001ECAD8
             case 0x0FD: return Deliver();
@@ -1485,7 +1485,7 @@ public sealed class EventStage : ICommands
             case 0x08A or 0x08C: return Drop(s.Int(0)); // 0x002EE9C8, 0x002FE184
             case 0x08B: Close ??= new CloseStage(Cuts); return Bring(s, Close.Add(s.Int(0), 0)); // 0x002EE9F8
             case 0x08D: if (Card(s.Int(0)) is { } put) Close?.Put(put, s.Int(1)); return true; // 0x002E231C
-            // 0x0030A428. Su chi non si è ancora mai visto la richiesta si perde: sta caricando la prima faccia (misurato in Pocky, e005_01).
+            // 0x0030A428. On someone who has not been seen yet the request is lost: the first face is being loaded (measured in the original, e005_01).
             case 0x08E: if (Card(s.Int(0)) is { Known: true } made) CloseStage.Face(made, s.Int(1), 1, 1); return true;
             case 0x0AE or 0x0AF: // 0x00310CB4, 0x0030A498
                 int lasts = command == 0x0AE ? 10 : 20;
@@ -1496,18 +1496,18 @@ public sealed class EventStage : ICommands
                 }
                 return s.Elapsed >= lasts;
             case 0x093: return true;
-            case 0x094: _pictures.Clear(); _figures.Clear(); Trembles.Start(0, 0); return true; // 0x001C3420: tutto lo strato, anche chi nessuno ha congedato
+            case 0x094: _pictures.Clear(); _figures.Clear(); Trembles.Start(0, 0); return true; // 0x001C3420: the whole layer, including whoever nobody has dismissed
             case 0x095: _pictures.Add(new StagePicture(s.Int(0))); s.Answer(Handles + _pictures.Count - 1); return true; // 0x001A0F1C
             case 0x096: if (Picture(s.Int(0)) != null) _pictures[s.Int(0) - Handles] = null; return true;
             case 0x097: return Enlist(s, FigureKind.Standing); // 0x001AB7E8
-            case 0x0A0: return Enlist(s, FigureKind.Standing, demon: true); // 0x00221F28: un demone, col disegno che ha in battaglia (0x002523D0)
+            case 0x0A0: return Enlist(s, FigureKind.Standing, demon: true); // 0x00221F28: a demon, with the drawing it has in battle (0x002523D0)
             case 0x099: return Enlist(s, FigureKind.Bust, side: 1); // 0x001ED280
             case 0x09B: Sound?.Invoke(CallOpens); return Enlist(s, FigureKind.Call, side: 0); // 0x002F5F38
-            case 0x09A when Figures.LastOrDefault(f => f.Kind is FigureKind.Bust or FigureKind.Call) is { Kind: FigureKind.Call } hangs: // 0x00211C50: aspetta che la finestra sia sparita
+            case 0x09A when Figures.LastOrDefault(f => f.Kind is FigureKind.Bust or FigureKind.Call) is { Kind: FigureKind.Call } hangs: // 0x00211C50: waits for the window to be gone
                 if (!hangs.Leaves) Sound?.Invoke(CallCloses);
                 (hangs.Pace, hangs.Leaves) = (-0.1f, true);
                 return false;
-            case 0x098 or 0x09A: // 0x001DCF20; 0x00211C50 vale per l'ultimo busto entrato
+            case 0x098 or 0x09A: // 0x001DCF20; 0x00211C50 applies to the last bust portrait that came in
                 if ((command == 0x098 ? Figure(s.Int(0)) : Figures.LastOrDefault(f => f.Kind == FigureKind.Bust)) is { } gone) (gone.Pace, gone.Leaves) = (-1 / 4f, true);
                 return true;
             case 0x0A1 or 0x0A2: // 0x00211CE4, 0x00221EBC
@@ -1518,78 +1518,78 @@ public sealed class EventStage : ICommands
                 return true;
             case 0x0A6 or 0x0B5: if (Figure(s.Int(0)) is { } unseen) (unseen.Alpha, unseen.Pace) = (0, 0); return true; // 0x001AB7C0, 0x001AB830
             case 0x0A3: if (Picture(s.Int(0)) is { } hidden) (hidden.Alpha, hidden.Pace) = (0, 0); return true;
-            case 0x0A9 or 0x0AC: // 0x001ED2E4 e 0x002E226C: la seconda sta 15 unità più vicina
+            case 0x0A9 or 0x0AC: // 0x001ED2E4 and 0x002E226C: the second is 15 units nearer
                 _figures.Add(new StageFigure(s.Int(0), 0) { Aside = s.Float(1), Nearer = command == 0x0AC ? 15 : 0 });
                 s.Answer(FigureHandles + _figures.Count - 1);
                 return true;
-            case 0x0AB or 0x0AD: // 0x00211D44, 0x002F5F60, 0x00317CDC: come 0A9 e 0AC, ma è un demone
+            case 0x0AB or 0x0AD: // 0x00211D44, 0x002F5F60, 0x00317CDC: like 0A9 and 0AC, but it is a demon
                 _figures.Add(new StageFigure(s.Int(0), 0) { Aside = s.Float(1), Nearer = command == 0x0AD ? 15 : 0, Demon = true });
                 s.Answer(FigureHandles + _figures.Count - 1);
                 return true;
-            case 0x0D4: return true; // 0x0030A8AC: rilegge chi c'è sulla mappa dopo aver toccato le bandiere; noi lo guardiamo sempre
-            case 0x0C0: return true; // 0x002CDB0C: finito l'evento si torna alla schermata della mappa, e ci siamo già
-            case 0x010 or 0x011: return true; // 0x0020EAB0, 0x0020EA80: scritte per chi ha fatto il gioco
+            case 0x0D4: return true; // 0x0030A8AC: rereads who is on the map after touching the flags; here we always look
+            case 0x0C0: return true; // 0x002CDB0C: once the event is over you go back to the map screen, and we are already there
+            case 0x010 or 0x011: return true; // 0x0020EAB0, 0x0020EA80: printouts for the game's developers
             case 0x0AA: if (Figure(s.Int(0)) is { } leaving) (leaving.Pace, leaving.Leaves) = (-1 / 4f, true); return true; // 0x00211DF4
             case 0x0B0: Light(null); return true; // 0x001A0F4C
             case 0x0B3: // 0x00211D8C
                 if (Figure(s.Int(0)) is { } coming) (coming.Alpha, coming.Pace) = s.Int(1) == 0 ? (1f, 0f) : (0f, 1f / s.Int(1));
                 return true;
-            case 0x07E: s.Answer(Leaning() <= -Sworn ? 1 : 0); return true; // 0x002D8854, 0x0024DE30: ormai dalla parte del caos
-            case 0x07F: s.Answer(Leaning() >= Sworn ? 1 : 0); return true; // 0x00222198: o da quella della legge
-            case 0x07C: s.Answer(Leaning() switch { >= 9 => 1, <= -9 => 2, _ => 0 }); return true; // 0x002F6000, 0x00247344: verso la legge, verso il caos, nessuno dei due
-            // Senza niente da vedere: 02B azzera tre contatori di appoggio (0x002D8B40), 279 dice a chi carica che la musica è già partita (0x0031074C), 091 accende un segno sui busti (0x0031C1AC).
+            case 0x07E: s.Answer(Leaning() <= -Sworn ? 1 : 0); return true; // 0x002D8854, 0x0024DE30: by now on the side of chaos
+            case 0x07F: s.Answer(Leaning() >= Sworn ? 1 : 0); return true; // 0x00222198: or on that of law
+            case 0x07C: s.Answer(Leaning() switch { >= 9 => 1, <= -9 => 2, _ => 0 }); return true; // 0x002F6000, 0x00247344: toward law, toward chaos, neither of the two
+            // With nothing to see: 02B resets three scratch counters (0x002D8B40), 279 tells the loader that the music has already started (0x0031074C), 091 turns on a mark on the bust portraits (0x0031C1AC).
             case 0x02B or 0x279 or 0x091: return true;
-            case 0x0A8 or 0x09F: // 0x003289A8, 0x0032405C: un primo piano compare tutto nero, e poi prende luce
+            case 0x0A8 or 0x09F: // 0x003289A8, 0x0032405C: a close-up appears all black, and then takes light
                 if (s.Elapsed == 0 && Card(s.Int(0)) is { } looms) looms.Begin(command == 0x0A8 ? CloseCard.Fades.Loom : CloseCard.Fades.Kindle, s.Int(1) > 0 ? s.Int(1) : 120);
                 return s.Elapsed >= s.Int(1);
-            case 0x0B4: // 0x00222034: l'inverso, e la figura resta: la toglie un altro comando
+            case 0x0B4: // 0x00222034: the reverse, and the figure stays: another command removes it
                 if (Figure(s.Int(0)) is { } dimming) (dimming.Alpha, dimming.Pace) = s.Int(1) == 0 ? (0f, 0f) : (1f, -1f / s.Int(1));
                 return true;
-            case 0x0B6: // 0x002F5FA8; quando è pronta la scena alza da sola il sipario, bianco, in 10 passi (0x00205148)
+            case 0x0B6: // 0x002F5FA8; when the scene is ready it raises the curtain by itself, white, in 10 steps (0x00205148)
                 if (SceneReady?.Invoke() == false) return false;
                 Scene = White = true;
                 _lifts = 1 / 10f;
                 return true;
             case 0x0B7: Scene = false; return true; // 0x002E22B4
-            case 0x0F7: Market = (s.Int(1), s.Int(0) == 1); return true; // prima il tipo, poi il numero
+            case 0x0F7: Market = (s.Int(1), s.Int(0) == 1); return true; // first the type, then the number
             case 0x0F8: Town = (null, 0); return true; // 0x0030A914
             case 0x0F9: Town = (s.Int(0), s.Int(1)); return true; // 0x002F6294
             case 0x0FA: Reply = s.Int(0); return true;
             case 0x0C1 or 0x0CA or 0x0C2 or 0x0CC: Travel = (s.Int(0), s.Int(1), s.Int(2)); return true; // 0x00212258, 0x002CDAC0, 0x002D8CF8, 0x00222838
-            // Sulla mappa del mondo: il buio se si sta per partire (0C9), i suoni da tenere pronti (0E1).
-            case 0x0C9: return true; // 0x002D8D4C: si torna a camminare, e ci siamo già
+            // On the world map: the darkness if you are about to leave (0C9), the sounds to be kept ready (0E1).
+            case 0x0C9: return true; // 0x002D8D4C: you go back to walking, and we are already there
             case 0x0E1: Acquaints?.Invoke((uint)s.Int(0)); return true; // 0x00201678
-            // Dove si arriva: se lo schermo si riapre da sé, che da noi è sempre lo script a dire, e se la mappa può cominciare la sua musica.
-            case 0x0E6: Unsung = s.Int(1) == 0; return true; // 0x003240F4, letto a 0x0027D398
+            // Where you arrive: whether the screen reopens by itself, which here it is always the script that says, and whether the map can start its music.
+            case 0x0E6: Unsung = s.Int(1) == 0; return true; // 0x003240F4, read at 0x0027D398
             case 0x0E9: Fly?.Invoke((s.Int(0), s.Int(1)), (s.Int(2), s.Int(3))); return true; // 0x001E2384
             case 0x0EA: return Flying?.Invoke() != true; // 0x00310D00
             case 0x0EB: Land?.Invoke(s.Int(0), s.Int(1)); return true; // 0x002D1AE8
             case 0x0EC: Token?.Invoke(s.Int(0) + 1); return true; // 0x00317ED8
             case 0x0C8: OnArrival = (s.Int(0), s.Text(1) ?? ""); return true; // 0x002EEEB4
             case 0x0D1: View = (new Vector3(s.Int(0), s.Int(1), s.Int(2)), s.Int(3)); return true; // 0x002EEF44
-            case 0x0D9: // 0x003110AC: aspetta che i segni della mappa se ne vadano; 12 passi la prima volta, poi 9 (misurato)
+            case 0x0D9: // 0x003110AC: waits for the marks of the map to go away; 12 steps the first time, then 9 (measured)
                 if (s.Elapsed < (_settled ? 9 : 12)) return false;
                 _settled = true;
                 return true;
             case 0x0DA: Pose = s.Int(0) == 0 && s.Int(1) == 0 ? null : (s.Int(0), s.Int(1)); return true; // 0x002F463C
             case 0x0DF: Charts?.Invoke(s.Int(0), s.Int(1)); return true; // 0x002E2808
-            case 0x0E8: return true; // 0x002FE924: il racconto si prende lo schermo di sotto, mappina e tasti (0x002B8B78 è la barra dei tasti, non un suono); qui non c'è
-            // La posa dopo un racconto (0D8) da noi la rimette la mappa.
+            case 0x0E8: return true; // 0x002FE924: the story takes the bottom screen, minimap and buttons (0x002B8B78 is the button bar, not a sound); here it does not exist
+            // The pose after a story part (0D8) is restored here by the map.
             case 0x0C5: Camps = true; return true; // 0x002EEB2C
             case 0x0D8: return true;
-            // 0x002FB4C0, 0x00316FFC: un'immagine ferma davanti a tutto comincia a tessersi (0x0027605C, 0x0031EC60); sotto, lo script fa buio e porta via le figure, e la battaglia affiora da lì.
-            // 030 ferma la sola mappa, con chi ci sta sopra ma senza fondale, busti e finestre; 275 tutto ciò che si vede (il segno a +0xF99: 0x0010A340 copia lo schermo prima della scena,
-            // 0x0010B1B4 dopo. Visto in Pocky: e263_06 torna di colpo sulla mappa, e226_01 resta sulle sue statue).
+            // 0x002FB4C0, 0x00316FFC: a still picture in front of everything starts to weave (0x0027605C, 0x0031EC60); underneath, the script makes it dark and takes the figures away, and the battle surfaces from there.
+            // 030 freezes only the map, with whatever is on it but without backdrop, bust portraits and windows; 275 everything that is visible (the mark at +0xF99: 0x0010A340 copies the screen before the scene,
+            // 0x0010B1B4 after. Seen in the original: e263_06 returns all at once to the map, e226_01 stays on its statues).
             case 0x030 or 0x275:
                 if (s.Elapsed == 1) { Sound?.Invoke(0x1000184); Weaves?.Invoke(command == 0x275); }
                 return s.Elapsed >= 3;
             case 0x0D0 or 0x0D6 or 0x04B: Sequel?.Invoke(_ahead); _ahead = null; Defy(command, s.Int(0)); return true; // 0x00222174
             case 0x045 or 0x0CF: Sequel?.Invoke(new(s.Int(1), s.Int(2))); Defy(command, s.Int(0)); return true; // 0x00211E54
-            case 0x076: if (Log.Active != 0) Log.Escorted = (s.Int(0), int.MaxValue); return true; // 0x0030A98C: arriva intero, quanti PV ha lo sa la sua scheda
+            case 0x076: if (Log.Active != 0) Log.Escorted = (s.Int(0), int.MaxValue); return true; // 0x0030A98C: arrives whole, how many HP it has is known by its record
             case 0x077: Log.Escorted = null; return true; // 0x0030A97C
             case 0x078: for (int i = 0; i < 3; i++) if (s.Int(i) != 0 && !Beside.Contains(3 + i)) Beside.Add(3 + i); return true; // 0x003112B4
             case 0x079: Beside.Clear(); return true; // 0x002563D4
-            case 0x07A: if (s.Int(0) is var who && !Beside.Contains(who) && Beside.Count < 3) Beside.Add(who); return true; // 0x00245414: Merkabah (92) e Lucifer (93), prima dell'ultima battaglia
+            case 0x07A: if (s.Int(0) is var who && !Beside.Contains(who) && Beside.Count < 3) Beside.Add(who); return true; // 0x00245414: Merkabah (92) and Lucifer (93), before the last battle
             case 0x0C4: Ambush?.Invoke(s.Int(0)); return true; // 0x002EF274
             case 0x0E2: Place?.Invoke(s.Int(0), s.Int(1), s.Int(2)); return true; // 0x002D4DAC
             case 0x0E3: Filmed = (s.Int(0), s.Int(1)); return true; // 0x002DF524

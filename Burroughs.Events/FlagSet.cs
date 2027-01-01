@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Le bandiere della storia, con un numero che cresce a ogni cambiamento vero. Chi disegna una mappa guarda quello e non quante sono: una alzata
-/// e una abbassata nello stesso passo lasciano il conto uguale.
+/// The story flags, with a number that grows at every real change. Whoever draws a map watches that and not how many there are: one raised
+/// and one lowered in the same step leave the count unchanged.
 /// </summary>
 public sealed class FlagSet : ISet<int>, IReadOnlyCollection<int>
 {
@@ -26,7 +26,7 @@ public sealed class FlagSet : ISet<int>, IReadOnlyCollection<int>
     public bool Contains(int flag) => _raised.Contains(flag);
     public void Clear() { Changed(_raised.Count > 0); _raised.Clear(); }
 
-    /// <summary>Tutte quelle di un'altra volta, e nessun'altra.</summary>
+    /// <summary>All those of another time, and no others.</summary>
     public void Restore(IEnumerable<int> flags)
     {
         var wanted = new HashSet<int>(flags);

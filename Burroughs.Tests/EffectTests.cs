@@ -10,7 +10,7 @@ namespace Burroughs.Tests;
 
 public class EffectTests
 {
-    /// <summary>Un effetto con uno strato solo, da riempire: l'inizio della chiave k è 0x30 + 0x44 k, chi lancia particelle sta a 0x154.</summary>
+    /// <summary>An effect with a single layer, to be filled in: the start of key k is 0x30 + 0x44 k, the particle emitter is at 0x154.</summary>
     private static byte[] One(string version, int lasts, Action<byte[]> layer, Vector3 where = default, short at = 0)
     {
         bool old = string.CompareOrdinal(version, "14") < 0;
@@ -33,7 +33,7 @@ public class EffectTests
     private static void Put(byte[] to, int at, int value) => BitConverter.GetBytes(value).CopyTo(to, at);
     private static void Real(byte[] to, int at, float value) => BitConverter.GetBytes(value).CopyTo(to, at);
 
-    /// <summary>Tutti i tempi di una chiave, la sua opacità e la sua misura.</summary>
+    /// <summary>All the timings of a key, its opacity and its size.</summary>
     private static void Key(byte[] layer, int number, int time, byte alpha, float size)
     {
         int at = 0x30 + number * 0x44;
@@ -109,7 +109,7 @@ public class EffectTests
         Assert.Equal(4, quads.Select(q => MathF.Round(((q.TopLeft + q.BottomRight) / 2).X, 1) + 100 * MathF.Round(((q.TopLeft + q.BottomRight) / 2).Z, 1)).Distinct().Count());
     }
 
-    /// <summary>Uno strato che lancia: dura quanto dice <paramref name="lasts"/>, e subito ne lancia quattro.</summary>
+    /// <summary>A layer that emits: it lasts as <paramref name="lasts"/> says, and immediately emits four.</summary>
     private static byte[] Thrower(byte kind, int lasts, Action<byte[]> more) => One("17", 30, l =>
     {
         Key(l, 0, 0, 255, 1); Key(l, 1, 30, 255, 1);
@@ -124,7 +124,7 @@ public class EffectTests
 
     private static Vector3 Middle(EffectQuad q) => (q.TopLeft + q.BottomRight) / 2;
 
-    /// <summary>I cerchi si inclinano attorno a z, poi y, poi x (0x0032AF68): con x e z a 90 gradi il cerchio, che nasce steso, finisce nel piano x = 0. Al contrario finirebbe in z = 0.</summary>
+    /// <summary>The circles are tilted around z, then y, then x (0x0032AF68): with x and z at 90 degrees the circle, which is born flat, ends up in the plane x = 0. The other way round it would end up in z = 0.</summary>
     [Fact]
     public void Circles_tilt_around_z_first()
     {
@@ -133,7 +133,7 @@ public class EffectTests
         Assert.All(quads, q => Assert.Equal((0f, 2f), (MathF.Round(MathF.Abs(Middle(q).X), 2), MathF.Round(Middle(q).Length(), 2))));
     }
 
-    /// <summary>Quando chi lancia ha finito spariscono anche i suoi, per quanto avessero ancora da vivere (0x00193080).</summary>
+    /// <summary>When the emitter has finished, its particles disappear too, however much they still had to live (0x00193080).</summary>
     [Fact]
     public void What_was_thrown_ends_with_who_threw_it()
     {
@@ -142,7 +142,7 @@ public class EffectTests
         Assert.Empty(After(data, 11));
     }
 
-    /// <summary>L'angolo tirato a caso resta scritto nello strato, e chi si ripete lo storce ancora (0x00203240, 0x00192A50).</summary>
+    /// <summary>The randomly rolled angle stays written in the layer, and a repeating one skews it further (0x00203240, 0x00192A50).</summary>
     [Fact]
     public void A_repeat_bends_what_the_first_time_had_bent()
     {
@@ -159,7 +159,7 @@ public class EffectTests
         Assert.Equal(new[] { 80, 80, 80, 70, 70 }, Enumerable.Range(1, 5).Select(At));
     }
 
-    /// <summary>Ripetersi costa un passo ogni volta, ma l'effetto si chiude lo stesso alla durata scritta nel file (0x00200B38).</summary>
+    /// <summary>Repeating costs one step each time, but the effect still closes at the duration written in the file (0x00200B38).</summary>
     [Fact]
     public void An_effect_ends_when_the_file_says()
     {
@@ -169,14 +169,14 @@ public class EffectTests
         Assert.Empty(After(data, 82));
     }
 
-    /// <summary>Un dado che fa sempre il massimo.</summary>
+    /// <summary>A die that always rolls the maximum.</summary>
     private sealed class Always : Random
     {
         public override int Next(int max) => max - 1;
         public override int Next(int min, int max) => max - 1;
     }
 
-    /// <summary>Chi guarda la telecamera è girato con la vista e non con il suo contrario (0x001AB084): a telecamera storta i lati escono come nel gioco, non dritti verso chi guarda.</summary>
+    /// <summary>Whatever faces the camera is turned with the view and not with its inverse (0x001AB084): with a tilted camera the sides come out as in the game, not straight toward the viewer.</summary>
     [Fact]
     public void Facing_the_camera_uses_the_view_itself()
     {
@@ -187,7 +187,7 @@ public class EffectTests
         Assert.Equal(0, Vector3.Distance(Vector3.Transform(Vector3.UnitX, view), side), 3);
     }
 
-    /// <summary>Disegni in fila: di suo si danno il cambio, sciolti si passano la luce. Chi si somma tiene uguale il totale, chi copre resta intero finché l'altro non c'è.</summary>
+    /// <summary>Drawings in a row: by default they take turns, when loose they hand the light over to each other. The additive ones keep the total the same, the covering ones stay whole until the next is there.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(0)]
@@ -232,11 +232,11 @@ public class EffectTests
         Assert.Throws<InvalidDataException>(() => EffectFile.Parse(new byte[0x400]));
         var data = One("17", 10, _ => { });
         Assert.Throws<InvalidDataException>(() => EffectFile.Parse(data.AsSpan(0, data.Length - 1)));
-        Put(data, 0xA4, 7); // uno strato che non c'è
+        Put(data, 0xA4, 7); // a layer that does not exist
         Assert.Throws<InvalidDataException>(() => EffectFile.Parse(data));
     }
 
-    /// <summary>Un effetto la cui coda colora la scena.</summary>
+    /// <summary>An effect whose tail colors the scene.</summary>
     private static EffectFile Tinted(params (int Color, int At)[] keys)
     {
         var tail = new byte[128];
@@ -253,7 +253,7 @@ public class EffectTests
         Assert.Equal(new[] { new TintKey(0, 0), new TintKey(3, 3), new TintKey(3, 8), new TintKey(0, 9) }, file.Tint);
         var tint = new SceneTint();
         tint.Begin(file);
-        // tre passi per arrivarci, poi uno perso a ogni chiave: alla fine della curva è ancora blu, e ci resta
+        // three steps to get there, then one lost at each key: at the end of the curve it is still blue, and stays so
         Assert.Equal(new[] { 0.37f, 0.24f, 0.11f, 0.11f, 0.11f }, Reds(tint, 5));
         Assert.Equal(0.11f, Reds(tint, 5)[^1]);
         tint.Leave();
@@ -267,18 +267,18 @@ public class EffectTests
     public void Only_the_first_curve_of_an_action_counts()
     {
         var tint = new SceneTint();
-        tint.Begin(Tinted((0, 0), (0, 0), (0, 0), (0, 0))); // senza tempi non è una curva
+        tint.Begin(Tinted((0, 0), (0, 0), (0, 0), (0, 0))); // without timings it is not a curve
         tint.Begin(Tinted((0, 0), (1, 4), (1, 6), (1, 9)));
         tint.Begin(Tinted((0, 0), (2, 4), (2, 6), (2, 9)));
         Reds(tint, 30);
         Assert.Equal(SceneTint.Colors[1], tint.Color, new Close());
-        tint.Leave(); // ferma da più di dieci passi: torna di colpo
+        tint.Leave(); // still for more than ten steps: it goes back at once
         tint.Step();
         Assert.Equal(SceneTint.Still, tint.Color);
         Assert.Empty(EffectFile.Parse(One("17", 5, l => Key(l, 0, 0, 255, 1))).Tint);
     }
 
-    /// <summary>A un quarto di giro il gioco ha zero, non quasi zero: se no una scintilla parte dal lato sbagliato (0x00407FC0, visto in G_zan04).</summary>
+    /// <summary>At a quarter turn the game has zero, not almost zero: otherwise a spark starts from the wrong side (0x00407FC0, seen in G_zan04).</summary>
     [Theory]
     [InlineData(90, 1, 0)]
     [InlineData(-90, -1, 0)]

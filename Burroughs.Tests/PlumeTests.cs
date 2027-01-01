@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Numeri inventati: quelli veri stanno nel dump di chi gioca.</summary>
+/// <summary>Made-up numbers: the real ones are in the player's own dump.</summary>
 public class PlumeTests
 {
     private static Func<float> Dice(int seed = 1) { var r = new Random(seed); return r.NextSingle; }
@@ -19,7 +19,7 @@ public class PlumeTests
         var file = new byte[PlumeSheet.Size];
         void F(int at, float v) => BinaryPrimitives.WriteSingleLittleEndian(file.AsSpan(at), v);
         void I(int at, int v) => BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(at), v);
-        Assert.Null(PlumeSheet.Read(file)); // un genere che sulle mappe non c'è
+        Assert.Null(PlumeSheet.Read(file)); // a kind that is not on the maps
         I(0x80, 1); I(0x88, 0x90); I(0x120, 0x150); I(0x154, 1); I(0x160, 0x2C); I(0x164, 0xF0); I(0x170, 0x120); I(0x174, 4);
         I(0x15C, 9); F(0xEC, 1); F(0xF0, 2); I(0x270, 8);
         I(0x1A0, 3); F(0x1A4, 0.5f); I(0x234, 16); file[0x239] = 1;
@@ -28,7 +28,7 @@ public class PlumeTests
         var s = PlumeSheet.Read(file)!;
         Assert.Equal((PlumeKind.Atom, 16, 3, 0.5f, 8), (s.Kind, s.Life, s.Count, s.CountSpread, s.Picture));
         Assert.Equal(((byte)10, (byte)20, (byte)30), s.Young);
-        Assert.Equal((true, true, 200, 14f, 120f, 160f, 120, 50f), (s.Running, s.Glows, s.Alpha, s.Scale.From, s.Radius.From, s.Radius.To, s.Settles, s.Speed.From)); // il nodo raddoppia le misure
+        Assert.Equal((true, true, 200, 14f, 120f, 160f, 120, 50f), (s.Running, s.Glows, s.Alpha, s.Scale.From, s.Radius.From, s.Radius.To, s.Settles, s.Speed.From)); // the node doubles the sizes
     }
 
     [Fact]
@@ -38,21 +38,21 @@ public class PlumeTests
         var plume = new Plume(sheet, new(100, 50, 0), Dice());
         plume.Step();
         Assert.Equal((new Vector3(100, 50, 0), 10f, (byte)0), (plume.Seen[0].At, plume.Seen[0].Size, plume.Seen[0].A));
-        plume.Step(); // il primo passo di chi c'era già: 5 - 1
+        plume.Step(); // the first step of the one that was already there: 5 - 1
         Assert.Equal((2, 54f, 11f, (byte)50), (plume.Seen.Count, plume.Seen[0].At.Y, plume.Seen[0].Size, plume.Seen[0].A));
         for (int i = 0; i < 30; i++) plume.Step();
         Assert.Equal(10, plume.Seen.Count);
         Assert.Contains(plume.Seen, m => m.A == 100);
     }
 
-    /// <summary>0x002D065C: chi arriva al bordo della sfera rimbalza, e fuori non va mai.</summary>
+    /// <summary>0x002D065C: whoever reaches the edge of the sphere bounces, and never goes outside.</summary>
     [Fact]
     public void Flies_never_leave_their_sphere()
     {
         var sheet = new PlumeSheet(PlumeKind.Atom, 40, 1, 0.3f, 8) { Running = true, Alpha = 255, Appears = 0, Fades = 1, Scale = new(5, 5, 0), Radius = new(60, 80, 0), Settles = 20, Speed = new(25, 0, 0.3f) };
         var plume = new Plume(sheet, new(0, 100, 0), Dice(4));
         plume.Step();
-        Assert.NotEmpty(plume.Seen); // la prima volta ce n'è già qualcuna
+        Assert.NotEmpty(plume.Seen); // the first time there are already a few
         float most = 0;
         for (int i = 0; i < 500; i++) { plume.Step(); most = Math.Max(most, plume.Seen.Max(m => (m.At - new Vector3(0, 100, 0)).Length())); }
         Assert.InRange(most, 60, 95);

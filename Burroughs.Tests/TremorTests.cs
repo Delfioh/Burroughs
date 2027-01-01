@@ -9,7 +9,7 @@ public class TremorTests
     private static Tremor New(int seed = 1) { var dice = new Random(seed); return new Tremor(dice.NextSingle); }
 
     [Fact]
-    public void Trema_piu_in_verticale_che_di_lato_e_mai_oltre_la_forza_chiesta()
+    public void It_shakes_more_vertically_than_sideways_and_never_beyond_the_requested_strength()
     {
         var tremor = New();
         tremor.Shake(18000, 50);
@@ -20,7 +20,7 @@ public class TremorTests
     }
 
     [Fact]
-    public void Finito_il_tempo_si_torna_fermi()
+    public void When_the_time_is_over_everything_stands_still_again()
     {
         var tremor = New();
         tremor.Shake(10, 50);
@@ -29,7 +29,7 @@ public class TremorTests
     }
 
     [Fact]
-    public void Uno_di_grado_piu_basso_non_interrompe_e_zero_ferma()
+    public void A_lower_rank_does_not_interrupt_and_zero_stops()
     {
         var tremor = New();
         tremor.Shake(0, 30, 1);

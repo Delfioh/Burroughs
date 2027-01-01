@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Il cursore negli elenchi, contro quello che si vede in Pocky.</summary>
+/// <summary>The cursor in lists, against what is seen in the original.</summary>
 public class RollingTests : IDisposable
 {
     public void Dispose() => Rolling.Held = false;
@@ -13,7 +13,7 @@ public class RollingTests : IDisposable
     [Fact]
     public void The_list_moves_one_row_before_the_edge()
     {
-        // Dodici abilità, undici in vista: al decimo giù scorre, e la riga scelta resta la penultima.
+        // Twelve skills, eleven visible: going down at the tenth it scrolls, and the selected row stays the second to last.
         var at = (Row: 0, Top: 0);
         var seen = Enumerable.Range(0, 12).Select(_ => at = Rolling.Step(at.Row, at.Top, 1, 12, 11)).ToArray();
         Assert.Equal((9, 0), seen[8]);
@@ -37,7 +37,7 @@ public class RollingTests : IDisposable
     [Fact]
     public void Empty_seats_are_skipped_and_never_trap_a_held_key()
     {
-        // Flynn e un solo demone accanto, due posti vuoti in fondo: tenendo premuto destra il menu restava a cercare per sempre.
+        // Flynn and a single demon next to him, two empty seats at the end: holding right, the menu used to keep searching forever.
         bool Taken(int seat) => seat < 2;
         Assert.Equal(new[] { 1, 0 }, new[] { Rolling.Next(0, 1, 4, Taken), Rolling.Next(1, 1, 4, Taken) });
         Rolling.Held = true;
@@ -49,7 +49,7 @@ public class RollingTests : IDisposable
     [Fact]
     public void The_play_log_wastes_a_press_at_each_end()
     {
-        // Sette righe, cinque in vista: giù quattro volte e su cinque, come in Pocky (0 = nessun suono).
+        // Seven rows, five visible: down four times and up five, as in the original (0 = no sound).
         int row = 0, top = 0;
         var seen = new[] { 1, 1, 1, 1, -1, -1, -1, -1, -1 }.Select(by => (Rolling.Roll(ref row, ref top, by, 7, 5), top)).ToArray();
         Assert.Equal(new[] { (true, 1), (true, 2), (false, 2), (true, 0), (true, 2), (true, 1), (true, 0), (false, 0), (true, 2) }, seen);
@@ -63,7 +63,7 @@ public class RollingTests : IDisposable
         Assert.Equal((2, 0), Rolling.Step(1, 0, 1, 3, 11));
     }
 
-    /// <summary>I ventidue incarichi di Pocky, dieci in vista: destra porta la prima riga a 10, poi a 12, poi il cursore in fondo.</summary>
+    /// <summary>The original's twenty-two quests, ten visible: right brings the first row to 10, then to 12, then the cursor to the bottom.</summary>
     [Fact]
     public void Across_turns_a_page_and_then_goes_to_the_end()
     {

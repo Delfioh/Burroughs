@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le sfide d'allenamento (tipo 6): arrivano da sole al banco, si combattono appena chiuso il menu, e chi perde non muore.</summary>
+/// <summary>Training challenges (type 6): they arrive by themselves at the counter, are fought as soon as the menu closes, and whoever loses does not die.</summary>
 public class TrialTests
 {
     private static Quest Trial(int number, int after, int encounter) => new(number, $"sfida {number}", "", "", 1, false, default) { Kind = QuestKind.Challenge, After = after, Trial = encounter };
@@ -33,10 +33,10 @@ public class TrialTests
         Assert.False(log.Challenged(all, flags.Contains, 899));
         Assert.False(log.Challenged(all, flags.Contains, 900));
         flags.Add(1740);
-        Assert.False(log.Challenged(all, flags.Contains, 1799)); // si è guardato a 900: fino a 1800 non si guarda più
+        Assert.False(log.Challenged(all, flags.Contains, 1799)); // it was looked at at 900: until 1800 it is not looked at again
         Assert.True(log.Challenged(all, flags.Contains, 1800));
         Assert.Equal(new[] { true, false, false }, all.Select(q => log.Is(q.Number, 0)));
-        Assert.False(log.Challenged(all, flags.Contains, 9000)); // quella la si conosce già
+        Assert.False(log.Challenged(all, flags.Contains, 9000)); // that one is already known
         var again = new QuestLog();
         again.Restore(log.Record());
         flags.Add(147);
@@ -85,7 +85,7 @@ public class TrialTests
         Assert.Equal((1, 0), (Ask(0x16D, 1001), Ask(0x16D, 1002)));
         Assert.Equal((1, 0), (Ask(0x1A5, 1001, 40), Ask(0x1A5, 1001, 39)));
         Assert.Equal((0, 1), (Ask(0x15F, 0, 0), Ask(0x15F, 1, 0)));
-        Assert.Null(Ask(0x14A)); // una mossa non è una domanda
+        Assert.Null(Ask(0x14A)); // a move is not a question
         Assert.Null(Ask(0x1D2));
         self.Hp = 0;
         Assert.Equal(0, Ask(0x16D, 1001));

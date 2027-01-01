@@ -1,580 +1,581 @@
-# Battaglia
+# Battle
 
-Tutto in `Burroughs.Battle`, senza Godot. Gli indirizzi del gioco sono nei commenti; qui c'è come i pezzi stanno insieme.
+All of it is in `Burroughs.Battle`, without Godot. The addresses in the original program are in the code comments; this guide explains how the pieces fit together. "Pocky" is the recompiled original, used as reference. Scripts and recordings named here as `attrezzi/…`, `laboratorio/…` or `registri/…` are test tools kept outside this repository; they are cited to say how something was checked.
 
-| Tipo | Compito |
+| Type | Role |
 |---|---|
-| `Fighter` | chi combatte: PV, statistiche, stati, abilità, equipaggiamento, crescita |
-| `Battlefield` | chi è in campo, il turno, i segni degli script, il generatore di numeri |
-| `BattleRules` | una singola azione: colpire, danno, stati, critici, Smirk, contrattacchi, oggetti, inizio, fuga |
-| `TurnIcons` | le icone Press Turn e quanto costa ogni esito |
-| `Rounds` | l'ordine dei turni e gli stati fra un'azione e l'altra |
-| `EnemyMind`, `ScriptRunner` | l'IA: esegue lo script del nemico |
-| `Growth`, `Spoils`, `ResultCard`, `Allotment` | bottino, esperienza, livelli, schermata dei risultati, punti |
-| `Banners` | i tempi delle scritte |
-| `StagingBook`, `Staging` (in `Burroughs.Formats`) | la regia di ogni azione: quali effetti, dove, quando, che suoni, che cosa fa la telecamera |
+| `Fighter` | a combatant: HP, stats, ailments, skills, equipment, growth |
+| `Battlefield` | who is on the field, whose turn it is, the script flags, the random number generator |
+| `BattleRules` | a single action: hit chance, damage, ailments, critical hits, Smirk, counterattacks, items, the start, escape |
+| `TurnIcons` | the Press Turn icons and what each outcome costs |
+| `Rounds` | the turn order, and the ailments between one action and the next |
+| `EnemyMind`, `ScriptRunner` | the AI: runs the enemy's script |
+| `Growth`, `Spoils`, `ResultCard`, `Allotment` | rewards, experience, levels, the results screen, points |
+| `Banners` | the timing of the on-screen messages |
+| `StagingBook`, `Staging` (in `Burroughs.Formats`) | the staging of each action: which effects, where, when, which sounds, what the camera does |
 
-## Un turno
+## A turn
 
-1. `BattleRules.EnemiesBegin` decide chi comincia; dopo un colpo di spada `Ambush` ferisce i nemici.
-2. `Rounds.Begin` mette in fila la squadra, `BattleRules.IconsOf` dà le icone.
-3. Per ognuno: `Rounds.Current`, `Rounds.Wakes` (dorme? è nel panico?), l'azione con `BattleRules.Perform`, `Use` o `Flee`.
-4. Le icone si spendono con `TurnIcons.After` secondo l'**esito peggiore** fra tutti i colpi; poi `Rounds.Done` fa contagio e veleno.
-5. Arrivano i contrattacchi promessi: `BattleRules.Answer`, in ordine inverso di prenotazione.
-6. Finite le icone, `Rounds.Finish`; tocca all'ospite (`Rounds.Guest`), poi all'altra squadra. Chi si consuma da solo perde i suoi PV qui.
+1. `BattleRules.EnemiesBegin` decides who goes first; after a sword strike, `Ambush` wounds the enemies.
+2. `Rounds.Begin` lines up the party, `BattleRules.IconsOf` gives the icons.
+3. For each combatant: `Rounds.Current`, `Rounds.Wakes` (asleep? panicked?), then the action with `BattleRules.Perform`, `Use` or `Flee`.
+4. The icons are spent with `TurnIcons.After` according to the **worst outcome** among all the hits; then `Rounds.Done` applies contagion and poison.
+5. The counterattacks that were booked come next: `BattleRules.Answer`, in reverse order of booking.
+6. When the icons run out, `Rounds.Finish`; the partner acts (`Rounds.Guest`), then the other side. Combatants that drain themselves lose their HP here.
 
-| Esito | Costo |
+| Outcome | Cost |
 |---|---|
-| normale, nessun effetto | un'icona, prima quelle che lampeggiano |
-| punto debole, critico | una intera comincia a lampeggiare |
-| passa | mezza |
-| mancato, annullato | due |
-| riflesso, assorbito, fuga fallita | tutte |
+| normal, no effect | one icon, flashing ones first |
+| weak point, critical hit | one full icon starts flashing |
+| pass | half |
+| miss, nullified | two |
+| repelled, absorbed, failed escape | all |
 
-## Come si vede un'azione
+## How an action is shown
 
-La regia viene da `Skill2EffectData.bin`: la sonda la riduce a `tabelle/regia.txt`, una riga per azione e per parte in campo: la seconda è per ciò che cade sulla squadra, chiunque l'abbia fatto (`0x003CF124`). Gli attacchi
-semplici stanno nella tabella 38, riga stile × 3 + (0 uno, 1 tutti, 2 a caso). I tempi sono in passi da un trentesimo dall'inizio della regia.
+The staging comes from `Skill2EffectData.bin`. The converter reduces it to `tabelle/regia.txt`, with one row per action and per side of the field: the second row is for what lands on the party, whoever did it (`0x003CF124`). Plain
+attacks are in table 38, row style × 3 + (0 one target, 1 all, 2 random). Times are in steps of one thirtieth of a second from the start of the staging.
 
-| Passo, noi / loro | Che cosa |
+| Step, ours / theirs | What happens |
 |---|---|
-| 0 | parte la regia: `hatu_atc` su chi agisce, il nemico o il ritratto, poi le linee radiali |
-| 2 | l'etichetta col nome, e la telecamera va sul bersaglio (misurato in Pocky, `Banners.LabelComes`) |
-| 10 / 18 | l'effetto dell'azione |
-| 13 / 21 | il colpo: numeri, suono, nemico che cade |
-| 44 | via l'etichetta. La telecamera torna al suo posto solo quando i numeri sono svaniti e le cadute finite (`0x00345FB0`); se dopo l'azione parla uno script è lui a decidere dove, con una dissolvenza sola (`Battle.Owes`) |
+| 0 | the staging starts: `hatu_atc` on the actor (the enemy or the portrait), then the radial lines |
+| 2 | the name label appears, and the camera moves to the target (measured in Pocky, `Banners.LabelComes`) |
+| 10 / 18 | the effect of the action |
+| 13 / 21 | the hit: numbers, sound, the falling enemy |
+| 44 | the label goes away. The camera returns to its place only when the numbers have faded and the falls are over (`0x00345FB0`); if a script speaks after the action, the script decides where the camera goes, with a single fade (`Battle.Owes`) |
 
-- **Effetti** (`.eft`: `EffectFile` legge, `EffectPlay` fa muovere): rettangoli che vanno a **60** passi al secondo. Un effetto fa già due passi nel
-  fotogramma in cui nasce. In fondo al nome di un'immagine `_53` o `_35` si taglia. **Tutti i 968 effetti provati contro Pocky** il 31/12, rettangolo per rettangolo e coi dadi veri del gioco (`attrezzi/effetti_tutti.py`): stesso posto, colore e ordine.
-  Seni e coseni vengono dalla tavola del gioco (`0x00407FC0`), che ai quarti di giro vale zero esatto: con quelli di C# una scintilla a 90 gradi partiva dal lato sbagliato. L'effetto finisce alla durata scritta nel file (`0x00200B38`).
-- **Telecamera sul bersaglio** (`BattleCamera.During`, `CameraAim`): il petto finisce in mezzo allo schermo, e la spinta dell'incontro è già compresa (`0x003D704C`, modo 1; il ramo `0x003D8A60` da solo non si usa. Misurato sul Centaur).
-  Avanzando non ci si avvicina a meno di 26, 76 per la fila in fondo; sulle schiere non si avanza e non ci si inclina, e di loro conta solo l'altezza (`0x00344830`).
-- **Dove**: `EffectPlace`, dodici posti (`0x003DD8AC`). Sui nemici gli effetti sono ingranditi 5,6 volte; petto e piedi li dice il disegno (`NkdwFile.Heights`).
-  Sui ritratti un'unità sono 32 pixel, e ciò che esce dal pezzo di schermo inferiore che mostriamo non si vede. Il posto 6 sta davanti alla telecamera, dieci unità oltre i nemici, ed è
-  ingrandito anche lui; il 7 e il 12 stanno sullo schermo di sotto, cioè sui ritratti. In una schiera e nella fila davanti l'effetto si rimpicciolisce con la distanza (`0x002249C0`).
-- **Tinta della scena** (`SceneTint`): sta in coda al file dell'effetto, fino a quattro colori col loro tempo, presi da una tavola di quattordici (`0x00433A70`). È la luce d'ambiente del
-  fondale; conta solo il primo effetto dell'azione che ne ha una (`0x003D9C18`), e alla fine torna normale in 10 passi (`0x00221B18`). `TONE` è un'altra cosa: riaccende i nemici in penombra.
-- **Come si posano**: sopra il bagliore (misurato), dietro ai nemici più vicini (`Battle.Depth.cs`: la sagoma di ognuno porta il suo numero d'ordine). I punti trasparenti la GPU li
-  scarta (`0x001AA19C`): si nota solo nel modo 3, dove il resto è pieno, come i sassi di Ragnarok. Le immagini si leggono sfumate, non a quadretti.
-- **Da che lato si guarda** (`BattleCamera.Beside`, `0x003D6870`): ogni posto della squadra ha il suo (-12, -6, 6, 12) e l'altezza dipende dalla taglia del demone, piccolo o grande (`Demon.Build`). La telecamera resta dal lato di chi agisce
-  fino al colpo e, finito, si scioglie dritta sul lato di chi tocca dopo, o al centro se tocca ai nemici, anche alla vittoria (`Settle`). In automatica non va sul bersaglio nemmeno con due nemici. Misurato in Pocky.
-  L'inclinazione è lo scarto del bersaglio in pixel diviso 150, al più uno, preso con la telecamera ancora di lato.
-- **Telecamera**: nel menu ogni posto della squadra ha il suo lato, tranne in 73 incontri di storia (bandiera 26, `Formation.Centred`), dove resta al centro. In una nostra azione su uno solo guarda il bersaglio, si avvicina e si inclina
-  verso il bordo; durante quelle dei nemici sta ferma. I comandi 16, 17 e 18 girano lo sguardo senza spostarla: guarda un punto a 44,5 unità. Alla fine le due viste si sciolgono in 7 passi.
-- **Numeri**: cifre, `HP` e una parola: rosso `DAMAGE`, giallo `RECOVERY`; viola e verde sono i colori dei PM, che ancora non mostriamo. Ogni cifra cresce attorno
-  al suo centro, sborda al 145% e in 7 passi si assesta; `HP` e la parola scivolano da destra. In tutto 25 passi, gli ultimi 7 svanendo (`Banners`).
-  **Dove**: il petto del nemico, o il centro della schiera (primo vettore del suo file `arngmt`), due unità avanti (`0x0023CE64`), spostato di (−1,7, 2, 0) nel mondo (`0x00493560`).
-  `Weak!` e `Critical!` uguale, `Block!` e `Miss!` senza spostamento (`0x00344F2C`).
-  **Quando**: la regia ha tre passi, a +0x190 per PV e numero (`0x002282A0`), a +0x192 per parola e sussulto (`0x00228244`, diverso in 242 righe su 975; in `regia.txt` è `?N`), a +0x194 fra un colpo e l'altro.
-  Se la caduta è di modo 1 il numero aspetta anche il bersaglio (`0x003CD9B0`). Il numero si vede 4 passi dopo il suo comando, la parola 7 (misurato).
-- **Barra e riquadro**: la barra dei PV va subito al valore nuovo e lascia una coda, arancione o verde se è una cura: ferma 10 passi, poi si ritira in 10. Al 20%
-  dei massimi o meno barra e cifre sono rosse (`0x002BEAE4`). Il riquadro di chi è colpito si accende di tre colori in fila, sette passi l'uno: li decide la regia
-  (`Staging.HuesAt`, `0x00257890`; righe `lampo` di `regia.txt`). Per vederla con Flynn a terra: `--caduto=1`.
-- **Un demone che cade** (misurato in Pocky): croce e ritratto scuro 33 passi dopo il colpo, in venti passi il riquadro svanisce, poi EMPTY. Va in riserva morto, e lì resta anche dopo la vittoria. Il pilota riempie il posto con Swap. Prove: `--tasti=cade:1` (cade il primo), `fragili` (tutti a 1 PV), `flynn` (gli altri passano finché tocca a lui).
-- **Rialzare** (Recarm, Samarecarm, Revival Bead) apre la finestra della squadra: cursore sul primo caduto, i vivi spenti; chi si rialza resta in riserva. Recarmdra vale solo per chi è in campo (`0x0028D5C4`).
-- **Scossa**: 10 passi quando colpiscono uno dei nostri, 3 all'arrivo di ogni nemico.
-- **Dalla mappa** (`viewer/Melt.cs`; contatori in `0x00109FD4`, disegno in `0x00113708`): l'ultima immagine resta ferma e le crescono sopra due trame sommate, `common/enc_01` (righe) ed `enc_02`
-  (puntini). Dal passo `n` = 3 dopo il contatto: righe `7·(n−6)`, puntini `64·(1−cos(90°·(n−8)/40))`, su 255. Crescono finché la battaglia è pronta, poi a ogni passo l'immagine perde 18, le righe 10, i puntini 4.
-  Il primo suono arriva sempre 25 passi dopo il contatto. Coi nemici già in campo si aspetta che siano pronti, e la mappa si scioglie un passo dopo il suono; se devono ancora arrivare si scioglie **prima**: sei passi, nove negli incontri della storia (`0x0023F78C`, `Battle.ReadyAt`; misurato in Pocky sullo stesso contatto nei due modi, e negli incontri 2 e 5).
-- **Dal nero** (`Melt(Color)`): se lo script ha chiuso lo schermo senza fermare l'immagine (niente `030` né `275`: otto scene) la mappa non torna. Resta il nero, senza trame, e quando la battaglia è pronta si schiarisce in dieci passi (`0x0023F884`; misurato in Pocky togliendo `030` dallo script di un Fiend).
-- **L'ingresso, passo per passo** (misurato in Pocky; passi dal contatto). Se cominciamo noi: riquadri della squadra a 28 (o 11 dopo l'inizio della dissolvenza, se i nemici ci sono già), icone due passi dopo, primo vortice a 35, menu 24 passi dopo i riquadri: con 1, 2, 3 o 5 nemici è lo stesso. Se cominciano loro: verso di chi comincia a 24, riquadri a 30, scritta e icone a 32, colpo 16 passi dopo. Una scena d'inizio parte coi riquadri, senza aspettare i nemici.
-- **Icone e striscia all'inizio di un turno** (`0x00206204`, `0x001F52E8`, `Beats.IconEnters`): una ogni due passi, rombo che cresce, bagliore che si somma, figurina ferma e poi in moto. La striscia PLAYER o ENEMY entra in diagonale in quattro passi. Se cominciano loro entrano con la scritta; se cominciamo noi, due passi dopo i riquadri; se c'è una scena, dopo. A fine turno la striscia esce sette passi prima delle icone nuove (misurato).
-- **Nemici già in campo o in arrivo**: negli incontri di storia arrivano uno alla volta come negli altri, tranne con la bandiera 5 (129 incontri) o se cominciano loro (`0x00338F38`): allora ci sono già, e al posto
-  di `0x1D4` e `0x1D0` si sente solo `0x17B` (`0x0023F78C`, `0x0023FD6C`; `Battle.Posed`). La musica parte sempre 8 passi dopo il contatto. In un'ondata successiva arrivano sempre uno alla volta, qualunque sia la bandiera e chiunque cominci (`0x0023FD5C`, `Battle.Relieve`; tempi letti nella tabella `0x00439A20`). Misurato in Pocky il 31/12 (incontri 2 e 3): l'avviso "Reinforcements have appeared!" parte appena finita l'azione, il buco si apre 10 passi dopo (`WaveLoads`), e chi parla aspetta
-  che siano entrati tutti: uno ogni 4 passi, le figure di una schiera una a passo (`Battle.Queue`). La striscia del turno da noi esce 6 passi prima che in Pocky, se il colpo chiude un'ondata.
-- **Arrivo**: `Move_on_c`, un nemico ogni 4 passi. Una **schiera** arriva una figura a passo, da quella più vicina al mezzo, con `Move_onG_c` che va più svelto e senza scossa (`0x0023FD38`, tabella `0x00439A20`, ordine `0x0019D6CC`; `Horde.Coming`). **Caduta** di un attacco semplice: nero dal passo del colpo, svanisce in 15. Le altre sotto.
-- **Come si muore** lo decide l'**abilità**, non il nemico (`Skill.Death`, byte `+0x57`, `0x003D3B70`): 0 svanisce in nero, da 2 a 14 un modello di `battle/dead_effect` col
-  disegno del demone addosso (`viewer/Battle.Falls.cs`). La sonda li mette in `battaglia/morti/NN.glb`. Tremito, durata e suono: righe `caduta` di `regia.txt`.
-  Il quadrato sta attorno al centro della figura, tranne per i 29 disegni di `battle/devil/DeadEffectOffset.tbb` (`centri.tbb`): numero del disegno, non del demone, e il punto da mettere in mezzo; 0 vuol dire a metà. Il quadrato si allarga quanto basta (`0x00340A08`, `0x00340C30`, `BossDeath.Around`). La carica l'elenco delle tabelle a `0x0049382C`, voce 59. Senza, Arachne scoppiava sul filo.
-  Il modello parte 2 passi dopo il suono, perché aspetta il ritratto della figura (`0x0034417C`).
-- **Restare in piedi** (bandiera 6, incontri 75, 77, 78 e 79: `Formation.Lingers`): chi cade resta fermo dov'è e sparisce di colpo quando si passa ai risultati, così lo script può ancora farlo parlare (`0x003CF6B0`, `0x00240820`; visto in Pocky accendendo la bandiera in un altro incontro).
-- **Niente premi** (bandiera 8, `Formation.Unpaid`: incontri 7, 60, 75, 77, 78 e 79): vinta la battaglia si passa subito alla scena, senza risultati, esperienza, macca né oggetti (`0x001FD7E0`; visto in Pocky). In quei sei la chiude comunque lo script.
-- **Procedure che mancano**: gli incontri 180 e 186 registrano una procedura che nel loro script non c'è. Il gioco non la trova e va avanti (`0x00291018`, `0x002971E4`); noi ci piantavamo alla vittoria.
-- **Morire sul colpo** senza Luce né Buio (proiettili, 18, 177, 262, 270): prima si tira sulla percentuale di Death's Door di chi lo prende (`+0x216`, `0x003BDB68`): 100 Flynn, 100 o 0 demoni e nemici. A zero ci sono i boss: non muoiono mai così.
-- **Uno stato che qui non prende**: l'incontro 261 (allenamento 2) toglie cento punti allo stato 5 (`Formation.Tilt`).
-- **Schiere** (`Horde`): cadono una figura alla volta, ognuna col suo modello e la sua attesa, contata su tutte le figure in campo (`0x0023E688`) con la riga `DEAD_LEGION`, o `DEAD` se manca (`0x00228060`); nel
-  modo 5 con 40 figure o più nessuna attesa. Un suono solo per passo. Colpo mortale: tutte (`0x003DE10C`). Se la schiera regge, se ne vanno quelle in più (`0x002553EC`): con `m = max(3, figure / 10)` ne restano
-  `max(m, (figure + m) · PV / PVmax)` (`0x002555AC`), le più lontane dal centro per prime (`0x001920C8`), mai il capofila (`0x002556CC`). Capofila è chi in prima fila ha |x| minore (`0x003348AC`).
-  Per vederle: `attrezzi/orda.sh 3 Agi 300 "758 764 770 776 782"`.
-- **I boss** hanno la loro (`BossDeath`, `BossDying`, `viewer/Battle.Boss.cs`): il colpo dà un lampo bianco e li lascia in piedi; poi lo **script** chiede la morte con `0x249` (numero del boss, demone), dice
-  che cosa vuole, la lascia finire con `0x24A` e aspetta con `0x24B`. Tre modelli per file (`dead_effect15` i più alti di 512 punti, `16` gli altri, `19` quattro finali), uno dopo l'altro: entrata, attesa in giro, uscita.
-  Tempi, tinta del fondale, tremolii di figura e telecamera, lampi, telecamera che arretra: una riga da **156** byte di `battle/BossDeadTable.tbb`, che ne dichiara 124. La sonda li mette in `battaglia/morti/NN_1..3.glb` e `boss.tbb`.
-  Minotaur misurato in Pocky passo per passo: entrata 58, giro 45, uscita 104, uguali. Per vederne uno: `attrezzi/muore.sh 8 "230 334 500 606 720"`.
-- **Chi parla e poi non chiede `0x249`** (24 incontri) cade dopo lo script come un nemico qualsiasi: un passo, suono `188`, nero e sfumatura, 34 passi prima di andare avanti. Misurato in Pocky (`attrezzi/cade_pocky.py 57 821`).
-  La striscia del turno tolta con `21D` torna insieme alla caduta se c'è ancora un nemico vivo; a battaglia vinta non torna più.
-- **Attenzione agli stati salvati dei boss** (`incontro.py`): la riga è scritta a mano, quindi la battaglia non sa quale numero ha, la telecamera resta sulle zampe e la riga della morte non si trova. In una partita vera no.
-- **Veli** (`ScreenFilter`, `FILTER00`–`10`, fabbrica `0x002467B0`): un'immagine di `interface/BtlFilter` davanti a tutto il campo, anche dopo il bagliore. Quello dei
-  fendenti (8) rovescia i colori di ciò che sta sotto. Un velo non è mai pieno: la dissolvenza smette di salire un passo prima (`0x00340958`).
-- **Schizzi** (`Staging.Spills`): le caselle 12–15 della regia valgono solo se l'azione abbatte qualcuno (`0x003D4D0C`). Ci stanno `DEAD`, i veli e, in 21 abilità, `Dead_12` o `Dead_13`.
-- **Chi cade insieme cade a turno**: `DEAD` dice passo, ordine e intervallo (`StagedFall.Waits`, `0x0023E688`).
-- Per vederle: `--tasti=1,deboli,noi:Agi,0.9,x20/4` lancia un'abilità su nemici a 1 PV e fa venti foto, una ogni quattro fotogrammi.
+- **Effects** (`.eft`: `EffectFile` reads them, `EffectPlay` animates them): rectangles that run at **60** steps per second. An effect already makes two steps in the
+  frame in which it is created. A `_53` or `_35` at the end of an image name is cut off. **All 968 effects were checked against Pocky**, rectangle by rectangle and with the game's real random rolls (`attrezzi/effetti_tutti.py`): same position, color and order.
+  Sines and cosines come from the game's table (`0x00407FC0`), which is exactly zero at the quarter turns: with the C# functions, a spark at 90 degrees started from the wrong side. An effect ends at the duration written in its file (`0x00200B38`).
+- **Camera on the target** (`BattleCamera.During`, `CameraAim`): the chest ends up in the middle of the screen, and the push-in of the encounter is already included (`0x003D704C`, mode 1; the branch at `0x003D8A60` is not used alone. Measured on the Centaur).
+  Moving forward, the camera gets no closer than 26 (76 for the back row). On hordes it does not move forward and does not tilt, and only their height counts (`0x00344830`).
+- **Where**: `EffectPlace`, twelve places (`0x003DD8AC`). On enemies, effects are scaled up 5.6 times; the drawing tells where the chest and the feet are (`NkdwFile.Heights`).
+  On portraits one unit is 32 pixels, and what falls outside the piece of the lower screen that we show is not visible. Place 6 is in front of the camera, ten units beyond the enemies, and is
+  scaled up too; places 7 and 12 are on the lower screen, that is, on the portraits. In a horde and in the front row the effect shrinks with distance (`0x002249C0`).
+- **Scene tint** (`SceneTint`): it is at the end of the effect file, up to four colors with their times, taken from a table of fourteen (`0x00433A70`). It is the ambient light of the
+  backdrop. Only the first effect of the action that has one counts (`0x003D9C18`), and at the end the light returns to normal in 10 steps (`0x00221B18`). `TONE` is something else: it lights up again the enemies left in dim light.
+- **How effects are layered**: over the glow (measured), behind the nearest enemies (`Battle.Depth.cs`: each silhouette carries its order number). The GPU discards transparent
+  pixels (`0x001AA19C`): this only shows in mode 3, where the rest is solid, as with the rocks of Ragnarok. The images are sampled smoothed, not blocky.
+- **Which side the camera looks from** (`BattleCamera.Beside`, `0x003D6870`): each party slot has its own (-12, -6, 6, 12), and the height depends on the size of the demon, small or large (`Demon.Build`). The camera stays on the actor's side
+  until the hit. Afterwards it eases straight to the side of whoever acts next, or to the center if the enemies act next, also on victory (`Settle`). In auto-battle it does not move to the target, not even with two enemies. Measured in Pocky.
+  The tilt is the target's offset in pixels divided by 150, at most one, taken while the camera is still to the side.
+- **Camera**: in the menu each party slot has its own side, except in 73 story encounters (flag 26, `Formation.Centred`), where the camera stays in the center. During one of our single-target actions it looks at the target, moves closer and tilts
+  toward the edge; during the enemies' actions it stays still. Commands 16, 17 and 18 turn the gaze without moving the camera: it looks at a point 44.5 units away. At the end the two views blend in 7 steps.
+- **Numbers**: digits, `HP` and a word: red `DAMAGE`, yellow `RECOVERY`; purple and green are the MP colors, which we do not show yet. Each digit grows around
+  its center, overshoots to 145% and settles in 7 steps; `HP` and the word slide in from the right. 25 steps in all, the last 7 fading out (`Banners`).
+  **Where**: the enemy's chest, or the center of a horde (the first vector of its `arngmt` file), two units forward (`0x0023CE64`), offset by (−1.7, 2, 0) in the world (`0x00493560`).
+  `Weak!` and `Critical!` go to the same place, `Block!` and `Miss!` have no offset (`0x00344F2C`).
+  **When**: the staging has three steps: at +0x190 for HP and number (`0x002282A0`), at +0x192 for the word and the flinch (`0x00228244`, different in 242 rows out of 975; in `regia.txt` it is `?N`), and at +0x194 between one hit and the next.
+  If the fall is of mode 1, the number also waits for the target (`0x003CD9B0`). The number shows 4 steps after its command, the word 7 (measured).
+- **Bar and panel**: the HP bar jumps to the new value at once and leaves a trail, orange, or green for healing: it holds for 10 steps, then retracts in 10. At 20%
+  of the maximum or less, bar and digits are red (`0x002BEAE4`). The panel of the combatant that is hit lights up in three colors in a row, seven steps each: the staging chooses them
+  (`Staging.HuesAt`, `0x00257890`; `lampo` rows of `regia.txt`). To see it with Flynn down: `--caduto=1`.
+- **A demon that falls** (measured in Pocky): a cross and a darkened portrait 33 steps after the hit, then the panel fades away over twenty steps, then EMPTY. The demon goes to the stock dead, and stays there even after the victory. The automatic player fills the slot with Swap. Tests: `--tasti=cade:1` (the first one falls), `fragili` (everyone at 1 HP), `flynn` (the others pass until it is Flynn's turn).
+- **Reviving** (Recarm, Samarecarm, Revival Bead) opens the party window: the cursor is on the first fallen member, the living ones are greyed out; whoever is revived stays in the stock. Recarmdra only applies to those on the field (`0x0028D5C4`).
+- **Screen shake**: 10 steps when one of ours is hit, 3 at the arrival of each enemy.
+- **From the field** (`viewer/Melt.cs`; counters at `0x00109FD4`, drawing at `0x00113708`): the last image stays frozen and two additive patterns grow over it, `common/enc_01` (lines) and `enc_02`
+  (dots). From step `n` = 3 after the contact: lines `7·(n−6)`, dots `64·(1−cos(90°·(n−8)/40))`, out of 255. They grow until the battle is ready; then at each step the image loses 18, the lines 10, the dots 4.
+  The first sound always comes 25 steps after the contact. If the enemies are already on the field, the game waits until they are ready, and the field image dissolves one step after the sound. If they have yet to arrive, it dissolves **earlier**: six steps, nine in story encounters (`0x0023F78C`, `Battle.ReadyAt`; measured in Pocky on the same contact both ways, and in encounters 2 and 5).
+- **From black** (`Melt(Color)`): if the script closed the screen without freezing the image (neither `030` nor `275`: eight scenes), the field does not come back. The screen stays black, with no patterns, and when the battle is ready it brightens in ten steps (`0x0023F884`; measured in Pocky by removing `030` from the script of a Fiend).
+- **The entrance, step by step** (measured in Pocky; steps counted from the contact). If we go first: party panels at 28 (or 11 after the dissolve starts, if the enemies are already there), icons two steps later, first vortex at 35, menu 24 steps after the panels; it is the same with 1, 2, 3 or 5 enemies. If they go first: the cry of the one who starts at 24, panels at 30, message and icons at 32, hit 16 steps later. An opening scene starts with the panels, without waiting for the enemies.
+- **Icons and strip at the start of a turn** (`0x00206204`, `0x001F52E8`, `Beats.IconEnters`): one icon every two steps, a growing diamond, an additive glow, a figure that is still and then moving. The PLAYER or ENEMY strip comes in diagonally in four steps. If they go first, the icons come in with the message; if we go first, two steps after the panels; if there is a scene, after it. At the end of a turn the strip leaves seven steps before the new icons (measured).
+- **Enemies already on the field or arriving**: in story encounters they arrive one at a time as in the others, except with flag 5 (129 encounters) or when they go first (`0x00338F38`). In those cases they are already there, and instead
+  of `0x1D4` and `0x1D0` only `0x17B` is heard (`0x0023F78C`, `0x0023FD6C`; `Battle.Posed`). The music always starts 8 steps after the contact. In a later wave they always arrive one at a time, whatever the flag and whoever starts (`0x0023FD5C`, `Battle.Relieve`; times read in table `0x00439A20`).
+  Measured in Pocky (encounters 2 and 3): the notice that reinforcements have appeared starts as soon as the action is over, the hole opens 10 steps later (`WaveLoads`), and a speaker waits
+  until all have come in: one every 4 steps, the figures of a horde one per step (`Battle.Queue`). When a hit ends a wave, our turn strip leaves 6 steps earlier than in Pocky.
+- **Arrival**: `Move_on_c`, one enemy every 4 steps. A **horde** arrives one figure per step, starting from the one nearest the middle, with `Move_onG_c`, which is faster and has no screen shake (`0x0023FD38`, table `0x00439A20`, order `0x0019D6CC`; `Horde.Coming`). **Fall** after a plain attack: black from the step of the hit, fades out in 15. The other falls are described below.
+- **How an enemy dies** is decided by the **skill**, not by the enemy (`Skill.Death`, byte `+0x57`, `0x003D3B70`): 0 fades to black; 2 to 14 use a model from `battle/dead_effect` with the
+  demon's drawing on it (`viewer/Battle.Falls.cs`). The converter puts them in `battaglia/morti/NN.glb`. Trembling, duration and sound: `caduta` rows of `regia.txt`.
+  The square is centered on the middle of the figure, except for the 29 drawings listed in `battle/devil/DeadEffectOffset.tbb` (`centri.tbb`): the number of the drawing, not of the demon, and the point to put in the middle; 0 means halfway. The square is widened as much as needed (`0x00340A08`, `0x00340C30`, `BossDeath.Around`). The file is loaded by the table list at `0x0049382C`, entry 59. Without it, Arachne burst off center, on the edge of the square.
+  The model starts 2 steps after the sound, because it waits for the portrait of the figure (`0x0034417C`).
+- **Staying on their feet** (flag 6, encounters 75, 77, 78 and 79: `Formation.Lingers`): whoever falls stays still where they are and disappears abruptly when the results come up, so that the script can still make them speak (`0x003CF6B0`, `0x00240820`; seen in Pocky by setting the flag in another encounter).
+- **No rewards** (flag 8, `Formation.Unpaid`: encounters 7, 60, 75, 77, 78 and 79): once the battle is won the game goes straight to the scene, with no results, experience, macca or items (`0x001FD7E0`; seen in Pocky). In those six the script ends the battle anyway.
+- **Missing procedures**: encounters 180 and 186 register a procedure that does not exist in their script. The game does not find it and carries on (`0x00291018`, `0x002971E4`), so the engine must ignore it too, or it gets stuck at the victory.
+- **Instant death** outside Light and Dark (guns, 18, 177, 262, 270): first a roll is made against the Death's Door percentage of the target (`+0x216`, `0x003BDB68`): 100 for Flynn, 100 or 0 for demons and enemies. Bosses are at zero: they never die this way.
+- **An ailment that does not stick here**: encounter 261 (training 2) takes a hundred points off ailment 5 (`Formation.Tilt`).
+- **Hordes** (`Horde`): the figures fall one at a time, each with its own model and delay, counted over all the figures on the field (`0x0023E688`) with the `DEAD_LEGION` row, or `DEAD` if that is missing (`0x00228060`); in
+  mode 5 with 40 figures or more there is no delay. Only one sound per step. A killing blow takes them all (`0x003DE10C`). If the horde survives, the surplus figures leave (`0x002553EC`): with `m = max(3, figure / 10)`,
+  `max(m, (figure + m) · PV / PVmax)` remain (`0x002555AC`), the farthest from the center leaving first (`0x001920C8`), never the leader (`0x002556CC`). The leader is the one in the front row with the smallest |x| (`0x003348AC`).
+  To see them: `attrezzi/orda.sh 3 Agi 300 "758 764 770 776 782"`.
+- **Bosses** have their own death (`BossDeath`, `BossDying`, `viewer/Battle.Boss.cs`): the hit gives a white flash and leaves them standing; then the **script** asks for the death with `0x249` (boss number, demon), says
+  its piece, lets the death finish with `0x24A` and waits with `0x24B`. Three models per file (`dead_effect15` for those taller than 512 points, `16` for the others, `19` for four endings), one after the other: entrance, loop, exit.
+  Times, backdrop tint, trembling of figure and camera, flashes, the camera pulling back: one row of **156** bytes of `battle/BossDeadTable.tbb`, which declares 124. The converter puts them in `battaglia/morti/NN_1..3.glb` and `boss.tbb`.
+  The Minotaur was measured in Pocky step by step: entrance 58, loop 45, exit 104, identical. To see one: `attrezzi/muore.sh 8 "230 334 500 606 720"`.
+- **A boss that speaks and then does not ask for `0x249`** (24 encounters) falls after the script like any enemy: one step, sound `188`, black and fade, 34 steps before moving on. Measured in Pocky (`attrezzi/cade_pocky.py 57 821`).
+  The turn strip removed with `21D` comes back together with the fall if a living enemy remains; after a won battle it does not come back.
+- **Beware of boss save states** (`incontro.py`): the encounter row is written by hand, so the battle does not know its number, the camera stays on the legs and the death row is not found. This does not happen in a real game.
+- **Veils** (`ScreenFilter`, `FILTER00`–`10`, factory `0x002467B0`): an image from `interface/BtlFilter` in front of the whole field, even over the glow. The one for
+  slashes (8) inverts the colors of what is under it. A veil is never fully opaque: the fade stops rising one step earlier (`0x00340958`).
+- **Splashes** (`Staging.Spills`): cells 12–15 of the staging apply only if the action knocks somebody down (`0x003D4D0C`). They hold `DEAD`, the veils and, in 21 skills, `Dead_12` or `Dead_13`.
+- **Enemies that fall together fall in turn**: `DEAD` gives the step, order and interval (`StagedFall.Waits`, `0x0023E688`).
+- To see them: `--tasti=1,deboli,noi:Agi,0.9,x20/4` casts a skill on enemies at 1 HP and takes twenty screenshots, one every four frames.
 
-Il disegno è in `viewer/Battle.Effects.cs`.
+The drawing code is in `viewer/Battle.Effects.cs`.
 
-### Prosciugare, e pesare su un'indole
+### Draining, and weighing on an alignment
 
-- Life Drain, Spirit Drain, Energy Drain e simili (+0x3E e +0x3F della riga, quanto torna su cento): il danno è un terzo di quello solito, al massimo 100, ai PV,
-  ai PM o a tutti e due con un tiro ciascuno (`0x003BDCD8`, `0x003BE55C`). Spirit Drain non toglie PV. Dei PM non se ne prendono più di quanti ne restano; dei PV
-  il limite è il massimo del bersaglio, quindi a chi colpisce può tornare più di quanto l'altro aveva.
-- Ciò che torna (`0x003CEBA8`) arriva a raffica finita. Annullato, assorbito o riflesso: niente. Con lo stato 3 torna un punto solo.
-- Strange Ray ed Enigmatic Ray tolgono metà dei PM che restano, senza tiro e senza danno.
-- Macca Beam porta via un quinto della macca di Flynn, Wastrel Beam la metà, senza danno e chiunque le usi (`0x003BCE40`, `0x003D43BC`); se non c'è niente da
-  prendere lo dice.
-- Un'abilità dei contenuti aggiuntivi (la 317) fa 333 per ogni elemento che il bersaglio annulla, riflette o assorbe, fino a 999 (`0x003BDFE8`).
-- "No more can be drained..." (1002) è nella tabella delle frasi, ma nessuna azione dà mai quell'esito: le statistiche già in fondo (`0x003CEAF8`) e la macca già
-  a zero (`0x003D4468`) sono le uniche due (`0x00228AC4`). Nel gioco non si legge, e da noi neppure.
-- Panic Caster (117) alza la magia di un quarto (`0x0022A9BC`) per il turno in corso e i due dopo (`0x003BFF78`, `0x001FCEDC`), e manda in panico chi la usa. A ogni suo turno si legge la 31, se non ha di peggio da dire.
-- Il muro dei boss (272-275, `0x003C0118`) riflette ogni elemento tranne uno (`0x002464F0`); quello lo rompe, ma non se il colpo è critico (`0x002291B0`). Frasi 35 e 34. In Pocky, col muro dato alla squadra: rimandati tutti i colpi tranne quelli del suo elemento.
-- La macca rubata (73 lascia l'80%, 74 il 50%, `0x003BCE40`): al posto del numero del danno entra il riquadro della macca, scende in dieci passi, e quando esce si legge "Some of your Macca is gone!" (`0x003DDC4C`, tempi misurati). Nell'automatica da noi si vede lo stesso; in Pocky non guardato.
-- Doping (138) porta i PV massimi al 130% per la battaglia, una volta sola e senza curare (`0x003C0154`); all'uscita tornano quelli della scheda (`0x003C1224`).
-- **Rinforzi**: Gaki, Mouryo e un boss chiamano un altro demone (141, `0x003D1600`). Lo script dice prima chi (`14D`), poi la usa: costa un'icona come il resto.
-  In Pocky, due Preta davanti a Flynn: chi chiama spende un'icona, il nuovo sta a -6,752 (gli altri a -2,251 e 2,251) e tocca subito a lui. Se prende la casella di un morto
-  non ne prende il posto: cinque chiamate su cinque nel primo vuoto a sinistra. Il gioco avrebbe un caso prima, con i posti del file, che lì non è mai scattato.
-  Chi arriva si mette nel primo vuoto, da sinistra (`0x0033AA2C`, `Arrangement.Gap`; a destra il conto del gioco è sbagliato e non ci va mai nessuno), compare sette passi dopo il colpo
-  e **agisce già in questo turno**, dietro a chi sta agendo e secondo l'Agilità (`0x0033B3E0`).
-- La 127 rimette in campo i tre demoni di livello più alto fra tutti quelli in piedi, a parità la razza col numero più basso (`0x003D0F48`, `0x0032B580`); si sceglie solo se in riserva c'è qualcuno (`0x0033FE88`).
-- Trafuri (137) scappa sempre, è grigia dove non si può scappare (`0x0023D99C`) e conta fra le fughe del Play Log. Spariscono tutte le icone, come con Flee.
-- **Dove non si può scappare** (310 incontri di storia su 401) Flee si sceglie lo stesso, con "Chance of escape: 0%" (`0x003BF424`): il menu si chiude, dopo 12 passi esce "You cannot escape from this battle!" (`0x003CA724`) e dopo 56 si torna a scegliere con la stessa persona, senza spendere icone. Misurato in Pocky. Negli incontri 260-269 (bandiera 24) si scappa sempre (`0x003BF430`).
-- La 321 dà tre icone in più, già lampeggianti, fino a nove in tutto (`0x0026C2F4`); è grigia da otto in su. La 318 porta al massimo le statistiche di chi la usa, qualunque cosa succeda all'altro
-  (`0x003D5350`). La 139 non serve a chi ha già uno stato (`0x0023D9F4`), e dice un avviso solo, col nome di
-  chi riceve (`0x00345AF0`): quello di sempre dello Smirk tace (`0x003CB91C`).
-- Death's Door (77) lascia un PV a chi è malato, con la probabilità scritta nella sua scheda (+0x33 i demoni, +0x6B i nemici, otto bit da +0x08 gli ospiti; Flynn sempre, `0x00337B00`; il tiro è a `0x00228F44`); agli altri ne toglie uno (`0x003BE40C`).
-- La 266, di Lucifer, rimanda in riserva un demone della squadra senza fargli danno (`0x003D4214`); se prende Flynn è andata a vuoto. Il posto resta vuoto.
-- Gli stati si tirano anche per chi non colpisce nessuno (`0x003CCD84`): sono solo la 117 e la 139, che dà lo Smirk.
-- Chi perfora una difesa vera lo sente dire (37, `0x003BD4B4`, `0x00345A80`), anche con l'attacco normale, al posto della frase dell'abilità.
-- **I PM scendono quando compare l'etichetta**, non al colpo (misurato in Pocky con Zan, Sabbatma e Invitation: due passi e mezzo prima no, sì al quarto): i conti il gioco li fa all'inizio dell'azione. **I PV pagati invece scendono al colpo** (misurato con Blood Ritual, 123: una quarantina di fotogrammi dopo l'icona).
-- **Abilità che si pagano coi PV**: Blood Ritual (123) lascia un punto a chi la usa, Recarmdra (95) lo uccide, e lui non se ne giova (+0x38, bit `0x400` e `0x200`: `0x003D5410`, `0x003D54AC`,
-  `0x00218598`). Mentre si sceglie, la barra dei PV mostra il prezzo, come quella dei PM.
-- Sophia's Sword e Longinus fanno il 30% in più a chi è della Legge e a chi è del Caos (oggetti, tabella 2, `+6D`–`+6F`; `0x003BF020`).
-- Judgement, Holy Wrath e Sea of Chaos fanno una volta e mezza a un'indole sola (+0x40, `0x003BED18`): quella del demone è nel byte +5 della sua scheda, quella di
-  Flynn viene da quanto pende, da 9 in su o da -9 in giù (`0x00247344`).
-- A schermo (misurato in Pocky): PV in rosso, 12 passi dopo i PM in viola al loro posto, 10 passi dopo i PV in giallo su chi ha prosciugato, e 12 dopo i PM in verde.
+- Life Drain, Spirit Drain, Energy Drain and the like (+0x3E and +0x3F of the row, how much comes back out of a hundred): the damage is a third of the usual, at most 100, to HP,
+  to MP, or to both with one roll each (`0x003BDCD8`, `0x003BE55C`). Spirit Drain takes no HP. No more MP can be taken than the target has left. For HP
+  the limit is the target's maximum, so the attacker can get back more than the target had.
+- What comes back (`0x003CEBA8`) arrives when the volley is over. Nullified, absorbed or repelled: nothing. With ailment 3 only one point comes back.
+- Strange Ray and Enigmatic Ray take away half of the remaining MP, with no roll and no damage.
+- Macca Beam takes away a fifth of Flynn's macca, Wastrel Beam half, with no damage, whoever uses them (`0x003BCE40`, `0x003D43BC`); if there is nothing to
+  take, a message says so.
+- One downloadable content skill (317) does 333 for each element that the target nullifies, repels or absorbs, up to 999 (`0x003BDFE8`).
+- The message saying that no more can be drained (1002) is in the table of phrases, but no action ever produces that outcome: stats already at the bottom (`0x003CEAF8`) and macca already
+  at zero (`0x003D4468`) are the only two (`0x00228AC4`). The game never shows it, and neither do we.
+- Panic Caster (117) raises magic by a quarter (`0x0022A9BC`) for the current turn and the two after it (`0x003BFF78`, `0x001FCEDC`), and panics its user. On each of the user's turns phrase 31 is shown, unless there is something worse to say.
+- The boss wall (272-275, `0x003C0118`) repels every element but one (`0x002464F0`); that one breaks it, but not if the hit is a critical (`0x002291B0`). Phrases 35 and 34. In Pocky, with the wall given to the party: all hits were sent back except those of its element.
+- Stolen macca (73 leaves 80%, 74 leaves 50%, `0x003BCE40`): the macca panel takes the place of the damage number, counts down over ten steps, and when it leaves a message says that some macca is gone (`0x003DDC4C`, times measured). In our auto-battle it shows the same way; not checked in Pocky.
+- Doping (138) raises maximum HP to 130% for the battle, only once and without healing (`0x003C0154`); after the battle the values on the status sheet return (`0x003C1224`).
+- **Reinforcements**: Gaki, Mouryo and one boss call another demon (141, `0x003D1600`). The script first says whom (`14D`), then uses the skill: it costs an icon like any other.
+  In Pocky, with two Preta facing Flynn: the caller spends an icon, the newcomer stands at -6.752 (the others at -2.251 and 2.251) and acts right away. If it takes the slot of a dead enemy
+  it does not take that enemy's position: five calls out of five went to the first gap on the left. The game appears to have an earlier case, using the positions from the file, which never triggered there.
+  The newcomer takes the first gap from the left (`0x0033AA2C`, `Arrangement.Gap`; on the right the game's count is wrong and nobody ever goes there), appears seven steps after the hit
+  and **already acts in this turn**, after the current actor and according to Agility (`0x0033B3E0`).
+- Skill 127 puts back on the field the three highest-level demons among all those standing; on a tie, the race with the lowest number wins (`0x003D0F48`, `0x0032B580`). It can be chosen only if there is someone in the stock (`0x0033FE88`).
+- Trafuri (137) always escapes, is greyed out where escape is impossible (`0x0023D99C`) and counts among the escapes in the Play Log. All icons disappear, as with Flee.
+- **Where escape is impossible** (310 story encounters out of 401) Flee can still be chosen, showing a 0% chance of escape (`0x003BF424`): the menu closes, after 12 steps a message says that you cannot escape from this battle (`0x003CA724`), and after 56 the same combatant chooses again, without spending icons. Measured in Pocky. In encounters 260-269 (flag 24) escape always succeeds (`0x003BF430`).
+- Skill 321 gives three more icons, already flashing, up to nine in all (`0x0026C2F4`); it is greyed out from eight up. Skill 318 raises its user's stats to the maximum, whatever happens to the other side
+  (`0x003D5350`). Skill 139 cannot be used on a combatant that already has an ailment (`0x0023D9F4`), and shows only one notice, with the name of
+  the receiver (`0x00345AF0`): the usual Smirk notice is silent (`0x003CB91C`).
+- Death's Door (77) leaves one HP to a sick target, with the probability written on its status sheet (+0x33 for demons, +0x6B for enemies, eight bits from +0x08 for partners; Flynn always, `0x00337B00`; the roll is at `0x00228F44`); otherwise it takes just one HP (`0x003BE40C`).
+- Skill 266, Lucifer's, sends a party demon back to the stock without damaging it (`0x003D4214`); if it picks Flynn it has missed. The slot stays empty.
+- Ailments are rolled even for skills that hit nobody (`0x003CCD84`): these are only 117 and 139, which gives Smirk.
+- A combatant that pierces a real defense announces it (37, `0x003BD4B4`, `0x00345A80`), even with the normal attack, in place of the skill's phrase.
+- **MP go down when the label appears**, not at the hit (measured in Pocky with Zan, Sabbatma and Invitation: not yet two and a half steps before, done by the fourth): the game does the accounting at the start of the action. **HP paid as a cost instead go down at the hit** (measured with Blood Ritual, 123: about forty frames after the icon).
+- **Skills paid with HP**: Blood Ritual (123) leaves its user one point, Recarmdra (95) kills the user, who gets no benefit from it (+0x38, bits `0x400` and `0x200`: `0x003D5410`, `0x003D54AC`,
+  `0x00218598`). While choosing, the HP bar shows the price, as the MP bar does.
+- Sophia's Sword and Longinus do 30% more to those of Law and of Chaos respectively (items, table 2, `+6D`–`+6F`; `0x003BF020`).
+- Judgement, Holy Wrath and Sea of Chaos do one and a half times the damage to one alignment only (+0x40, `0x003BED18`): a demon's alignment is in byte +5 of its status sheet,
+  Flynn's comes from how far it leans, from 9 up or from -9 down (`0x00247344`).
+- On screen (measured in Pocky): HP in red, 12 steps later the MP in purple in their place, 10 steps later the HP in yellow on the drainer, and 12 later the MP in green.
 
-### Gli avvisi nella striscia "info"
+### The notices in the "info" strip
 
-La striscia sale da sotto in otto passi, resta trenta e scende in quattro (`InfoStrip`, `0x0011B1BC`, moti a `0x00403AA8`).
+The strip rises from below in eight steps, stays for thirty and goes down in four (`InfoStrip`, `0x0011B1BC`, motions at `0x00403AA8`).
 
-`BattleNotices` dice quale frase, `BattleBanner.Info` le mette in fila: una alla volta, 45 passi ciascuna, nessuna con la battaglia automatica (`0x0022A76C`, `0x001B5398`). I testi sono del gioco: `common.mbm`, `SkillInfoMess.mbm`, e la terza tabella di `SkillHelpMess.tbb`, che per ogni abilità ne ha tre.
+`BattleNotices` chooses the phrase, `BattleBanner.Info` queues them: one at a time, 45 steps each, none in auto-battle (`0x0022A76C`, `0x001B5398`). The texts are the game's: `common.mbm`, `SkillInfoMess.mbm`, and the third table of `SkillHelpMess.tbb`, which has three for each skill.
 
-- **Inizio del turno** (`0x003D30CC`): dorme, bloccato, chiacchiera, nel panico. Chi agisce lo stesso ne dice una sola: marchio, malattia, veleno (`0x003C06AC`).
-- **Fine dell'abilità** (`0x003459E0`): conta il bersaglio andato meglio. Un attacco che abbassa le statistiche dice che non può scendere oltre solo se erano tutte in fondo; Tarukaja dice che è salito anche quando non è vero. È così nel gioco.
-- **Dopo**: chi non è caduto, chi sorride (se sono tutti e quattro, una frase sola), chi è stato portato via dal vento, chi si è ammalato (`0x003CB610`).
-- Quando cominciano i nemici la scritta non sta fra i testi del gioco ma nel programma (`0x003AE4B4`): la mostra `0x003AE354`, 40 passi, insieme al bordo rosso e alle icone. La sonda la copia in `interfaccia/comincia_nemico.txt`.
+- **Start of turn** (`0x003D30CC`): asleep, immobilized, chattering, panicked. A combatant that acts anyway says only one of these: mark, sickness, poison (`0x003C06AC`).
+- **End of a skill** (`0x003459E0`): the target that fared best is what counts. An attack that lowers stats says that they cannot go any lower only if they were all at the bottom; Tarukaja says that the stat went up even when it did not. The game is like that.
+- **Afterwards**: who did not fall, who is smirking (if all four are, a single phrase), who was carried off by the wind, who got sick (`0x003CB610`).
+- When the enemies go first, the message is not among the game's texts but in the program (`0x003AE4B4`): `0x003AE354` shows it for 40 steps, together with the red border and the icons. The converter copies it to `interfaccia/comincia_nemico.txt`.
 
-**Attacchi che spostano le statistiche** (`0x003CE8BC`): Jihad, i colpi mirati, parecchi dei boss. Solo se il colpo arriva; se è riflesso ci rimette chi l'ha dato. Valgono dalla prossima azione.
+**Attacks that shift stats** (`0x003CE8BC`): Jihad, the aimed blows, several boss skills. Only if the hit lands; if it is repelled, the attacker suffers the shift. It applies from the next action.
 
-## Swap e battaglia automatica
+## Swap and auto-battle
 
-Riletti nell'originale il 29/12, provati in Burroughs. Confrontate tutt'e due con Pocky (30/12).
+Read in the original, tested in Burroughs, and both compared with Pocky.
 
-- **Swap** (ordine 9, `0x003D49C4`, `0x0026C120`) manda in campo un demone della riserva al posto di uno in piedi o caduto, e costa quanto passare. Il nuovo prende il posto del
-  vecchio nel giro dei turni (`Rounds.Relieve`, `Battlefield.Relieve`). La voce compare con la bandiera 1025; Flynn non si scambia. La finestra è quella della squadra, e si apre
-  anche se in riserva non c'è nessuno. Tasto per tasto, in Pocky:
-  - lo chiede Flynn: il cursore parte dal primo dei suoi; scelto il primo salta dall'altra parte e da lì si muove solo in quella metà, posti vuoti compresi; B torna sul primo;
-  - lo chiede **un demone**: è già scelto lui, può solo farsi sostituire o tornare in riserva ("Select yourself to return to the stock"), e B esce;
-  - chi va in riserva lascia il posto **vuoto**, con EMPTY: gli altri non si spostano (`BattleMenu.Slot`);
-  - i caduti sono spenti.
-  **Come si vede** (misurato): etichetta "Summon", o "Return" se il posto resta vuoto; l'icona si spende al quarto passo; al 23° chi lascia il posto scende in sei passi; 21 dopo si apre il cerchio (`summon_on`) e chi arriva ci sale dentro; il turno passa 32 passi più tardi. Su un posto già vuoto il cerchio si apre al 12°.
-- **Sabbatma** (124) e **Invitation** (125, anche dall'oggetto 28) sono uno Swap che costa un'azione intera, coi suoi stessi passi. Con Invitation si può scegliere anche un caduto, che entra a PV pieni; un vivo ferito entra coi PV che ha. L'etichetta è il nome dell'abilità. Un demone che le lancia può scambiare chiunque tranne sé stesso e Flynn (spenti, A suona 16E), e il cursore parte dal primo che si può; scegliere due volte chi è in campo lo rimanda in riserva e lascia EMPTY (tutto misurato in Pocky, `attrezzi/invita_pocky.py`). Grigie solo se non si ha nessun demone (`0x0033FD64`).
-  Nel menu del campo Summon fa lo stesso, ma il cursore parte dalla riserva.
-- Su una voce grigia il gioco non dice niente e resta fermo, col suono di chi torna indietro (16E), qui come nel menu del campo. Coi comandi in vista **B riporta su Skill**; lì non fa altro. Le righe di servizio in alto a sinistra (`_choices`) si vedono solo nelle battaglie di prova.
-- **Incontri con la bandiera 24** (`+0x44A0`, bit `0x40000`): senza caso. Si colpisce sempre (`0x00228834`), niente critici (`0x00228FDC`), il danno non oscilla (`0x003BDF18`) e la difficoltà non lo tocca (`0x003BECA8`, `0x003BEFDC`),
-  le raffiche sono le più lunghe (`0x003CF830`), uno stato attacca sempre se il bersaglio non ne è immune (il gioco tira la sola oscillazione e la butta: `0x003BD9F0`, `0x003BDB80`), il vento non porta via nessuno ma il suo dado lo tira, chi può rispondere risponde sempre (`0x003BD3CC`, `0x003BF10C`), nel panico non si lanciano abilità (`0x003CF480`), lo Smirk sta fermo, la fila va per Agilità e Talk non c'è. In Pocky, acceso il bit in un'altra battaglia: 11 tiri di dado contro 159.
-- **Scegliendo un alleato** i pulsanti del comando restano (confronto con Pocky del 31/12). Con un'abilità o un oggetto per tutti si accendono di verde solo quelli a cui serve. La barra dei PV (dei PM, con un
-  oggetto) mostra in verde quanto tornerebbe: `0x00259018` e `0x00232CFC` chiamate a vuoto, `BattleRules.Gain`. Un oggetto che lancia un'abilità non fa vedere niente.
-- **I posti di Party e Stock** (`0x0021243C`, `0x00251FD8`): il fondo si **somma** a ciò che c'è sotto, grigio o verde se è sotto il cursore o scelto, vuoto compreso. Chi non si può scegliere va a mezza forza pezzo
-  per pezzo, il viso di chi è già in squadra a 0,32. Dei vuoti: chiamando un demone sono spenti in riserva e accesi accanto a Flynn; fondendo spenti tutti; curando, quelli della riserva seguono Flynn
-  (il gioco usa -1 sia per "nessuno" sia per lui). In battaglia dietro da noi c'è il mondo: sotto ai posti va il pezzo di fondo grigio dello schermo di sotto (nostro, per lo schermo singolo).
-- **Le cifre piccole** (`0x002BE16C`): serie 1 nude 5x10 (ritaglio 54), serie 2 col bordo nero (66). PV, PM, conteggio dello Stock, prezzi e quantità in battaglia sono in serie 2.
-- **L'elenco del turno** (`0x0025D4xx`-`0x0025F088`), confrontato con Pocky il 31/12 su tutti i sessanta oggetti:
-  - gli oggetti vanno **nell'ordine loro** (`Item.Shelf`, byte `+0x6F`, `0x00219510`), non per numero e non in quello scelto dal menu;
-  - la quantità ha il "×" davanti e sta quattro posti più in là dei PM (posti 135-138, 164-167, 298-301 di `battlelow`);
-  - il colpo semplice costa **0 MP scritti**, si chiama "Attack" o **"Shoot"** (il fucile, e i demoni che colpiscono con quell'elemento: 87, 88 e 233), e la sua icona è quella dell'elemento di spada, proiettili o demone (`0x00245060`);
-  - oltre le sei righe ci sono frecce e barra (`0x00290C38`), insieme alla riga scelta; la barra del bersaglio ha in fondo il quadratino per chiudere (`0x002F173C`), che si tocca.
-  - Nostro: la sesta riga si vede intera. Pocky a schermo singolo la taglia e ne ridisegna il fondo, piccolo, sotto i pulsanti.
-  - I posti col simbolo dei Macca (120-122, 141-149, 159, 170-178) non li usa nessuno: resti di lavorazione.
-- **Il dito** (`Tapping`, `BattleMenu.Touch`; `0x00107CCC`, letto e misurato in Pocky il 1/1). Ogni posto che si tocca ha un numero (`0x0029E2F4`); appoggiando il dito il cursore va lì, e **si decide solo
-  rialzandolo subito**: entro dieci passi e senza spostarlo di nove punti. Tenuto o trascinato passa da una voce all'altra e basta (`0x00230AE8`, `0x0029F878`). Le frecce dell'elenco danno un colpo e poi, dal
-  quindicesimo passo, uno ogni quattro (`0x002AF060`). Si toccano comandi, righe, frecce, riquadri della squadra (se l'effetto è per tutti, uno qualunque conferma: `0x0019C7F4`) e il quadratino. Anche col mouse.
-  - Nostro: i nemici si toccano dove stanno, perché a schermo singolo la loro griglia non c'è; con l'elenco aperto si può toccare un altro comando, o il suo per chiudere. La barra dell'elenco non si trascina.
-  - Per provare: `--tocchi=0.5:0.7:90:4` mette un dito al 50% e 70% della finestra, dal fotogramma 90 per quattro.
-  - Gli altri menu che si toccano: vedi [visore](visore.md).
-- **La borsa in battaglia è di Flynn.** Un demone ha il comando Item solo con un'abilità apposta (`0x00292BB8`), e ci trova solo gli oggetti di quel genere (`0x00394FAC`): 471 i rimedi, 475 pietre e gas. Il genere è nei quattro bit alti di `+0x6E` dell'oggetto.
-- **Battaglia automatica** (`0x001B5054`, `0x003CA184`): un tasto la fa partire coi soli colpi normali, un altro con **Auto-Pinpoint** (App 16, `0x003D0910`), B la ferma.
-  Si spegne anche con uno scambio. R è quella coi soli colpi normali, L quella con l'App (tasti 8 e 7, provati in Pocky). Con la bandiera 1317 non si può (`0x003ADCD8`).
-- In automatica le azioni sono **brevi** (`+0x44A0` bit 0x140, sequenze con 0x80; `Banners.Brief…`): niente effetto, etichetta, numeri né primo piano, un solo suono per colpo (1A0, `0x00255A54`; prima il suo chi rimanda, assorbe o annulla), 21 passi l'una anche nel turno loro.
-  Secondo com'è andata (`0x003CD654`–`0x003CD950`; misurato cambiando le resistenze del Minotaur): annullato `1EA` e 20 passi in più (17 se agisce l'ospite); riflesso `1CD` insieme a `1A0`, 3 in più; assorbito `1CE` e `1C1`, 2 in più;
-  mancato muto, uno in meno. Prima suonavamo `1EA` sul colpo a vuoto: era sbagliato. **L'ospite** in automatica non ha velo né ritratto: si smorza tutta la squadra, la sua finestrella resta accesa con l'alone verde fino a fine turno; colpisce
-  dopo 9 passi e chiude dopo 12 (`Banners.BriefGuestWaits`, misurati con Walter). Quanto duri di più l'azione di un nemico annullata da noi non è isolato: usiamo lo stesso numero.
-- **Chi riflette o assorbe ha una sfera sua**, `ef_e_ref` (`1CD`) e `ef_e_abs` (`1CE`) (nomi a `0x004006B0`, voce 9 della coda `0x00345738`, messa in `0x003CD21C`), che parte al colpo; su di lui l'effetto e il suono dell'attacco non partono, e
-  "Block!" non compare: è solo di chi annulla. Il numero sta su chi ci perde o ci guadagna, e chi assorbe a PV pieni mostra lo stesso quanto. Visti uguali in Pocky con un bersaglio; con un'azione su tutti e uno solo che rimanda non è misurato.
-- **Icone perse in più** (mancato, annullato, riflesso, assorbito): 5 passi dopo il colpo suona `175` (`0x0026C22C`, `0x0026C2B4`), a chiunque tocchi; non in automatica e non per l'ospite. Vale anche per ciò che costa la trattativa.
-- **La 126** (`SkillData` `+0x35` bit 4) alza il bit `0x400` di `+0x44A0` (`0x003C014C`): da lì mancare e farsi annullare costa **tre** icone e non due (`0x0026C234`), a tutte e due le parti. Chi lo spenga non l'ho trovato; in Pocky, acceso a mano,
-  dopo quattro turni c'è ancora, quindi vale fino alla fine (`Battlefield.Dearer`). L'abilità lanciata dal vivo in Pocky non l'ho vista.
-  Chi cade sparisce di colpo; un boss muore a modo suo. Misurato in Pocky, 42 fotogrammi fra un esito e l'altro da tutte e due le parti.
-  Lo Smirk in automatica non ha scritta né suono: dieci passi dopo il colpo il ritratto cambia colore. L'icona spesa parte dal colpo come a mano. Il segno in Pocky: `+0x1C6` della scheda, bit `0x10`.
-- **Un'icona che diventa mezza suona `173`**, sei passi dopo il colpo, a mano e in automatica: solo se le mezze aumentano (`0x00338294`, `0x001E0CDC`, `TurnIcons.Halved`).
-- Auto-Pinpoint guarda solo i nemici di cui si conoscono le affinità, da chi ha meno PV. In ordine: colpo normale su un punto debole, abilità che costa meno su un punto debole, colpo
-  che nessuno ferma, abilità che nessuno ferma. Se conosce qualcuno e non c'è niente di buono, passa; se non conosce nessuno, un colpo su uno solo, anche con un'arma che li prende tutti (`0x003D0CDC`).
-  Chi ha lo Smirk non ha punti deboli, e le abilità di stato guardano le resistenze agli stati. Una passiva in mezzo all'elenco ferma il conto dei costi: con 20, 450, 19 lancia la 20, più cara (visto in Pocky). Regole in `AutoPlay`, prove in `AutoPlayTests`.
+- **Swap** (command 9, `0x003D49C4`, `0x0026C120`) sends a demon from the stock onto the field in place of a standing or fallen one, and costs as much as passing. The newcomer takes the
+  old one's place in the turn order (`Rounds.Relieve`, `Battlefield.Relieve`). The entry appears with flag 1025; Flynn cannot be swapped. The window is the party window, and it opens
+  even if nobody is in the stock. Key by key, in Pocky:
+  - Flynn asks for it: the cursor starts on the first of his demons; once the first one is chosen it jumps to the other side and from there moves only in that half, empty slots included; B returns to the first;
+  - **a demon** asks for it: the demon is already selected and can only have itself replaced or go back to the stock (the help text says to select yourself for that), and B exits;
+  - a demon that goes to the stock leaves its slot **empty**, showing EMPTY: the others do not move (`BattleMenu.Slot`);
+  - the fallen are greyed out.
+  **What it looks like** (measured): label "Summon", or "Return" if the slot stays empty; the icon is spent at the fourth step; at the 23rd the leaving demon sinks over six steps; 21 later the circle opens (`summon_on`) and the newcomer rises into it; the turn passes 32 steps later. On a slot that is already empty the circle opens at the 12th.
+- **Sabbatma** (124) and **Invitation** (125, also from item 28) are a Swap that costs a whole action, with the same timing. With Invitation a fallen demon can also be chosen, and comes in with full HP; a wounded living one comes in with the HP it has. The label is the name of the skill. A demon that casts them can swap anyone except itself and Flynn (greyed out, A plays 16E), and the cursor starts on the first that can be chosen; choosing twice a demon that is on the field sends it back to the stock and leaves EMPTY (all measured in Pocky, `attrezzi/invita_pocky.py`). They are greyed out only if you own no demon (`0x0033FD64`).
+  In the camp menu Summon does the same, but the cursor starts on the stock.
+- On a greyed-out entry the game says nothing and stays put, with the sound of going back (16E), here as in the camp menu. With the commands in view, **B takes you back to Skill**; there it does nothing else. The service lines at the top left (`_choices`) show only in test battles.
+- **Encounters with flag 24** (`+0x44A0`, bit `0x40000`): no chance. Every attack hits (`0x00228834`), there are no critical hits (`0x00228FDC`), damage does not vary (`0x003BDF18`) and difficulty does not affect it (`0x003BECA8`, `0x003BEFDC`),
+  volleys are the longest possible (`0x003CF830`), an ailment always sticks if the target is not immune (the game rolls only the variation and throws it away: `0x003BD9F0`, `0x003BDB80`), the wind carries nobody off but makes its roll, whoever can counter always does (`0x003BD3CC`, `0x003BF10C`), no skills are cast in panic (`0x003CF480`), Smirk does not change, the turn order goes by Agility and there is no Talk. In Pocky, with the bit set in another battle: 11 random rolls against 159.
+- **While choosing an ally** the command buttons stay. With a skill or an item for everybody, only those who need it light up green. The HP bar (the MP bar, with an
+  item) shows in green how much would come back: `0x00259018` and `0x00232CFC` called as a dry run, `BattleRules.Gain`. An item that casts a skill shows nothing.
+- **The Party and Stock slots** (`0x0021243C`, `0x00251FD8`): the background is **added** to what is underneath, grey, or green if under the cursor or selected, empty slots included. Those that cannot be chosen are drawn at half strength piece
+  by piece, and the face of a demon already in the party at 0.32. For empty slots: when summoning a demon they are greyed out in the stock and lit next to Flynn; when fusing, all are greyed out; when healing, those in the stock follow Flynn
+  (the game uses -1 both for "nobody" and for him). In battle our version has the world behind: under the slots goes the grey background piece of the lower screen (ours, for the single screen).
+- **The small digits** (`0x002BE16C`): series 1 is plain 5x10 (clip 54), series 2 has a black border (66). HP, MP, the Stock count, prices and quantities in battle are in series 2.
+- **The list during a turn** (`0x0025D4xx`-`0x0025F088`), compared with Pocky on all sixty items:
+  - items are listed in **their own order** (`Item.Shelf`, byte `+0x6F`, `0x00219510`), not by number and not in the order chosen in the menu;
+  - the quantity has a "×" in front and sits four positions farther on than the MP (positions 135-138, 164-167, 298-301 of `battlelow`);
+  - the plain attack shows a **written cost of 0 MP**, is called "Attack" or **"Shoot"** (the gun, and demons that attack with that element: 87, 88 and 233), and its icon is that of the element of the sword, bullets or demon (`0x00245060`);
+  - beyond six rows there are arrows and a scroll bar (`0x00290C38`), along with the selected row; the target bar has at its end the small square to close it (`0x002F173C`), which can be touched.
+  - Ours: the sixth row is fully visible. Pocky in single-screen mode cuts it and redraws its background, small, under the buttons.
+  - Nobody uses the positions with the macca symbol (120-122, 141-149, 159, 170-178): development leftovers.
+- **Touch** (`Tapping`, `BattleMenu.Touch`; `0x00107CCC`, read and measured in Pocky). Every touchable position has a number (`0x0029E2F4`); putting a finger down moves the cursor there, and **the choice is made only
+  by lifting it right away**: within ten steps and without moving it by nine points. Held or dragged, it only moves from one entry to another (`0x00230AE8`, `0x0029F878`). The list arrows give one push and then, from the
+  fifteenth step, one every four (`0x002AF060`). Commands, rows, arrows, party panels (if the effect is for everybody, any one confirms: `0x0019C7F4`) and the small square can be touched. With the mouse too.
+  - Ours: enemies are touched where they stand, because their grid does not exist on a single screen; with the list open you can touch another command, or the list's own command to close it. The list bar cannot be dragged.
+  - To test: `--tocchi=0.5:0.7:90:4` puts a finger at 50% and 70% of the window, from frame 90, for four frames.
+  - For the other menus that can be touched, see [viewer](viewer.md).
+- **The bag in battle is Flynn's.** A demon has the Item command only with a specific skill (`0x00292BB8`), and finds there only items of that kind (`0x00394FAC`): 471 for remedies, 475 for stones and gases. The kind is in the four high bits of byte `+0x6E` of the item.
+- **Auto-battle** (`0x001B5054`, `0x003CA184`): one button starts it with normal attacks only, another with **Auto-Pinpoint** (App 16, `0x003D0910`), B stops it.
+  A swap also turns it off. R is the one with normal attacks only, L the one with the App (keys 8 and 7, tried in Pocky). With flag 1317 it is not available (`0x003ADCD8`).
+- In auto-battle actions are **short** (`+0x44A0` bits 0x140, sequences with 0x80; `Banners.Brief…`): no effect, label, numbers or close-up, only one sound per hit (1A0, `0x00255A54`; a repelling, absorbing or nullifying target plays its own first), 21 steps each, also on the enemies' turn.
+  The rest depends on the outcome (`0x003CD654`–`0x003CD950`; measured by changing the Minotaur's resistances): nullified plays `1EA` and adds 20 steps (17 if the partner is acting); repelled plays `1CD` together with `1A0`, 3 more; absorbed plays `1CE` and `1C1`, 2 more;
+  a miss is silent, one less (no `1EA` on a miss). The **partner** in auto-battle has no veil and no portrait: the whole party is dimmed, the partner's small window stays lit with a green halo until the end of the turn; the hit comes
+  after 9 steps and the action closes after 12 (`Banners.BriefGuestWaits`, measured with Walter). How much longer an enemy action nullified by us lasts has not been isolated: we use the same number.
+- **A combatant that repels or absorbs has its own sphere**, `ef_e_ref` (`1CD`) and `ef_e_abs` (`1CE`) (names at `0x004006B0`, entry 9 of queue `0x00345738`, queued at `0x003CD21C`), which starts at the hit. The effect and sound of the attack do not start on that target, and
+  "Block!" does not appear: it is only for nullifying. The number is on whoever loses or gains, and a target that absorbs at full HP shows the amount all the same. Seen identical in Pocky with one target; not measured with an action on all where only one repels.
+- **Extra icons lost** (miss, nullified, repelled, absorbed): 5 steps after the hit `175` plays (`0x0026C22C`, `0x0026C2B4`), whoever loses them; not in auto-battle and not for the partner. It also applies to what negotiation costs.
+- **Skill 126** (`SkillData` `+0x35` bit 4) sets bit `0x400` of `+0x44A0` (`0x003C014C`): from then on, missing and being nullified cost **three** icons instead of two (`0x0026C234`), for both sides. What clears it was not found. In Pocky, set by hand,
+  it is still there after four turns, so it lasts until the end (`Battlefield.Dearer`). The skill being cast for real was not seen in Pocky.
+- **In auto-battle**, whoever falls disappears abruptly; a boss dies in its own way. Measured in Pocky, 42 frames between one outcome and the next on both sides.
+  Smirk in auto-battle has no message and no sound: ten steps after the hit the portrait changes color. The spent icon starts from the hit as in manual play. The mark in Pocky: `+0x1C6` of the status sheet, bit `0x10`.
+- **An icon that becomes a half plays `173`**, six steps after the hit, in manual and in auto: only if the number of halves increases (`0x00338294`, `0x001E0CDC`, `TurnIcons.Halved`).
+- Auto-Pinpoint only considers enemies whose affinities are known, starting from the one with the least HP. In order: normal attack on a weak point, cheapest skill on a weak point, normal attack
+  that nothing stops, skill that nothing stops. If it knows someone and there is nothing good, it passes; if it knows nobody, one attack on one target, even with a weapon that hits them all (`0x003D0CDC`).
+  A combatant with Smirk has no weak points, and ailment skills look at ailment resistances. A passive in the middle of the list stops the cost comparison: with 20, 450, 19 it casts 20, the more expensive one (seen in Pocky). Rules in `AutoPlay`, tests in `AutoPlayTests`.
 
-## Fusion, la fusione a metà battaglia
+## Fusion in the middle of a battle
 
-Con l'App **Demon Fusion Lite** (27; la voce del menu chiede anche la bandiera 1037). Letta nell'originale (macchina a stati `0x001C3ED4`; `0x001C5A58`, `0x0026CC2C`, `0x001D1728`) e confrontata con Pocky passo per
-passo il 31/12, con `attrezzi/fondi_pocky.py`.
+With the **Demon Fusion Lite** App (27; the menu entry also requires flag 1037). Read in the original (state machine `0x001C3ED4`; `0x001C5A58`, `0x0026CC2C`, `0x001D1728`) and compared with Pocky step by
+step, with `attrezzi/fondi_pocky.py`.
 
-- **Scelta**: due demoni, in campo o in riserva, anche a terra. Lo scelto è verde nelle due liste; la stessa specie due volte no (`0x0026CC2C` guarda la specie). L e R aprono le schede, X l'ordine, Y lo zoom. B toglie l'ultima scelta.
-- **Coppia che non fa nascere niente**, o figlio non ancora sbloccato (`0x001D1728`, `0x002626F0`): lo dice Mido, e si resta lì.
-- **Scheda del figlio**: "Result", con le abilità ereditate in verde; destra e sinistra passano ai due genitori, L e R a Profile e History. Troppo forte, o già con noi: la scheda si vede lo stesso (in ombra se è troppo
-  forte, `0x001C7018`) e Mido lo dice quando si conferma (`0x001C7078`).
-- **Posto**: i genitori portano scritto "Fuse". Uno dei tre posti, e chi ci sta torna in riserva; oppure la voce di un genitore nello Stock: **il figlio resta in riserva e i posti dei genitori restano vuoti**.
-- **Come va** (passi dalla scelta del posto, in `Beats.Melt…`): etichetta "Demon Fusion" a 2, il pannello si scurisce, all'ottavo un cerchio verde su due strati sul primo genitore dello Stock, col suono `0x1E1` (`0x001C7764`; fino al 31/12 muto) (moti 3 e 4 di `0x00402AA0`:
-  cresce in 8, sfuma in 24), icona spesa a 13, pannello chiuso a 45, i genitori svaniscono da 47 col suono dei caduti (`0x0019CE30`). Poi etichetta "Summon", il posto si svuota, e 18 passi dopo si apre il cerchio
-  dell'evocazione. In riserva niente "Summon": il turno passa a 94.
-- Il figlio prende anche il turno di chi stava nel suo posto; un posto lasciato vuoto il turno lo perde.
-- Le abilità dei genitori passano da sole, nell'ordine di `Cathedral.Choices`, finché c'è posto. Niente incidenti. L'esperienza in dono è quella di sempre. Costa un'icona intera (`0x003D49AC`).
-- **Nostro, per lo schermo solo**: la frase di Mido sul posto là sta sull'altro schermo e non ferma niente; qui copre il pannello, e il primo tasto la toglie e fa anche il suo mestiere. Mentre i due si fondono la scheda sparisce e si rivede il campo.
+- **Choice**: two demons, on the field or in the stock, fallen ones included. The chosen one is green in both lists; the same species twice is not allowed (`0x0026CC2C` looks at the species). L and R open the status sheets, X the sort order, Y the zoom. B removes the last choice.
+- **A pair that produces nothing**, or a child not yet unlocked (`0x001D1728`, `0x002626F0`): Mido says so, and you stay there.
+- **Sheet of the child**: "Result", with the inherited skills in green; right and left move to the two parents, L and R to Profile and History. If it is too strong, or already with you, the sheet is shown anyway (shaded if too
+  strong, `0x001C7018`) and Mido says so when you confirm (`0x001C7078`).
+- **Slot**: the parents are labeled "Fuse". Choose one of the three slots, and whoever is there goes back to the stock; or choose the entry of a parent in the Stock: **the child stays in the stock and the parents' slots stay empty**.
+- **How it goes** (steps from the choice of slot, in `Beats.Melt…`): label "Demon Fusion" at 2, the panel darkens, at the eighth a green circle in two layers on the first parent in the Stock, with sound `0x1E1` (`0x001C7764`) (motions 3 and 4 of `0x00402AA0`:
+  it grows in 8, fades in 24), icon spent at 13, panel closed at 45, the parents fade from 47 with the sound of the fallen (`0x0019CE30`). Then label "Summon", the slot empties, and 18 steps later the summoning
+  circle opens. In the stock there is no "Summon": the turn passes at 94.
+- The child also takes the turn of whoever was in its slot; a slot left empty loses the turn.
+- The parents' skills carry over by themselves, in the order of `Cathedral.Choices`, as long as there is room. No accidents. The gift experience is the usual one. It costs a full icon (`0x003D49AC`).
+- **Ours, for the single screen**: in the original, Mido's line about the slot is on the other screen and blocks nothing; here it covers the panel, and the first key press removes it and also does its normal job. While the two demons merge, the sheet disappears and the field shows again.
 
-Codice: `Playthrough.Foretell` e `Merge`, `CampMenu.Squad.cs` (`Merge`, `Present`, `Lodge`, `Fulfil`), `Battle.Swap.cs` (`Merges`).
+Code: `Playthrough.Foretell` and `Merge`, `CampMenu.Squad.cs` (`Merge`, `Present`, `Lodge`, `Fulfil`), `Battle.Swap.cs` (`Merges`).
 
-**Merkabah e Lucifer** (ospiti 92 e 93) si mettono al fianco di Flynn in fondo alla strada della Legge e a quella del Caos: li chiama il comando `07A` (`0x00245414`, in `e250` ed `e260`). In `GuestParamData` hanno
-una riga sola, che vale a qualunque livello (`0x002B6D94`).
+**Merkabah and Lucifer** (partners 92 and 93) join Flynn at the end of the Law route and of the Chaos route: command `07A` calls them (`0x00245414`, in `e250` and `e260`). In `GuestParamData` they have
+a single row, valid at any level (`0x002B6D94`).
 
-## Chi va portato sano e salvo
+## Escorts: who must be kept safe
 
-Undici incarichi danno a Flynn qualcuno da proteggere: una persona, un sarcofago, la candela accesa di Tsukiji Hongwanji. È un ospite, ma con regole sue (`Escort`, terza parte di `SubQuestData.tbb`: la tabella dichiara
-8 byte per riga e il gioco ne legge 16, `0x0022A0C4`). I PV restano fra una battaglia e l'altra (`QuestLog.Escorted`, nel salvataggio), e se ne va quando l'incarico finisce o si lascia (`0x00290374`).
+Eleven quests give Flynn someone to protect: a person, a sarcophagus, the lit candle of Tsukiji Hongwanji. It is a partner, but with its own rules (`Escort`, third part of `SubQuestData.tbb`: the table declares
+8 bytes per row and the game reads 16, `0x0022A0C4`). HP carry over from one battle to the next (`QuestLog.Escorted`, in the save file), and the escort leaves when the quest ends or is dropped (`0x00290374`).
 
-| Campo | Regola |
+| Field | Rule |
 |---|---|
-| `+2` | i nemici non mirano a lui (`0x003C8608`) |
-| `+3` | non agisce (`0x00245DE4`) |
-| `+4`, bit 0 | Flynn non prende stati alterati (`0x0023DE18`) |
-| `+6` | quanta parte dei colpi presi da Flynn sente anche lui, in centesimi (`0x003CE230`) |
-| `+10`, `+14` | quanti PV perde da solo, e ogni quanti turni (`0x003CBCB0`): 100 a turno la candela, che ne ha 2.000 |
+| `+2` | enemies do not target it (`0x003C8608`) |
+| `+3` | it does not act (`0x00245DE4`) |
+| `+4`, bit 0 | Flynn does not get ailments (`0x0023DE18`) |
+| `+6` | how much of the hits taken by Flynn it also feels, in hundredths (`0x003CE230`) |
+| `+10`, `+14` | how many HP it loses by itself, and every how many turns (`0x003CBCB0`): 100 per turn for the candle, which has 2,000 |
 
-- **Se cade** la battaglia finisce subito (`Ending.Bereft`, `0x001FB418`) e parte lo script scritto nella riga dell'incarico (`+0x128`, `Quest.Mourns`). Lasciando l'incarico dal menu parte quello a `+0x138` (`Quits`).
-  Il gioco ha anche uno script di riserva, `scr_sbq_sysbtl` (`0x001A8FFC`, uscita 3), per chi non ne avesse uno: tutti e undici ce l'hanno, quindi non serve mai e da noi non c'è.
-- **Provato col pilota**: la prova della candela vinta con 500 PV rimasti; con la candela quasi finita si spegne contro il guardiano, l'uomo chiede se riprovare e ne accende un'altra.
-- **La sua finestrella** (`GuestPane`): faccia, nome e PV; sotto un quinto la barra cambia colore (`0x002BEAE4`). **Non si vede camminando**: sta dietro al menu, in basso a destra, ed entra ed esce col riquadro del denaro (`0x002993D4`, `0x0026A7C4`:
-  le chiamano solo le pagine del menu; visto in Pocky pagina per pagina). Scivola di 320 punti in otto passi, moti a `0x00403A08`; il primo strato si somma alla scena, il nome è nero. Ritagli 201-218 di `messagewindow` (`0x0011A9B4`).
-- **In battaglia** è la stessa, da `battlelow` 94-112 (dentro `0x0025F8F0`, da `0x002619D0`): sotto i ritratti, a mezza luce mentre si sceglie. Vale anche per gli ospiti della storia, che hanno la faccia nella loro riga (`GuestParamData` `+0x5A`). A schermo solo Pocky
-  non le dà un posto: sotto i quattro della squadra è scelta nostra.
-- **Mentre tocca a lui** lo schermo di sotto si spegne, tranne la finestrella, che batte di verde: un nero al 50,7% che scende in quattro passi, resta e risale (`Beats.Hush`). Di un ospite della storia passa il ritratto: entra da destra rallentando, esce a
-  sinistra di 80 punti a passo (moto 6 di `0x003AD98C`); è `st_bu_en` col numero della faccina (`0x00262288`). Il velo dura 39 passi sia con l'attacco di Walter sia con la candela: **misurato, la funzione non è stata trovata**, e con un'azione più lunga non è provato.
-  Il ritratto a schermo solo sta accanto alla colonna della squadra, più piccolo: posto nostro.
-- **La candela che si consuma**: la scritta all'ottavo passo, i PV al ventitreesimo col lampo viola e il suono del veleno (colore 11, `185`, `0x003D0624`), poi trenta passi (`0x003CBD60`). I PV persi restano arancioni come sui riquadri della squadra. Se un nemico
-  colpisce lui, effetto e lampo si aprono sulla finestrella; il numero no (visto in Pocky).
-- Per provarla: `--scorta=671,900` (chi, quanti PV), in Field con `--estoma=1` per avere la squadra, e in Battle. In Pocky `attrezzi/scorta_pocky.py`.
-- **Che cosa si legge** nella striscia "info" (`event/quest/SubQuestGuest.mbm`): che non può muoversi (`+4`, senza il bit 0), che si è fatto male anche lui (`+8`), che si consuma (`+12`, `0x003C8AA8`). La candela che si consuma l'abbiamo vista in Pocky, le altre due solo lette.
-- Le altre dieci missioni non sono state giocate.
+- **If it falls** the battle ends at once (`Ending.Bereft`, `0x001FB418`) and the script written in the quest row runs (`+0x128`, `Quest.Mourns`). Dropping the quest from the menu runs the one at `+0x138` (`Quits`).
+  The game also has a fallback script, `scr_sbq_sysbtl` (`0x001A8FFC`, exit 3), for a quest without one: all eleven have one, so it is never used and we do not have it.
+- **Tried with the automatic player**: the candle trial was won with 500 HP left; with the candle almost spent, it goes out against the guardian, the man asks whether to try again and lights another one.
+- **Its small window** (`GuestPane`): face, name and HP; below one fifth the bar changes color (`0x002BEAE4`). **It does not show while walking**: it belongs to the menu, bottom right, and comes in and out with the money panel (`0x002993D4`, `0x0026A7C4`:
+  only the menu pages call them; seen in Pocky page by page). It slides by 320 points in eight steps, motions at `0x00403A08`; the first layer is added to the scene, the name is black. Clips 201-218 of `messagewindow` (`0x0011A9B4`).
+- **In battle** it is the same window, from `battlelow` 94-112 (inside `0x0025F8F0`, from `0x002619D0`): under the portraits, at half brightness while choosing. This also applies to story partners, whose face is in their row (`GuestParamData` `+0x5A`). Pocky in single-screen mode
+  gives it no place: putting it under the four party members is our choice.
+- **While it is the partner's turn** the lower screen goes dark, except the small window, which pulses green: a 50.7% black that comes down in four steps, stays and goes back up (`Beats.Hush`). For a story partner a portrait goes by: it comes in from the right slowing down, and leaves to the
+  left by 80 points per step (motion 6 of `0x003AD98C`); it is `st_bu_en` with the number of the face (`0x00262288`). The veil lasts 39 steps both with Walter's attack and with the candle: **measured, function not found**, and not tested with a longer action.
+  The single-screen portrait stands next to the party column, smaller: the position is ours.
+- **The candle burning down**: the message at the eighth step, the HP at the twenty-third with the purple flash and the poison sound (color 11, `185`, `0x003D0624`), then thirty steps (`0x003CBD60`). Lost HP stay orange as on the party panels. If an enemy
+  hits the escort, effect and flash open on the small window; the number does not (seen in Pocky).
+- To test it: `--scorta=671,900` (who, how many HP), in Field with `--estoma=1` to have the party, and in Battle. In Pocky, `attrezzi/scorta_pocky.py`.
+- **What the "info" strip says** (`event/quest/SubQuestGuest.mbm`): that it cannot move (`+4`, without bit 0), that it got hurt too (`+8`), that it is burning down (`+12`, `0x003C8AA8`). The burning candle was seen in Pocky; the other two were only read.
+- The other ten quests have not been played.
 
-## Le schede in battaglia
+## The status screens in battle
 
-A metà turno, senza spenderlo (`0x0019AA60`), dalla striscia dei comandi o da un elenco:
+In the middle of a turn, without spending it (`0x0019AA60`), from the command strip or from a list:
 
-- **X, Effects** (tasto 9), sempre: per ognuno in campo AT, DF, HT da -3 a +3, PR "Yes" se ha Tetraja, e tre stati alla volta: da due in su girano, venti passi fermi e quattro di scivolata, e quello in testa tinge la faccina. I nemici stanno in fila come in campo, 76 pixel l'uno dall'altro. `EffectsPanel`, tempi e posti in `EffectsMotion` (0x0033CEB8, 0x0033C960, 0x0033D324). Per provarlo: `effetti` fra i `--tasti`, e `--stati=744` accende cinque stati a tutti.
-- **Y, Analyze** (tasto 10), solo con l'App **Demon Analyze** (127): una finestra "Status" fa scegliere fra "Enemy" e "Demon" (righe 10 e 9 di `SortMenuTable`).
-  - **Demon** apre Party e Stock interi, sempre da Flynn: L Equip o Profile, R Skill, X Sort, niente A; il cursore va anche sui posti vuoti, dove L e R tacciono. B torna ai comandi.
-  - **Enemy** apre la finestra "Analyze" (`0x002F150C`) con le figurine nei posti di `FoeWindow` (`0x00198FCC`, ordine `0x001D1C34`): una fila, o due se non stanno tutti alla stessa distanza. L e R girano fra
-    All, Skill e Profile, destra e sinistra cambiano nemico in ogni pagina, e in campo lampeggia quello guardato. Una schiera è una striscia sola con cinque facce.
+- **X, Effects** (key 9), always: for each combatant on the field, AT, DF, HT from -3 to +3, PR "Yes" if it has Tetraja, and three ailments at a time: with two or more they rotate, twenty steps still and four sliding, and the one at the head tints the face. The enemies stand in a row as on the field, 76 pixels apart. `EffectsPanel`, times and positions in `EffectsMotion` (0x0033CEB8, 0x0033C960, 0x0033D324). To test it: `effetti` among the `--tasti`, and `--stati=744` gives everyone five ailments.
+- **Y, Analyze** (key 10), only with the **Demon Analyze** App (127): a "Status" window lets you choose between "Enemy" and "Demon" (rows 10 and 9 of `SortMenuTable`).
+  - **Demon** opens the whole Party and Stock, always starting from Flynn: L Equip or Profile, R Skill, X Sort, no A; the cursor also goes on empty slots, where L and R do nothing. B returns to the commands.
+  - **Enemy** opens the "Analyze" window (`0x002F150C`) with the figures in the positions of `FoeWindow` (`0x00198FCC`, order `0x001D1C34`): one row, or two if they are not all at the same distance. L and R cycle through
+    All, Skill and Profile, right and left change enemy on every page, and the one being looked at blinks on the field. A horde is a single strip with five faces.
 
-Che cosa si vede di un nemico
+What you can see of an enemy
 (`0x001A3110`, `0x0032BE34`):
 
-- livello, razza, nome e figura: sempre;
-- PV e PM: mai, c'è scritto "??";
-- affinità, statistiche e abilità: solo se lo si è avuto o battuto (`Playthrough.Knows`), sennò "?", "??" e "???".
+- level, race, name and figure: always;
+- HP and MP: never, "??" is written;
+- affinities, stats and skills: only if you have owned or defeated it (`Playthrough.Knows`), otherwise "?", "??" and "???".
 
-Codice in `Battle.Study.cs` (la scelta), `CampMenu.Foes.cs` (il pannello e la finestra), `StatusSheet.Foe`. In battaglia il pannello si apre senza il suono dei riquadri, anche per Swap e Fusion (misurato). Per provarlo: `--tasti=6,schede,…` o `nemici`, poi frecce, `l`, `r`, `x`, `cancel`.
+Code in `Battle.Study.cs` (the choice), `CampMenu.Foes.cs` (the panel and the window), `StatusSheet.Foe`. In battle the panel opens without the panel sound, also for Swap and Fusion (measured). To test it: `--tasti=6,schede,…` or `nemici`, then arrows, `l`, `r`, `x`, `cancel`.
 
-### Chi agisce e chi è scelto
-Chi ha il turno ha un alone che batte (ritagli `74-77`, `0x0025F538`) e gli altri sono velati a metà, anche mentre colpisce i nemici; se la mossa è per i compagni il velo cade (`0x001E0924`).
-Scegliendo un compagno chi agisce ha la cornice ferma `86-89` e il bersaglio diventa verde, `459`, con lo stesso alone (`0x0025CEE4`). Con "tutti" si tinge e riceve l'effetto solo chi ne ha bisogno
-(`0x0033FF9C`); con "uno" si passa anche dai sani, ma A lì non fa niente (`0x0019C5DC`). A schermo singolo i ritagli dei riquadri tagliano quasi tutto l'alone: è così anche in Pocky.
+### Who is acting and who is selected
+The combatant whose turn it is has a pulsing halo (clips `74-77`, `0x0025F538`) and the others are half veiled, also while that combatant hits the enemies; if the move is for the companions, the veil drops (`0x001E0924`).
+When choosing a companion, the actor has the static frame `86-89` and the target turns green, `459`, with the same halo (`0x0025CEE4`). With "all", only those who need it are tinted and receive the effect
+(`0x0033FF9C`); with "one", the cursor also passes over the healthy ones, but A does nothing there (`0x0019C5DC`). On a single screen the panel clips cut off almost all of the halo: it is the same in Pocky.
 
-### La fuga
+### Escape
 
-`Getaway` (`0x003CA6DC`), uguale a Pocky riuscita e fallita: "Escaping...", la telecamera che arretra e i nemici che diventano neri (svaniscono in 66 passi, o tornano dopo 44), le linee di velocità al passo 32 e "You can't escape!" al 37 se va male.
-Per tutto il tempo gli altri restano velati e chi scappa non ha l'alone (`BattleMenu.Leaving`, visto in Pocky il 31/12).
-Riuscita, si vede la schermata dei risultati tutta a zero, con la musica della vittoria, e poi si torna a camminare da dove si era. Il pilota la prova con `--fugge=N`: le prime N volte che può, scappa.
+`Getaway` (`0x003CA6DC`), identical to Pocky both when it succeeds and when it fails: "Escaping...", the camera pulls back and the enemies turn black (they fade over 66 steps, or come back after 44), speed lines at step 32 and a message at 37 if the escape fails.
+The others stay veiled the whole time and the one who flees has no halo (`BattleMenu.Leaving`, seen in Pocky).
+If it succeeds, the results screen shows all zeros, with the victory music, and then you are back walking where you were. The automatic player tests it with `--fugge=N`: it flees the first N times it can.
 
-### Smirk e stati sui riquadri
+### Smirk and ailments on the panels
 
-`SmirkMark` (`0x0019CEDC`, `0x0019E130`): il ritratto si scurisce in 8 passi, la scritta arriva da quattro volte la sua grandezza in 4, uno scoppio le gira dietro, al passo 41 va a farsi piccola
-dov'è la sua icona; dal 47 il ritratto si accende di giallo, trenta passi a giro, finché lo stato dura. Un nemico ha solo scritta e scoppio, sul petto: è il punto di `0x0023CE64`, senza scarto (`0x003461F8`, `0x003AE638`),
-lo stesso di Block! e Miss!, del segno di chi si mira e della linea della sua targhetta (`0x00229308`, `0x00229490`). Ogni altro stato tinge il ritratto (`0x002B0788`), a turno
-ogni 24 passi se sono più d'uno, e ha la sua icona in colonna (`0x002889F8`).
+`SmirkMark` (`0x0019CEDC`, `0x0019E130`): the portrait darkens in 8 steps, the word arrives from four times its size in 4, a burst spins behind it, at step 41 it moves and shrinks
+to where its icon is; from 47 on the portrait lights up yellow, thirty steps per cycle, as long as the state lasts. An enemy only has the word and the burst, on the chest: it is the point of `0x0023CE64`, with no offset (`0x003461F8`, `0x003AE638`),
+the same as Block! and Miss!, the targeting mark and the line of its name plate (`0x00229308`, `0x00229490`). Every other ailment tints the portrait (`0x002B0788`), in turn
+every 24 steps if there is more than one, and has its icon in the column (`0x002889F8`).
 
-## Le regole da non rompere
+## Rules not to break
 
-- L'ordine dei tiri di dado conta quanto le formule. Ci sono tiri a vuoto voluti: il secondo del danno, quello del critico contro chi ha lo Smirk.
-- Nessuna statistica del bersaglio riduce il danno. "Resiste" con 50 in tabella vuol dire **un quarto**.
-- Numero di colpi, precisione e critico di una raffica si tirano una volta sola; critico è solo il primo colpo.
-- Le abilità "a caso" scelgono un bersaglio per colpo.
-- Lo Smirk è uno stato, il bit 4: dura fino alla propria azione, qualunque sia.
-- **Quattro Smirk insieme** (`0x003CBDA4`): finita l'azione, ognuno dei quattro riprende metà dei PV e dei PM massimi, un punto solo con lo stato 3 (`0x003CA558`), e si legge "Everyone has gained their composure!". Suono `1C1` una volta sola (`0x0027E468`), poi le barre salgono una alla volta: la prima dopo sei passi, le altre ogni cinque. Misurato in Pocky.
-  Una volta sola finché restano in quattro. Vale solo per la squadra. L'effetto `ef_d_niyari` passa sui ritratti a cinque passi l'uno dall'altro (`BattleRules.Compose`, `Battle.Compose`; confrontato con Pocky).
-- Nel panico certe abilità non fanno niente: "It had no effect!" (29, `0x00228448`): tipi 7, 9 e 11, mire 7 e 8, chi dà lo Smirk. Sono 92, 93, 123, 124, 126, 138, 140, 144 e 145 (`Skill.Vain`).
-- La morte sul colpo che non è di Luce né di Buio si annuncia: "The instant kill activated!" (32, `0x003CE1B0`), ma non se era già bastato il danno.
-- Endure ed Enduring Soul si segnano **per specie**, non per combattente.
-- A un nemico i PM non mancano mai: se non bastano lancia lo stesso (la scelta dello script passa in battaglia senza controlli, `0x003CB470`; li paga a prezzo pieno, `0x003D5574`). Omoikane (27), sotto un quinto dei PV, lancia Diarahan ogni volta: o lo si finisce in un turno, o si ricomincia.
-- `BattleRules.Steady`: la battaglia guidata (incontro 10) non tira a sorte niente.
-- Bandiera 24 (`+0x44A0`, bit `0x40000`, incontri di storia 0 e 260-269): lo Smirk coi colpi non si prende e chi ce l'ha non lo perde (`0x0022AA5C`), fila senza dadi, niente vento (`BattleRules.Rooted`).
-- Gli stati si sommano: chi dorme può anche avvelenarsi (`0x003BD0EC`).
+- The order of the random rolls matters as much as the formulas. Some wasted rolls are intentional: the second one for damage, the critical roll against a target with Smirk.
+- No stat of the target reduces damage. "Resist" with 50 in the table means **a quarter**.
+- Number of hits, accuracy and critical of a volley are rolled only once; only the first hit is critical.
+- "Random" skills choose one target per hit.
+- Smirk is a state, bit 4: it lasts until the combatant's own action, whatever it is.
+- **Four Smirks at once** (`0x003CBDA4`): when the action is over, each of the four gets back half of maximum HP and MP, only one point with ailment 3 (`0x003CA558`), and a message says that everyone has regained composure. Sound `1C1` only once (`0x0027E468`), then the bars rise one at a time: the first after six steps, the others every five. Measured in Pocky.
+  It happens only once as long as all four keep it. It applies to the party only. The effect `ef_d_niyari` runs across the portraits five steps apart (`BattleRules.Compose`, `Battle.Compose`; compared with Pocky).
+- In panic some skills do nothing and a message says there was no effect (29, `0x00228448`): types 7, 9 and 11, targeting 7 and 8, whatever gives Smirk. They are 92, 93, 123, 124, 126, 138, 140, 144 and 145 (`Skill.Vain`).
+- Instant death that is neither Light nor Dark is announced with a message (32, `0x003CE1B0`), but not if the damage was already enough.
+- Endure and Enduring Soul are recorded **per species**, not per combatant.
+- An enemy never lacks MP: if it does not have enough it casts anyway (the script's choice goes into battle unchecked, `0x003CB470`; it pays the full price, `0x003D5574`). Omoikane (27), below one fifth of HP, casts Diarahan every time: either you finish it in one turn, or you start over.
+- `BattleRules.Steady`: the guided battle (encounter 10) leaves nothing to chance.
+- Flag 24 (`+0x44A0`, bit `0x40000`, story encounters 0 and 260-269): Smirk is not gained from hits and whoever has it does not lose it (`0x0022AA5C`), turn order without random rolls, no wind (`BattleRules.Rooted`).
+- Ailments add up: a sleeping combatant can also be poisoned (`0x003BD0EC`).
 
-## Difficoltà
+## Difficulty
 
-Riga 0 Prentice, 1 Fellow, 2 Master. Moltiplicatori in `Difficulty`; la 1 e la 2 hanno anche regole loro per cominciare e per fuggire. La
-storia comincia dalla 0. Con la bandiera 1367, che alzano i carcerieri, si può passare a Fellow e tornare; Master chiede la 1365 (`0x0018BE84`).
-Si cambia da Difficulty, nel menu del campo, o con F6.
+Row 0 is Prentice, 1 Fellow, 2 Master. The multipliers are in `Difficulty`; 1 and 2 also have their own rules for who goes first and for escaping. The
+story starts at 0. With flag 1367, which the jailers set, you can move to Fellow and back; Master requires 1365 (`0x0018BE84`).
+It is changed from Difficulty, in the camp menu, or with F6.
 
-## Dopo la battaglia
+## After the battle
 
-`Spoils.Of` somma ciò che lasciano i caduti, `Growth.Reward` lo distribuisce, `Fighter.Leave` toglie gli stati.
+`Spoils.Of` adds up what the fallen leave behind, `Growth.Reward` distributes it, `Fighter.Leave` removes ailments.
 
-- Un quarto dell'esperienza a testa, corretta sul livello del nemico più forte; in panchina tre decimi, ai caduti niente.
-- **Il conto si riempie quando un nemico cade** (`0x003BE9F8`), non alla vittoria: chi scappa dopo averne abbattuto uno si tiene esperienza, macca e oggetti. Le abilità che curano a battaglia vinta invece valgono solo vincendo (`0x003389D0`).
-- **Rinforzi** (`0x003BF2CC`, regole in `Reinforcements`): vinto un gruppo della mappa, può arrivarne un altro della stessa zona. La probabilità sta nel gruppo (`EncountData` 2, `+0x18`: 5 in 888 gruppi su 979), più 3 punti ogni volta che la mano è passata in quell'ondata (`+0x44B5`), al massimo tre volte (`+0x44B7`). Non arrivano se i nemici se ne sono andati tutti parlando. Il sorteggio (`0x00253634`) toglie dalla somma i gruppi con una schiera ma non dall'elenco. Dalla seconda ondata gli oggetti cadono con 50 punti in più. Visto in Pocky; si provano con `--rinforzi=100`.
-- Chi sale guarisce del tutto. Flynn mette cinque punti dove vuole, un demone a caso secondo le sue inclinazioni.
-- Un demone impara le abilità della sua scheda fra il livello vecchio e il nuovo. Con le caselle piene restano in `Fighter.Waiting`.
-- La schermata è `Rewards`: la squadra coi suoi punti, poi la scheda di Flynn se è salito, poi i punti App. **La usa anche un incarico
-  concluso**, con altri titoli, come nel gioco (`0x0018CE7C`).
-- Flynn caduto torna con 1 PV se gli altri vincono; un demone caduto resta fuori finché non lo si rialza: oggetti, abilità, il letto in caserma o la cura nei locali di Tokyo.
+- A quarter of the experience each, adjusted for the level of the strongest enemy; those on the bench get three tenths, the fallen nothing.
+- **The tally fills when an enemy falls** (`0x003BE9F8`), not at the victory: if you flee after knocking one down you keep experience, macca and items. Skills that heal after a won battle, instead, work only when you win (`0x003389D0`).
+- **Further enemy groups** (`0x003BF2CC`, rules in `Reinforcements`): after beating a field group, another one from the same area may arrive. The probability is in the group (`EncountData` 2, `+0x18`: 5 in 888 groups out of 979), plus 3 points for every time the turn passed in that wave (`+0x44B5`), at most three times (`+0x44B7`). They do not arrive if all the enemies left by talking. The draw (`0x00253634`) removes groups with a horde from the sum but not from the list. From the second wave on, items drop with 50 points more. Seen in Pocky; test them with `--rinforzi=100`.
+- Whoever levels up is fully healed. Flynn places five points wherever he wants, a demon places them at random according to its tendencies.
+- A demon learns the skills on its status sheet between the old level and the new one. With all slots full they stay in `Fighter.Waiting`.
+- The screen is `Rewards`: the party with its points, then Flynn's sheet if he leveled up, then the App points. **A completed quest uses it
+  too**, with other titles, as in the game (`0x0018CE7C`).
+- A fallen Flynn comes back with 1 HP if the others win; a fallen demon stays out until revived: items, skills, the bed in the barracks or the healing in Tokyo's establishments.
 
-**Chi resta in riserva** prende tre decimi, per difetto: misurato in Pocky il 31/12 (Napaea rimandata nello Stock con Return: 2, i tre in campo 7).
+**Those who stay in the stock** get three tenths, rounded down: measured in Pocky (Napaea sent back to the Stock with Return: 2, the three on the field 7).
 
-### La schermata dei risultati
+### The results screen
 
-`ResultCourse` dice che cosa succede a ogni passo, `ResultCard` conta l'esperienza di uno, `BattleResult` disegna (`0x0018BFEC`, moti e oggetti `0x003B7D78`, schermo alto `0x003B35A8`, basso `0x003B6150`). È la
-stessa dopo una battaglia, un incarico e una fusione. In passi da un trentesimo, dal primo in cui il pannello è ancora fuori; riscontrati in Pocky con `attrezzi/risultati_pocky.py`:
+`ResultCourse` says what happens at each step, `ResultCard` counts one combatant's experience, `BattleResult` draws (`0x0018BFEC`, motions and objects `0x003B7D78`, top screen `0x003B35A8`, bottom `0x003B6150`). It is the
+same after a battle, a quest and a fusion. In steps of one thirtieth, from the first in which the panel is still outside; checked in Pocky with `attrezzi/risultati_pocky.py`:
 
-- **2-6** entra il pannello, **1-11** la cassa. **17-25** crescono le cifre del guadagno, **41-48** svaniscono.
-- **17, 27, 37…** entrano gli oggetti, dieci passi l'uno; arrivati, un suono (`174`) e un lampo. NEW lampeggia solo su ciò che non si era mai avuto (`0x0025B920`).
-- **40** corre il denaro, in dieci passi. **50** comincia il conto: un sessantesimo del guadagno a passo, il resto al sessantunesimo.
-- **A ogni livello** il conto di quella carta si ferma 31 passi, e l'avanzo torna da contare in sessantesimi del guadagno. Suona `17E`, ma non se c'è già un lampo in corso.
-- **A vale solo dal passo 50**: finisce il conto, e la seconda volta chiude. Affrettando si sente `17E` una volta sola, e solo se non si era ancora sentito.
-- **Chi è salito** lo dice la striscia "info", uno alla volta ogni 90 passi, riserva compresa (`0x002961F8`); l'ultimo resta. Chi sale per la fretta non viene annunciato.
+- **2-6** the panel comes in, **1-11** the money box. **17-25** the digits of the gain grow, **41-48** they fade.
+- **17, 27, 37…** the items come in, ten steps each; on arrival, a sound (`174`) and a flash. NEW blinks only on what you never had before (`0x0025B920`).
+- **40** the money counts up, in ten steps. **50** the experience count starts: one sixtieth of the gain per step, the remainder at the sixty-first.
+- **At every level** that card's count stops for 31 steps, and what is left is counted again in sixtieths of the gain. `17E` plays, but not if a flash is already in progress.
+- **A only works from step 50**: it finishes the count, and the second time it closes. When hurrying, `17E` is heard only once, and only if it had not been heard yet.
+- **Who leveled up** is said by the "info" strip, one at a time every 90 steps, stock included (`0x002961F8`); the last one stays. Those who level up because you hurried are not announced.
 
-`attrezzi/risultati.sh NOME PASSI` fotografa la nostra ai passi chiesti (`Growing.tscn --premi=…`).
+`attrezzi/risultati.sh NOME PASSI` takes screenshots of our version at the requested steps (`Growing.tscn --premi=…`).
 
-## IA
+## AI
 
-Ogni nemico ha uno script in `battle/AI`; senza, si usa `tmp.bf`. `EnemyMind` ne esegue i comandi e restituisce una decisione. Gli stessi
-script muovono gli ospiti.
+Each enemy has a script in `battle/AI`; one without it uses `tmp.bf`. `EnemyMind` runs its commands and returns a decision. The same
+scripts drive the partners.
 
-## Trattative
+## Negotiations
 
-`Negotiation` (in `Burroughs.Events`) esegue `talk.bf`. Tutto ciò che la trattativa chiede alla battaglia passa dall'interfaccia `IParley`, che
-il visore realizza in `Battle.Parley.cs` e le prove con una finta. Il costo in icone è `ParleyCost`.
+`Negotiation` (in `Burroughs.Events`) runs `talk.bf`. Everything the negotiation asks of the battle goes through the `IParley` interface, which
+the viewer implements in `Battle.Parley.cs` and the tests with a fake. The icon cost is `ParleyCost`.
 
-**Sei proposte, ognuna con la sua App** (`0x0025E02C`: 46 più il numero della proposta): Scout, Negotiate, Chitchat, Plead, Fundraise, Trade. Le regole stanno tutte nello script, che chiede da sé quali altre App ci sono (comando
-127). All'inizio non ce n'è nessuna: Talk compare quando `e012` alza la bandiera 1034, e **Scout si compra** (un punto), come dice Burroughs. Chi riprende un salvataggio di prima ce l'ha già. Che cosa fanno fuori dallo script:
+**Six approaches, each with its App** (`0x0025E02C`: 46 plus the number of the approach): Scout, Negotiate, Chitchat, Plead, Fundraise, Trade. The rules are all in the script, which itself asks which other Apps you have (command
+127). At the beginning there is none: Talk appears when `e012` sets flag 1034, and **Scout is bought** (one point), as Burroughs says in the game. A save made by an earlier version already has it. What the approaches do outside the script:
 
-- **Negotiate**: la battaglia finisce, senza spendere icone (`0x003CFC28`), e si prende quello che c'è nel conto, come dopo una fuga.
-- **L'esperienza presa parlando** (comando `215`) sta in un conto a parte (`+0x1B4`), col livello più alto fra quelli con cui si è parlato (`0x003CFB78`), e **non si divide per quattro** come quella dei caduti (`0x00223268` contro `0x0021446C`). Misurato in Pocky: 1000 nel conto, 1000 a Flynn. Le bandiere di prova del menu interno possono azzerarlo, il gioco no.
-- **Chitchat**: chi ascolta perde uno o due turni (`0x003001E8`, `0x003D30CC`), e l'icona se ne va come per un'azione normale.
-- **Chiede un compagno**: `213` (`0x00318A34`) ne sceglie uno a sorte dalla riserva, o dal campo se lì non c'è nessuno; mai un suo simile. Accettare gli costa la vita: `10A` (`0x002176EC`) lo lascia a zero PV ("The enemy takes …'s life"). È in `Tribute`. Si vede subito, con la frase: lampo sul riquadro, velo rosso, scossa, suono 0x178; dopo 25 passi la croce, poi EMPTY. Preso dalla riserva, solo velo e scossa.
-- **Chiede PV o PM**: numero e lampo sul riquadro di Flynn, suoni 0x185 e 0x1B5 (`0x002F7948`, `0x002F7A90`); mai sotto 1 PV. Le cure suonano 0x1C1, uno ogni cinque passi, e chi è marchiato riprende un punto solo (`0x002F12EC`, `0x002F7F18`).
-- **La squadra si vede** mentre si parla, 28 punti più in alto, spenta tranne Flynn; le icone dei turni no; le risposte stanno a destra. Per provare una richiesta: `--variabili=13=5,12=1,6=1` (13: 3 PV, 4 PM, 5 un compagno).
-- **Quello che gli si dà non è perso**: `217` e `218` se lo segnano addosso, sei cose e i soldi, e chi cade lo restituisce (`0x003C10F8`).
-- **La rabbia**: prima ancora di parlare può rifiutarsi, 5, 15, 25, 40 o 50 volte su cento secondo quante azioni l'hanno colpito (`23C`, `begin_ChkAngry`).
-- **App 55**: chi si unisce impara un'abilità del grado della sua migliore, se ha una casella vuota (`10C`, `0x0033BB94`).
+- **Negotiate**: the battle ends, without spending icons (`0x003CFC28`), and you take what is in the tally, as after an escape.
+- **Experience gained by talking** (command `215`) is kept in a separate tally (`+0x1B4`), with the highest level among those talked to (`0x003CFB78`), and it is **not divided by four** like that of the fallen (`0x00223268` versus `0x0021446C`). Measured in Pocky: 1000 in the tally, 1000 to Flynn. The test flags of the debug menu can zero it, the game does not.
+- **Chitchat**: the listener loses one or two turns (`0x003001E8`, `0x003D30CC`), and the icon is spent as for a normal action.
+- **Asking for a companion**: `213` (`0x00318A34`) picks one at random from the stock, or from the field if nobody is there; never one of the enemy's own kind. Accepting costs the companion its life: `10A` (`0x002176EC`) leaves it at zero HP (a message says the enemy takes its life). It is in `Tribute`. It shows at once, with the line: flash on the panel, red veil, screen shake, sound 0x178; 25 steps later the cross, then EMPTY. If it is taken from the stock, only veil and shake.
+- **Asking for HP or MP**: number and flash on Flynn's panel, sounds 0x185 and 0x1B5 (`0x002F7948`, `0x002F7A90`); never below 1 HP. Healing plays 0x1C1, one every five steps, and a marked combatant gets back only one point (`0x002F12EC`, `0x002F7F18`).
+- **The party is visible** while talking, 28 points higher, dimmed except Flynn; the turn icons are not; the answers are on the right. To test a request: `--variabili=13=5,12=1,6=1` (13: 3 HP, 4 MP, 5 a companion).
+- **What you give it is not lost**: `217` and `218` record it on the demon, six things and the money, and when it falls it returns them (`0x003C10F8`).
+- **Anger**: even before talking it can refuse, 5, 15, 25, 40 or 50 times out of a hundred depending on how many actions have hit it (`23C`, `begin_ChkAngry`).
+- **App 55**: a demon that joins learns a skill of the rank of its best one, if it has an empty slot (`10C`, `0x0033BB94`).
 
-Nessun comando dei copioni resta senza codice (25.240 trattative simulate il 30/12, 0 bloccate). I riquadri di soldi e oggetti ci sono. L'App che sta aiutando la dice l'etichetta dell'azione (`13A`, `0x0033B2E0`), per i passi che lo script vuole.
+No script command is left without code (25,240 simulated negotiations, 0 stuck). The money and item panels are there. The App that is helping is named by the action label (`13A`, `0x0033B2E0`), for as many steps as the script asks.
 
-**Demolingual** (App 72) la usa lo script da solo. I demoni con il tono 12, 13 o 14 non si capiscono: senza App lo script alza la bandiera 1120, che la mette in vendita, e chiude; con l'App
-prende l'altro tono della scheda e la trattativa va avanti. Provato con Zaccoum (gruppo 101, `--app=46,72 --solo-flynn=1`).
+The script uses **Demolingual** (App 72) by itself. Demons with tone 12, 13 or 14 cannot be understood: without the App the script sets flag 1120, which puts the App on sale, and closes; with the App
+the demon takes the other tone on its status sheet and the negotiation goes on. Tried with Zaccoum (group 101, `--app=46,72 --solo-flynn=1`).
 
-## Battaglie della storia
+## Story battles
 
-Le bandiere all'inizio della riga (`0x003BC470`, `Formation.ReadEvent`): 0 e 1 chi comincia, 3 si può scappare, 4 non si recluta, 5 nemici già in campo, 6 chi cade resta in piedi, 7 chi muore svanisce in nero, 8 niente premi, 10 niente dadi, 24 fila per sola Agilità, niente
-smarriti e niente Trafuri, 25 l'ondata non si annuncia, 26 telecamera ferma, 27 chi comincia non si fa sentire. La 2, la 9, la 13 e la 23 non le usa nessun incontro.
+The flags at the start of the encounter row (`0x003BC470`, `Formation.ReadEvent`): 0 and 1 who goes first, 3 escape allowed, 4 no recruiting, 5 enemies already on the field, 6 the fallen stay standing, 7 the dead fade to black, 8 no rewards, 10 no random rolls, 24 turn order by Agility only, no
+stray demons and no Trafuri, 25 the wave is not announced, 26 fixed camera, 27 whoever starts makes no cry. No encounter uses 2, 9, 13 or 23.
 
-Un incontro di `EventEncountData` può avere uno script `BtlEventNNN` e una tabella che dice quando chiamarlo: `BattleHook` e `BattleMoment`
-(inizio, nostro turno, turno loro, dopo un'azione, un caduto, vittoria). `BattleCues` è ciò che questi script leggono e comandano. Un
-incontro può averne un altro dietro (`Formation.Next`): le due ondate dell'uomo incappucciato. L'ondata dopo si annuncia ("Reinforcements have appeared!", `0x001B638C`, salvo bandiera 25),
-e se l'incontro non dice chi comincia cominciano i nemici tre volte su dieci, comunque siano fatti (`0x00338FA4`).
+An encounter of `EventEncountData` can have a script `BtlEventNNN` and a table that says when to call it: `BattleHook` and `BattleMoment`
+(start, our turn, their turn, after an action, a fallen combatant, victory). `BattleCues` is what these scripts read and command. An
+encounter can have another one behind it (`Formation.Next`): the two waves of the hooded man. The next wave is announced (with a notice that reinforcements have appeared, `0x001B638C`, unless flag 25 is set),
+and if the encounter does not say who goes first, the enemies do three times out of ten, however they are made (`0x00338FA4`).
 
-Ciò che uno script fa a chi combatte passa da `IArena` (nel visore `Battle.Arena.cs`). Un **posto** è quello che risponde `22E`; -1 è Flynn, -2 tutta la squadra.
+What a script does to the combatants goes through `IArena` (in the viewer, `Battle.Arena.cs`). A **slot** is what `22E` answers; -1 is Flynn, -2 the whole party.
 
-| Che cosa | Comandi |
+| What | Commands |
 |---|---|
-| turno, icone, salute, posti | `195`, `1FE`, `1A5`, `22E`, `22C`, `102` (i PV di Flynn: a uno a terra nessuno parla), `104`, `23C` (quante azioni l'hanno colpito senza debolezze né critici, `0x003CDEC4`) |
-| segni che restano fra una chiamata e l'altra | `21A`–`21C` |
-| PV e PM, mai a zero | `103`, `106`, `227`, `228` (percentuale del massimo, di quanti se ne hanno, o un numero), `229` |
-| potenziamenti: 0 attacco, 1 difesa, 2 agilità, 3 tutti | `223` Flynn, `224` la squadra, `225` un nemico |
-| stati, con o senza resistenza | `220` Flynn, `221` la squadra |
-| icone date o tolte; i nemici rinunciano | `21F`; `243` |
-| striscia del turno e icone nascoste, e di nuovo a posto; i ritratti restano (visto in Pocky col Minotaur) | `21D`, `21E` |
-| chi parla da vicino, scena scura, nemici nascosti | `146`, `147`, `236`, `238` |
-| **i nemici entrano quando lo dice lo script**: escono dal vortice uno ogni quattro passi, col suono, e chi aspetta riparte dopo l'ultimo (23 passi con uno, 35 con quattro; `0x00336E20`, `0x003369F8`) | `241`, `242` |
-| velo colorato, effetto in mezzo alla scena | `246`, `247`; `24C`–`24E` |
-| un nemico che non può cadere, e che cosa succede quando ci arriva | `239`, `27D` |
-| uno che se ne va; la battaglia chiusa dallo script | `139`; `231` (per noi è vinta, senza premi) |
+| turn, icons, health, slots | `195`, `1FE`, `1A5`, `22E`, `22C`, `102` (Flynn's HP: when he is down nobody speaks), `104`, `23C` (how many actions hit the target with no weakness or critical, `0x003CDEC4`) |
+| marks that persist between one call and the next | `21A`–`21C` |
+| HP and MP, never down to zero | `103`, `106`, `227`, `228` (percentage of the maximum, of the current amount, or a number), `229` |
+| stat boosts: 0 attack, 1 defense, 2 agility, 3 all | `223` Flynn, `224` the party, `225` an enemy |
+| ailments, with or without resistance | `220` Flynn, `221` the party |
+| icons given or taken; the enemies give up | `21F`; `243` |
+| turn strip and icons hidden, and put back; the portraits stay (seen in Pocky with the Minotaur) | `21D`, `21E` |
+| close-up of the speaker, darkened scene, hidden enemies | `146`, `147`, `236`, `238` |
+| **enemies come in when the script says**: they come out of the vortex one every four steps, with the sound, and the waiting script resumes after the last one (23 steps with one, 35 with four; `0x00336E20`, `0x003369F8`) | `241`, `242` |
+| colored veil, effect in the middle of the scene | `246`, `247`; `24C`–`24E` |
+| an enemy that cannot fall, and what happens when it gets there | `239`, `27D` |
+| one that leaves; the battle closed by the script | `139`; `231` (for us it counts as won, without rewards) |
 
-Le **Horde** (`Horde`) sono un nemico solo disegnato con tante figure, che si assottigliano con i PV. **Parlano** (`HordeTalk`, `battle/Legion`): all'inizio, se non cominciano loro, con una frase d'arrivo o,
-colpite di sorpresa, un'altra (`0x001B5A04`); e quando invece di agire discutono o litigano (abilità 144 e 145, `+0x45`, `0x003D454C`). Le frasi sono per demone, venti righe di `LegionMsgTable`. Viste a schermo da noi, non in Pocky.
+**Hordes** (`Horde`) are a single enemy drawn as many figures, which thin out with HP. **They talk** (`HordeTalk`, `battle/Legion`): at the start, if they do not go first, with an arrival line or,
+if surprised, a different one (`0x001B5A04`); and when instead of acting they argue or quarrel (skills 144 and 145, `+0x45`, `0x003D454C`). The lines are per demon, twenty rows of `LegionMsgTable`. Seen on screen in our version, not in Pocky.
 
-**I momenti di uno script di battaglia** (`ProTable_*.tbb`, `BattleMoment`; li smista `0x0027E668`): 0 l'inizio, 1 e 2 i turni, 4 la fine di un'azione, 5 un nemico caduto, 6 la fuga riuscita, 8 la vittoria, **9 l'apertura**
-(`0x00334C58`): prima di ogni altra cosa, sfumata la mappa, davanti al fondale vuoto. L'hanno dieci incontri (6, 13, 48, 52, 58, 74, 76, 86, 93, 98); in sei (13, 48, 52, 58, 86, 93) ci si parla, come Kuebiko nel 13: finché parla la squadra non si vede, poi entrano insieme i riquadri e la scena d'inizio, e per ultime le figure (visto in Pocky); negli altri si prepara soltanto un disegno. Il 4 e il 5 possono valere per un demone solo
-(`+1` a 1 e il numero a `+2`). Il 3 e il 7 non li usa nessuno. Agli script si può chiedere tutto ciò che si chiedono i nemici (`EnemyMind.Answer`): "sé" è chi ha appena agito. `041` chiude la finestra che c'è e aspetta (`0x002ED50C`).
+**The moments of a battle script** (`ProTable_*.tbb`, `BattleMoment`; dispatched by `0x0027E668`): 0 the start, 1 and 2 the turns, 4 the end of an action, 5 a fallen enemy, 6 a successful escape, 8 the victory, **9 the opening**
+(`0x00334C58`): before anything else, once the field image has faded, in front of the empty backdrop. Ten encounters have it (6, 13, 48, 52, 58, 74, 76, 86, 93, 98). In six (13, 48, 52, 58, 86, 93) there is talk during it, as with Kuebiko in 13: while the speaker talks the party is not visible, then the panels and the start scene come in together, and the figures last (seen in Pocky); in the others only a drawing is prepared. Moments 4 and 5 can apply to one demon only
+(`+1` set to 1 and the number at `+2`). Nobody uses 3 and 7. Scripts can ask everything that enemies ask (`EnemyMind.Answer`): "self" is whoever has just acted. `041` closes the open window and waits (`0x002ED50C`).
 
-**Le sfide d'allenamento** (*Training Battle* 1-10, incarichi 221-230, incontri 260-269): vedi [eventi](eventi.md). Con la bandiera 24 nella riga, squadra e borsa tornano com'erano, vinta o persa (`0x001B6604`, `Playthrough.Rehearse`), e chi perde non
-muore: l'esito è 4, sfida fallita (`Battle.Ending.Failed`). Gli script sono `Systematic_001`-`010`.
-Non si combatte con la propria squadra: `battle/Systematic.tbb` (`DrillSheet`, `0x0033B02C`; la riga la dice l'incontro a `+4`) dà a Flynn livello, vestiti, PV, PM, statistiche e abilità, presta i demoni e la borsa, e conta il tempo.
-Quando la mano è passata tante volte quante ne dice il limite meno una, coi nemici ancora in piedi, è persa (`0x001FD358`): nella seconda sfida c'è un turno solo. Va rilanciata la sonda (`battaglia`): senza il file si combatte coi propri e senza limite.
+**The training battles** (*Training Battle* 1-10, quests 221-230, encounters 260-269): see [events](events.md). With flag 24 in the row, party and bag go back to how they were, won or lost (`0x001B6604`, `Playthrough.Rehearse`), and the loser does not
+die: the outcome is 4, challenge failed (`Battle.Ending.Failed`). The scripts are `Systematic_001`-`010`.
+You do not fight with your own party: `battle/Systematic.tbb` (`DrillSheet`, `0x0033B02C`; the encounter names the row at `+4`) gives Flynn level, clothes, HP, MP, stats and skills, lends the demons and the bag, and counts the time.
+When the turn has passed as many times as the limit says minus one, with enemies still standing, the battle is lost (`0x001FD358`): the second challenge has a single turn. The converter must be run again (`battaglia`): without the file you fight with your own party and with no limit.
 
-**Come si lascia il campo** (`Parting`, incontri della storia, byte `+0B`; `0x001FD804`, `0x001B6504`): di solito nero in dieci passi; 3 taglia e basta (sei incontri seguiti da una scena, e il 43); 1 fa girare
-`battle/Common/btlfade.bf`, un suono e il fumo bianco in 101 passi, e la mappa riaffiora dal bianco. Sono dodici incontri (12, 15, 16, 27, 32, 38, 40, 49, 50, 51, 98, 99), non solo i signori dei Domini nei sogni. Il bianco sta nella finestra della battaglia, che va a dormire appena prima della mappa: lo toglie `BattleTale.Uncover`, e da lì lo apre la mappa. Va rilanciata la sonda (`battaglia`): senza il
-file si chiude come prima.
+**How the battle screen is left** (`Parting`, story encounters, byte `+0B`; `0x001FD804`, `0x001B6504`): usually black in ten steps; 3 cuts and nothing else (six encounters followed by a scene, and 43); 1 runs
+`battle/Common/btlfade.bf`, a sound and white smoke over 101 steps, and the field resurfaces from the white. There are twelve such encounters (12, 15, 16, 27, 32, 38, 40, 49, 50, 51, 98, 99), not only the Domain lords in the dreams. The white is in the battle window, which goes to sleep just before the field: `BattleTale.Uncover` removes it, and the field opens from there. The converter must be run again (`battaglia`): without the
+file the battle closes as usual.
 
-**La barriera di Xi Wangmu** (incontro 31): `245` la alza e la toglie. Finché c'è, ogni colpo a un nemico vale 1, di PV e di PM (`0x003CD430`, `BattleRules.Warded`); al terzo colpo parte la scena
-in cui cade, e in fondo `25D` fa ricominciare il turno: tutte le icone di quando era cominciato e la fila rifatta (`0x00327D24`). Prima da noi si poteva ferirla, e batterla, senza la scena.
-Confrontata con Pocky: i due Gaeani stanno sopra il bagliore (disegno 111, `0x0030A0B8`), altrimenti si slavano; gli effetti di `24E` si aprono davanti alla telecamera (posto 6, `0x00282A90`, `0x003DDA68`), non al centro del campo;
-e con `24F`, come nei momenti dello script che non sono turni, l'inquadratura di lato torna di fronte (`0x002E4008`, `0x003C7988`). Resta che nel gioco la scena parte prima che la telecamera torni dall'azione: una dissolvenza sola, da noi due in fila.
+**Xi Wangmu's barrier** (encounter 31): `245` raises and removes it. While it is up, every hit on an enemy is worth 1, of HP and of MP (`0x003CD430`, `BattleRules.Warded`); at the third hit the scene
+in which it falls starts, and at the end `25D` restarts the turn: all the icons it had at the start, and the order rebuilt (`0x00327D24`).
+Compared with Pocky: the two Gaians are drawn over the glow (drawing 111, `0x0030A0B8`), otherwise they wash out; the `24E` effects open in front of the camera (place 6, `0x00282A90`, `0x003DDA68`), not in the middle of the field;
+and with `24F`, as in script moments that are not turns, the side view goes back to the front (`0x002E4008`, `0x003C7988`). One difference remains: in the game the scene starts before the camera returns from the action, with a single fade, while we do two in a row.
 
-**Il coro** (`Choir`, `0x0028DF98`, `0x00116954`): un'Orda non parla in una finestra. Ogni riga della frase è un fumetto suo, in uno dei cinque posti dello schermo di sopra, mescolati ogni volta, e
-arriva con un ritardo a caso fino a dieci passi. Le voci sono cinque finché ne resta il 70%, quattro fino al 40%, poi tre (`0x0024BB80`). Confrontato con Pocky nell'incontro 33: posti, larghezze e lettere uguali; il carattere è quello da 14 (misurato, dove lo sceglie non è stato trovato). Lo chiedono `25B` (`LegionScr`), `123` (le trattative di gruppo) e
-**`235`**, che nelle battaglie della storia credevamo una cosa della musica: le Lilim dell'incontro 33, il branco degli incarichi 148–152 e altre erano mute.
+**The chorus** (`Choir`, `0x0028DF98`, `0x00116954`): a Horde does not talk in a dialogue window. Each line of the phrase is a speech bubble of its own, in one of five places on the top screen, shuffled every time, and
+arrives with a random delay of up to ten steps. There are five voices while 70% of the horde remains, four down to 40%, then three (`0x0024BB80`). Compared with Pocky in encounter 33: same places, widths and letters; the font is size 14 (measured; where the game chooses it was not found). It is requested by `25B` (`LegionScr`), `123` (group negotiations) and
+**`235`**, which in story battles is not a music command: without it the Lilim of encounter 33, the pack of quests 148–152 and others are mute.
 
-### Chi parla da vicino si muove
+### The close-up of the speaker moves
 
-**Confrontati in Pocky** (31/12) Thunderbird, Ometeotl e Inferno: stesso posto, stessi colori, stessa somma delle luci; Ometeotl gira in senso orario, con la testa che va a destra.
+**Compared in Pocky**: Thunderbird, Ometeotl and Inferno: same position, same colors, same sum of the lights; Ometeotl rotates clockwise, with the head going to the right.
 
-**Più disegni dicono lo stesso ritaglio** della tabella (167 di `devbu` su 613, 165 di `stbustup` su 614): il numero si cerca dentro il foglio (`0x002BF6D0`, `SpriteTable.Numbered`), mai scorrendo i ritagli. Finché la lettura dava ogni ritaglio a un foglio solo, Aniel, Cu Chulainn, Orthrus, Asmodeus, Lucifer e altri non avevano né busto né ritratto.
+**Several drawings name the same clip** of the table (167 out of 613 in `devbu`, 165 out of 614 in `stbustup`): the number is looked up inside the sheet (`0x002BF6D0`, `SpriteTable.Numbered`), never by walking through the clips. A reader that assigns each clip to only one sheet leaves Aniel, Cu Chulainn, Orthrus, Asmodeus, Lucifer and others with neither bust portrait nor portrait.
 
-Il disegno grande (`tex/devbu.ttd`) non è fermo: galleggia di quattro punti, sedici passi in giù e ventiquattro in su, più uno a ogni svolta, per punti interi (`asr #12` in `0x002BEF70` e `0x003883C0`); prima compare in otto passi. Traccia uguale a Pocky passo per passo (31/12, `e614_01`, `e697_02`). Una trentina di demoni ha un modo suo, scritto nella sua riga (`NKMBaseTable` 1, `+0xA2`): i lampi di Thunderbird, l'alone di
-Vidofnir e di Amaterasu, il cuore di Virtue, l'occhio di Slime, e Ometeotl che ogni otto secondi si capovolge e mostra l'altra faccia. Regole in `TalkerPose`: quali pezzi `0x0032C630`, quale moto `0x00199700`, i passi `0x002063C4`, in che ordine e
-quali si sommano `0x00330068`. I fogli con più pezzi prima si vedevano interi, pezzi di scorta compresi, e senza la trasparenza del ritaglio (Raiju 90%, Inferno 75%).
+The large drawing (`tex/devbu.ttd`) is not still: it floats by four points, sixteen steps down and twenty-four up, plus one at each turnaround, by whole points (`asr #12` in `0x002BEF70` and `0x003883C0`); before that it appears in eight steps. The trace is identical to Pocky step by step (`e614_01`, `e697_02`). About thirty demons have a behavior of their own, written in their row (`NKMBaseTable` 1, `+0xA2`): the lightning of Thunderbird, the halo of
+Vidofnir and of Amaterasu, the heart of Virtue, the eye of Slime, and Ometeotl, which every eight seconds flips over and shows its other face. Rules in `TalkerPose`: which pieces `0x0032C630`, which motion `0x00199700`, the steps `0x002063C4`, in what order and
+which ones are additive `0x00330068`. Sheets with several pieces must not be drawn whole (spare pieces would show) and need the transparency of the clip (Raiju 90%, Inferno 75%).
 
-I moti sono pacchi nel programma: tratti (da, a, in quanti passi) e, per ogni moto, la fila dei tratti di posto, trasparenza e grandezza, che vanno ognuno per conto suo (`MotionPack`, `SpriteMover`; `0x002BF030`, `0x002BF9F0`). Finire un tratto costa un
-passo in più. **Tutti i menu usano lo stesso formato**: ciò che oggi è misurato a occhio o in Pocky si può leggere da lì, basta trovare il pacco (chi lo prepara chiama `0x002C32F8`). Per guardarli tutti: `Faces.tscn -- --demoni=50,169 --foto-in=CARTELLA
---ai-passi=40,140`. Serve la sonda, parte battaglia (`parlanti/ritagli.ttd`, `parlanti/moti.bin`); senza, restano fermi come prima.
+The motions are packs inside the program: segments (from, to, in how many steps) and, for each motion, the lists of segments for position, transparency and size, each running on its own (`MotionPack`, `SpriteMover`; `0x002BF030`, `0x002BF9F0`). Finishing a segment costs one
+extra step. **All menus use the same format**: what today is measured by eye or in Pocky can be read from there; it is enough to find the pack (whoever prepares it calls `0x002C32F8`). To look at all of them: `Faces.tscn -- --demoni=50,169 --foto-in=CARTELLA
+--ai-passi=40,140`. The converter is needed, battle part (`parlanti/ritagli.ttd`, `parlanti/moti.bin`); without it the drawings stay still.
 
-## Il demone smarrito
+## The stray demon
 
-Il vento può portare via un demone della squadra (`Ailment.Lost`, stato 10, probabilità 1). Non è caduto: PV e PM restano suoi, ma non combatte, non prende esperienza e nessuna cura lo riporta, nemmeno il terminale (`0x00249D6C`).
-Ai nemici e a Flynn il gioco lo toglie subito (`0x003BD164`).
+The wind can carry off a party demon (`Ailment.Lost`, ailment 10, probability 1). It has not fallen: it keeps its HP and MP, but it does not fight, gains no experience and no healing brings it back, not even the terminal (`0x00249D6C`).
+The game removes this ailment from enemies and from Flynn right away (`0x003BD164`).
 
-All'inizio di ogni battaglia si conta che è mancato (`0x003BF140`), poi, se non è una battaglia della storia, si tira (`0x003BF1B8`): 25%, 75, 90 e poi 99. Se torna, **al posto dei nemici** si presenta lui: `stray_Main` di `talk.bf`, con le
-sue battute, il verso, "return" e una volta su due un oggetto. Non si combatte. Regole in `Straying`, scena in `Battle.Welcome`. Si prova con `Battle.tscn -- --smarrito=9 --legge=1`.
-Non letti: che cosa succede sulla mappa al nemico che si era toccato (da noi come dopo una fuga), e il bit di `+0x44A8` che li fa tornare sempre.
+At the start of every battle, the fact that it went missing is counted (`0x003BF140`); then, if it is not a story battle, a roll is made (`0x003BF1B8`): 25%, 75, 90 and then 99. If it comes back, it shows up **in place of the enemies**: `stray_Main` of `talk.bf`, with its
+lines, its cry, "return" and one time in two an item. There is no fight. Rules in `Straying`, scene in `Battle.Welcome`. Test it with `Battle.tscn -- --smarrito=9 --legge=1`.
+Not read: what happens on the field to the enemy that had been touched (we treat it as after an escape), and the bit of `+0x44A8` that makes stray demons always return.
 
-## Le voci di chi accompagna Flynn
+## The voices of Flynn's companions
 
-`btlGuestVoceTable.tbb`, righe da 80 byte (ne dichiara 76): ospite, demone da proteggere, tre gruppi di sei voci (`GuestVoices`). Si tira fra quelle del gruppo, mai la stessa di prima (`0x00245BE8`).
+`btlGuestVoceTable.tbb`, rows of 80 bytes (it declares 76): partner, demon to protect, three groups of six voice clips (`GuestVoices`). One of the group is picked at random, never the same as the previous one (`0x00245BE8`).
 
-- **All'inizio** (`0x00338E6C`): 24 passi dopo il suono `1D4`. Misurato in Pocky con Walter, `800202`. Tace se torna uno smarrito, contro una schiera e se la battaglia comincia con una scena.
-- **Quando tocca a lui** (`0x003091D8`), se nessun'altra voce è in corso. Misurato in Pocky, `800208`.
-- **La terza non si sente mai.** `0x00338938` la chiede quando l'ospite viene rimesso in piedi (evento `0x33`: bit `0x800` del risultato per chi sta dal posto 54 in su, `0x00339310`; bit `0x80`, che mette solo la rianimazione a `0x003BD2EC`).
-  Ma `0x003BCFD8`, che mette e toglie gli stati, salta chi ha il segno `0x20`, e quel segno è l'ospite: misurato in Pocky, Flynn ha `7` e Walter `0x21`. Fatto cadere Flynn con Walter accanto: nessuna voce.
+- **At the start** (`0x00338E6C`): 24 steps after sound `1D4`. Measured in Pocky with Walter, `800202`. Silent if a stray demon is returning, against a horde, and if the battle begins with a scene.
+- **When the partner's turn comes** (`0x003091D8`), if no other voice is playing. Measured in Pocky, `800208`.
+- **The third is never heard.** `0x00338938` asks for it when the partner is put back on its feet (event `0x33`: bit `0x800` of the result for those from position 54 up, `0x00339310`; bit `0x80`, which only revival sets at `0x003BD2EC`).
+  But `0x003BCFD8`, which sets and removes ailments, skips those with mark `0x20`, and that mark is the partner: measured in Pocky, Flynn has `7` and Walter `0x21`. With Flynn knocked down next to Walter: no voice.
 
-Si provano con `--ospite=4 --traccia=1`; quella dell'inizio c'è solo arrivando dalla mappa, quindi col pilota.
+Test them with `--ospite=4 --traccia=1`; the one at the start only happens when coming from the field, so with the automatic player.
 
-## I versi dei demoni
+## Demon cries
 
-`devilVoceTable.tbb`: per ogni razza quattro gruppi di voci, da 8, 8, 5 e 3 posti (`DemonVoices`). Si tira fra il primo e l'ultimo pieno (`0x002954CC`). Il caso dei versi è a parte da quello delle regole.
+`devilVoceTable.tbb`: for each race four groups of voice clips, of 8, 8, 5 and 3 places (`DemonVoices`). One is picked between the first and the last filled place (`0x002954CC`). The randomness of the cries is separate from that of the rules.
 
-- **Cominciano i nemici** (`0x0023F65C`): parla il primo a cui tocca, gruppo 3, poco prima che la mappa si sciolga. Misurato in Pocky: cinque semi su cinque. Se comincia la squadra, silenzio.
-- **Comando `252`** (`0x00312B8C`): l'araldo dell'incontro, gruppo 3, solo se non hanno cominciato i nemici. Che l'araldo stia al byte 6 della riga è dedotto: lo hanno 79 incontri su 81 con quel comando.
-- **Comando `255`** (`0x0030BB60`): demone e gruppo li dice lo script. Trattative, incontri della storia, crescita (lì il demone lo dà il comando `070`).
-- **Mutazione di un'abilità**: gruppo 3 a cosa fatta (`0x0018EB4C`).
+- **The enemies go first** (`0x0023F65C`): the first to act speaks, group 3, shortly before the field image dissolves. Measured in Pocky: five seeds out of five. If the party goes first, silence.
+- **Command `252`** (`0x00312B8C`): the herald of the encounter, group 3, only if the enemies did not go first. That the herald is at byte 6 of the row is inferred: 79 of the 81 encounters with that command have it.
+- **Command `255`** (`0x0030BB60`): the script names demon and group. Negotiations, story encounters, growth (there command `070` gives the demon).
+- **Mutation of a skill**: group 3 once it is done (`0x0018EB4C`).
 
-## Dove stanno i nemici
+## Where enemies stand
 
-- **Il file del gruppo** (`battle/pos_arrange`, `0x0033A250`): nemico per nemico, e solo la X. Chi non è nominato, o lo è con un altro disegno, tiene il posto d'ufficio.
-- **I posti d'ufficio** (`0x0023F8F8`, `Arrangement.Abreast`): uno accanto all'altro, 2,5 pixel fra una figura e la vicina, la fila centrata; se è più larga di 35 comincia dal bordo sinistro
-  e a destra esce. Accanto a una schiera la fila sta più avanti (15) ed è larga 20. Ne hanno bisogno 41 gruppi senza file con più di un nemico, e quelli il cui file parla di altri demoni.
-- Misurato in Pocky col gruppo 17, quattro figure di larghezza diversa: -7,980, -1,374, 4,297, 8,974; da noi gli stessi numeri (`attrezzi/fila.py`).
+- **The group file** (`battle/pos_arrange`, `0x0033A250`): enemy by enemy, and only the X. An enemy that is not named, or is named with a different drawing, keeps the default position.
+- **Default positions** (`0x0023F8F8`, `Arrangement.Abreast`): side by side, 2.5 pixels between one figure and the next, the row centered; if it is wider than 35 it starts at the left edge
+  and overflows on the right. Next to a horde the row stands farther forward (15) and is 20 wide. They are needed by 41 groups without a file that have more than one enemy, and by those whose file speaks of other demons.
+- Measured in Pocky with group 17, four figures of different width: -7.980, -1.374, 4.297, 8.974; we get the same numbers (`attrezzi/fila.py`).
 
-**Ciò che uno script fa alla squadra si vede e si sente** (31/12; prima cambiavano solo i valori). `103` e `106`: il numero sul ritratto e il suono di un colpo (`0x185`, `0x1B5` per i PM; `0x002F7948`). `227` e `228`: uno dopo l'altro, 8 passi a testa,
-un suono solo (`0x00300538`). `229`: numero, suono `0x1C1`, e se la **terza cifra** è più di zero passano veleno, panico, sonno, blocco e malattia (`0x002F1330`, maschera `0x3E0`; la usano sette script, e il `107` delle trattative fa lo stesso). `220` e `221`: preso
-`0x1BD`, resistito la parola "Block!" e `0x1EA` (`0x003003F4`). `223`–`225`: la regia `commonUp` o `commonDw`, una volta sola anche quando la cifra è 3; con zero niente (`0x0030B840`). L'effetto viola su Flynn col Minotaur è stato visto accanto a Pocky; gli altri sono letti.
+**What a script does to the party can be seen and heard.** `103` and `106`: the number on the portrait and the sound of a hit (`0x185`, `0x1B5` for MP; `0x002F7948`). `227` and `228`: one after the other, 8 steps each,
+a single sound (`0x00300538`). `229`: number, sound `0x1C1`, and if the **third digit** is greater than zero, poison, panic, sleep, immobilization and sickness go away (`0x002F1330`, mask `0x3E0`; seven scripts use it, and `107` of negotiations does the same). `220` and `221`: when the ailment sticks,
+`0x1BD`; when resisted, the word "Block!" and `0x1EA` (`0x003003F4`). `223`–`225`: the staging `commonUp` or `commonDw`, only once even when the digit is 3; with zero, nothing (`0x0030B840`). The purple effect on Flynn with the Minotaur was seen side by side with Pocky; the others were read.
 
-## Gli incontri della storia a tappeto accanto a Pocky (31/12)
+## All story encounters next to Pocky
 
-Tutti e 401 sono partiti in Pocky (`battaglie_pocky.py`) e da noi (`incontri.sh`, con `--traccia=1`): chi c'è, musica, frasi, comandi dello script. **389 uguali in tutto**; i 12 che restano non sono difetti: tre sono il primo incontro di un nostro giro (la
-musica era un'altra), quattro (226-229) da noi arrivano alla seconda ondata perché si vince, cinque sono allenamenti e boss con bandiere che dipendono da come va la battaglia.
-**Che cosa fanno i nemici**: `attrezzi/repertorio` gioca ogni incontro trecento volte senza grafica e scrive tutte le abilità che i nemici possono scegliere. Delle 986 coppie incontro-abilità viste in Pocky, 983 ci sono anche da noi; le altre tre sono un
-ospite e l'allenamento 262, dove il gioco presta la squadra e il repertorio no.
-Trovati e corretti così: `241`/`242` (otto incontri: chi entrava a comando affiorava senza vortice né suono, e il suono partiva prima), e nel giro degli incontri il preludio dello script, che in partita si vedeva già.
-Non dice ancora niente su immagini, danni in quegli incontri e frequenza con cui ogni abilità è scelta.
+All 401 were started in Pocky (`battaglie_pocky.py`) and in our engine (`incontri.sh`, with `--traccia=1`): who is there, music, phrases, script commands. **389 are identical in everything**; the 12 that remain are not defects: three are the first encounter of one of our batches (the
+previous music was different), four (226-229) reach the second wave in our run because the battle is won, and five are training battles and bosses with flags that depend on how the battle goes.
+**What the enemies do**: `attrezzi/repertorio` plays every encounter three hundred times without graphics and writes down all the skills the enemies can choose. Of the 986 encounter-skill pairs seen in Pocky, 983 also occur in our engine; the other three are a
+partner and training battle 262, where the game lends the party and the tool does not.
+The comparison also checks the entrance of enemies called by `241`/`242` (eight encounters: vortex and sound at the right time) and the prelude of the script.
+It says nothing yet about images, about damage in those encounters, or about how often each skill is chosen.
 
-## Ogni colpo rigiocato (31/12)
+## Every hit replayed
 
-Dai registri di Pocky degli incontri a tappeto (401 della storia e 1142 gruppi a caso) `confronta.sh registri/battaglie` e `confronta.sh registri/battaglie-caso` prendono ogni azione, danno a `BattleRules` lo stesso stato e lo stesso seme, e guardano esito, danno e **seme finale**.
+From the Pocky logs of the full encounter runs (401 story encounters and 1,142 random groups), `confronta.sh registri/battaglie` and `confronta.sh registri/battaglie-caso` take every action, give `BattleRules` the same state and the same seed, and check outcome, damage and **final seed**.
 
-- **Storia: 2854 azioni su 2856. A caso: 10.087 su 10.087.** Registri mirati di prima (armi, passive, contrattacchi): 2416 su 2417. Le due della storia non sono regole: Flynn con la spada del prologo, che il registro non dice, e un compagno che risponde senza essersi mai visto.
-- Righe che l'attrezzo non rifà: 123 "perse" e 71 "non lette", cioè registri che finiscono a metà di un'azione e chi passa il turno.
-- **Difetti trovati così, e corretti**:
-  - il danno usciva **di un punto più alto** in 179 colpi: il gioco moltiplica per 1/3 e per 0,01, noi dividevamo, e tiene insieme prima i due potenziamenti (`0x003BEB40`, `0x003BEDD0`). Quando il conto esatto è un intero, il suo resta un filo sotto e troncando perde un punto. Dopo un critico, i colpi seguenti di una raffica valgono ×1,5×0,66667, non ×1 (`0x00228B14`);
-  - le passive che riparano dagli stati si applicano **prima** del limite "mai sotto la metà" (`0x003BDABC`), non dopo: proteggevano troppo;
-  - con la bandiera 24, il dado degli stati (sopra).
-- **Chi c'è**: in tutti i gruppi a caso i nemici sono quelli chiesti. **Schede**: 642 specie viste in Pocky, uguali alle nostre in PV, PM, statistiche e resistenze. **Scelte**: 3643 coppie incontro-abilità viste nel gioco, tutte possibili anche da noi.
-- **Resti di lavorazione**, da non rifare: un ×3 al danno se `+0x92` (fisico) o `+0x94` (magico) sono accesi, ma il gioco li azzera e basta (`0x003D4850`, `0x003D48AC`; nessuno scrive altro con `0x002553C0`); le passive 467, 468 e 469, che moltiplicano per 1,5, 2 e 2,5 contro chi ha il segno `0x100`, si chiamano "Dummy".
+- **Story: 2854 actions out of 2856. Random: 10,087 out of 10,087.** Earlier targeted logs (weapons, passives, counterattacks): 2416 out of 2417. The two story differences are not rules: Flynn with the prologue sword, which the log does not mention, and a companion that counters without ever having been seen.
+- Rows that the tool does not replay: 123 "perse" (lost) and 71 "non lette" (not read), that is, logs that end in the middle of an action and passed turns.
+- **Rules that only this replay showed**:
+  - the game multiplies by 1/3 and by 0.01 where a division would seem natural, and combines the two stat boosts first (`0x003BEB40`, `0x003BEDD0`). When the exact result is an integer, the game's value stays a hair below it and truncation loses one point: dividing instead gives damage **one point higher** (179 hits). After a critical hit, the following hits of a volley are worth ×1.5×0.66667, not ×1 (`0x00228B14`);
+  - passives that protect from ailments apply **before** the "never below half" limit (`0x003BDABC`), not after: applied after, they protect too much;
+  - with flag 24, the ailment roll (above).
+- **Who is there**: in all the random groups the enemies are those requested. **Status sheets**: 642 species seen in Pocky, identical to ours in HP, MP, stats and resistances. **Choices**: 3643 encounter-skill pairs seen in the game, all possible in our engine too.
+- **Development leftovers**, not to be reimplemented: a ×3 on damage if `+0x92` (physical) or `+0x94` (magic) are set, but the game only ever zeroes them (`0x003D4850`, `0x003D48AC`; nothing else writes them with `0x002553C0`); passives 467, 468 and 469, which multiply by 1.5, 2 and 2.5 against those with mark `0x100`, are named "Dummy".
 
-## I numeri delle cure
+## Healing numbers
 
-Il numero dice **quanto vale la cura**, non quanto mancava: Dia su chi ha perso 3 PV scrive 70, Healing Water 50, Recarmdra i PV massimi. Chi è già pieno non ha numero, salvo quando i quattro Smirk ridanno metà di tutto
-(`0x003CA558`, `0x0027E1A0`: lì nessuno guarda se serve). Il prezzo in PV di Recarmdra e Blood Ritual non ha nessun numero. Misurato in Pocky con i PV scritti nelle schede dei combattenti (`0x086F8100` + 0x288 a posto: PV a `+0x1A2` e `+0x1B4`,
-massimi a `+0x1A4` e `+0x1B6`; PM due posti dopo). Basta che serva **una sola cosa** e si leggono tutte: Soma su chi ha i PV pieni scrive "75 HP" e poi "52 MP". Chi si sacrifica perde i PV al passo dell'ultima mossa di telecamera
-della sua riga di regia (`Staging.Pays`, `$N` in `regia.txt`; 120 se non ne ha: `0x003D50D8`, `0x003D531C`, `0x003D5564`): 14 passi dopo il colpo con Recarmdra, poi cade in altri 25 (`0x003D5548`).
+The number says **how much the healing is worth**, not how much was missing: Dia on someone who lost 3 HP writes 70, Healing Water 50, Recarmdra the maximum HP. Someone already full gets no number, except when the four Smirks give back half of everything
+(`0x003CA558`, `0x0027E1A0`: there nobody checks whether it is needed). The HP price of Recarmdra and Blood Ritual has no number. Measured in Pocky with the HP written into the combatants' status sheets (`0x086F8100` + 0x288 per slot: HP at `+0x1A2` and `+0x1B4`,
+maximums at `+0x1A4` and `+0x1B6`; MP two places further). It is enough that **one thing** is needed and all are written: Soma on someone with full HP writes "75 HP" and then "52 MP". Whoever sacrifices themselves loses the HP at the step of the last camera move
+of their staging row (`Staging.Pays`, `$N` in `regia.txt`; 120 if there is none: `0x003D50D8`, `0x003D531C`, `0x003D5564`): 14 steps after the hit with Recarmdra, then falls 25 later (`0x003D5548`).
 
-## Azioni su più bersagli: uno alla volta
+## Actions on several targets: one at a time
 
-Il gioco non colpisce mai tutti insieme. Fa la fila dei bersagli (`0x003CF724`) e la gira uno per uno (`0x003D3F1C`); a ogni posto la regia aggiunge il suo passo `=N` (+0x194).
+The game never hits everyone at once. It builds a queue of targets (`0x003CF724`) and goes through it one by one (`0x003D3F1C`); at each position the staging adds its step `=N` (+0x194).
 
-- **Aspettano il posto** effetto e suono sul bersaglio (`0x003D45B4`), numero, PV e PM, parola, lampo del riquadro, scossa, cura (`0x003CE7AC`). Il numero aspetta anche i colpi già presi (`0x003CD9B8`): `BattleRules.Places`, `Staging.NumberWaits`.
-- **Le cadute di modo 4** (147 azioni, fra cui Maragion) aspettano anche il posto (`0x003CDD00`, `Staging.FallWaits`).
-- **Le icone** se ne vanno con l'ultimo della fila; il riquadro cambia i PV un passo prima che compaia il numero (tutt'e due misurati con Maragion su quattro).
-- **Chi si salta**: una cura (tipo 3) salta chi non ne ha bisogno; un potenziamento no, anche se è già al massimo; un attacco non apre l'effetto su chi riflette o assorbe, che ha la sua sfera.
-- **A caso**: ogni colpo è un posto suo (`0x003D4750`). Per sapere prima chi sarà colpito, `BattleRules.Line` prova l'azione su copie dei combattenti e rimette a posto i dadi.
-- Con la **battaglia automatica** le attese sono zero (`0x002934D4`).
-- Misurato: Media 5 passi a testa, Maragion 8, Tarukaja 5. Gli schizzi (caselle 12-15) invece si aprono una volta sola, fuori dalla fila (`0x003D4D0C`).
+- **What waits for its position**: effect and sound on the target (`0x003D45B4`), number, HP and MP, word, panel flash, screen shake, healing (`0x003CE7AC`). The number also waits for the hits already taken (`0x003CD9B8`): `BattleRules.Places`, `Staging.NumberWaits`.
+- **Mode 4 falls** (147 actions, Maragion among them) also wait for the position (`0x003CDD00`, `Staging.FallWaits`).
+- **The icons** are spent with the last of the queue; the panel changes the HP one step before the number appears (both measured with Maragion on four).
+- **Who is skipped**: healing (type 3) skips those who do not need it; a stat boost does not, even if already at maximum; an attack does not open its effect on a target that repels or absorbs, which has its own sphere.
+- **Random**: each hit is a position of its own (`0x003D4750`). To know in advance who will be hit, `BattleRules.Line` tries the action on copies of the combatants and restores the random rolls.
+- In **auto-battle** the waits are zero (`0x002934D4`).
+- Measured: Media 5 steps each, Maragion 8, Tarukaja 5. Splashes (cells 12-15) instead open only once, outside the queue (`0x003D4D0C`).
 
-**Oggetti che lanciano un'abilita'**, provati in Pocky (`oggetti.py`, 31/12): Attack Mirror, Magic Mirror e Tetraja Stone valgono come l'abilita', costano un'icona intera e un oggetto. Dekaja, Dekunda e Summon Stone quando non servirebbero a niente non partono:
-e' la stessa regola delle abilita' grigie (`BattleRules.Idle`). Nessuno dei tre oggetti che rialzano (13, 14 e 22) ha PM nella tabella: la domanda non si pone.
+**Items that cast a skill**, tried in Pocky (`oggetti.py`): Attack Mirror, Magic Mirror and Tetraja Stone work like the skill, cost a full icon and one item. Dekaja, Dekunda and Summon Stone do not fire when they would be useless:
+it is the same rule as for greyed-out skills (`BattleRules.Idle`). None of the three reviving items (13, 14 and 22) has MP in the table, so the question does not arise.
 
-### L'ingresso, passo per passo (confrontato il 01/01)
+### The entrance, step by step
 
-Contato dal primo vortice che si vede, in Pocky e da noi, con le schiere 686, 687, 688, 693, 698, 681 e 703 e con una coppia di nemici (gruppo 121).
+Counted from the first visible vortex, in Pocky and in our engine, with hordes 686, 687, 688, 693, 698, 681 and 703 and with a pair of enemies (group 121).
 
-- **Le figure prendono corpo** 4 passi dopo il vortice, in 5; quelle di una schiera 3 dopo, in 4 (`0x0023FD38`, tabella `0x00439A20`), piu' i due che il vortice ci mette ad aprirsi. Da noi aspettavano 10: si vedevano quattro e cinque passi tardi.
-- **Quanto e' grande il vortice**: 5,6 per la distanza della figura dalla telecamera, divisa per quella della telecamera dal centro (`0x002249C0`). Era una costante: sulle file lontane tornava per caso, su quelle vicine era quasi il doppio. Sui
-  nemici singoli della fila davanti la regola e' letta, non confrontata.
-- **Il coro**: la prima voce parte sempre subito (`0x0028E93C` rimette a zero il suo ritardo), le altre fino a dieci passi dopo. Il fumetto diventa grande in 4 passi e si vede del tutto in 8, la scritta esce al nono; andandosene resta intero un passo,
-  gia' senza scritta, poi due terzi, un terzo, niente. La prima voce si vede 26 passi dopo il primo vortice, con 8, 12 o 19 figure: misurato, il lavoro che fa aspettare non trovato.
-- **Una schiera che non ha niente da dire** (non sta in `LegionMsgTable`: 681, 703-722) fa come gli altri nemici: le icone PLAYER entrano coi vortici.
-- Le schiere 703-722 (gruppi 50-69) sono avanzi: nessuna zona le estrae. Da noi facevano cadere la battaglia, perche' non hanno un ritratto loro; adesso una schiera si giudica dalle figure.
+- **The figures take shape** 4 steps after the vortex, in 5; those of a horde 3 after, in 4 (`0x0023FD38`, table `0x00439A20`), plus the two that the vortex takes to open.
+- **How big the vortex is**: 5.6 times the distance of the figure from the camera, divided by the distance of the camera from the center (`0x002249C0`). It is not a constant: a constant happens to match on the far rows, but on the near ones it is almost double. On
+  single enemies of the front row the rule was read, not compared.
+- **The chorus**: the first voice always starts at once (`0x0028E93C` resets its delay), the others up to ten steps later. The bubble grows large in 4 steps and is fully visible in 8, the text comes out at the ninth; when leaving it stays whole for one step,
+  already without text, then two thirds, one third, nothing. The first voice shows 26 steps after the first vortex, with 8, 12 or 19 figures: measured, the work that causes the wait was not found.
+- **A horde that has nothing to say** (not in `LegionMsgTable`: 681, 703-722) behaves like other enemies: the PLAYER icons come in with the vortices.
+- Hordes 703-722 (groups 50-69) are leftovers: no area draws them. They have no portrait of their own, so a horde must be judged by its figures, or the battle crashes.
 
-**Per rifarlo**: `sh attrezzi/pilota.sh schiera.txt 42 --gruppo=31`. `--gruppo=N` adesso impone il gruppo anche agli incontri della mappa, e nel copione `scatti 1 lotta` fotografa solo mentre si combatte.
-La prima riga del registro del pilota dice quali miglioramenti nostri sono accesi: nei confronti devono essere tutti spenti ("animazioni fluide no, filtro Off, 3D al 100%"), ed e' cosi' da solo con pilota, tasti e foto.
+**To redo it**: `sh attrezzi/pilota.sh schiera.txt 42 --gruppo=31`. `--gruppo=N` also forces the group on field encounters, and in the pilot script `scatti 1 lotta` takes screenshots only while fighting.
+The first line of the pilot log says which of our enhancements are on: in comparisons they must all be off ("animazioni fluide no, filtro Off, 3D al 100%", that is, no smooth animation, no filter, 3D at 100%), and this happens automatically with the automatic player, scripted keys and screenshots.
 
-### Dopo un discorso (misurato il 01/01, Minotaur, incontro 8, Flynn solo)
+### After a dialogue
 
-Contato dal passo in cui il testo sparisce. Chiusa la scena (`0x003C7988`) il gioco rifa' da capo il respiro che c'e' dopo ogni azione; chi conta i passi non l'ho trovato.
+Measured with the Minotaur, encounter 8, Flynn alone. Counted from the step in which the text disappears. Once the scene is closed (`0x003C7988`) the game redoes from the start the pause that follows every action; what counts the steps was not found.
 
-| | Gioco | Noi, prima | Noi, adesso |
-|---|---|---|---|
-| Discorso a meta' battaglia, icone rimaste: torna il menu | 15 | 17 | 15 |
-| Lo stesso, icone finite: entrano le icone nemiche | 20 | 17 | 20 |
-| e la striscia PLAYER | torna e se ne va subito | non tornava | torna e se ne va |
-| Discorso d'apertura: dalla prima icona al menu | 5 | 1 | 5 |
+| | Game and Burroughs |
+|---|---|
+| Dialogue in mid-battle, icons left: the menu comes back | 15 |
+| The same, icons used up: the enemy icons come in | 20 |
+| and the PLAYER strip | comes back and goes away |
+| Opening dialogue: from the first icon to the menu | 5 |
 
-Senza discorso era gia' giusto. Non misurato: un discorso dopo l'azione di un nemico, dove valgono gli stessi numeri.
+Not measured: a dialogue after an enemy's action, where the same numbers are applied.
 
-**Per rifarlo**: in Pocky `mino.py` (incontro 8 coi PV del boss scritti al 79%); da noi `Battle.tscn -- --evento=8 --demoni=0` e `pv2140` fra i tasti. `--demoni=N` e' quanti demoni ha la squadra di prova.
+**To redo it**: in Pocky, `mino.py` (encounter 8 with the boss's HP written at 79%); in our engine, `Battle.tscn -- --evento=8 --demoni=0` and `pv2140` among the keys. `--demoni=N` is how many demons the test party has.
 
-### Il dito, misurato (01/01)
+### Touch, measured
 
-Con `touch x y [to x y] hold n` nei copioni di Pocky, sulla riga Attack dell'incontro 8.
+With `touch x y [to x y] hold n` in Pocky scripts, on the Attack row of encounter 8.
 
-- **Decide fino a dieci passi compresi**: 20 fotogrammi si', 22 no. **La distanza e' troncata all'intero** (`0x00107E3C`), quindi si resta un tocco fino a nove punti esclusi, non otto.
-- Finche' il dito e' giu' **la riga sotto la voce e' verde** invece che rossa (pezzo 155 del foglio `battlelow`, il 154 e' quella rossa).
-- Sui comandi in basso basta appoggiarlo: il cursore ci va e l'elenco cambia subito.
+- **It selects up to ten steps included**: 20 frames yes, 22 no. **The distance is truncated to an integer** (`0x00107E3C`), so it remains a tap up to nine points excluded, not eight.
+- While the finger is down, **the row under the entry is green** instead of red (piece 155 of sheet `battlelow`; 154 is the red one).
+- On the commands at the bottom it is enough to put the finger down: the cursor goes there and the list changes at once.
 
-### La musica di un incontro normale (01/01)
+### The music of a normal encounter
 
-Lo squillo `03A` suona finche' qualcuno non agisce; il tema lo mette `0x00246E5C`: un passo dopo la conferma del bersaglio (`0x003CC89C`, misurato), o quando comincia l'azione di chi non passa dal menu (`0x003D3DB8`; misurato in automatica
-e con i nemici che cominciano: allora il tema parte 30 passi dopo lo squillo, 9 prima dell'etichetta, `Banners.TuneWarns`). Confronta col suo ultimo tema, non con quello che suona: la musica messa da uno script resta. Da noi partiva con l'etichetta dell'azione, e **con l'automatica accesa dal primo turno non partiva mai**.
+The opening sting `03A` plays until someone acts; the theme is started by `0x00246E5C`: one step after the target is confirmed (`0x003CC89C`, measured), or when the action of a combatant that does not go through the menu begins (`0x003D3DB8`; measured in auto-battle
+and with enemies going first: then the theme starts 30 steps after the sting, 9 before the label, `Banners.TuneWarns`). The game compares with its own last theme, not with what is playing: music started by a script stays. Starting the theme with the action label is wrong: **with auto-battle on from the first turn it would never start**.

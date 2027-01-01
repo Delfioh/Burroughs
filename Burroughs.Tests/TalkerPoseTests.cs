@@ -13,7 +13,7 @@ public class TalkerPoseTests
 {
     private static readonly MotionPack.Spot Small = new(0x00100010, 24, 24, 12, 28 * 7);
 
-    /// <summary>Tre moti finti: comparire, svanire, galleggiare.</summary>
+    /// <summary>Three fake motions: appearing, fading out, floating.</summary>
     private static byte[] Pack()
     {
         var d = new byte[Small.Size];
@@ -65,7 +65,7 @@ public class TalkerPoseTests
         float Seen() => pose.Pieces().Single().Seen;
         float Down() => pose.Pieces().Single().At.Y;
         Assert.Equal(0, Seen());
-        for (int i = 0; i < 3; i++) pose.Step(); // due di strada, e uno per accorgersi d'essere arrivati
+        for (int i = 0; i < 3; i++) pose.Step(); // two for the way, and one to notice it has arrived
         Assert.True(pose.Here);
         Assert.Equal(1, Seen());
         var path = Enumerable.Range(0, 7).Select(_ => { pose.Step(); return Down(); }).ToArray();
@@ -76,17 +76,17 @@ public class TalkerPoseTests
         Assert.False(pose.Here);
     }
 
-    /// <summary>0x002BEF70: quattro punti in tre passi sono 1,33, 2,67 e 4, ma si disegna a 1, 2 e 4; tornando a 2, 1 e 0.</summary>
+    /// <summary>0x002BEF70: four pixels in three steps are 1.33, 2.67 and 4, but they are drawn at 1, 2 and 4; going back at 2, 1 and 0.</summary>
     [Fact]
     public void Whoever_floats_moves_by_whole_points()
     {
         var d = Whole();
-        d[8] = 3; d[20] = 3; // i passi dei due tratti di posto
+        d[8] = 3; d[20] = 3; // the steps of the two position legs
         var move = new SpriteMover(MotionPack.Parse(d, Spot));
         move.Plays(2);
         Assert.Equal(new float[] { 1, 2, 4, 4, 2, 1, 0 }, Enumerable.Range(0, 7).Select(_ => { move.Step(); return move.At.Y; }).ToArray());
     }
 
-    /// <summary>Un disegno solo, senza pezzi.</summary>
+    /// <summary>A single drawing, without pieces.</summary>
     private static SpriteTable Sheet() => new();
 }

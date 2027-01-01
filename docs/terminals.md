@@ -1,87 +1,89 @@
-# Terminali
+# Terminals
 
-Da un terminale si va a un altro già visto. Regole in `Burroughs.Events/Terminal.cs` (prove in `TerminalTests.cs`), scena in `viewer/TerminalScene.cs`.
-Nel gioco è la scena 0x15: avvio `0x001DAFBC`, tutto il resto `0x001D98C4`.
+From one terminal you go to another already seen. Rules in `Burroughs.Events/Terminal.cs` (tests in `TerminalTests.cs`), scene in `viewer/TerminalScene.cs`.
+In the game it is scene 0x15: start `0x001DAFBC`, everything else `0x001D98C4`.
 
-## Da dove ci si arriva
+"Pocky" in this guide is the recompiled original, used as reference.
 
-- **Dalla città**: la voce "Terminal" della piazza, quando c'è la bandiera 89. È sempre il numero 0, Mikado (`0x001F5E18`).
-- **Da una mappa**: un punto di tipo 8 di `MapHaichiTable`, con A. Il numero del terminale sta dove gli altri punti hanno la mappa d'arrivo. Quasi tutti aspettano una bandiera
-  (`DoorwayRule`); quello di Sky, in fondo a Naraku (mappa 10, zona 8), no.
+## Where it is reached from
 
-I venti terminali non stanno in un file ma nel programma, a `0x00432CF8`, 36 byte l'uno: mappa (oltre 200 è una schermata della città), zona, posto d'arrivo, mondo, modello
-della sala, nome, saluto. La sonda li scrive in `uscita/terminali/terminali.txt`.
+- **From the town**: the "Terminal" entry of the square, when flag 89 is set. It is always number 0, Mikado (`0x001F5E18`).
+- **From a map**: a point of type 8 in `MapHaichiTable`, with A. The terminal number is where the other points have the destination map. Almost all wait for a flag
+  (`DoorwayRule`); the one of Sky, at the bottom of Naraku (map 10, area 8), does not.
 
-## Regole lette
+The twenty terminals are not in a file but in the program, at `0x00432CF8`, 36 bytes each: map (above 200 it is a town screen), area, landing point, world, model
+of the room, name, greeting. The converter writes them into `uscita/terminali/terminali.txt`.
 
-- **Visti**: aprirne uno lo segna (`0x00263734`), ed è ciò che finisce nel salvataggio. Il 10 e il 12 sono aperti da sempre, l'11 dalla bandiera 631.
-- **Dove si va** (`0x002FBFCC`): stesso mondo (0 Mikado e Tokyo, 1 Blasted, 2 Infernal), già visto, non quello in cui si è. Mikado non chiede di essere stato visto.
-- **Quando non si va** (`0x001D9D9C`): la voce resta, in grigio, e Burroughs dice che c'è un errore.
+## Rules read in the code
 
-  | Verso | Chiuso se |
+- **Seen**: opening one marks it (`0x00263734`), and that is what ends up in the save. 10 and 12 are always open, 11 from flag 631.
+- **Where one can go** (`0x002FBFCC`): same world (0 Mikado and Tokyo, 1 Blasted, 2 Infernal), already seen, not the one one is in. Mikado does not need to have been seen.
+- **When one cannot go** (`0x001D9D9C`): the entry stays, grayed out, and Burroughs says there is an error.
+
+  | Toward | Closed if |
   |---|---|
-  | Mikado | 1640 senza 471; oppure 611; oppure una fra 315, 416, 442, senza 396 né 472 |
-  | Lucifer Palace | 500 o 481 |
-  | Purgatorium | 499 o 472 |
+  | Mikado | 1640 without 471; or 611; or one of 315, 416, 442, without 396 or 472 |
+  | Lucifer Palace | 500 or 481 |
+  | Purgatorium | 499 or 472 |
 
-- **Le frasi** sono procedure di `tmnl_scr.bf`, chiamate per posto: da 1 a 20 il saluto di ognuno, 23 si parte, 24 si è arrivati, 25 l'errore, 26 non c'è dove andare.
-- **Il viaggio**: 383 passi, che si possono saltare dopo i primi 6 con X, B o giù (`0x001DA5E4`; con A no); poi buio in 20 e l'arrivo, 135 passi. Chi salta ha il buio in 10 e trova la sala ferma, con Flynn che si posa.
-- **Flynn** (`0x001D9A3C`): in piedi sulla pedana, vestito com'è. Animazione 0 da fermo, 0x13 partendo (dal passo 20), 0x1A arrivando; sparisce al passo 324. Suoni dell'arrivo: 1FC al passo 90, 0A9 al 123.
-- **L'elenco** si apre dopo il saluto (`0x001DA268`) e si chiude solo al buio in fondo al viaggio (`0x001DA7C0`): la voce scelta resta, verde, con la sua guida sotto. In fondo Exit e OK scegliendo, Skip in viaggio (righe `A6` e `57` di `ButtonHelpTable`). Dopo un rifiuto è ancora lo stesso, non si riapre. Mentre Burroughs parla la guida lascia il posto alla sua finestra (nostro).
-- **La sala** ha tre animazioni, una per telecamera: viaggio, arrivo, ferma (`0x00263BB4`). Ossa e materiali cambiano insieme.
-- **La luce**: arrivando la sala è al 60%, e fra i passi 60 e 100 sale al pieno (`0x001DABE4`, `0x0026389C`; `Terminal.Light`). Il gioco alza insieme anche la luce di fondo, ma la prende solo Flynn, che lì non c'è ancora. Chi ha saltato il viaggio la trova già alta.
-- **Arrivati** si può ripartire subito. Uscendo si rientra dove sta l'ultimo raggiunto, anche se è quello di partenza.
+- **The phrases** are procedures of `tmnl_scr.bf`, called by position: from 1 to 20 the greeting of each one, 23 departing, 24 arrived, 25 the error, 26 there is nowhere to go.
+- **The journey**: 383 steps, which can be skipped after the first 6 with X, B or down (`0x001DA5E4`; not with A); then dark in 20 and the arrival, 135 steps. Whoever skips gets the dark in 10 and finds the room still, with Flynn settling.
+- **Flynn** (`0x001D9A3C`): standing on the platform, dressed as he is. Animation 0 when still, 0x13 leaving (from step 20), 0x1A arriving; he disappears at step 324. Arrival sounds: 1FC at step 90, 0A9 at 123.
+- **The list** opens after the greeting (`0x001DA268`) and closes only in the dark at the end of the journey (`0x001DA7C0`): the chosen entry stays, green, with its help below. At the bottom Exit and OK while choosing, Skip while traveling (rows `A6` and `57` of `ButtonHelpTable`). After a refusal it is still the same one, it does not reopen. While Burroughs speaks the help gives way to her window (ours).
+- **The room** has three animations, one per camera: journey, arrival, still (`0x00263BB4`). Bones and materials change together.
+- **The light**: on arrival the room is at 60%, and between steps 60 and 100 it rises to full (`0x001DABE4`, `0x0026389C`; `Terminal.Light`). The game also raises the back light along with it, but only Flynn takes it, and he is not there yet. Whoever skipped the journey finds it already high.
+- **Once arrived** one can leave again at once. On exiting one re-enters where the last one reached is, even if it is the starting one.
 
-## Provare
+## Trying it
 
-- `--terminale=N --visti=1,4,5` su `Terminal.tscn`, coi soliti `--tasti`, `--passo` e `--foto`.
-- Pilota: `viaggia N`, dalla città o da una mappa. Fatto il 29/12 in una partita ripresa: Mikado → Sky → a piedi al terminale → Mikado, zero errori.
-- **Confrontato con Pocky** il 30/12, tasto per tasto: suoni, tempi, inclinazione della telecamera, Flynn, colori della sala.
+- `--terminale=N --visti=1,4,5` on `Terminal.tscn`, with the usual `--tasti`, `--passo` and `--foto`.
+- Pilot: `viaggia N`, from the town or from a map. Done in a resumed playthrough: Mikado → Sky → on foot to the terminal → Mikado, zero errors.
+- **Compared with Pocky**, button by button: sounds, timings, camera tilt, Flynn, colors of the room.
 
-## Nostro, o che manca
+## Ours, or missing
 
-| Che cosa | Perché |
+| What | Why |
 |---|---|
-| il posto dell'elenco | nel gioco sta sullo schermo basso, da noi a sinistra sotto alla barra del nome, per non coprire Flynn. Aspetto, righe e tempi sono i suoi (`0x0029E63C`, terzo modo: `0x001A2704`); manca la barretta di scorrimento, che serve oltre dieci luoghi |
-| il colore del buio | nero, dedotto: la funzione non dice il colore, non è stata seguita |
-| luoghi non estratti | si trattano come chiusi, così non si parte verso una mappa che non c'è. Oggi vale per tutta Tokyo |
-| i gesti di Burroughs durante viaggio e arrivo, e le voci dei menu | non fatti: si vede solo quando parla |
-| chiudere il gioco mentre si esce dal terminale | una volta su cinque il motore ha segnalato materiali non liberati, a gioco già spento |
-| la bandiera 1125 | all'apertura il gioco la spegne; da noi no, non si sa chi la guardi |
+| the position of the list | in the game it is on the lower screen, here on the left under the name bar, so as not to cover Flynn. Look, rows and timings are the game's (`0x0029E63C`, third mode: `0x001A2704`); the small scroll bar is missing, needed beyond ten places |
+| the color of the dark | black, inferred: the function does not say the color, it was not followed |
+| places not extracted | they are treated as closed, so that one does not leave for a map that is not there. Today this applies to all of Tokyo |
+| Burroughs's gestures during journey and arrival, and the menu voices | not done: she is seen only when speaking |
+| closing the game while leaving the terminal | one time in five the engine reported materials not freed, with the game already shut down |
+| flag 1125 | on opening the game clears it; we do not, and it is not known who looks at it |
 
-## Com'è fatto un EPL
+## How an EPL is made
 
-Letto il 31/12 (`0x002A51DC`); quelli posati sulle mappe stanno in [mappa.md](mappa.md). In testa posto, giro e grandezza della radice; a `+0x80` quanti nodi, a `+0x88` dove cominciano, 192 byte l'uno. Di ogni nodo: grandezza a `+0x20`,
-posto a `+0x40`, giro a `+0x50`, ingrandimento a `+0x60`, il passo in cui parte a `+0x80`, i dati a `+0x90` (o, col bit 2 di `+0x98`, i dati suoi e l'immagine del nodo scritto a `+0x94`), il nome a `+0x9C`.
-I dati cominciano con versione, **genere** (`+4`) e **variante** (`+0xC`). Per ogni genere il programma ha diciassette funzioni, tabella a `0x00464110`, 68 byte l'uno: la prima lo crea, la seconda conta i passi, la quarta lo disegna.
+Read in the code (`0x002A51DC`); those placed on the maps are in [field.md](field.md). At the head the position, rotation and size of the root; at `+0x80` how many nodes, at `+0x88` where they start, 192 bytes each. Of each node: size at `+0x20`,
+position at `+0x40`, rotation at `+0x50`, scale at `+0x60`, the step at which it starts at `+0x80`, the data at `+0x90` (or, with bit 2 of `+0x98`, its own data and the image of the node written at `+0x94`), the name at `+0x9C`.
+The data start with version, **kind** (`+4`) and **variant** (`+0xC`). For each kind the program has seventeen functions, table at `0x00464110`, 68 bytes each: the first creates it, the second counts the steps, the fourth draws it.
 
-Nome, tipo e posto di ogni campo li dice l'editor degli effetti di Atlus, rimasto nel programma: una tabella per genere, da `0x0044FEB0` a `0x0045E390`. Colore, grandezza e trasparenza hanno sempre la stessa forma, con al più due tappe in mezzo
+Name, type and position of each field are given by Atlus's effect editor, left inside the program: one table per kind, from `0x0044FEB0` to `0x0045E390`. Color, size and transparency always have the same shape, with at most two stages in between
 (`FlashTint`, `FlashSpan`; `0x002698F4`, `0x00269768`).
 
-## I quattro lampi
+## The four flashes
 
-`FLASH01` al passo 180 del viaggio, `FLASH02` al 319, `FLASH03` al 90 dell'arrivo e `FLASH04` al 123, tutti a (0, 100, 0) (`0x003FF000`, `Terminal.Strikes`). Li leggono `FlashFile` e `Flash`, li disegna `Flashes`. **Sonda da rilanciare: `--solo terminali`** (`terminali/lampi`).
+`FLASH01` at step 180 of the journey, `FLASH02` at 319, `FLASH03` at 90 of the arrival and `FLASH04` at 123, all at (0, 100, 0) (`0x003FF000`, `Terminal.Strikes`). `FlashFile` and `Flash` read them, `Flashes` draws them. **The converter must be run again: `--solo terminali`** (`terminali/lampi`).
 
-| Genere | Nome nell'editor | Che cosa fa | Letto a |
+| Kind | Name in the editor | What it does | Read at |
 |---|---|---|---|
-| 1 | `P-SMOKE` (variante 1), `P-SPARK` (2) | particelle: il fumo sale, le scintille scappano da un punto e cadono (`Plume`) | `0x002DD100`, `0x002DDA20` |
-| 5 | `F-MULTI` (2) | un disco di colore in mezzo allo schermo, pieno al centro e trasparente all'orlo, che si allarga | `0x002C7090`, `0x001F6704` |
-| 7 | `T-BOARD` (1) | un'immagine distesa che cresce e gira | `0x001F72D0` |
-| 10 | `S-RADI` (1), `S-RAD_T` (4), `S-SPK_T` (5) | raggi attorno a un centro: senza immagine, con immagine, staccati dal centro | `0x00313AAC`, `0x0031FAB0`, `0x00319BBC` |
-| 12 | `R-NOMAL` (1), `R-TRACK` (2) | anelli che si aprono rallentando, o si chiudono; `R-TRACK`, se si apre, con una punta per spicchio che si allunga verso il centro | `0x00303AC8`, `0x002F9914`, `0x0030EFB0` |
-| 1 e 15 | `P-SPHRE` (variante 4), `K-SPHRE` (15, 4) | particelle in tondo su una sfera che cresce; le seconde si tirano dietro un nastro di otto anelli con la testa a goccia, e un effetto dentro la testa (`Wake`) | `0x002E5C18`, `0x0030F244` |
-| 13 | `D-BUG` (3) | scosse che serpeggiano su cerchi messi a caso | `0x00304164` |
-| 16 | `N-SPHRE` (3) | fasce con un'immagine che scorre, su una sfera che si allarga; svaniscono ai bordi e ai due capi | `0x00305AD8`, `0x00326BCC` |
+| 1 | `P-SMOKE` (variant 1), `P-SPARK` (2) | particles: smoke rises, sparks fly from a point and fall (`Plume`) | `0x002DD100`, `0x002DDA20` |
+| 5 | `F-MULTI` (2) | a disc of color in the middle of the screen, solid at the center and transparent at the edge, which widens | `0x002C7090`, `0x001F6704` |
+| 7 | `T-BOARD` (1) | a flat image that grows and turns | `0x001F72D0` |
+| 10 | `S-RADI` (1), `S-RAD_T` (4), `S-SPK_T` (5) | rays around a center: without image, with image, detached from the center | `0x00313AAC`, `0x0031FAB0`, `0x00319BBC` |
+| 12 | `R-NOMAL` (1), `R-TRACK` (2) | rings that open while slowing down, or close; `R-TRACK`, if it opens, with one tip per wedge stretching toward the center | `0x00303AC8`, `0x002F9914`, `0x0030EFB0` |
+| 1 and 15 | `P-SPHRE` (variant 4), `K-SPHRE` (15, 4) | particles going round on a growing sphere; the latter drag behind them a ribbon of eight rings with a drop-shaped head, and an effect inside the head (`Wake`) | `0x002E5C18`, `0x0030F244` |
+| 13 | `D-BUG` (3) | jolts snaking on randomly placed circles | `0x00304164` |
+| 16 | `N-SPHRE` (3) | bands with a scrolling image, on a widening sphere; they fade at the edges and at the two ends | `0x00305AD8`, `0x00326BCC` |
 
-**Confrontati con Pocky il 31/12**, passo per passo, nel viaggio Sky → Mikado: grandezza, colori e tempi coincidono.
+**Compared with Pocky**, step by step, in the Sky → Mikado journey: size, colors and timings match.
 
-- **L'immagine**: raggi e fasce scartano il numero scritto nel file e usano sempre la loro (`0x002D1674`): `be_0019` per `S-RAD_T`, `be_0020` per `S-SPK_T`, `be_0021` per `N-SPHRE`. L'immagine delle fasce si ripete.
-- **Chi si volta** (`+0x68` del nodo): col bit `0x20` la figura lascia stare il suo giro e mostra la faccia a chi guarda (`0x0025CB28`); col `0x40` gira solo in tondo, tenendo il suo (nei quattro lampi non c'è, non fatto).
-- **L'obiettivo** della telecamera del viaggio cambia (da 0,74-0,99 a 0,265 rad): lo segue `FilmedScene.Opening`. I pannelli della cupola si aprono sui puntini perché l'immagine si **ingrandisce** (`MaterialTexCoordScale`): la sonda la saltava, e in tutto il gioco la usano solo il terminale e `area_next`.
+- **The image**: rays and bands discard the number written in the file and always use their own (`0x002D1674`): `be_0019` for `S-RAD_T`, `be_0020` for `S-SPK_T`, `be_0021` for `N-SPHRE`. The image of the bands repeats.
+- **Whatever turns** (`+0x68` of the node): with bit `0x20` the figure ignores its rotation and shows its face to the viewer (`0x0025CB28`); with `0x40` it turns only around, keeping its own (not present in the four flashes, not done).
+- **The lens** of the journey camera changes (from 0.74-0.99 to 0.265 rad): `FilmedScene.Opening` follows it. The dome panels open on the dots because the image is **enlarged** (`MaterialTexCoordScale`): the converter used to skip it, and in the whole game only the terminal and `area_next` use it.
 
-- **Lo spostamento di tutto il lampo** sta nei primi tre numeri del file (0, 4 e 8): nel secondo e nel terzo è (5, 20, −15).
-- **La misura dell'immagine conta**: tavole e particelle sono grandi quanto dice il file per il lato dell'immagine diviso 32 (`0x001F7768`, `0x002DE554`, `0x002DE608`); con `be_0003`, larga 64, il doppio.
-- **Chi copre chi**: l'ordine è quello del file. Ogni figura ha uno `Z TEST` (nome dell'editor; tavole `+0x94`, raggi `+0x56`, anelli `+0x3C`, scosse `+0x5C`, fasce `+0xB9`, particelle `+0xC0`): acceso, chi le sta davanti la copre; spento, si vede
-  attraverso tutto (`0x002C5F7C`, `0x002DF3CC`). Nessuna copre le altre. **Sulle mappe** i fumi l'hanno tutti spento, eppure in Pocky i muri li coprono (misurato in 3/2, spostando la fonte dietro la parete): lì non si guarda, e il perché non è stato trovato.
-- **Le scie di `K-SPHRE`** misurate in memoria (fotogrammi 902–904 del viaggio): centro, vertici e colori uguali al millesimo. Resta una differenza minima nel ritmo con cui cresce la testa.
-Dedotto: le venticinque immagini del fumo cambiano una per passo (nel file la durata è zero), e i raggi di `S-RADI`, uno sì e uno no, sono più tenui.
+- **The offset of the whole flash** is in the first three numbers of the file (0, 4 and 8): in the second and third it is (5, 20, −15).
+- **The size of the image counts**: boards and particles are as large as the file says times the side of the image divided by 32 (`0x001F7768`, `0x002DE554`, `0x002DE608`); with `be_0003`, 64 wide, twice as large.
+- **What covers what**: the order is that of the file. Every figure has a `Z TEST` (editor name; boards `+0x94`, rays `+0x56`, rings `+0x3C`, jolts `+0x5C`, bands `+0xB9`, particles `+0xC0`): on, whatever is in front covers it; off, it is seen
+  through everything (`0x002C5F7C`, `0x002DF3CC`). None of them covers the others. **On the maps** the smoke effects all have it off, and yet in Pocky the walls cover them (measured in 3/2, by moving the source behind the wall): the flag is not looked at there, and why has not been found.
+- **The trails of `K-SPHRE`** measured in memory (frames 902–904 of the journey): center, vertices and colors equal to the thousandth. A tiny difference remains in the rate at which the head grows.
+Inferred: the twenty-five smoke images change one per step (in the file the duration is zero), and the rays of `S-RADI`, every other one, are fainter.

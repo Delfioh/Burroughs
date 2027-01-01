@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I negozi: che cosa c'è sullo scaffale, quanto costa, e com'è fatta una compravendita. Merci e prezzi sono inventati.</summary>
+/// <summary>Shops: what is on the shelf, how much it costs, and how a purchase or sale is made. Goods and prices are made up.</summary>
 public class ShopTests
 {
     private const int Potion = 1, Herb = 2, Blade = 61, Axe = 62, Cap = 301, Relic = Worth.Relic, Sack = Worth.Sack, Coat = 990;
@@ -71,7 +71,7 @@ public class ShopTests
             Run();
         }
 
-        /// <summary>Passi abbastanza perché tutto sia scritto e si possa rispondere.</summary>
+        /// <summary>Enough steps for everything to be written and for one to be able to answer.</summary>
         public Visit Run(int steps = 60) { for (int i = 0; i < steps; i++) { Stage.Tick(); Counter.Step(); } return this; }
         public Visit Press() { Counter.Press(); return Run(); }
         public Visit Back() { Counter.Back(); return Run(); }
@@ -101,7 +101,7 @@ public class ShopTests
         Assert.Equal(new Worth(Blade, "b", 2, 70000, 35000, 3), all[Blade]);
         Assert.Equal(Worth.Plenty, all[Axe].Most);
         Assert.Equal(new Worth(Relic, "r", Worth.Relics, 0, 30, Worth.Plenty), all[Relic]);
-        Assert.False(all.ContainsKey(Sack)); // chiuso non ha prezzo
+        Assert.False(all.ContainsKey(Sack)); // closed, it has no price
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ShopTests
         Assert.Equal(new[] { "Cose", "Vendi" }, v.Stage.Choice!.Options);
         v.Press();
         Assert.Equal(new[] { Potion }, v.Counter.Rows.Select(r => r.What.Id));
-        Assert.Equal(4, v.Counter.Picked!.Most); // 220 diviso 50
+        Assert.Equal(4, v.Counter.Picked!.Most); // 220 divided by 50
         v.Press().Move(-1).Move(-1);
         Assert.Equal((3, -150), (v.Counter.Count, v.Counter.Total));
         v.Press();
@@ -145,7 +145,7 @@ public class ShopTests
     {
         var v = new Visit(goods: true).Press().Press().Move(1);
         Assert.Equal(0, v.Counter.Count);
-        Assert.False(v.Counter.Press()); // zero non si compra
+        Assert.False(v.Counter.Press()); // zero cannot be bought
         v.Move(1);
         Assert.Equal(4, v.Counter.Count);
         v.Press().Move(1).Press();
@@ -165,11 +165,11 @@ public class ShopTests
     {
         var v = new Visit(goods: false);
         Assert.Equal(new[] { "Armi", "Vesti", "Vendi" }, v.Stage.Choice!.Options);
-        v.Press(); // di armi ci sono solo spade: si va dritti all'elenco
+        v.Press(); // of weapons there are only swords: it goes straight to the list
         Assert.Equal((GearKind.Sword, 2), (v.Counter.Kind, v.Counter.Rows.Length));
-        Assert.Equal(0, v.Counter.Rows[1].Most); // l'ascia costa troppo
+        Assert.Equal(0, v.Counter.Rows[1].Most); // the axe costs too much
         v.Press().Press().Press();
-        Assert.Equal((Counter.Phases.Thanking, false), (v.Counter.Phase, v.Who.Wears(Blade))); // prima ringrazia, poi chiede
+        Assert.Equal((Counter.Phases.Thanking, false), (v.Counter.Phase, v.Who.Wears(Blade))); // first it thanks, then it asks
         v.Press();
         Assert.Equal((Counter.Phases.Fitting, $"{Counter.WearAsks}: Lama 1 0"), (v.Counter.Phase, v.Says));
         v.Press();
@@ -178,11 +178,11 @@ public class ShopTests
         Assert.True(v.Counter.Picked!.Worn);
     }
 
-    /// <summary>Pagando il totale passa nel denaro un decimo a passo, e quanti se ne hanno cambia solo dopo.</summary>
+    /// <summary>When paying, the total passes into the money one tenth per step, and how many one has changes only afterwards.</summary>
     [Fact]
     public void TheTotalPoursIntoTheMoney()
     {
-        var v = new Visit(goods: true).Press().Press().Move(-1).Press(); // due pozioni, 100
+        var v = new Visit(goods: true).Press().Press().Move(-1).Press(); // two potions, 100
         v.Counter.Press();
         while (v.Counter.Phase != Counter.Phases.Thanking) v.Run(1);
         Assert.Equal((220, -100, 120, 0), (v.Counter.Macca, v.Counter.Total, v.Who.Macca, v.Counter.Picked!.Have));
@@ -194,7 +194,7 @@ public class ShopTests
         Assert.Equal((Counter.Phases.Thanking, 2), (v.Counter.Phase, v.Counter.Picked!.Have));
     }
 
-    /// <summary>Davanti alle armi c'è la scheda di Flynn; davanti agli oggetti, o vendendo, no.</summary>
+    /// <summary>In front of weapons there is Flynn's card; in front of items, or when selling, there is not.</summary>
     [Fact]
     public void TheFittingRoomOpensOnlyForWhatCanBeWorn()
     {
@@ -212,12 +212,12 @@ public class ShopTests
         v.Run(20);
         v.Counter.Move(1);
         v.Run(1);
-        Assert.False(room.Figure); // si toglie per rivestirla
+        Assert.False(room.Figure); // it is taken off to put it on again
         v.Run(2);
         Assert.True(room.Figure);
     }
 
-    /// <summary>Y apre e chiude ciò che si ha indosso; tornando indietro si chiude tutto, e chi sta al banco riprende a parlare quando la stanza è tornata.</summary>
+    /// <summary>Y opens and closes what is being worn; going back closes everything, and whoever is at the counter speaks again once the room is back.</summary>
     [Fact]
     public void WhatIsWornStandsBesideUntilOneLeaves()
     {
@@ -245,7 +245,7 @@ public class ShopTests
         Assert.Null(v.Counter.Room);
     }
 
-    /// <summary>Fra le voci e i tipi il fumetto si chiude; si riapre solo tornando da un elenco.</summary>
+    /// <summary>Between the entries and the types the speech bubble closes; it reopens only when coming back from a list.</summary>
     [Fact]
     public void TheKeeperFallsSilentBetweenMenus()
     {
@@ -258,7 +258,7 @@ public class ShopTests
         Assert.Equal((Counter.Phases.Choosing, ""), (v.Counter.Phase, v.Says));
     }
 
-    /// <summary>Solo ciò che non c'è da sempre porta NEW, e la visita dopo non più.</summary>
+    /// <summary>Only what has not been there from the start carries NEW, and on the next visit no more.</summary>
     [Fact]
     public void AWareThatArrivesIsNewForOneVisit()
     {
@@ -269,7 +269,7 @@ public class ShopTests
         Assert.DoesNotContain(next.Counter.Rows, r => r.New);
     }
 
-    /// <summary>Lo sconto si toglie prima di triplicare, e solo dal reparto in offerta: le spade sono il reparto 0, le teste il 2.</summary>
+    /// <summary>The discount is taken off before tripling, and only from the department on offer: swords are department 0, heads 2.</summary>
     [Fact]
     public void ASaleCutsThePriceOfItsShelfAndIsAnnounced()
     {
@@ -299,7 +299,7 @@ public class ShopTests
         return (counter, who, Run);
     }
 
-    /// <summary>A ordina e la finestra resta; un'altra A inverte; chi è pari resta in ordine di genere nei due versi; spostarsi rimette il verso crescente.</summary>
+    /// <summary>A sorts and the window stays; another A reverses; equal ones stay in type order in both directions; moving sets the ascending direction again.</summary>
     [Fact]
     public void ConfirmSortsAndConfirmAgainTurnsItRound()
     {
@@ -307,11 +307,11 @@ public class ShopTests
         c.Press(); run(60);
         c.Move(1);
         Assert.True(c.Arrange());
-        Assert.False(c.Press()); // si sta ancora aprendo
+        Assert.False(c.Press()); // it is still opening
         run(8);
         Assert.False(c.Sorting!.Ready);
         run(1);
-        Assert.True(c.Press()); // la prima di tutte è decrescente: le novità in cima
+        Assert.True(c.Press()); // the first of all is descending: the new things on top
         Assert.Equal(new[] { 2, 3, 1 }, Ids(c));
         c.Move(1);
         Assert.Equal(SortKey.Price, c.Sorting.Keys[c.Sorting.Row]);
@@ -320,16 +320,16 @@ public class ShopTests
         c.Press();
         Assert.Equal(new[] { 3, 1, 2 }, Ids(c));
         c.Move(1); c.Press();
-        Assert.Equal(new[] { 3, 1, 2 }, Ids(c)); // alfabetico
+        Assert.Equal(new[] { 3, 1, 2 }, Ids(c)); // alphabetical
         Assert.Equal(1, c.Row);
         c.Back();
         Assert.Equal((Counter.Phases.Browsing, null), (c.Phase, c.Sorting));
         c.Back(); run(60); c.Press(); run(60);
-        Assert.Equal((new[] { 3, 1, 2 }, 1), (Ids(c), c.Row), new Same()); // ordine e riga restano finché non si esce
+        Assert.Equal((new[] { 3, 1, 2 }, 1), (Ids(c), c.Row), new Same()); // order and row remain until one leaves
         c.Arrange(); run(9);
         Assert.Equal(SortKey.Name, c.Sorting!.Keys[c.Sorting.Row]);
         c.Press();
-        Assert.Equal(new[] { 2, 1, 3 }, Ids(c)); // era crescente: tocca all'altro verso
+        Assert.Equal(new[] { 2, 1, 3 }, Ids(c)); // it was ascending: the other direction's turn
         Assert.Equal(new[] { 1, 2, 3 }, Ids(Entered(who)));
     }
 
@@ -378,7 +378,7 @@ public class ShopTests
     [Fact]
     public void RelicsAreAppraisedAtTheDoor()
     {
-        // Tre sacchetti con dentro due reliquie: le estrazioni sono 0, 70 e 71 su cento, e la prima ha un punto in più del suo peso.
+        // Three sacks with two relics inside: the draws are 0, 70 and 71 out of a hundred, and the first has one more than its weight.
         var v = new Visit(goods: true, first: b => b.Bag[Sack] = 3);
         Assert.StartsWith($"{Counter.Admires}:", v.Says);
         v.Press();

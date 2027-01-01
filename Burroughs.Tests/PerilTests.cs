@@ -15,13 +15,13 @@ public class PerilTests
     public void TheFirstStepBurnsThenOneEveryFiveMetres()
     {
         var s = new Scorch();
-        Assert.DoesNotContain(true, Enumerable.Range(0, 5).Select(_ => s.Step(true, 20, false))); // i primi cento sono gratis
+        Assert.DoesNotContain(true, Enumerable.Range(0, 5).Select(_ => s.Step(true, 20, false))); // the first hundred are free
         var hits = Enumerable.Range(1, 60).Where(_ => s.Step(true, 20, false)).Count();
-        Assert.Equal(3, hits); // passo 1, 27 e 53: si riparte da 500 e si va sotto zero
+        Assert.Equal(3, hits); // step 1, 27 and 53: it restarts from 500 and goes below zero
         Assert.False(s.Step(false, 20, false));
-        Assert.False(s.Step(true, 20, false)); // uscire un attimo non fa ripartire il conto
+        Assert.False(s.Step(true, 20, false)); // stepping out for a moment does not restart the count
         for (int i = 0; i < 40; i++) s.Step(false, 20, false);
-        Assert.True(s.Step(true, 20, false)); // dopo una passeggiata sì
+        Assert.True(s.Step(true, 20, false)); // after a walk it does
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class PerilTests
         int both = StepsOf(new Ordeal(Harm.Snare), new Vector2(1, 0), true);
         Assert.Equal(1 + 21 + 121 + 11, still);
         Assert.Equal(1 + 21 + 41 + 11, leans);
-        Assert.Equal(still, up); // dritto in su non conta, come nel gioco
+        Assert.Equal(still, up); // straight up does not count, as in the game
         Assert.Equal(1 + 21 + 21 + 11, both);
         Assert.Equal(12, StepsOf(new Ordeal(Harm.Burn), Vector2.Zero, false));
     }
@@ -72,9 +72,9 @@ public class PerilTests
         Assert.Equal((77, 1, 0, 30, 200), (flynn.Hp, weak.Hp, dead.Hp, gone.Hp, proof.Hp));
         Assert.True(flynn.Has((int)Ailment.Poison) && weak.Has((int)Ailment.Poison) && !gone.Has((int)Ailment.Poison));
         Assert.Contains(play.Deeds.Kept(), v => v == 3);
-        Assert.True(play.Post(proof, 2)); // al posto dello smarrito
+        Assert.True(play.Post(proof, 2)); // in place of the lost one
         play.Scald(5, 100, new GameRandom(1));
-        Assert.Equal((72, 190, false), (flynn.Hp, proof.Hp, proof.Has((int)Ailment.Poison))); // annulla il veleno, non la scottatura
+        Assert.Equal((72, 190, false), (flynn.Hp, proof.Hp, proof.Has((int)Ailment.Poison))); // it cancels the poison, not the burn
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public class PerilTests
         var flynn = new Fighter { Name = "Flynn", Hero = true, Hp = 80, MaxHp = 100 };
         var sick = Demon("uno", 3, 40);
         var play = new Playthrough(() => 0, 1) { Squad = new[] { flynn, sick } };
-        Assert.False(play.Ache(5000, false)); // nessuno è avvelenato: il conto non si muove
+        Assert.False(play.Ache(5000, false)); // nobody is poisoned: the count does not move
         sick.Ailments = 1 << (int)Ailment.Poison;
-        Assert.DoesNotContain(true, Enumerable.Range(0, 50).Select(_ => play.Ache(20, false))); // Pocky: il primo dolore dopo 1000
+        Assert.DoesNotContain(true, Enumerable.Range(0, 50).Select(_ => play.Ache(20, false))); // the original: the first pain after 1000
         Assert.True(play.Ache(20, false));
         Assert.Equal((80, 1), (flynn.Hp, sick.Hp));
         Assert.Equal(1, Enumerable.Range(0, 51).Count(_ => play.Ache(20, false)));

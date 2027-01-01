@@ -51,31 +51,31 @@ public class BossDeathTests
     [Fact]
     public void A_wide_demon_falls_around_its_own_point()
     {
-        Assert.Equal((10, 20, 100), BossDeath.Around(0, 0, 10, 20, 100, 100)); // senza riga, a metà
-        Assert.Equal((100, -30, 200), BossDeath.Around(200, 0, 100, 20, 150, 100)); // 25 punti più in là: il quadrato si allarga di 50 per tenerla intera
+        Assert.Equal((10, 20, 100), BossDeath.Around(0, 0, 10, 20, 100, 100)); // without a row, in the middle
+        Assert.Equal((100, -30, 200), BossDeath.Around(200, 0, 100, 20, 150, 100)); // 25 units farther: the square widens by 50 to keep it whole
         Assert.Equal((-10, -10, 120), BossDeath.Around(0, 50, 0, 10, 100, 100));
     }
 
     [Fact]
-    public void Una_riga_e_lunga_156_byte_anche_se_il_file_ne_dichiara_124()
+    public void A_row_is_156_bytes_long_even_if_the_file_declares_124()
     {
         var all = BossDeath.ReadAll(File(Boss(8, 808, 15, 7), Boss(4, 805, 15, 6, (0x1C, 3), (0x1E, -1), (0x20, 5), (0x22, 100), (0x44, 9), (0x46, 2))));
         Assert.Equal(new[] { (8, 808), (4, 805) }, all.Select(b => (b.Boss, b.Demon)));
         Assert.Equal((true, false), (all[0].Holds, all[1].Holds));
         Assert.True(Vector3.Distance(new Vector3(0.6f, 0.2f, 0.3f), all[0].Tint) < 1e-5f);
         Assert.Equal(new[] { new DeathFlash("lampo", 0, 0, 0), new DeathFlash("botto", 0, -5, 2), new DeathFlash("lampo", 0, 0, 5) }, all[0].Flashes);
-        Assert.Equal(new[] { 1, 3, 4 }, all[1].Flashes.Select(f => f.Step)); // chi non aspetta ha gli altri tempi
+        Assert.Equal(new[] { 1, 3, 4 }, all[1].Flashes.Select(f => f.Step)); // whoever does not wait has the other timings
         Assert.Equal(new Tremble(3, -1, 5 * 0.01f, 1), Assert.Single(all[1].Figure[0]));
         Assert.Equal(9, Assert.Single(all[1].View[1]).Step);
         Assert.Empty(all[1].View[0]);
     }
 
     [Fact]
-    public void I_grandi_stanno_in_512_punti_gli_altri_in_quanto_basta()
+    public void Large_ones_take_512_points_the_others_as_many_as_needed()
     {
         var all = BossDeath.ReadAll(File(Boss(8, 808, 15, 7, (0x96, -120)), Boss(6, 807, 16, 7, (0x96, 66)), Boss(1, 1, 16, 7)));
         Assert.Equal((190 - 256f, -118.5f - 120 - 256, 512f), all[0].Square(39, -396, 302, 555));
-        Assert.Equal((199.5f - 77, 66f - 77, 154f), all[1].Square(178, 40, 43, 103)); // il centro è scritto: il quadrato cresce da una parte sola
+        Assert.Equal((199.5f - 77, 66f - 77, 154f), all[1].Square(178, 40, 43, 103)); // the center is written: the square grows on one side only
         Assert.Equal((10f, 0f, 100f), all[2].Square(20, 0, 80, 100));
     }
 
@@ -93,16 +93,16 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void Aspetta_lo_script_e_si_spezza_quando_lui_vuole()
+    public void It_waits_for_the_script_and_splits_when_the_script_wants()
     {
         var how = BossDeath.ReadAll(File(Boss(8, 808, 15, 7)))[0];
         var (dying, sounds, flashes) = (new BossDying(how, new[] { 10, 5, 12 }, new Random(1)), new List<int>(), new List<string>());
         var seen = Until(dying, d => d.Heeded, sounds, flashes);
-        Assert.Equal(10 + 8, seen.Count); // l'entrata, e i passi da 0 a 7 dell'attesa, contati di giro in giro
+        Assert.Equal(10 + 8, seen.Count); // the entrance, and steps 0 to 7 of the wait, counted round after round
         Assert.Equal((BossDying.Phase.Waits, 2), seen[^1]);
         Until(dying, d => d.At == 4 && d.Now == BossDying.Phase.Waits);
         dying.Step();
-        Assert.Equal((BossDying.Phase.Waits, 0), (dying.Now, dying.At)); // nessuno l'ha lasciato andare
+        Assert.Equal((BossDying.Phase.Waits, 0), (dying.Now, dying.At)); // nobody has let it go
         dying.Let();
         seen = Until(dying, d => d.Over, sounds, flashes);
         Assert.Equal((BossDying.Phase.Leaves, 0), seen[0]);
@@ -113,7 +113,7 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void Chi_non_aspetta_fa_un_giro_e_se_ne_va()
+    public void A_death_that_does_not_wait_runs_once_and_ends()
     {
         var how = BossDeath.ReadAll(File(Boss(4, 805, 15, 6)))[0];
         var dying = new BossDying(how, new[] { 10, 5, 12 }, new Random(1));
@@ -122,14 +122,14 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void La_tinta_arriva_di_colpo_e_se_ne_va_piano()
+    public void The_tint_arrives_at_once_and_leaves_slowly()
     {
         var how = BossDeath.ReadAll(File(Boss(4, 805, 15, 6)))[0];
         var dying = new BossDying(how, new[] { 10, 5, 12 }, new Random(1));
         Until(dying, d => d.At == 2);
         Assert.Equal(0.5f, dying.Light.Y);
         var greens = Enumerable.Range(0, 5).Select(_ => { dying.Step(); return MathF.Round(dying.Light.Y, 4); }).ToArray();
-        Assert.Equal(new[] { 0.425f, 0.4f, 0.35f, 0.2f, 0.2f }, greens); // 0,3 diviso 4, 3, 2, 1
+        Assert.Equal(new[] { 0.425f, 0.4f, 0.35f, 0.2f, 0.2f }, greens); // 0.3 divided by 4, 3, 2, 1
         Until(dying, d => d.Now == BossDying.Phase.Leaves && d.At == 5);
         Assert.Equal(0.2f, dying.Light.Y, 4);
         dying.Step();
@@ -139,7 +139,7 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void La_telecamera_arretra_e_poi_torna()
+    public void The_camera_moves_back_and_then_returns()
     {
         var how = BossDeath.ReadAll(File(Boss(4, 805, 15, 6, (0xC, 6), (0xE, 1), (0x10, 2), (0x12, -4), (0x14, 3), (0x16, 2), (0x18, 8), (0x1A, 2))))[0];
         var dying = new BossDying(how, new[] { 1, 1, 12 }, new Random(1));
@@ -150,13 +150,13 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void Un_tremolio_sta_fra_meta_e_tutto_e_poi_si_spegne()
+    public void A_tremor_is_between_half_and_full_and_then_dies_down()
     {
         var one = new Trembler(new Random(3));
         one.Start(new Tremble(0, 8, 0.2f, 1));
         var seen = Enumerable.Range(0, 9).Select(_ => { one.Step(); return one.At; }).ToArray();
         Assert.All(seen[..5], p => Assert.True(Math.Abs(p.X) is >= 0.0999f and <= 0.2001f && Math.Abs(p.Y) is >= 0.4999f and <= 1.0001f));
-        for (int i = 1; i < 5; i++) Assert.True(seen[i].X * seen[i - 1].X > 0 || seen[i].Y * seen[i - 1].Y > 0); // uno dei due non cambia lato
+        for (int i = 1; i < 5; i++) Assert.True(seen[i].X * seen[i - 1].X > 0 || seen[i].Y * seen[i - 1].Y > 0); // one of the two does not change side
         Assert.True(Math.Abs(seen[7].Y) <= 0.2501f);
         Assert.Equal(Vector2.Zero, seen[8]);
         one.Start(new Tremble(0, -1, 0.1f, 0.1f));
@@ -176,7 +176,7 @@ public class BossDeathTests
     private static (Op, ushort, uint) I(Op op, int operand = 0) => (op, (ushort)operand, 0);
 
     [Fact]
-    public void Lo_script_chiede_la_morte_aspetta_e_la_lascia_finire()
+    public void The_script_asks_for_the_death_waits_and_lets_it_finish()
     {
         var bed = new Bed();
         IEnumerable<(Op, ushort, uint)> Call(int command, params int[] with) => with.Reverse().Select(v => I(Op.PushIS, v)).Append(I(Op.Comm, command));
@@ -188,7 +188,7 @@ public class BossDeathTests
     }
 
     [Fact]
-    public void Il_velo_del_colpo_sale_e_se_ne_va()
+    public void The_veil_of_the_hit_rises_and_goes_away()
     {
         var cues = new BattleCues();
         var stage = new EventStage { Battle = cues };

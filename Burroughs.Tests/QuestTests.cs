@@ -10,11 +10,11 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Gli incarichi e il Guanto che esamina un posto nuovo. Nomi e numeri sono inventati.</summary>
+/// <summary>Quests and the Gauntlet scanning a new place. Names and numbers are made up.</summary>
 public class QuestTests
 {
     [Fact]
-    public void Burroughs_dice_quanti_ne_mancano()
+    public void Burroughs_says_how_many_are_missing()
     {
         const int Wolf = 40, Ogre = 41, Claw = 300, Horn = 301;
         Quest Of(int number, QuestKind kind, params (QuestNeed, int, int)[] needs) => new(number, "", "", "", 2, false, default) { Kind = kind, Needs = needs };
@@ -28,17 +28,17 @@ public class QuestTests
         Tally? Count() => log.Count(i => bag.GetValueOrDefault(i), _ => false);
 
         log.Slay(Wolf, all); Get(Claw);
-        Assert.Null(Count()); // nessuno li ha ancora chiesti
+        Assert.Null(Count()); // nobody has asked for them yet
         log.Begin(hunt); log.Give(bring);
         log.Slay(Wolf, all);
         Assert.Equal(new Tally(TallyKind.Demon, Wolf, 1), Count());
-        Assert.Null(Count()); // detto una volta
+        Assert.Null(Count()); // said once
         log.Slay(Wolf, all);
-        Assert.Equal(new Tally(TallyKind.Demon, Ogre, 1), Count()); // finiti i primi, dice degli altri
+        Assert.Equal(new Tally(TallyKind.Demon, Ogre, 1), Count()); // once the first are done, it tells of the others
         log.Slay(Wolf, all);
-        Assert.Null(Count()); // in più non contano
+        Assert.Null(Count()); // extra ones do not count
         log.Slay(Ogre, all); Get(Claw);
-        Assert.Null(Count()); // caccia finita: parla il suo script, e tutto il resto tace
+        Assert.Null(Count()); // hunt over: its script speaks, and all the rest is silent
 
         Get(Claw);
         Assert.Equal(new Tally(TallyKind.Obtained, Claw, 0), Count());
@@ -52,9 +52,9 @@ public class QuestTests
         Assert.Equal(new Tally(TallyKind.AllItems, Horn + 1, 0), Count());
     }
 
-    /// <summary>Un giro solo, per numero: parla l'ultimo, e una caccia finita zittisce chi veniva prima.</summary>
+    /// <summary>A single pass, by number: the last one speaks, and a finished hunt silences whoever came before.</summary>
     [Fact]
-    public void L_ultimo_in_fila_parla()
+    public void The_last_in_line_speaks()
     {
         const int Wolf = 40, Claw = 300;
         Quest Of(int number, QuestKind kind, QuestNeed need, int what, int many) => new(number, "", "", "", 2, false, default) { Kind = kind, Needs = new[] { (need, what, many) } };
@@ -79,10 +79,10 @@ public class QuestTests
     [InlineData(TallyKind.Item, 20, 502016)]
     [InlineData(TallyKind.ItemTypes, 2, 400063)]
     [InlineData(TallyKind.Obtained, 0, 502022)]
-    public void Ogni_numero_ha_la_sua_voce(TallyKind kind, int left, int voice) => Assert.Equal(voice, new Tally(kind, 1, left).Voice);
+    public void Every_number_has_its_voice(TallyKind kind, int left, int voice) => Assert.Equal(voice, new Tally(kind, 1, left).Voice);
 
     [Fact]
-    public void Le_parole_vanno_al_loro_posto()
+    public void Words_go_to_their_place()
     {
         var said = new[] { "%s kinds of demon", "%s: %s left", "%s kinds of thing", "%s - %s left", "Got %s", "All" };
         string Say(TallyKind kind, int left) => new Tally(kind, 7, left).Text(said, d => $"demon{d}", i => $"%s{i}");
@@ -110,10 +110,10 @@ public class QuestTests
     {
         var all = Read(Row(7, true, 8, 3, 500, 25), Row(9, false, 2, 1, 44, 0), new byte[436]);
         Assert.Equal(new Quest(7, "Trova il gatto", "Oste", "Un gatto\ngrigio", 8, true, new QuestPay(PayKind.Money, 0, 500, 25)) { Written = false }, all[0] with { Needs = Array.Empty<(QuestNeed, int, int)>(), Follows = Array.Empty<int>(), Terms = QuestTerms.None });
-        Assert.Equal((1, false, 0), (all[1].Halves / 2, all[1].Main, all[1].First.Macca)); // il premio è un'altra cosa: quel 44 non è denaro
+        Assert.Equal((1, false, 0), (all[1].Halves / 2, all[1].Main, all[1].First.Macca)); // the reward is another thing: that 44 is not money
         Assert.Equal(2, all.Length);
-        Assert.Equal(31, all[0].First.Worth(127)); // si tronca
-        Assert.Equal(500, (all[0].First with { Percent = 0, Flat = 500 }).Worth(127)); // senza percentuale vale la cifra fissa
+        Assert.Equal(31, all[0].First.Worth(127)); // it is truncated
+        Assert.Equal(500, (all[0].First with { Percent = 0, Flat = 500 }).Worth(127)); // without a percentage the fixed figure counts
     }
 
     [Fact]
@@ -123,14 +123,14 @@ public class QuestTests
         var all = Read(Placed(1, true, 9), Placed(2, true, 3), Placed(3, true, 1), Placed(104, false, 7), Placed(105, false, 4));
         var log = new QuestLog();
         foreach (int q in new[] { 1, 2, 104, 105 }) log.Give(q, begins: true);
-        Assert.Equal(new[] { 2, 1 }, log.Listed(all, main: true).Select(q => q.Number)); // il 3 non si conosce ancora
-        Assert.Equal(new[] { 104, 105 }, log.Listed(all, main: false).Select(q => q.Number)); // questi vanno per numero
+        Assert.Equal(new[] { 2, 1 }, log.Listed(all, main: true).Select(q => q.Number)); // 3 is not known yet
+        Assert.Equal(new[] { 104, 105 }, log.Listed(all, main: false).Select(q => q.Number)); // these are ordered by number
         Assert.True(log.Fresh(1));
         log.Look(1);
         Assert.False(log.Fresh(1));
         Assert.True(log.Is(1, 1));
         log.End(2);
-        Assert.True(log.Is(2, 3) && log.Fresh(2)); // finirlo non basta: NEW va via guardandolo
+        Assert.True(log.Is(2, 3) && log.Fresh(2)); // finishing it is not enough: NEW goes away by looking at it
         var later = new QuestLog();
         later.Restore(log.Record());
         Assert.True(later.Fresh(2) && !later.Fresh(1));
@@ -157,7 +157,7 @@ public class QuestTests
     {
         var log = new QuestLog();
         bool[] Marks(int q) => Enumerable.Range(0, 6).Select(w => log.Is(q, w)).ToArray();
-        log.End(3); // mai cominciato: non si conclude
+        log.End(3); // never started: it is not concluded
         Assert.DoesNotContain(true, Marks(3));
         log.Give(3, begins: false);
         Assert.Equal(new[] { true, false, false, false, false, false }, Marks(3));
@@ -170,7 +170,7 @@ public class QuestTests
     private static Quest Side(int number, QuestKind kind, bool repeats = false, int halves = 2, QuestTerms? terms = null, int order = 0) =>
         new(number, $"q{number}", "", "", halves, false, default) { Kind = kind, Repeats = repeats, Counts = true, Order = order, Needs = new[] { (kind == QuestKind.Hunt ? QuestNeed.Foe : QuestNeed.Item, 40, 3) }, Terms = terms ?? QuestTerms.None };
 
-    /// <summary>0x00348C20, 0x0028F15C, 0x00290410: le consegne partono da sole, delle cacce se ne tiene una, e lasciarla fa dimenticare le prede.</summary>
+    /// <summary>0x00348C20, 0x0028F15C, 0x00290410: deliveries start by themselves, of the hunts one is kept, and dropping it makes the prey forgotten.</summary>
     [Fact]
     public void Only_one_hunt_at_a_time_and_only_if_taken()
     {
@@ -180,7 +180,7 @@ public class QuestTests
         foreach (var q in new[] { hunt, other, delivery }) log.Give(q);
         Assert.Equal((false, false, true, 0), (log.Is(103, 1), log.Is(104, 1), log.Is(101, 1), log.Active));
         log.Slay(40, new[] { hunt });
-        Assert.Equal(0, log.Beaten(103, 40)); // non presa: non conta
+        Assert.Equal(0, log.Beaten(103, 40)); // not taken: it does not count
         Assert.True(log.Begin(hunt));
         Assert.False(log.Begin(other));
         log.Slay(40, new[] { hunt });
@@ -195,7 +195,7 @@ public class QuestTests
         Assert.Equal((0, true), (log.Active, log.Is(104, 3)));
     }
 
-    /// <summary>0x0029025C: la nota c'è da quando la storia è andata avanti, e per un secondario che non è una consegna solo mentre è in corso.</summary>
+    /// <summary>0x0029025C: the note is there from when the story has moved on, and for a side quest that is not a delivery only while it is in progress.</summary>
     [Fact]
     public void The_note_opens_when_the_story_moves_on()
     {
@@ -211,14 +211,14 @@ public class QuestTests
         log.Begin(hunt);
         Assert.Equal(new[] { QuestLeaf.Info, QuestLeaf.Brief, QuestLeaf.Note }, log.Leaves(hunt));
         var (sent, late) = (Side(101, QuestKind.Delivery), Side(350, QuestKind.Delivery));
-        log.Restore(new(new[] { new[] { 101, 29 }, new[] { 350, 29 } }, Array.Empty<int[]>())); // fatte e concluse
+        log.Restore(new(new[] { new[] { 101, 29 }, new[] { 350, 29 } }, Array.Empty<int[]>())); // done and concluded
         Assert.Equal(new[] { QuestLeaf.Info }, log.Leaves(sent));
         Assert.Equal(new[] { QuestLeaf.Info, QuestLeaf.Brief }, log.Leaves(late));
-        log.Give(10, begins: false); // dato di nuovo, ricomincia
+        log.Give(10, begins: false); // given again, it starts over
         Assert.Equal(new[] { QuestLeaf.Info }, log.Leaves(main));
     }
 
-    /// <summary>Le partite salvate quando le cacce partivano tutte da sole.</summary>
+    /// <summary>Saves from when hunts all started by themselves.</summary>
     [Fact]
     public void An_old_save_keeps_only_its_first_hunt()
     {
@@ -229,7 +229,7 @@ public class QuestTests
         Assert.Equal((103, true, false, true), (log.Active, log.Is(103, 1), log.Is(104, 1), log.Is(101, 1)));
     }
 
-    /// <summary>Gli incarichi arrivati coi contenuti scaricati non si prendono in un Dominio (0x0028F660).</summary>
+    /// <summary>Quests that arrived with downloadable content cannot be taken in a Domain (0x0028F660).</summary>
     [Fact]
     public void TheAddedOnesWaitOutsideADomain()
     {
@@ -244,7 +244,7 @@ public class QuestTests
         Assert.Equal((5, QuestTalk.Refused), (log.HelpOf(added, None, true), log.Talks(added, None, 99, true).Talk));
     }
 
-    /// <summary>0x001AF748, 0x002906A8 e 0x001AFEE0.</summary>
+    /// <summary>0x001AF748, 0x002906A8 and 0x001AFEE0.</summary>
     [Fact]
     public void The_list_says_how_each_quest_stands()
     {
@@ -260,7 +260,7 @@ public class QuestTests
         log.Begin(hunt);
         Assert.Equal((QuestBadge.Taken, QuestBadge.Hold, 0, 6), (Badge(hunt), Badge(story), log.HelpOf(hunt, none), log.HelpOf(story, none)));
         Assert.Equal((QuestTalk.Abandon, QuestTalk.Replace, QuestTalk.Delivered), (log.Talks(hunt, none, 1).Talk, log.Talks(hard, none, 99).Talk, log.Talks(delivery, none, 1).Talk));
-        bool Split(int f) => f == 0x223; // la storia ha preso una strada: chi non sta su nessuna si chiude
+        bool Split(int f) => f == 0x223; // the story has taken a path: whoever is on none is closed
         Assert.Equal((QuestBadge.Closed, QuestBadge.Undeliverable, QuestTalk.Refused), (Badge(hard, flag: Split), Badge(delivery, 3, Split), log.Talks(hard, Split, 99).Talk));
         log.End(hunt);
         log.End(delivery);
@@ -276,10 +276,10 @@ public class QuestTests
         var q = Side(120, QuestKind.Hunt, terms: QuestTerms.None with { Side = side, Rivals = new[] { 121 } });
         Assert.Equal(offered, log.Offers(q, q.Hall, _ => false));
         log.Begin(121); log.End(121);
-        Assert.False(log.Offers(q, q.Hall, _ => false)); // l'altro è già fatto
+        Assert.False(log.Offers(q, q.Hall, _ => false)); // the other one is already done
     }
 
-    /// <summary>I confronti di 0x0032ACB8.</summary>
+    /// <summary>The comparisons of 0x0032ACB8.</summary>
     [Fact]
     public void The_side_quests_can_be_sorted()
     {
@@ -306,14 +306,14 @@ public class QuestTests
         void Begin(bool waits, bool last = true) => ask.Ask(new[] { new DialoguePage("", "Sicuro?", 0) }, new[] { "Si", "No" }, 0, a => said = a, waits, last);
         Begin(waits: true);
         Until(ask, () => ask.Listens);
-        Assert.Null(ask.Stage.Choice); // la frase aspetta il tasto
+        Assert.Null(ask.Stage.Choice); // the sentence waits for the button
         ask.Press();
         Until(ask, () => ask.Stage.Choice is { Ready: true });
         ask.Press();
         Until(ask, () => !ask.Busy);
         Assert.Equal(0, said);
         Begin(waits: false);
-        Until(ask, () => ask.Stage.Choice is { Ready: true }); // questa no
+        Until(ask, () => ask.Stage.Choice is { Ready: true }); // this one does not
         ask.Back();
         Until(ask, () => !ask.Busy);
         Assert.Equal(1, said);
@@ -337,14 +337,14 @@ public class QuestTests
         int steps = 0;
         while (!drop.Lands) { drop.Press(); drop.Step(); steps++; }
         Assert.Equal((43, 0), (steps, drop.Slide));
-        Assert.Equal(0, drop.Turn, 3); // parte girata di 0,2088 e finisce dritta
+        Assert.Equal(0, drop.Turn, 3); // it starts rotated by 0.2088 and ends up straight
         drop.Step();
         drop.Press();
         for (int i = 0; i < 6; i++) drop.Step();
         Assert.True(drop.Gone);
     }
 
-    /// <summary>0x00333DA8: chi rifà un incarico prende il secondo premio, se c'è.</summary>
+    /// <summary>0x00333DA8: whoever redoes a quest gets the second reward, if there is one.</summary>
     [Fact]
     public void Done_again_a_quest_pays_its_second_prize()
     {
@@ -363,7 +363,7 @@ public class QuestTests
         Assert.Equal(new[] { 300, 30 }, earned);
     }
 
-    /// <summary>0x00333910 e 0x0028EFE0.</summary>
+    /// <summary>0x00333910 and 0x0028EFE0.</summary>
     [Fact]
     public void An_unwritten_task_is_told_from_what_it_asks()
     {
@@ -378,7 +378,7 @@ public class QuestTests
         Assert.Null(Read(r)[0].Phrase);
     }
 
-    /// <summary>0x00333EAC: da tre a otto estrazioni, sei oggetti al più; un posto vuoto col suo peso fa perdere il tiro.</summary>
+    /// <summary>0x00333EAC: from three to eight draws, six items at most; an empty slot with its weight makes the roll lost.</summary>
     [Fact]
     public void A_lot_is_drawn_again_and_again()
     {
@@ -412,7 +412,7 @@ public class QuestTests
         Assert.Null(stage.Sheet);
     }
 
-    /// <summary>Un incarico va avanti una volta sola, e lo script aspetta finché la scheda, aperta sulla nota nuova, non si chiude (0x002231FC, 0x0031C418).</summary>
+    /// <summary>A quest moves forward only once, and the script waits until the card, open on the new note, is closed (0x002231FC, 0x0031C418).</summary>
     [Theory]
     [InlineData(0x06A, 2)]
     [InlineData(0x276, 4)]
@@ -425,7 +425,7 @@ public class QuestTests
         for (int i = 0; i < 60; i++) { Assert.True(script.Step()); stage.Tick(); }
         Assert.Equal((step, $"nota {step}"), (stage.Log.StepOf(7), stage.Sheet!.Page.Text));
         Assert.True(stage.Leaf(1));
-        stage.Press(); // mentre si volta non si chiude
+        stage.Press(); // while it is turning it cannot be closed
         for (int i = 0; i < 20; i++) { Assert.True(script.Step()); stage.Tick(); }
         Assert.Equal((0, 0), (stage.Sheet.Tab, stage.Sheet.Fold));
         stage.Press();
@@ -449,9 +449,9 @@ public class QuestTests
         while (script.Step())
         {
             stage.Tick();
-            if (stage.Ended != null) Assert.Empty(stage.Shown); // chi c'era sparisce finché non è finito il conto
+            if (stage.Ended != null) Assert.Empty(stage.Shown); // whoever was there disappears until the count is over
             Assert.Equal(0, purse);
-            if (stage.Ended is { Age: 200 }) { Assert.False(stage.Ended.Gone); stage.Press(); } // aspetta A, senza limite
+            if (stage.Ended is { Age: 200 }) { Assert.False(stage.Ended.Gone); stage.Press(); } // it waits for A, without limit
             if (steps++ > 300) closed = true;
             Assert.True(steps < 400);
         }
@@ -473,11 +473,11 @@ public class QuestTests
         Assert.True(band.Gone);
     }
 
-    /// <summary>Le frasi finte di QuestSys.mbm: ognuna dice il suo numero e ciò che ci si mette dentro.</summary>
+    /// <summary>The fake phrases of QuestSys.mbm: each one says its number and what is put into it.</summary>
     private static Dictionary<int, DialoguePage[]> Said() => new[] { 8, 9, 10, 12, 16, 58, 59 }.ToDictionary(n => n, n => new[] { new DialoguePage("", $"{n} {{what}} {{many}}", 0) })
         .Append(new(11, new[] { new DialoguePage("", "Si\nNo", 0) })).ToDictionary(p => p.Key, p => p.Value);
 
-    /// <summary>Chiude un incarico con 063, rispondendo alle domande con le voci date.</summary>
+    /// <summary>Closes a quest with 063, answering the questions with the given entries.</summary>
     private static (int Answer, List<string> Told) Close(EventStage stage, int number, params int[] choices)
     {
         var told = new List<string>();
@@ -509,7 +509,7 @@ public class QuestTests
 
     private static Quest Asking(int number, QuestKind kind, params (QuestNeed, int, int)[] needs) => new(number, $"q{number}", "", "", 2, false, new QuestPay(PayKind.Money, 0, 70, 0)) { Kind = kind, Needs = needs };
 
-    /// <summary>0x00213B24: senza le cose risponde 0; dicendo di no risponde 2 e non si tocca niente; con tutti i sì si tolgono e risponde 1.</summary>
+    /// <summary>0x00213B24: without the things it answers 0; saying no answers 2 and nothing is touched; with all yes they are taken away and it answers 1.</summary>
     [Fact]
     public void Handing_things_to_someone_asks_for_each_and_takes_them()
     {
@@ -531,7 +531,7 @@ public class QuestTests
         Assert.Equal(new[] { 70 }, purse);
     }
 
-    /// <summary>0x00251100: chi si accompagna deve essere vivo; e un incarico preso, chiuso, scarta quelli della strada opposta (0x00333C6C).</summary>
+    /// <summary>0x00251100: whoever is escorted must be alive; and a taken quest, once closed, discards those of the opposite path (0x00333C6C).</summary>
     [Fact]
     public void An_escort_ends_only_with_the_guest_alive_and_shuts_the_other_road()
     {
@@ -547,13 +547,13 @@ public class QuestTests
         Assert.Null(stage.Log.Escorted);
     }
 
-    /// <summary>067 (0x00223090) lo dice, poi lo lascia; e chi aspetta il permesso di 018 non fa partire il suo script (0x002904EC).</summary>
+    /// <summary>067 (0x00223090) says so, then leaves them; and whoever waits for the permission of 018 does not start their script (0x002904EC).</summary>
     [Fact]
     public void Giving_up_is_told_and_some_quests_mind_only_when_allowed()
     {
         var quest = Asking(211, QuestKind.Escort) with { Quits = "e711_05", Waits = true };
         var stage = new EventStage { Quests = new Dictionary<int, Quest> { [211] = quest }, Notices = new Dictionary<int, DialoguePage[]> { [2] = new[] { new DialoguePage("", "{0} lasciato", 0) } } };
-        Assert.False(Run(stage, 0x067).Step()); // nessuno da lasciare
+        Assert.False(Run(stage, 0x067).Step()); // nobody to leave
         stage.Log.Begin(quest);
         Assert.Null(stage.Log.Quitting(quest));
         stage.Log.Minds(211, true);
@@ -565,7 +565,7 @@ public class QuestTests
         Assert.Equal(("q211 lasciato", 0), (told, stage.Log.Active));
     }
 
-    /// <summary>06B (0x002F6038): fra due compagni e Burroughs, che ha due probabilità su quattro.</summary>
+    /// <summary>06B (0x002F6038): between two allies and Burroughs, who has two chances in four.</summary>
     [Fact]
     public void Whoever_is_beside_may_wake_Flynn()
     {
@@ -580,7 +580,7 @@ public class QuestTests
         Assert.Equal(2, Ask(0));
     }
 
-    /// <summary>In una caccia un demone si conta battuto, in una consegna se è con noi: e 064 con la domanda 5 lo sa (0x0029923C).</summary>
+    /// <summary>In a hunt a demon counts as beaten, in a delivery as being with us: and 064 with question 5 knows it (0x0029923C).</summary>
     [Fact]
     public void Whether_all_is_there_is_answered_to_scripts()
     {
@@ -603,7 +603,7 @@ public class QuestTests
         stage.Straightens = () => placed++;
         var script = Run(stage, 0x0E7, 0);
         for (int i = 0; i < StageScan.Waits; i++) { Assert.True(script.Step()); Assert.Null(stage.Scan); stage.Tick(); }
-        Assert.Equal((1, 0), (placed, sounds.Count)); // ventidue passi fermo, e intanto lo si rimette al suo posto
+        Assert.Equal((1, 0), (placed, sounds.Count)); // twenty-two steps still, and meanwhile it is put back in its place
         var dark = new List<float>();
         while (script.Step())
         {
@@ -622,7 +622,7 @@ public class QuestTests
     }
 
     [Fact]
-    public void The_scan_that_asks_for_it_leaves_the_screen_dark() // e070_01 in Pocky: nero dalla fine dell'esame fino al 008
+    public void The_scan_that_asks_for_it_leaves_the_screen_dark() // e070_01 in the original: black from the end of the scan until 008
     {
         var stage = new EventStage();
         var script = Run(stage, 0x0E7, 1);

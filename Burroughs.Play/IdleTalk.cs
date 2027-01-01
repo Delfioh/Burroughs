@@ -3,26 +3,26 @@ using System;
 namespace Burroughs.Play;
 
 /// <summary>
-/// Che cosa dice Burroughs a chi sta fermo (0x001E2AF0; i conti li tiene 0x001FA840 sul campo e 0x002FB94C sulla mappa del mondo). Le frasi sono nove, in fila: chi non ha demoni salta
-/// quella sui demoni, tre dipendono da quanto è passato dall'ultimo salvataggio, l'ultima da come sta Flynn.
+/// What Burroughs says to someone standing still (0x001E2AF0; the counts are kept by 0x001FA840 on the field and 0x002FB94C on the world map). The lines are nine, in order: someone with no demons skips
+/// the one about demons, three depend on how long it has been since the last save, the last one on how Flynn is doing.
 /// </summary>
 public sealed class IdleTalk
 {
     public const int Lines = 9;
-    /// <summary>La bandiera da cui Burroughs parla.</summary>
+    /// <summary>The flag from which Burroughs speaks.</summary>
     public const int Awake = 22;
     /// <summary>
-    /// I passi da fermi prima che parli, e il riposo prima che ricominci a contarli: il riposo scende anche camminando, e finché dura stare fermi non conta. Comincia già carico (0x001A1360).
+    /// The steps standing still before it speaks, and the rest before it starts counting them again: the rest runs down while walking too, and as long as it lasts standing still does not count. It starts already loaded (0x001A1360).
     /// </summary>
     public const int Patience = 900, Rests = 3600;
     private const int Demons = 1, HalfHour = 5, Hour = 6, TwoHours = 7, Hurt = 8, Minutes = 60;
 
     private int _still, _rest = Rests;
-    /// <summary>La prossima della fila.</summary>
+    /// <summary>The next one in the line.</summary>
     public int Next { get; set; }
 
-    /// <summary>Un passo passato camminando o da fermi, senza niente che succeda.</summary>
-    /// <returns>Se adesso parlerebbe.</returns>
+    /// <summary>A step gone by walking or standing, with nothing happening.</summary>
+    /// <returns>Whether it would speak now.</returns>
     public bool Step(bool moved)
     {
         if (_rest > 0) _rest--;
@@ -32,10 +32,10 @@ public sealed class IdleTalk
         return true;
     }
 
-    /// <summary>Un evento, il menu, una porta: si ricomincia a contare.</summary>
+    /// <summary>An event, the menu, a door: the counting starts over.</summary>
     public void Stir() => _still = 0;
 
-    /// <param name="saved">I secondi dall'ultimo salvataggio, o niente se non si è mai salvato.</param>
+    /// <param name="saved">The seconds since the last save, or nothing if never saved.</param>
     public int Say(bool alone, int? saved, bool hurt)
     {
         int line = Next;

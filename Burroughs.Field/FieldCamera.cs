@@ -3,28 +3,28 @@ using System.Numerics;
 
 namespace Burroughs.Field;
 
-/// <summary>Da dove si guarda: altezza di ciò che si guarda, dell'occhio, distanza. Il gioco ne ha undici.</summary>
+/// <summary>Where you look from: height of what is looked at, of the eye, distance. The game has eleven.</summary>
 public readonly record struct FieldView(float Look, float Eye, float Distance, float Side = 0)
 {
-    /// <summary>Quelle dei sotterranei, lette in memoria a Naraku: la terza, la quarta e la quinta della tabella a telecamera + 0xC8. Le cambia la croce.</summary>
+    /// <summary>Those of the dungeons, read from memory in Naraku: the third, fourth and fifth of the table at camera + 0xC8. The D-pad changes them.</summary>
     public static readonly FieldView[] Dungeons = { new(150, 170, 420), new(100, 220, 380), new(150, 160, 150, 40) };
     public static FieldView Dungeon => Dungeons[0];
-    /// <summary>La seconda della tabella (0x002DF584), da dietro la spalla: mentre Burroughs chiede se andare avanti.</summary>
+    /// <summary>The second of the table (0x002DF584), over the shoulder: while Burroughs asks whether to go ahead.</summary>
     public static readonly FieldView Shoulder = new(145, 165, 130, 40);
-    /// <summary>Quella della mappa del mondo (0x001D4828): molto in alto, e la città sotto.</summary>
+    /// <summary>The world map one (0x001D4828): very high up, with the city below.</summary>
     public static readonly FieldView World = new(150, 2800, 2000);
 }
 
 /// <summary>
-/// La telecamera di un sotterraneo: gira con L e R, si rimette da sola alle spalle di chi cammina (0x002D1DA0), e si
-/// avvicina quando c'è un muro di mezzo (0x00276CAC). Un colpo ogni passo di <see cref="Walker"/>, che sta fra i due metodi.
+/// The camera of a dungeon: it turns with L and R, goes back behind the walker by itself (0x002D1DA0), and moves
+/// closer when there is a wall in the way (0x00276CAC). One call at every step of the <see cref="Walker"/>, which goes between the two methods.
 /// </summary>
 public sealed class FieldCamera
 {
-    /// <summary>Gradi d'apertura, in verticale: letti in memoria.</summary>
+    /// <summary>Degrees of field of view, vertical: read from memory.</summary>
     public const float FieldOfView = 42;
 
-    /// <summary>E sulla mappa del mondo.</summary>
+    /// <summary>And on the world map.</summary>
     public const float WorldFieldOfView = 40;
 
     private const float Closest = 45, Quickest = 7, Climb = 20, Swing = 12, Lowest = 5, Highest = 350;
@@ -34,29 +34,29 @@ public sealed class FieldCamera
     public float Opening => _world ? WorldFieldOfView : _frame.Opening;
     private readonly bool _world;
     private readonly PlaceView _frame;
-    /// <summary>Verso dove guarda, in gradi.</summary>
+    /// <summary>The direction it looks in, in degrees.</summary>
     public float Angle { get; private set; }
     public Vector3 Eye { get; private set; }
     public Vector3 Look { get; private set; }
 
     private float _slope, _turn, _follow, _distance, _widen, _rise, _behind;
 
-    // La seconda levetta non viene dal gioco: il 3DS non l'aveva. Misure e regole sono quelle provate in Pocky (overrides/camera.c, docs/pocky/TELECAMERA.md).
+    // The second stick does not come from the game: the 3DS had none. Measures and rules are those tried in the original (overrides/camera.c, docs/pocky/TELECAMERA.md).
     private const float Glides = 5, WorldGlides = 3.5f, Tilts = 3.5f, Eases = 0.35f, Levels = 0.75f;
-    /// <summary>Per quanti passi, lasciata la levetta, non torna da sola alle spalle di chi cammina.</summary>
+    /// <summary>For how many steps, after the stick is released, it does not go back behind the walker by itself.</summary>
     private const int HandsOff = 60;
     private Vector2 _glide;
     private float _tilt;
     private int _handsOff;
     private bool _levels;
 
-    /// <summary>Quanto è inclinata la seconda levetta, da -1 a 1: a destra e in su. Ferma, la telecamera è in tutto quella del gioco.</summary>
+    /// <summary>How far the second stick is tilted, from -1 to 1: right and up. At rest, the camera is in every way the game's.</summary>
     public Vector2 Glide { get; set; }
 
-    /// <summary>Gradi in più o in meno rispetto a dove la tiene il gioco.</summary>
+    /// <summary>Degrees more or less than where the game keeps it.</summary>
     public float Tilt => _tilt;
 
-    /// <summary>Quanti gradi la levetta la gira in questo passo; parte e si ferma con gradualità.</summary>
+    /// <summary>How many degrees the stick turns it in this step; it starts and stops gradually.</summary>
     private float Steer(bool turning)
     {
         _glide += (Glide - _glide) * Eases;
@@ -64,7 +64,7 @@ public sealed class FieldCamera
         if (turning) (_levels, _handsOff) = (true, 0);
         else if (_glide.Y != 0) _levels = false;
         if (_levels) { _tilt *= Levels; if (MathF.Abs(_tilt) < 0.2f) (_tilt, _levels) = (0, false); }
-        else _tilt -= _glide.Y * Tilts; // in su si guarda in su: l'occhio scende
+        else _tilt -= _glide.Y * Tilts; // pushing up looks up: the eye goes down
         var (least, most) = Leeway;
         _tilt = Math.Clamp(_tilt, least, most);
         if (turning) return 0;
@@ -77,8 +77,8 @@ public sealed class FieldCamera
     private (float Least, float Most) Leeway => (MathF.Min(0, (_world ? 5 : -20) - Pitch(View)), MathF.Max(0, (_world ? 70 : 45) - Pitch(View)));
 
     /// <summary>
-    /// L'inquadratura con l'occhio più su o più giù, alla stessa distanza. Il gioco tiene l'occhio fra 5 e 350 sopra i piedi: vicino a quei limiti ci si avvicina invece di fermarsi, e si vede meno
-    /// di ciò che nessuno ha mai costruito.
+    /// The framing with the eye higher or lower, at the same distance. The game keeps the eye between 5 and 350 above the feet: near those limits it moves closer instead of stopping, and less is seen
+    /// of what nobody ever built.
     /// </summary>
     private FieldView Tilted(FieldView view)
     {
@@ -97,23 +97,23 @@ public sealed class FieldCamera
     private int _swing, _rest, _gripped;
     private bool _following, _cut, _gone;
 
-    /// <summary>L'ultimo passo l'ha spostata di colpo: niente sfumatura.</summary>
+    /// <summary>The last step moved it all at once: no blending.</summary>
     public bool Jumped { get; private set; }
 
-    /// <summary>Quale delle tre distanze, da 0.</summary>
+    /// <summary>Which of the three distances, from 0.</summary>
     public int Zoom { get; private set; }
 
-    /// <summary>Un'inquadratura voluta da chi racconta, al posto di quella scelta con la croce; null la lascia andare (0x002735C8). Ci si arriva di un ottavo a passo (0x00277830).</summary>
+    /// <summary>A framing wanted by whoever is telling the story, in place of the one chosen with the D-pad; null lets it go (0x002735C8). It gets there by an eighth per step (0x00277830).</summary>
     public void Hold(FieldView? shot)
     {
-        if (_world) return; // la mappa del mondo non la guarda
+        if (_world) return; // the world map does not look at it
         _shot = shot;
         (_following, _follow, _rest) = (false, 0, Rests);
     }
     public bool Held => _shot != null;
     private FieldView? _shot;
 
-    /// <summary>La croce a destra passa alla prossima, a sinistra alla precedente, in giro; di colpo (0x002D2354).</summary>
+    /// <summary>D-pad right goes to the next one, left to the previous one, wrapping around; all at once (0x002D2354).</summary>
     public void Closer(int by)
     {
         if (_world || by == 0 || _frame.Arena) return; // 0x002D2338
@@ -136,8 +136,8 @@ public sealed class FieldCamera
     private const float WorldTurn = 3, WorldSwing = 15, North = 180, HighestLook = 1200, HighestEye = 2800;
 
     /// <summary>
-    /// 0x0026617C: niente rincorsa di lato, l'altezza dell'occhio recupera metà per passo, e un palazzo di mezzo la avvicina. Il palazzo si cerca in piano, alla quota dell'occhio
-    /// (0x00266290): avvicinandosi non si abbassa. In un vicolo di Tokyo i muri non contano: lì starebbe sempre addosso.
+    /// 0x0026617C: no chasing sideways, the height of the eye catches up by half per step, and a building in the way brings it closer. The building is looked for on the plane, at the height of the eye
+    /// (0x00266290): moving closer does not lower it. In one alley of Tokyo walls do not count: there it would always be right on top.
     /// </summary>
     private void PlaceHigh(Ground ground, Vector3 at, bool cut)
     {
@@ -161,13 +161,13 @@ public sealed class FieldCamera
         Eye = cut ? to : to with { Y = Eye.Y + (to.Y - Eye.Y) * 0.5f };
     }
 
-    /// <summary>Prima del passo.</summary>
-    /// <param name="buttons">1 con R premuto, −1 con L, 0 senza.</param>
-    /// <param name="grip">L e R premuti insieme.</param>
-    /// <param name="back">B appena premuto: come L e R insieme, la rimette alle spalle di chi cammina.</param>
+    /// <summary>Before the step.</summary>
+    /// <param name="buttons">1 with R held, −1 with L, 0 with neither.</param>
+    /// <param name="grip">L and R held together.</param>
+    /// <param name="back">B just pressed: like L and R together, it puts the camera back behind the walker.</param>
     public void Rotate(Ground ground, Walker walker, int buttons, bool grip = false, bool back = false)
     {
-        if (_world) { RotateHigh(grip ? -1 : buttons, grip, back); if (Steer(_swing != 0) is not 0 and var by) Angle = Turn.Whole(Angle + by); return; } // il gioco guarda L per primo
+        if (_world) { RotateHigh(grip ? -1 : buttons, grip, back); if (Steer(_swing != 0) is not 0 and var by) Angle = Turn.Whole(Angle + by); return; } // the game looks at L first
         _gripped = grip ? _gripped + 1 : 0;
         if (!grip && buttons == 0) _gone = false;
         if (_rest > 0) _rest--;
@@ -184,7 +184,7 @@ public sealed class FieldCamera
             return;
         }
         float steer = Steer(false);
-        if (grip) buttons = -1; // il gioco guarda L per primo
+        if (grip) buttons = -1; // the game looks at L first
         if (_rest > Listens || !free) buttons = 0;
         if (buttons != 0) _turn = Approach(_turn, buttons > 0 ? -Quickest : Quickest, 1);
         else if (_turn != 0) _turn = Approach(_turn, 0, 3);
@@ -197,8 +197,8 @@ public sealed class FieldCamera
     }
 
     /// <summary>
-    /// 0x00264368: tre gradi per passo, senza slancio. B, o L e R tenuti insieme, la riportano a nord, quindici gradi per passo: non alle spalle di Flynn. Appena arrivata per
-    /// quattro passi non ascolta, e per dieci non riparte.
+    /// 0x00264368: three degrees per step, no momentum. B, or L and R held together, bring it back to north, fifteen degrees per step: not behind Flynn. Once there, for
+    /// four steps it does not listen, and for ten it does not start again.
     /// </summary>
     private void RotateHigh(int buttons, bool grip, bool back)
     {
@@ -219,13 +219,13 @@ public sealed class FieldCamera
     }
 
     /// <summary>
-    /// Quanto alzare l'occhio per la pendenza. Il gioco lo decide alla fine del giro della telecamera (0x002D27E8), prima del passo: fatto dopo, su una scala
-    /// l'occhio parte un passo in ritardo. Rigiocato contro Pocky in dodici zone.
+    /// How much to raise the eye for the slope. The game decides it at the end of the camera's turn (0x002D27E8), before the step: done afterwards, on a ladder
+    /// the eye starts one step late. Replayed against the original in twelve areas.
     /// </summary>
     private void Lean(Ground ground, Walker walker) =>
         _slope = ground.Rise(walker.Shown, walker.Shown - Turn.Forward(Angle) * Framed.Distance, walker.Body);
 
-    /// <summary>0x002D203C: dodici gradi per passo, e da più di cento comincia già a 45 dalla fine.</summary>
+    /// <summary>0x002D203C: twelve degrees per step, and from more than a hundred it starts already at 45 from the end.</summary>
     private void Return(float heading)
     {
         float turn = Turn.Between(Angle, heading);
@@ -238,7 +238,7 @@ public sealed class FieldCamera
     private void Follow(Ground ground, Walker walker)
     {
         float turn = Turn.Between(Angle, walker.Heading), size = MathF.Abs(turn);
-        // Chi viene verso la telecamera non la fa girare: a mezzo giro non saprebbe da che parte andare.
+        // Someone coming toward the camera does not make it turn: at half a turn it would not know which way to go.
         if (!walker.Moving || size > 170) _following = false;
         else if (size > 20) _following = true;
         if (!_following) { _follow = 0; return; }
@@ -247,7 +247,7 @@ public sealed class FieldCamera
         var ahead = Turn.Forward(walker.Heading);
         bool hidden = ground.Blocked(walker.Shown + ahead * 80 + up, Eye);
         bool facingWall = ground.Blocked(walker.Shown + ahead * 300 + up, walker.Shown + up);
-        // Più è lontana più corre, fino a 120 gradi; da lì rallenta, perché sta per dover scegliere un lato.
+        // The farther off it is the faster it goes, up to 120 degrees; from there it slows down, because it is about to have to pick a side.
         float wanted = size < 60 ? size / 30 : (size < 120 ? size : 120 - (size - 120) * 2) * 0.05f;
         if (hidden) _follow = Approach(_follow, Math.Clamp(wanted, 1, 6), facingWall ? 0.3f : 1, 0.3f);
         else _follow = Approach(_follow, Math.Clamp(wanted, 0.1f, 5), 0.15f, 0.3f);
@@ -256,15 +256,15 @@ public sealed class FieldCamera
         else Angle += turn < 0 ? -_follow : _follow;
     }
 
-    /// <summary>Chi salta un vuoto: a ogni passo si gira di un quinto verso dove va lui, e gli sta dietro (0x003079F0). La pendenza resta quella di prima: il gioco qui non la ricalcola.</summary>
+    /// <summary>Someone jumping a gap: at each step it turns a fifth of the way toward where they are going, and stays behind them (0x003079F0). The slope stays as before: the game does not recompute it here.</summary>
     public void Trail(Ground ground, Walker walker, float way)
     {
         Angle = Turn.Whole(Angle + Turn.Between(Angle, way) * 0.2f);
         Place(ground, walker);
     }
 
-    /// <summary>Dopo il passo.</summary>
-    /// <param name="cut">Vero quando si arriva in un posto: niente rincorsa.</param>
+    /// <summary>After the step.</summary>
+    /// <param name="cut">True when you arrive in a place: no chasing.</param>
     public void Place(Ground ground, Walker walker, bool cut = false)
     {
         var at = walker.Shown;
@@ -275,7 +275,7 @@ public sealed class FieldCamera
         var side = Turn.Forward(Angle - 90) * view.Side;
         var look = at + new Vector3(0, view.Look, 0) + side;
         var back = at - Turn.Forward(Angle) * view.Distance;
-        // Su una scala l'occhio sale e scende con la pendenza, ma resta lontano uguale (0x002773EC).
+        // On a ladder the eye goes up and down with the slope, but stays just as far (0x002773EC).
         if (cut) Lean(ground, walker);
         float rise = _slope - _rise;
         _rise += cut ? rise : Math.Clamp(rise, -Climb, Climb);
@@ -283,7 +283,7 @@ public sealed class FieldCamera
         var eye = look + Vector3.Normalize(back + new Vector3(0, Math.Clamp(view.Eye + _rise, Lowest, Highest), 0) + side - look) * full;
         if (_frame.Arena)
         {
-            // Quattro arene (segno +0x2B8): l'altezza è quella del posto, i muri non contano, e l'occhio recupera due terzi anche in alto (0x00277A30).
+            // Four arenas (mark +0x2B8): the height is the one of the place, walls do not count, and the eye catches up by two thirds vertically too (0x00277A30).
             var high = eye with { Y = _frame.Height(at, eye, Angle) };
             if (_shot != null && !cut) { Look += (look - Look) / 8; Eye += (high - Eye) / 8; return; }
             Look = look;
@@ -296,7 +296,7 @@ public sealed class FieldCamera
         if (distance > full) { distance = full; away = (eye - look) / full; }
         if (distance < Closest) { distance = Closest; away = (eye - look) / full; }
 
-        // Un muro la avvicina di colpo; quando finisce, torna indietro prendendo velocità.
+        // A wall brings it closer all at once; when the wall ends, it goes back gaining speed.
         if (cut || _distance >= distance) { _distance = distance; _widen = 0; }
         else
         {

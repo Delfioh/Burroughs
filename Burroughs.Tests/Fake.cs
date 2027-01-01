@@ -17,7 +17,7 @@ using SPICA.PICA.Converters;
 
 namespace Burroughs.Tests;
 
-/// <summary>File finti negli stessi formati del gioco: i test non hanno bisogno del dump.</summary>
+/// <summary>Fake files in the same formats as the game: the tests do not need the dump.</summary>
 internal static class Fake
 {
     public static byte[] Tbcr(params (int RowSize, byte[] Rows)[] tables)
@@ -35,7 +35,7 @@ internal static class Fake
 
     public static byte[] Flw0(string procedure, params (Op Op, ushort Operand, uint Wide)[] code) => Flw0(procedure, Array.Empty<int>(), code);
 
-    /// <param name="jumps">Le posizioni nel codice a cui puntano le etichette 0, 1, 2…</param>
+    /// <param name="jumps">The positions in the code that labels 0, 1, 2… point to.</param>
     public static byte[] Flw0(string procedure, int[] jumps, params (Op Op, ushort Operand, uint Wide)[] code)
     {
         using var body = new MemoryStream();
@@ -67,7 +67,7 @@ internal static class Fake
         void Section(int type, int size, int count, int at) { w.Write(type); w.Write(size); w.Write(count); w.Write(at); }
     }
 
-    /// <summary>Un nemico con due pose da un pezzo e tre chiavi: posa 1 per 10 battiti, posa 0 per 20, poi da capo.</summary>
+    /// <summary>An enemy with two one-piece poses and three keys: pose 1 for 10 beats, pose 0 for 20, then from the start.</summary>
     public static byte[] Nkdw(string texture)
     {
         using var file = new MemoryStream();
@@ -102,11 +102,11 @@ internal static class Fake
         "STEX"u8.CopyTo(data);
         foreach (var (at, value) in new[] { (0x08, 0x0DE1), (0x0C, width), (0x10, height), (0x14, 0x1401), (0x18, 0x6752), (0x1C, width * height * 4), (0x20, 0x80) })
             BitConverter.TryWriteBytes(data.AsSpan(at), value);
-        for (int i = 0; i < 4; i++) data[0x80 + i] = 255; // primo pixel in memoria: bianco
+        for (int i = 0; i < 4; i++) data[0x80 + i] = 255; // first pixel in memory: white
         return data;
     }
 
-    /// <summary>Un pavimento a triangolo e uno a quadrilatero, una parete.</summary>
+    /// <summary>One triangle floor and one quadrilateral floor, one wall.</summary>
     public static byte[] Map4()
     {
         using var file = new MemoryStream();
@@ -130,10 +130,10 @@ internal static class Fake
     }
 
     /// <summary>
-    /// Un braccio: colonna alta 2, due ossa, metà vertici per osso. L'animazione piega il secondo osso di 90° in 30 fotogrammi.
-    /// La texture ha una riga diversa per quadrante, per accorgersi se è capovolta.
+    /// An arm: a column 2 high, two bones, half of the vertices per bone. The animation bends the second bone by 90° in 30 frames.
+    /// The texture has a different row per quadrant, to notice if it is upside down.
     /// </summary>
-    /// <summary>Come il braccio, ma il gomito nasce specchiato e si gira: è il caso in cui la scomposizione cambia idea.</summary>
+    /// <summary>Like the arm, but the elbow is born mirrored and rotates: it is the case where the decomposition changes its mind.</summary>
     public static H3D Mirrored()
     {
         var scene = Arm();
@@ -196,10 +196,10 @@ internal static class Fake
         var mesh = new H3DMesh(vertices, attributes, new List<H3DSubMesh> { sub });
         model.Meshes.Add(mesh);
 
-        // 8x8 RGBA8 nell'ordine a mosaico del 3DS: qui basta il primo quadratino, tutto rosso tranne il pixel 0.
+        // 8x8 RGBA8 in the 3DS tiled order: here the first small tile is enough, all red except pixel 0.
         var raw = new byte[8 * 8 * 4];
         for (int i = 0; i < 64; i++) { raw[i * 4] = 255; raw[i * 4 + 3] = 255; }
-        (raw[1], raw[2], raw[3]) = (0, 255, 0); // pixel (0, 0), verde: A B G R
+        (raw[1], raw[2], raw[3]) = (0, 255, 0); // pixel (0, 0), green: A B G R
         scene.Textures.Add(new H3DTexture { Name = "quadranti", Width = 8, Height = 8, Format = PICATextureFormat.RGBA8, RawBuffer = raw });
 
         var bend = new H3DAnimTransform();

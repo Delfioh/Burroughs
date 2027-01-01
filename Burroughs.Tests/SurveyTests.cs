@@ -12,11 +12,11 @@ public class SurveyTests
     private static readonly HashSet<int> None = new(), Tsukiji = new() { 8 };
 
     [Theory]
-    [InlineData(8, true, true)]     // il Guanto lo esamina arrivando
-    [InlineData(10, true, false)]   // Naraku: lo dice e029
-    [InlineData(36, false, false)]  // il sogno non si esamina
-    [InlineData(24, false, false)]  // i Dominii hanno un nome loro
-    [InlineData(27, true, false)]   // nella Tokyo in rovina i nomi arrivano dopo
+    [InlineData(8, true, true)]     // the Gauntlet scans it on arrival
+    [InlineData(10, true, false)]   // Naraku: e029 says it
+    [InlineData(36, false, false)]  // the dream is not scanned
+    [InlineData(24, false, false)]  // Domains have a name of their own
+    [InlineData(27, true, false)]   // in ruined Tokyo the names come later
     public void Places_have_no_name_until_surveyed(int map, bool unknown, bool due) =>
         Assert.Equal((unknown, due), (Survey.Unknown(map, None), Survey.Due(map, None, _ => false)));
 
@@ -28,7 +28,7 @@ public class SurveyTests
         Assert.True(Survey.Due(27, None, f => f == 324));
     }
 
-    /// <summary>0x0039F6E0 e 0x001B8ED8.</summary>
+    /// <summary>0x0039F6E0 and 0x001B8ED8.</summary>
     [Fact]
     public void The_mapper_fails_in_a_few_places()
     {

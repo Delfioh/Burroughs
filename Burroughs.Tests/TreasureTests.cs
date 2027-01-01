@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Forzieri e cristalli, con tabelle inventate. Distanze, angoli e tempi sono quelli letti nel programma e misurati in Pocky.</summary>
+/// <summary>Chests and crystals, with made-up tables. Distances, angles and timings are those read in the program and measured in the original.</summary>
 public class TreasureTests
 {
     private static byte[] Row(int map, int part, Vector3 at, int facing, int kind, int after = 0, int until = 0, int raises = 0, int fixedItem = 0, int lot = 0, string script = "")
@@ -37,7 +37,7 @@ public class TreasureTests
         Assert.Equal(new Treasure(0, 10, 2, new(5, -6, 7), 90, TreasureKind.ChestChained, 1, 2, 3, 0, 9, ""), all[0]);
         Assert.Equal("e001_02", all[1].Script);
         var hidden = Row(18, 1, default, 90, 3);
-        hidden[0xA] = 0xFF; // un numero col segno (0x0027CD20)
+        hidden[0xA] = 0xFF; // a signed number (0x0027CD20)
         Assert.Equal((-1, -1, 0), (Read(hidden)[0].Group, Read(hidden)[0].Spot.Group, all[0].Spot.Group));
         Assert.Equal(("u007", "u009"), (all[0].Model, all[1].Model));
     }
@@ -54,7 +54,7 @@ public class TreasureTests
 
     [Theory]
     [InlineData(0, 1)]
-    [InlineData(70, 1)] // non 69: il primo ha un punto in più del suo peso
+    [InlineData(70, 1)] // not 69: the first has one more than its weight
     [InlineData(71, 2)]
     [InlineData(99, 2)]
     public void The_first_of_the_lot_has_one_more_chance(int drawn, int item) =>
@@ -72,22 +72,22 @@ public class TreasureTests
     [Fact]
     public void A_chest_opens_from_the_front_and_only_once()
     {
-        // Il forziere guarda verso +X: chi apre sta da quella parte e guarda verso -X.
+        // The chest looks toward +X: whoever opens it is on that side and looks toward -X.
         var hoard = new Hoard(Read(Row(10, 2, default, 90, 4)), new[] { Lot((7, 100, 0)) }, _ => 0).Enter(10);
         Assert.Null(hoard.At(2, new(101, 0, 0), 270));
         Assert.Null(hoard.At(2, new(90, 101, 0), 270));
-        Assert.Null(hoard.At(2, new(-90, 0, 0), 90));   // da dietro
-        Assert.Null(hoard.At(2, new(60, 0, 60), 270));  // di fianco
-        Assert.Null(hoard.At(2, new(90, 0, 0), 90));    // di schiena
+        Assert.Null(hoard.At(2, new(-90, 0, 0), 90));   // from behind
+        Assert.Null(hoard.At(2, new(60, 0, 60), 270));  // from the side
+        Assert.Null(hoard.At(2, new(90, 0, 0), 90));    // with one's back to it
         Assert.Null(hoard.At(3, new(90, 0, 0), 270));
         var chest = hoard.At(2, new(90, 0, 10), 280)!;
         Assert.Equal(7, hoard.Take(chest));
         Assert.Equal(1, hoard.Bag[7]);
         Assert.Null(hoard.At(2, new(90, 0, 0), 270));
-        Assert.Single(hoard.In(2)); // resta lì, aperto
+        Assert.Single(hoard.In(2)); // it stays there, open
     }
 
-    /// <summary>0x0021E888: di chi se ne hanno già novantanove si dice che è di troppo, e non si prende; il forziere resta aperto.</summary>
+    /// <summary>0x0021E888: for something one already has ninety-nine of, it says it is one too many, and it is not taken; the chest stays open.</summary>
     [Fact]
     public void The_hundredth_is_left_behind()
     {
@@ -109,18 +109,18 @@ public class TreasureTests
         var here = Assert.Single(hoard.In(2));
         Assert.Equal(1, here.Row);
         Assert.Single(hoard.In(3));
-        Assert.NotNull(hoard.At(2, new(560, 0, 0), 90)); // anche di schiena
+        Assert.NotNull(hoard.At(2, new(560, 0, 0), 90)); // with the back to it too
         hoard.Take(here);
         Assert.Empty(hoard.In(2));
         next = 0;
         memory.Pass(Hoard.Regrows - 1);
-        Assert.Empty(hoard.Enter(10).In(2)); // manca un passo
+        Assert.Empty(hoard.Enter(10).In(2)); // one step is missing
         memory.Pass(1);
-        Assert.Empty(hoard.In(2)); // e comunque si rifanno solo entrando
+        Assert.Empty(hoard.In(2)); // and anyway they are only remade on entering
         Assert.Equal(0, Assert.Single(hoard.Enter(10).In(2)).Row);
     }
 
-    /// <summary>0x002F364C: ogni mappa ha il suo orologio.</summary>
+    /// <summary>0x002F364C: every map has its own clock.</summary>
     [Fact]
     public void Each_map_keeps_its_own_time()
     {
@@ -144,7 +144,7 @@ public class TreasureTests
         Assert.Equal(TreasureKind.ChestChained, Assert.Single(hoard.In(2)).Kind);
     }
 
-    /// <summary>Il forziere del terzo incarico c'è solo fra due bandiere, che accendono gli eventi e non lui.</summary>
+    /// <summary>The chest of the third quest is there only between two flags, which the events turn on and the chest does not.</summary>
     [Fact]
     public void A_chest_follows_the_flags_of_the_story()
     {
@@ -166,7 +166,7 @@ public class TreasureTests
         Assert.Equal(10, all[1].Element);
     }
 
-    /// <summary>Il fruscio al secondo passo per tutti, il coperchio solo di forzieri e armadietti (0x00270DC0).</summary>
+    /// <summary>The rustle on the second step for all, the lid only for chests and lockers (0x00270DC0).</summary>
     [Theory]
     [InlineData(TreasureKind.Crystal, false)]
     [InlineData(TreasureKind.Chest, true)]
@@ -182,7 +182,7 @@ public class TreasureTests
         Assert.Equal(lid ? new[] { Finding.Opens } : Array.Empty<int>(), opens);
     }
 
-    /// <summary>Le righe del pannello, una ogni tredici passi; A vale solo quando ci sono tutte (0x001E5448).</summary>
+    /// <summary>The rows of the panel, one every thirteen steps; A works only when they are all there (0x001E5448).</summary>
     [Fact]
     public void Findings_are_listed_one_by_one()
     {
@@ -200,7 +200,7 @@ public class TreasureTests
         Assert.True(f.Quits);
     }
 
-    /// <summary>I numeri di Pocky, riportati all'origine: Flynn a un passo dal forziere, dopo 62 passi la telecamera è scesa.</summary>
+    /// <summary>The numbers of the original, brought back to the origin: Flynn one step from the chest, after 62 steps the camera has come down.</summary>
     [Fact]
     public void The_gesture_follows_the_measured_camera()
     {
@@ -208,7 +208,7 @@ public class TreasureTests
         var camera = new FieldCamera(FieldTests.Room(), walker, 270);
         var f = new Finding(Read(Row(10, 2, new(-78, -5, 1), 90, 4))[0], 22, walker, camera);
         for (int i = 1; i <= 10; i++) f.Step(Press.Act);
-        Assert.Equal(13.5f, f.At.X, 1f); // in Pocky, a venti fotogrammi: da 2006 a 1994
+        Assert.Equal(13.5f, f.At.X, 1f); // in the original, at twenty frames: from 2006 to 1994
         for (int i = 11; i <= 62; i++) f.Step(i < 40 ? Press.Act : Press.None);
         Near(new(22, -5, 1), f.At);
         Near(new(169, 220, -60), f.Eye - f.At);
@@ -221,6 +221,6 @@ public class TreasureTests
         for (int i = 0; i < 2; i++) f.Step(Press.None);
         Assert.True(f.Over);
 
-        static void Near(Vector3 expected, Vector3 real) => Assert.True((expected - real).Length() < 2, $"{real} invece di {expected}");
+        static void Near(Vector3 expected, Vector3 real) => Assert.True((expected - real).Length() < 2, $"{real} instead of {expected}");
     }
 }

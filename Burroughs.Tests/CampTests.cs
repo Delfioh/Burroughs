@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le cure dal menu.</summary>
+/// <summary>Healing from the menu.</summary>
 public class CampTests
 {
     private static Skill Cures(int heal, int cures = 0, int cost = 5) => new(1, "", cost, 3, Reach.OneAlly, 0, 0, 200, 0, 0) { Heal = heal, Cures = cures, Afield = true };
@@ -17,7 +17,7 @@ public class CampTests
         var (who, whole, hurt) = (One(100), One(100), One(40));
         Assert.False(Camp.Cast(who, Cures(30), new[] { whole }));
         Assert.Equal(20, who.Mp);
-        Assert.True(Camp.Cast(who, Cures(30), new[] { whole, hurt })); // per tutti: si paga una volta sola
+        Assert.True(Camp.Cast(who, Cures(30), new[] { whole, hurt })); // for everybody: it is paid only once
         Assert.Equal((15, 70, 100), (who.Mp, hurt.Hp, whole.Hp));
         who.Mp = 4;
         Assert.False(Camp.Cast(who, Cures(30), new[] { hurt }));
@@ -31,7 +31,7 @@ public class CampTests
         return Item.Read(id, row);
     }
 
-    /// <summary>In battaglia l'elenco va per +0x6F (0x00219510), non per numero: l'acqua curativa, che è la 20, sta sopra la medicina, che è la 1.</summary>
+    /// <summary>In battle the list is ordered by +0x6F (0x00219510), not by number: the healing water, which is 20, is above the medicine, which is 1.</summary>
     [Fact]
     public void The_place_on_the_shelf_is_its_own_byte()
     {
@@ -41,7 +41,7 @@ public class CampTests
         Assert.Equal((7, 3), (thing.Shelf, thing.Trade));
     }
 
-    /// <summary>La parte verde delle barre mentre si sceglie (0x00259018, 0x00232CFC): mai più di quanto manca, un punto con lo stato 3, a un caduto solo da ciò che rialza.</summary>
+    /// <summary>The green part of the bars while choosing (0x00259018, 0x00232CFC): never more than is missing, one point with ailment 3, on a fallen one only from what revives.</summary>
     [Fact]
     public void The_bars_foretell_what_would_come_back()
     {
@@ -62,7 +62,7 @@ public class CampTests
         Assert.Equal((0, 0), BattleRules.Gain(One(100), null, drink with { Skill = 9 }, tired));
     }
 
-    /// <summary>+0x6D dice dove (0x0028FF04), 0x0031C494 gli incensi, 0x002E3380 grimori e tessere.</summary>
+    /// <summary>+0x6D says where (0x0028FF04), 0x0031C494 the incenses, 0x002E3380 grimoires and cards.</summary>
     [Fact]
     public void Incenses_books_and_cards_work_from_the_menu_only()
     {
@@ -71,16 +71,16 @@ public class CampTests
         bool Helps(Item i, Fighter f, int points = 0) => Camp.Helps(i, f, growth, points);
         var (ma, ag, small, big, card) = (Thing(32, 1, 2), Thing(34, 1, 2), Thing(11, 1, 2, 17), Thing(12, 1, 2, 100), Thing(19, 1, 2, points: 10));
         Assert.False(ma.InBattle);
-        Assert.False(Helps(Thing(32, 2, 2), Hero())); // solo in battaglia
+        Assert.False(Helps(Thing(32, 2, 2), Hero())); // only in battle
         var who = Hero();
         Assert.True(Camp.Use(ma, new[] { who }, growth));
         Assert.Equal((999, false), (who.Stats[2], Helps(ma, who)));
         Assert.False(Helps(ag, who));
         Assert.False(Helps(ma, new Fighter { Hero = true, Hp = 0, MaxHp = 9, Ailments = Cure.Death, Stats = new[] { 5, 5, 5, 5, 5 } }));
         Assert.True(Camp.Use(small, new[] { who }, growth));
-        Assert.Equal(34, who.Experience); // il 17% di 200
+        Assert.Equal(34, who.Experience); // 17% of 200
         Assert.True(Camp.Use(big, new[] { who }, growth));
-        Assert.Equal((200, 2, false), (who.Experience, who.Level, Helps(big, who))); // piena, ma il livello resta
+        Assert.Equal((200, 2, false), (who.Experience, who.Level, Helps(big, who))); // full, but the level stays
         Assert.True(Helps(card, who, 9998));
         Assert.False(Helps(card, who, 9999));
         Assert.False(Helps(card, new Fighter { Hp = 5, MaxHp = 9, Stats = new[] { 5, 5, 5, 5, 5 } }));
@@ -98,10 +98,10 @@ public class CampTests
 
     [Theory]
     [InlineData(1, 50, 0)] // Life Aid
-    [InlineData(2, 40, 1)] // Mana Aid: il 7% di 20, tagliato
+    [InlineData(2, 40, 1)] // Mana Aid: 7% of 20, truncated
     [InlineData(3, 100, 20)] // Victory Cry
     [InlineData(4, 45, 0)]
-    [InlineData(5, 40, 0)] // Light Mana Aid: 0,7 non basta per un punto
+    [InlineData(5, 40, 0)] // Light Mana Aid: 0.7 is not enough for a point
     public void Some_passives_give_back_after_a_victory(int respite, int hp, int mp)
     {
         Fighter Tired(int now) => new() { Hp = now, MaxHp = 100, Mp = 0, MaxMp = 20, Passives = new[] { new Passive(1, 0, 0, 0, 0, 0, 0, 0, 0) { Respite = respite } } };

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Numeri inventati: quelli veri stanno nel dump di chi gioca.</summary>
+/// <summary>Made-up numbers: the real ones are in the player's own dump.</summary>
 public class GrowthTests
 {
     internal static readonly Growth Rules = Make();
@@ -38,7 +38,7 @@ public class GrowthTests
     public void UnaGiaSaputaFaArrivarePrimaLaSuccessiva()
     {
         Assert.Equal(new[] { 413 }, Pupil((3, 28), (5, 413)).Learned(2, 3, new[] { 81, 28 }));
-        Assert.Empty(Pupil((3, 28), (5, 413)).Learned(3, 4, new[] { 81, 28 })); // il livello 3 è passato: niente da ereditare
+        Assert.Empty(Pupil((3, 28), (5, 413)).Learned(3, 4, new[] { 81, 28 })); // level 3 is past: nothing to inherit
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class GrowthTests
         Assert.Equal(new[] { 1, 2, 3, 28 }, f.Skills);
         Assert.Equal(new[] { 29, 30 }, f.Waiting);
         f.Learn(29, 0);
-        f.Learn(30); // rinuncia
+        f.Learn(30); // declines
         Assert.Equal(new[] { 29, 2, 3, 28 }, f.Skills);
         Assert.Empty(f.Waiting);
     }
@@ -88,7 +88,7 @@ public class GrowthTests
     {
         Assert.Equal(50, Rules.Share(100, 15, 5));
         Assert.Equal(50, Rules.Share(100, 90, 5));
-        Assert.Equal(1, Rules.Share(100, 1, 90)); // la correzione arriva a zero, il guadagno no
+        Assert.Equal(1, Rules.Share(100, 1, 90)); // the correction reaches zero, the gain does not
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class GrowthTests
     public void SiSaleDiPiuLivelliEIlRestoRimane()
     {
         Assert.Equal((4, 1L), Rules.Rise(1, 0, 10 + 20 + 30 + 1));
-        Assert.Equal((2, 0L), Rules.Rise(1, 3, 7)); // basta arrivare giusti
+        Assert.Equal((2, 0L), Rules.Rise(1, 3, 7)); // it is enough to arrive exactly
         Assert.Equal((1, 9L), Rules.Rise(1, 0, 9));
     }
 
@@ -124,7 +124,7 @@ public class GrowthTests
     {
         Assert.Equal(50, Rules.Next(5, 5));
         Assert.Equal(60 * 110 / 100, Rules.Next(6, 5));
-        Assert.Equal(300 * 190 / 100, Rules.Next(30, 5)); // dal decimo in poi non cresce più
+        Assert.Equal(300 * 190 / 100, Rules.Next(30, 5)); // from the tenth on it does not grow any more
     }
 
     [Fact]
@@ -138,9 +138,9 @@ public class GrowthTests
     [Fact]
     public void IlRincaroDiUnDemoneEQuelloDaCuiParte()
     {
-        // da 1 a 4 con il rincaro del primo livello (100%), non quello di ognuno
+        // from 1 to 4 with the surcharge of the first level (100%), not that of each one
         Assert.Equal((4, 0L), Rules.Rise(1, 0, 10 + 20 + 30, born: 1));
-        Assert.Equal((3, 32L), Rules.Rise(2, 0, 54, born: 1)); // 110% di 20 = 22
+        Assert.Equal((3, 32L), Rules.Rise(2, 0, 54, born: 1)); // 110% of 20 = 22
     }
 
     private static Fighter Imp(int level = 2, params int[] skills) =>
@@ -156,7 +156,7 @@ public class GrowthTests
         imp.Rise(4, Rules, new GameRandom(1));
         Assert.Equal((4, 60, 60, 27, 27, 0), (imp.Level, imp.Hp, imp.MaxHp, imp.Mp, imp.MaxMp, imp.Ailments));
         Assert.Equal(25 + 2 * Growth.PointsPerLevel, imp.Stats.Sum());
-        Assert.Equal((5, 5, 5), (imp.Stats[0], imp.Stats[2], imp.Stats[4])); // senza inclinazione, niente punti
+        Assert.Equal((5, 5, 5), (imp.Stats[0], imp.Stats[2], imp.Stats[4])); // without an inclination, no points
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class GrowthTests
         var imp = Imp(2, 9).Knowing(new Dictionary<int, Passive> { [9] = more });
         Assert.Equal((55, 55, 7), (imp.Hp, imp.MaxHp, imp.Stats[0]));
         imp.Rise(4, Rules, new GameRandom(1));
-        Assert.Equal((66, 7), (imp.MaxHp, imp.Stats[0])); // una volta sola, non due
+        Assert.Equal((66, 7), (imp.MaxHp, imp.Stats[0])); // only once, not twice
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class GrowthTests
         Assert.Equal(new[] { (up, 10), (away, 3) }, gains.Select(g => (g.Who, g.Experience)));
     }
 
-    /// <summary>0x002CDE7C: intera a chi è in campo, il 30% a chi è fuori, niente ai caduti; le passive contano solo per i demoni.</summary>
+    /// <summary>0x002CDE7C: in full to whoever is on the field, 30% to whoever is off it, nothing to the fallen; passives count only for demons.</summary>
     [Fact]
     public void UnIncaricoPagaTuttiUgualeEMenoChiERimastoFuori()
     {
@@ -234,7 +234,7 @@ public class GrowthTests
         Assert.Equal(new Dictionary<int, int> { [4] = 2 }, all.Items);
     }
 
-    /// <summary>Misurato in Pocky: con 1000 nel conto della trattativa Flynn ne prende 1000, non un quarto (0x00223268). E il livello è quello di chi ha parlato, non dei caduti.</summary>
+    /// <summary>Measured in the original: with 1000 in the negotiation tally Flynn gets 1000, not a quarter (0x00223268). And the level is that of whoever spoke, not of the fallen.</summary>
     [Fact]
     public void ParlandoSiPrendeTutto()
     {
@@ -245,7 +245,7 @@ public class GrowthTests
             Rules.Reward(new Spoils(40, 0, 3, new Dictionary<int, int>()) { Talk = 9, TalkLevel = 12 }, new[] { imp }, Array.Empty<Fighter>(), new GameRandom(1)).Single().Experience);
     }
 
-    /// <summary>0x002CE234: intera a tutti, riserva compresa, corretta per la differenza dal livello del nuovo nato; niente a chi è a terra.</summary>
+    /// <summary>0x002CE234: in full to everybody, stock included, corrected for the difference from the newborn's level; nothing to whoever is down.</summary>
     [Fact]
     public void UnaFusionePagaTuttaLaSquadra()
     {
@@ -254,13 +254,13 @@ public class GrowthTests
         int For(Fighter who) => Rules.Share(100, 3, who.Level, whole: true);
         var gains = Rules.Bestow(100, 3, new[] { hero, imp, away, down }, new GameRandom(1));
         Assert.Equal(new[] { hero, imp, away }, gains.Select(g => g.Who));
-        Assert.Equal(gains[1].Experience, gains[2].Experience); // fuori dal campo non vale meno
-        Assert.True(gains[0].Experience < gains[1].Experience); // Flynn è più forte del nuovo nato
+        Assert.Equal(gains[1].Experience, gains[2].Experience); // off the field it is not worth less
+        Assert.True(gains[0].Experience < gains[1].Experience); // Flynn is stronger than the newborn
         Assert.Equal(For(Hero()), gains[0].Experience);
         Assert.Empty(Rules.Bestow(0, 3, new[] { hero }, new GameRandom(1)));
     }
 
-    /// <summary>0x001F81EC: il dono di una fusione fatta in battaglia si somma ai premi.</summary>
+    /// <summary>0x001F81EC: the gift of a fusion made in battle is added to the rewards.</summary>
     [Fact]
     public void UnaFusioneInBattagliaSiPagaCoiPremi()
     {
@@ -270,7 +270,7 @@ public class GrowthTests
         Assert.Equal((10, 10 + gift, 10 + 2 * gift), (Of(), Of((50, 3)), Of((50, 3), (50, 3))));
     }
 
-    /// <summary>Dalla seconda ondata gli oggetti cadono con 50 punti in più (0x003BEA68).</summary>
+    /// <summary>From the second wave on, items drop with 50 points more (0x003BEA68).</summary>
     [Fact]
     public void DallaSecondaOndataGliOggettiCadonoDiPiu()
     {
@@ -289,7 +289,7 @@ public class GrowthTests
         Assert.Equal(9, e.Macca);
     }
 
-    /// <summary>0x003C10F8: un nemico caduto restituisce quello che gli si era dato, sei cose al massimo.</summary>
+    /// <summary>0x003C10F8: a fallen enemy gives back what it had been given, six things at most.</summary>
     [Fact]
     public void What_you_gave_comes_back_when_it_falls()
     {

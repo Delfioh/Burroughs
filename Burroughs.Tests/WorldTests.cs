@@ -12,31 +12,31 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La mappa del mondo: il passo, l'inquadratura, la pedina, i nemici, i riquadri. Le tabelle sono inventate.</summary>
+/// <summary>The world map: the step, the framing, the token, the enemies, the panels. The tables are made up.</summary>
 public class WorldTests
 {
-    /// <summary>0x002FB94C: 35 per passo dove dice la leva, fermi appena la si lascia, e la figura sta sempre sul corpo.</summary>
+    /// <summary>0x002FB94C: 35 per step where the stick says, still as soon as it is released, and the figure is always on the body.</summary>
     [Fact]
     public void On_the_world_map_one_walks_where_the_stick_says()
     {
         var ground = FieldTests.Room();
         var walker = new Walker(Vector3.Zero, 0, true);
         walker.Step(ground, new(0, 1), 180);
-        Assert.Equal(-35, walker.Body.Z, 0.1f); // con la telecamera a 180, avanti è verso −Z
+        Assert.Equal(-35, walker.Body.Z, 0.1f); // with the camera at 180, forward is toward −Z
         Assert.Equal(walker.Body, walker.Shown);
         Assert.Equal(walker.Heading, walker.Facing);
         var there = walker.Body;
         walker.Step(ground, new(0.4f, 0.4f), 180);
         Assert.Equal((there, false), (walker.Body, walker.Moving));
-        // Niente trentadue direzioni: si va esattamente a venti gradi.
+        // No thirty-two directions: one goes at exactly twenty degrees.
         walker.Step(ground, new(MathF.Sin(20 * Turn.Radians), MathF.Cos(20 * Turn.Radians)), 0);
         var way = walker.Body - there;
         Assert.Equal(-20, MathF.Atan2(way.X, way.Z) / Turn.Radians, 0.1f);
         for (int i = 0; i < 200; i++) walker.Step(ground, new(0, 1), 0);
-        Assert.InRange(walker.Body.Z, 1900, 1950); // il muro c'è anche qui
+        Assert.InRange(walker.Body.Z, 1900, 1950); // the wall is here too
     }
 
-    /// <summary>0x001D480C, 0x0026617C: molto in alto e con un'apertura sua, e i muri della zona non la avvicinano.</summary>
+    /// <summary>0x001D480C, 0x0026617C: very high up and with an opening of its own, and the walls of the area do not bring it closer.</summary>
     [Fact]
     public void The_world_camera_looks_down_from_far()
     {
@@ -46,27 +46,27 @@ public class WorldTests
         Assert.Equal((new Vector3(0, 150, 900), 40f), (eye.Look, eye.Opening));
         Assert.Equal(2800, eye.Eye.Y, 0.1f);
         Assert.Equal(2900, eye.Eye.Z, 0.1f);
-        // Tre gradi per passo, e nei primi quattro non ascolta.
+        // Three degrees per step, and in the first four it does not listen.
         for (int i = 0; i < 3; i++) eye.Rotate(ground, walker, 1);
         Assert.Equal(180, eye.Angle);
         eye.Rotate(ground, walker, 1);
         Assert.Equal(177, eye.Angle);
         for (int i = 0; i < 60; i++) eye.Rotate(ground, walker, 1);
         Assert.Equal(357, eye.Angle);
-        // B la riporta a nord, quindici per passo, da qualunque parte cammini.
+        // B brings it back north, fifteen per step, whatever direction one walks.
         eye.Rotate(ground, walker, 0, back: true);
         Assert.Equal(342, eye.Angle);
         for (int i = 0; i < 9; i++) eye.Rotate(ground, walker, 1);
         Assert.Equal(207, eye.Angle);
         for (int i = 0; i < 3; i++) eye.Rotate(ground, walker, 0);
         Assert.Equal(180, eye.Angle);
-        // L e R tenuti insieme fanno lo stesso, ma non finche' non si lasciano.
+        // L and R held together do the same, but not until they are released.
         for (int i = 0; i < 12; i++) eye.Rotate(ground, walker, -1);
         float turned = eye.Angle;
         Assert.True(turned > 200);
         for (int i = 0; i < 2; i++) eye.Rotate(ground, walker, -1, grip: true);
         Assert.True(eye.Angle < turned + 3);
-        // Un sotterraneo resta com'era.
+        // An underground stays as it was.
         Assert.Equal(FieldView.Dungeon, new FieldCamera(ground, new Walker(Vector3.Zero, 0), 0).View);
     }
 
@@ -76,7 +76,7 @@ public class WorldTests
         var ground = FieldTests.Room(3000);
         var at = new Vector3(0, 0, 0);
         float free = (new FieldCamera(ground, new Walker(at, 0, true), 180).Eye - new Vector3(0, 150, 0)).Length();
-        // Il palazzo si cerca in piano alla quota dell'occhio, 2800: uno più basso non conta, uno più alto la avvicina senza abbassarla.
+        // The building is looked for on the plane at the height of the eye, 2800: a lower one does not count, a higher one brings it closer without lowering it.
         Map4File Wall(float high) => Map4File.Of(new Vector3[] { new(-500, 0, 1000), new(500, 0, 1000), new(500, high, 1000), new(-500, high, 1000) }, new Vector3[] { new(0, 0, -1) },
             Array.Empty<Map4Face>(), new[] { new Map4Face(0, 1, 2, 3, 0, 0) });
         ground.Screen(Wall(2700));
@@ -94,11 +94,11 @@ public class WorldTests
         token.Be(Token.Mood.Shrinking);
         int steps = 0;
         while (token.Now == Token.Mood.Shrinking) { token.Step(); steps++; }
-        Assert.Equal(31, steps); // il primo la prepara, poi un trentesimo per volta
+        Assert.Equal(31, steps); // the first one sets it up, then one thirtieth at a time
         Assert.Equal(Token.Mood.Gone, token.Now);
         token.Fly(Vector3.Zero, new(0, 0, 100));
         for (steps = 0; token.Flying; steps++) token.Step();
-        Assert.Equal((3, new Vector3(0, 0, 100), Token.Mood.Landed), (steps, token.At, token.Now)); // tre da trenta, e l'ultimo si posa sul punto
+        Assert.Equal((3, new Vector3(0, 0, 100), Token.Mood.Landed), (steps, token.At, token.Now)); // three of thirty, and the last one lands on the point
         token.Be(Token.Mood.Growing);
         for (steps = 0; token.Now == Token.Mood.Growing; steps++) token.Step();
         Assert.Equal((true, 1f), (steps is 16 or 17, token.Size));
@@ -113,11 +113,11 @@ public class WorldTests
         Assert.Equal(4, all.All.Count);
         Assert.All(all.All, w => Assert.Equal((1500, 7, 0f), ((int)MathF.Round(w.At.Length()), w.Encounter, w.Depth)));
         Assert.Equal(4, all.All.Select(w => w.At).Distinct().Count());
-        // Il gioco scrive un limite di quattro e poi non conta (0x00232C64): in Pocky il quinto nasce.
+        // The game writes a limit of four and then does not count (0x00232C64): in the original the fifth is born.
         int most = 0;
         for (int i = 0; i < 3000; i++)
         {
-            all.Advance(new(0, 3000, 0), false); // lontano: nascono e muoiono da soli, e nessuno arriva
+            all.Advance(new(0, 3000, 0), false); // far away: they are born and die by themselves, and none arrives
             most = Math.Max(most, all.All.Count);
         }
         Assert.InRange(most, 5, Wanderers.Most);
@@ -126,7 +126,7 @@ public class WorldTests
     [Fact]
     public void The_nearest_one_in_reach_is_the_one_you_fight()
     {
-        // 0x0039658C: chi batte quelli scorsi prima se ne va anche lui; chi è più lontano del migliore resta.
+        // 0x0039658C: whoever beats those scanned before it goes away too; whoever is farther than the best stays.
         var all = new Wanderers(Array.Empty<Vector3>(), _ => (1, 0), new GameRandom(1), Vector3.Zero);
         foreach (float x in new[] { 140f, 60, 100, 151 }) all.Pose(new(x, 0, 0));
         Assert.Equal(60, all.Touch(Vector3.Zero)!.At.X);
@@ -136,7 +136,7 @@ public class WorldTests
     [Fact]
     public void A_guard_met_at_your_feet_hides_until_you_leave()
     {
-        // Misurato in Pocky (incarico 142, 31/12): nascosta a 118, sbuca a 315, sale in dieci passi e scatta a 148.
+        // Measured in the original (quest 142): hidden at 118, pops up at 315, rises in ten steps and dashes at 148.
         var all = new Wanderers(Array.Empty<Vector3>(), _ => (1, 0), new GameRandom(1), Vector3.Zero);
         all.Post(new Sentry(101, 1, new(118, 0, 0), 0, 0, 142, 142, 0, 0, false), Vector3.Zero);
         var guard = Assert.Single(all.All);
@@ -146,8 +146,8 @@ public class WorldTests
         all.Advance(new(-197, 0, 0), true);
         int climbs = 0;
         while (guard.Depth < 0 || climbs == 0) { all.Advance(new(-197, 0, 0), false); climbs++; }
-        Assert.Equal((9, 0f, false), (climbs, guard.Depth, guard.Hidden)); // e il primo sopra: dieci
-        Assert.Null(all.Touch(new(-30, 0, 0))); // sale ancora: non si tocca
+        Assert.Equal((9, 0f, false), (climbs, guard.Depth, guard.Hidden)); // and the first one above: ten
+        Assert.Null(all.Touch(new(-30, 0, 0))); // still rising: it cannot be touched
         all.Advance(new(-197, 0, 0), false);
         Assert.Null(all.Touch(new(-33, 0, 0)));
         Assert.Same(guard, all.Touch(new(-30, 0, 0)));
@@ -164,7 +164,7 @@ public class WorldTests
         Assert.InRange(one.Depth, -500, -400);
     }
 
-    /// <summary>0x003955FC: solo con l'occhio quasi a piombo.</summary>
+    /// <summary>0x003955FC: only with the eye almost straight down.</summary>
     [Fact]
     public void They_lean_toward_an_eye_right_above()
     {
@@ -174,7 +174,7 @@ public class WorldTests
         Assert.Equal(1, Wanderers.Lean(new(0, 2800, 0.1f), look));
     }
 
-    /// <summary>0x002FB94C: la vista cresce di uno camminando e di 0,2 da fermi, non di tutti e due; sul veleno non cresce. A 625 vede chi ha camminato, non chi è rimasto fermo.</summary>
+    /// <summary>0x002FB94C: the sight grows by one when walking and by 0.2 when standing still, not by both; on poison it does not grow. At 625 it sees whoever has walked, not whoever stayed still.</summary>
     [Fact]
     public void Walking_makes_them_see_farther()
     {
@@ -195,7 +195,7 @@ public class WorldTests
         Assert.Equal(0, Hunted(true, true));
     }
 
-    /// <summary>0x003958A8: per i primi due secondi sono ciechi, poi chi ti vede ti corre addosso, e a 150 si combatte.</summary>
+    /// <summary>0x003958A8: for the first two seconds they are blind, then whoever sees you runs at you, and at 150 the fight starts.</summary>
     [Fact]
     public void They_chase_and_touch()
     {
@@ -225,11 +225,11 @@ public class WorldTests
     [Fact]
     public void Each_region_lights_its_own_squares()
     {
-        // Tre riquadri che ci sono (0 o 1) e uno che nel modello non c'è (9), nella griglia della prima zona.
+        // Three panels that exist (0 or 1) and one that is not in the model (9), in the grid of the first area.
         var code = new byte[0x447088 - 0x100000 + 9 * 80];
         code.AsSpan(0x447088 - 0x100000, 80).Fill(9);
         int grid = 0x447088 - 0x100000;
-        (code[grid + 1 * 8 + 0], code[grid + 0 * 8 + 1], code[grid + 5 * 8 + 1]) = (1, 0, 1); // colonna 0 riga 1, colonna 1 righe 0 e 5
+        (code[grid + 1 * 8 + 0], code[grid + 0 * 8 + 1], code[grid + 5 * 8 + 1]) = (1, 0, 1); // column 0 row 1, column 1 rows 0 and 5
         Assert.Equal(new[] { true, false, true }, WorldRegion.Lit(code, 101, 1, 3));
         Assert.Equal(new[] { true, true }, WorldRegion.Lit(code, 102, 1, 2));
         code[0x447078 - 0x100000 + 4] = 5;
@@ -251,7 +251,7 @@ public class WorldTests
         Assert.Equal(Of(one, "nodes") * 2 + 1, Of(two, "nodes"));
         Assert.Equal(Of(one, "materials"), Of(two, "materials"));
         Assert.Equal(both.Length, BitConverter.ToInt32(both, 8));
-        // Ogni riferimento cade dentro la sua lista, e ogni pezzo del file sta nel file.
+        // Every reference falls within its list, and every piece of the file is inside the file.
         int bin = (int)two["buffers"]![0]!["byteLength"]!;
         Assert.All(two["bufferViews"]!.AsArray(), v => Assert.InRange((int)v!["byteOffset"]! + (int)v["byteLength"]!, 0, bin));
         Assert.All(two["accessors"]!.AsArray(), a => Assert.InRange((int)a!["bufferView"]!, 0, Of(two, "bufferViews") - 1));
@@ -260,10 +260,10 @@ public class WorldTests
                 Assert.All(p!["attributes"]!.AsObject().Select(x => (int)x.Value!).Append((int)p["indices"]!), i => Assert.InRange(i, 0, Of(two, "accessors") - 1));
         var children = two["nodes"]!.AsArray().SelectMany(n => (n!["children"] as JsonArray)?.Select(c => (int)c!) ?? Array.Empty<int>()).ToArray();
         Assert.Equal(children.Length, children.Distinct().Count());
-        Assert.Equal(Of(two, "nodes") - 1, children.Length); // tutti figli di qualcuno, tranne la radice
+        Assert.Equal(Of(two, "nodes") - 1, children.Length); // all children of someone, except the root
     }
 
-    /// <summary>0x001C2240: a Ueno nove quadrilateri sdraiati stanno fra i muri. Tenuti, reggevano Flynn a mezz'aria in tutta la piazza e anche fuori.</summary>
+    /// <summary>0x001C2240: in Ueno nine quadrilaterals lie flat among the walls. If kept, they held Flynn in mid-air all over the square and outside it too.</summary>
     [Fact]
     public void MuriSdraiati()
     {

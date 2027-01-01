@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le trattative: comandi, conti e finestre, con tabelle, battute e demoni inventati.</summary>
+/// <summary>Negotiations: commands, tallies and windows, with made-up tables, lines and demons.</summary>
 public class ParleyTests
 {
     private static readonly Dictionary<int, int> Takes = new()
@@ -19,7 +19,7 @@ public class ParleyTests
 
     private static (Op, ushort, uint) I(Op op, int operand = 0) => (op, (ushort)operand, 0);
     private static IEnumerable<(Op, ushort, uint)> Call(int command, params int[] with) => with.Reverse().Select(v => I(Op.PushIS, v)).Append(I(Op.Comm, command));
-    /// <summary>Chiama e mette la risposta nella variabile comune numero <paramref name="to"/>.</summary>
+    /// <summary>Calls and puts the answer in the common variable number <paramref name="to"/>.</summary>
     private static IEnumerable<(Op, ushort, uint)> Ask(int to, int command, params int[] with) => Call(command, with).Append(I(Op.PushReg)).Append(I(Op.PopIX, to));
 
     private static byte[] Words(params int[] all) => all.SelectMany(n => BitConverter.GetBytes((ushort)n)).ToArray();
@@ -41,7 +41,7 @@ public class ParleyTests
     private static byte[] Say(string s) => Encoding.ASCII.GetBytes(s);
     private static byte[] Code(int code, params int[] with) => new byte[] { 0xF8, (byte)code }.Concat(Words(with)).ToArray();
 
-    /// <summary>Quattro demoni: 1 si recluta, 2 no, 3 si chiede in cambio dell'1, 4 non si fa vedere da vicino.</summary>
+    /// <summary>Four demons: 1 can be recruited, 2 cannot, 3 is asked in exchange for 1, 4 does not show itself up close.</summary>
     private static ParleySheet[] Sheets() => ParleySheet.ReadAll(TbcrFile.Parse(Fake.Tbcr(
         (148, Enumerable.Range(0, 5).SelectMany(i => { var r = new byte[148]; (r[2], r[0x30], r[0x31]) = ((byte)(10 + i), 1, 2); return r; }).ToArray()),
         (168, Enumerable.Range(0, 5).SelectMany(i =>
@@ -76,7 +76,7 @@ public class ParleyTests
             BitConverter.GetBytes(needs).CopyTo(r, 0x78);
             return r;
         }
-        return Fake.Tbcr((120, Row(100, true, 0).Concat(Row(200, false, 0)).Concat(Row(300, true, 77)).ToArray())); // il file dichiara 120, le righe sono da 124
+        return Fake.Tbcr((120, Row(100, true, 0).Concat(Row(200, false, 0)).Concat(Row(300, true, 77)).ToArray())); // the file declares 120, the rows are 124 long
     }
 
     private sealed class World : IParley
@@ -143,39 +143,39 @@ public class ParleyTests
             if (!more) { Assert.Empty(stage.Unknown); return shared.Whole; }
             each?.Invoke();
         }
-        throw new InvalidOperationException("Non finisce.");
+        throw new InvalidOperationException("It does not end.");
     }
 
     [Theory]
-    [InlineData(0x11D, new[] { 1 }, 0, 1)]        // si lascia reclutare
+    [InlineData(0x11D, new[] { 1 }, 0, 1)]        // it lets itself be recruited
     [InlineData(0x10C, new[] { 2 }, 0, 42)]
     [InlineData(0x23C, new[] { 0 }, 0, 3)]
-    [InlineData(0x213, new[] { 5 }, 0, 105)]      // chi si può chiedere lo sa la battaglia
+    [InlineData(0x213, new[] { 5 }, 0, 105)]      // the battle knows who can be asked for
     [InlineData(0x11D, new[] { 2 }, 0, 0)]
-    [InlineData(0x251, new[] { 1 }, 0, 0)]        // zero: si fa avanti
+    [InlineData(0x251, new[] { 1 }, 0, 0)]        // zero: it steps forward
     [InlineData(0x251, new[] { 4 }, 0, 1)]
-    [InlineData(0x11F, new[] { 1 }, 0, 3)]        // il 3 è di livello 9, come Flynn
+    [InlineData(0x11F, new[] { 1 }, 0, 3)]        // 3 is level 9, like Flynn
     [InlineData(0x11F, new[] { 2 }, 0, -1)]
-    [InlineData(0x12E, new[] { 0, 0 }, 74, 1)]    // 30 e 10: tre volte su quattro il primo
+    [InlineData(0x12E, new[] { 0, 0 }, 74, 1)]    // 30 and 10: three times out of four the first
     [InlineData(0x12E, new[] { 0, 0 }, 75, 3)]
     [InlineData(0x12E, new[] { 1, 0 }, 0, -1)]
     [InlineData(0x12F, new[] { 2 }, 1, 52)]
-    [InlineData(0x131, new[] { 1 }, 39, 2)]       // un peso zero si salta
+    [InlineData(0x131, new[] { 1 }, 39, 2)]       // a zero weight is skipped
     [InlineData(0x131, new[] { 1 }, 40, 3)]
     [InlineData(0x132, new[] { 0 }, 0, 16)]
     [InlineData(0x132, new[] { 2 }, 0, 33)]
     [InlineData(0x132, new[] { 99 }, 0, 51)]
     [InlineData(0x133, new[] { 1, 4 }, 0, 14)]
     [InlineData(0x135, new[] { 0, 0, 3 }, 0, 103)]
-    [InlineData(0x135, new[] { 0, 1, 1 }, 0, 105)] // la prima risposta comincia dopo i quattro campi della domanda
+    [InlineData(0x135, new[] { 0, 1, 1 }, 0, 105)] // the first answer begins after the four fields of the question
     [InlineData(0x135, new[] { 2, 3, 0 }, 0, 340)]
     [InlineData(0x13F, new[] { 20, 100 }, 19, 1)]
     [InlineData(0x13F, new[] { 20, 100 }, 20, 0)]
     [InlineData(0x13F, new[] { 100, 100 }, 100, 1)]
-    [InlineData(0x140, new[] { 200, 80, 120 }, 0, 159)] // 0,8 in millesimi di 1024 perde qualcosa
+    [InlineData(0x140, new[] { 200, 80, 120 }, 0, 159)] // 0.8 in thousandths of 1024 loses something
     [InlineData(0x141, new[] { 5, 5, 9 }, 0, 1)]
     [InlineData(0x141, new[] { 10, 5, 9 }, 0, 0)]
-    public void Ogni_comando_risponde_come_il_gioco(int command, int[] with, int roll, int answer)
+    public void Every_command_answers_as_the_game_does(int command, int[] with, int roll, int answer)
     {
         var (stage, world) = Meet();
         world.Rolls.Enqueue(roll);
@@ -183,18 +183,18 @@ public class ParleyTests
     }
 
     [Fact]
-    public void Un_argomento_non_torna_e_certi_aspettano_la_storia()
+    public void A_topic_does_not_come_back_and_some_wait_for_the_story()
     {
         var (stage, world) = Meet();
         world.Rolls = new(new[] { 9, 9 });
         var seen = Run(stage, Ask(0, 0x134).Concat(Ask(1, 0x134)));
-        Assert.Equal((0, -1), (seen[0], seen[1])); // il secondo non vale, il terzo vuole la bandiera 77
+        Assert.Equal((0, -1), (seen[0], seen[1])); // the second does not count, the third wants flag 77
         stage.Flags.Add(77);
         Assert.Equal(2, Run(stage, Ask(0, 0x134))[0]);
     }
 
     [Fact]
-    public void Le_battute_hanno_dentro_nomi_e_cifre_del_momento()
+    public void Lines_contain_names_and_figures_of_the_moment()
     {
         var (stage, _) = Meet(Code(0x73, 1).Concat(Say(" ")).Concat(Code(0x75, 1)).Concat(Say(" ")).Concat(Code(0x78, 1)).Concat(Say(" ")).Concat(Code(0x72, 1)).ToArray());
         string text = "", who = "";
@@ -206,7 +206,7 @@ public class ParleyTests
     }
 
     [Fact]
-    public void La_finestra_puo_restare_aperta_tra_una_battuta_e_l_altra()
+    public void The_window_may_stay_open_between_two_lines()
     {
         (float Least, int Steps) Two(int keeps)
         {
@@ -229,7 +229,7 @@ public class ParleyTests
     }
 
     [Fact]
-    public void Il_gioco_racconta_e_fa_scegliere_con_le_sue_frasi()
+    public void The_game_narrates_and_offers_choices_with_its_own_sentences()
     {
         var (stage, _) = Meet();
         bool told = false;
@@ -245,7 +245,7 @@ public class ParleyTests
     }
 
     [Fact]
-    public void Chi_tratta_non_muore_e_la_fiducia_ha_un_limite()
+    public void Whoever_negotiates_does_not_die_and_trust_has_a_limit()
     {
         var (stage, world) = Meet();
         var seen = Run(stage, Call(0x103, 500).Concat(Call(0x106, 500)).Concat(Call(0x112, 1, 9000)).Concat(Call(0x112, 1, 9000)).Concat(Ask(0, 0x111, 1)).Concat(Call(0x207, 30))
@@ -254,10 +254,10 @@ public class ParleyTests
         Assert.Equal(new[] { 9999, 4, 1 }, seen.Take(3));
         Assert.Equal(new ParleyEnd(true, ParleyCost.HalfIcon, 1), stage.Parley!.End);
         stage.Parley.Forget();
-        Assert.Equal((9999, 0), (Run(stage, Ask(0, 0x111, 1))[0], Run(stage, Ask(0, 0x11A, 0, 2))[0])); // la stanchezza passa, la fiducia no
+        Assert.Equal((9999, 0), (Run(stage, Ask(0, 0x111, 1))[0], Run(stage, Ask(0, 0x11A, 0, 2))[0])); // tiredness passes, trust does not
     }
 
-    /// <summary>0x003001E8 e 0x003002DC: Chitchat toglie turni; il cartellino di un'App non fa arrivare nessuno.</summary>
+    /// <summary>0x003001E8 and 0x003002DC: Chitchat takes turns away; the card of an App does not make anyone arrive.</summary>
     [Fact]
     public void Small_talk_wastes_the_foes_turns()
     {
@@ -267,7 +267,7 @@ public class ParleyTests
         Assert.Equal((0, 0), (world.Summoned, seen[0]));
     }
 
-    /// <summary>0x002176EC, 0x0031F4E8, 0x003235B4: la vita di un compagno, e i doni che il nemico si tiene a mente.</summary>
+    /// <summary>0x002176EC, 0x0031F4E8, 0x003235B4: the life of an ally, and the gifts the enemy keeps in mind.</summary>
     [Fact]
     public void The_foe_takes_a_life_and_remembers_the_gifts()
     {

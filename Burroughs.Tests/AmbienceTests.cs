@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I rumori posati sulle mappe.</summary>
+/// <summary>The ambient sounds placed on the maps.</summary>
 public class AmbienceTests
 {
     private static readonly Murmur Torch = new(10, 2, Vector3.Zero, 0x262, true), Wind = new(5, 8, Vector3.Zero, 0x260, false);
@@ -54,7 +54,7 @@ public class AmbienceTests
     [InlineData(1800, 0.25)]
     public void Loudness_halves_every_eight_hundred(float away, float loud) => Assert.Equal(loud, Ambience.Loudness(away), 4);
 
-    /// <summary>0x00377638: a 30 gradi è già tutto da una parte, dietro torna al mezzo; entro 250, e in alto, pesa meno.</summary>
+    /// <summary>0x00377638: at 30 degrees it is already all on one side, behind it returns to the middle; within 250, and high up, it weighs less.</summary>
     [Theory]
     [InlineData(0, 0, 1000, 0)]
     [InlineData(1000, 0, 0, 0.9)]
@@ -69,7 +69,7 @@ public class AmbienceTests
     [InlineData(0, 0, 0, 0)]
     public void The_side_comes_from_the_angle(float right, float up, float ahead, float side) => Assert.Equal(side, Ambience.Side(right, up, ahead), 3);
 
-    /// <summary>D25: in decibel un volume negativo è NaN. In mezzo 0,707 per parte (tabella 0x00412D8C).</summary>
+    /// <summary>In decibels a negative volume is NaN. In the middle 0.707 per side (table 0x00412D8C).</summary>
     [Fact]
     public void No_side_is_ever_below_silence()
     {

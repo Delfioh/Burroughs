@@ -3,8 +3,8 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// La barra col nome del posto, in alto: la stessa in città e nelle taverne (mostrata da 0x00263978, tolta da 0x002638DC, passo 0x0032AC30).
-/// Entra da sinistra, da 320 pixel fuori, sempre più piano (0x002B9220), ed esce sfumando dov'è (tabella a 0x00403AE4).
+/// The bar with the name of the place, at the top: the same in town and in the taverns (shown by 0x00263978, removed by 0x002638DC, step 0x0032AC30).
+/// It comes in from the left, from 320 pixels outside, slower and slower (0x002B9220), and leaves by fading where it is (table at 0x00403AE4).
 /// </summary>
 public sealed class TitleBar
 {
@@ -25,7 +25,7 @@ public sealed class TitleBar
         }
     }
 
-    /// <summary>Entra da capo anche se c'era già.</summary>
+    /// <summary>Comes in from the start even if it was already there.</summary>
     public void Enter() => (_here, _steps) = (true, 0);
     public void Leave() { if (_here == true) (_here, _steps) = (false, 0); }
     public void Step() => _steps = Math.Min(_steps + 1, Comes);

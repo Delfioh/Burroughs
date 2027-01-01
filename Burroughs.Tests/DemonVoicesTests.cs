@@ -17,7 +17,7 @@ public class DemonVoicesTests
         return DemonVoices.Read(TbcrFile.Parse(Fake.Tbcr((100, row))));
     }
 
-    /// <summary>Il gioco tira fra il primo posto e l'ultimo pieno; un buco in mezzo resta un silenzio.</summary>
+    /// <summary>The game rolls between the first slot and the last filled one; a gap in the middle stays silent.</summary>
     [Theory]
     [InlineData(0, 2, 2, 12)]
     [InlineData(1, 1, 2, 0)]

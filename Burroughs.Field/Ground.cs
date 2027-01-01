@@ -7,17 +7,17 @@ using Burroughs.Formats;
 namespace Burroughs.Field;
 
 /// <summary>
-/// Una faccia pronta per le prove: il suo piano e, visto lungo l'asse che le sta più di fronte, i bordi rivolti in dentro.
-/// Il gioco la tiene in 168 byte; i numeri qui sono gli stessi, confrontati uno per uno con la memoria.
+/// A face ready for the tests: its plane and, seen along the axis it most directly faces, the edges pointing inward.
+/// The game keeps it in 168 bytes; the numbers here are the same, compared one by one with memory.
 /// </summary>
 public sealed class GroundFace
 {
-    /// <summary>0 X, 1 Y, 2 Z. I pavimenti sono sempre Y, anche i più ripidi; i muri X o Z.</summary>
+    /// <summary>0 X, 1 Y, 2 Z. Floors are always Y, even the steepest ones; walls X or Z.</summary>
     public int Axis { get; }
     public Vector3 Normal { get; }
     public float Distance { get; }
     public IReadOnlyList<Vector3> Corners { get; }
-    /// <summary>Una porta aperta o un oggetto tolto non fermano più nessuno.</summary>
+    /// <summary>An open door or a removed object no longer stops anyone.</summary>
     public bool Solid { get; set; } = true;
 
     private readonly Vector3[] _edges;
@@ -40,7 +40,7 @@ public sealed class GroundFace
         {
             var along = flat[(i + 1) % flat.Length] - flat[i];
             float length = along.Length();
-            if (length < 1e-6f) continue; // un quadrilatero con due vertici uguali: quel bordo non toglie niente
+            if (length < 1e-6f) continue; // a quadrilateral with two equal vertices: that edge takes nothing away
             var inward = new Vector2(-along.Y, along.X) / length;
             if (Vector2.Dot(inward, middle - flat[i]) < 0) inward = -inward;
             _edges[i] = Axis switch { 0 => new(0, inward.X, inward.Y), 1 => new(inward.X, 0, inward.Y), _ => new(inward.X, inward.Y, 0) };
@@ -53,12 +53,12 @@ public sealed class GroundFace
     public float Height(Vector3 p) => Vector3.Dot(p, Normal) - Distance;
 
     /// <summary>
-    /// 0x0026EE9C: quanto una sfera sporge oltre la faccia vista di fronte. Tutta dentro: il raggio. Oltre un bordo: quel
-    /// che ne resta. Fuori: −1. Conta l'ultimo bordo superato, non il più stretto: fa così il gioco.
+    /// 0x0026EE9C: how much a sphere sticks out past the face seen head on. All inside: the radius. Past an edge: what
+    /// is left of it. Outside: −1. The last edge passed counts, not the tightest: that is what the game does.
     /// </summary>
     internal float Reach(Vector3 p, float radius) => Reach(p, radius, false);
 
-    /// <summary>0x0024BD60: la stessa prova per i raggi, senza il trattamento a parte dei pavimenti.</summary>
+    /// <summary>0x0024BD60: the same test for rays, without the separate treatment of floors.</summary>
     internal float ReachOfRay(Vector3 p, float radius) => Reach(p, radius, true);
 
     private float Reach(Vector3 p, float radius, bool ray)
@@ -77,12 +77,12 @@ public sealed class GroundFace
     }
 }
 
-/// <summary>Dove si cammina e contro che cosa si sbatte: le collisioni di una mappa, più ciò che il gioco ci mette sopra.</summary>
+/// <summary>Where you walk and what you bump into: the collisions of a map, plus what the game puts on top of it.</summary>
 public sealed class Ground
 {
     private const float FloorRadius = 25, WallRadius = 60, LyingWall = 0.9f;
 
-    /// <summary>Nell'ordine del gioco: pavimenti a triangoli, a quadrilateri, muri a triangoli, a quadrilateri.</summary>
+    /// <summary>In the game's order: floors as triangles, as quadrilaterals, walls as triangles, as quadrilaterals.</summary>
     private readonly List<GroundFace>[] _faces = { new(), new(), new(), new() };
 
     public Ground(Map4File map)
@@ -91,7 +91,7 @@ public sealed class Ground
         {
             foreach (var f in from)
             {
-                // 0x001C2240: un quadrilatero sdraiato fra i muri non è un muro, e il gioco lo salta. Tenerlo vuol dire un piano senza confini.
+                // 0x001C2240: a quadrilateral lying flat among the walls is not a wall, and the game skips it. Keeping it means a plane with no boundaries.
                 if (!floor && !f.IsTriangle && MathF.Abs(map.Normals[f.Normal].Y) >= LyingWall) continue;
                 var corners = f.IsTriangle ? new[] { f.A, f.B, f.C } : new[] { f.A, f.B, f.C, f.D };
                 _faces[(floor ? 0 : 2) + (f.IsTriangle ? 0 : 1)].Add(
@@ -105,7 +105,7 @@ public sealed class Ground
     private readonly HashSet<GroundFace> _laid = new();
 
     /// <summary>
-    /// Ciò che la storia mette e toglie: i muri delle cose posate e un secondo file di collisioni (0x0027B524). Ogni volta al posto di quelli di prima.
+    /// What the story puts and takes away: the walls of the placed things and a second collision file (0x0027B524). Each time in place of the previous ones.
     /// </summary>
     public void Lay(IEnumerable<(Vector3[] Foot, float Height)> boxes, Map4File? more = null)
     {
@@ -121,7 +121,7 @@ public sealed class Ground
 
     private readonly List<GroundFace> _eyeWalls = new();
 
-    /// <summary>Muri che fermano la telecamera e non chi cammina: a Tokyo sono i palazzi più alti, fin sopra i tetti. Prima i triangoli.</summary>
+    /// <summary>Walls that stop the camera and not the walker: in Tokyo they are the tallest buildings, up above the roofs. Triangles first.</summary>
     public void Screen(Map4File map)
     {
         foreach (var f in map.Walls.OrderByDescending(f => f.IsTriangle))
@@ -130,18 +130,18 @@ public sealed class Ground
 
     private readonly List<GroundFace> _slants = new();
 
-    /// <summary>I riquadri inclinati sopra le scale (<see cref="FloorZones.Slants"/>): fermano solo la telecamera, che così non finisce sotto i gradini.</summary>
-    /// <param name="lifts">Falso nei quattro posti dove il gioco non le alza l'occhio.</param>
+    /// <summary>The tilted rectangles over the stairs (<see cref="FloorZones.Slants"/>): they stop only the camera, which so does not end up under the steps.</summary>
+    /// <param name="lifts">False in the four places where the game does not raise the eye for them.</param>
     public void Slant(IEnumerable<GroundFace> faces, bool lifts = true) { _slants.AddRange(faces); _lifts = lifts; }
 
     private bool _lifts = true;
 
-    /// <summary>Come si inquadra questo posto.</summary>
+    /// <summary>How this place is framed.</summary>
     public PlaceView Frame { get; set; } = PlaceView.Common;
 
     /// <summary>
-    /// 0x0021AFF4: standoci sopra, quanto quel piano è più in alto dei piedi nel punto <paramref name="back"/>, dove starebbe l'occhio. Zero sul piano, e sotto
-    /// zero in salita. Se ci si è sopra lo dice il corpo (0x0028075C, chiamata con Flynn + 0x28), i piedi sono quelli della figura che si vede, che gli sta dietro.
+    /// 0x0021AFF4: standing on it, how much higher than the feet that plane is at point <paramref name="back"/>, where the eye would be. Zero on the flat, and below
+    /// zero going uphill. Whether you are on it is told by the body (0x0028075C, called with Flynn + 0x28), the feet are those of the visible figure, which trails behind it.
     /// </summary>
     public float Rise(Vector3 foot, Vector3 back, Vector3 body)
     {
@@ -154,12 +154,12 @@ public sealed class Ground
     public IEnumerable<GroundFace> Walls => _faces[2].Concat(_faces[3]);
 
     /// <summary>
-    /// Un oggetto che ingombra: quattro muri attorno, rivolti in fuori. I quattro punti sono la base, in giro; il gioco li
-    /// mette in coda ai muri della mappa.
+    /// An object that takes up space: four walls around it, facing outward. The four points are the base, going round; the game puts
+    /// them after the map's walls.
     /// </summary>
     public IReadOnlyList<GroundFace> AddBox(IReadOnlyList<Vector3> foot, float height)
     {
-        if (foot.Count != 4) throw new ArgumentException("La base vuole quattro punti.", nameof(foot));
+        if (foot.Count != 4) throw new ArgumentException("The base needs four points.", nameof(foot));
         var middle = (foot[0] + foot[1] + foot[2] + foot[3]) / 4;
         var up = new Vector3(0, height, 0);
         var added = new List<GroundFace>();
@@ -175,8 +175,8 @@ public sealed class Ground
     }
 
     /// <summary>
-    /// 0x0027F6FC: chi sta in <paramref name="to"/> viene spinto fuori da pavimenti e muri. Vero se sotto c'è un pavimento.
-    /// Una sfera a 15 dai piedi: 25 di raggio per terra, 60 contro i muri, che spingono solo dal davanti.
+    /// 0x0027F6FC: whoever is at <paramref name="to"/> is pushed out of floors and walls. True if there is a floor underneath.
+    /// A sphere 15 above the feet: radius 25 for the ground, 60 against walls, which push only from the front.
     /// </summary>
     public bool Push(ref Vector3 to, Vector3 from)
     {
@@ -184,8 +184,8 @@ public sealed class Ground
     }
 
     /// <summary>
-    /// 0x002711E0: chi viene posato da qualche parte finisce coi piedi per terra. Si prova una unità più su, poi quindici più giù per volta, cinque volte.
-    /// Se un pavimento non c'è il gioco lo lascia in fondo; noi dov'era.
+    /// 0x002711E0: whoever is placed somewhere ends up with their feet on the ground. It tries one unit higher, then fifteen lower at a time, five times.
+    /// If there is no floor the game leaves them at the bottom; we leave them where they were.
     /// </summary>
     public Vector3 Rest(Vector3 at)
     {
@@ -199,7 +199,7 @@ public sealed class Ground
         return at;
     }
 
-    /// <summary>0x0025387C: la stessa spinta senza guardare da dove si viene. Dice se ha toccato un pavimento e se ha toccato un muro.</summary>
+    /// <summary>0x0025387C: the same push without looking at where you come from. Says whether it touched a floor and whether it touched a wall.</summary>
     public (bool Floor, bool Wall) Settle(ref Vector3 to)
     {
         var p = to + new Vector3(0, 15, 0);
@@ -234,10 +234,10 @@ public sealed class Ground
         return (standing, wall);
     }
 
-    /// <summary>0x0025B6E8: c'è un muro fra due punti?</summary>
+    /// <summary>0x0025B6E8: is there a wall between two points?</summary>
     public bool Blocked(Vector3 a, Vector3 b) => Blocked(a, b, out _);
 
-    /// <param name="stop">Il punto poco oltre il primo muro trovato, che non è detto sia il più vicino.</param>
+    /// <param name="stop">The point a little past the first wall found, which is not necessarily the closest one.</param>
     public bool Blocked(Vector3 a, Vector3 b, out Vector3 stop)
     {
         foreach (var face in Walls)
@@ -253,8 +253,8 @@ public sealed class Ground
     }
 
     /// <summary>
-    /// 0x00266E88: dove si ferma l'occhio che da <paramref name="look"/> va verso <paramref name="eye"/>. Ogni muro
-    /// attraversato lo riporta più vicino; oltre il muro ne restano 8 di margine, 28 oltre i riquadri inclinati, che si guardano per primi.
+    /// 0x00266E88: where the eye stops when going from <paramref name="look"/> toward <paramref name="eye"/>. Each wall
+    /// crossed brings it closer; past the wall 8 of margin are left, 28 past the tilted rectangles, which are looked at first.
     /// </summary>
     public Vector3 Shorten(Vector3 eye, Vector3 look)
     {
@@ -276,7 +276,7 @@ public sealed class Ground
         return hit ? at : eye;
     }
 
-    /// <summary>0x002FCA68: la stessa cosa sulla mappa del mondo, dove contano solo i muri di <see cref="Screen"/> e quelli della zona no.</summary>
+    /// <summary>0x002FCA68: the same thing on the world map, where only the walls of <see cref="Screen"/> count and those of the area do not.</summary>
     public Vector3 Screened(Vector3 eye, Vector3 look)
     {
         var at = eye + Vector3.Normalize(eye - look) * 8;

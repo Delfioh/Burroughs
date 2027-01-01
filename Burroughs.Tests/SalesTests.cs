@@ -18,7 +18,7 @@ public class SalesTests
         return new(shop, goods, 0, all);
     }
 
-    /// <summary>Gli sconti di dodici fasi, coi tiri dati.</summary>
+    /// <summary>The discounts of twelve moon phases, with the rolls given.</summary>
     private static int[] Day(SaleRow row, Func<int, bool> flag, params int[] rolls)
     {
         var (sales, dice) = (new Sales(), new Queue<int>(rolls));
@@ -34,7 +34,7 @@ public class SalesTests
     {
         var row = Row(2, false, (0, Half), (1, Half));
         Assert.Equal(new[] { 70, 70, 100, 100, 100, 100 }, Day(row, _ => false, 49));
-        Assert.Equal(new[] { 100, 70, 70, 100, 100, 100 }, Day(row, _ => false, 50, 99)); // 50 e 50 fanno cento
+        Assert.Equal(new[] { 100, 70, 70, 100, 100, 100 }, Day(row, _ => false, 50, 99)); // 50 and 50 make a hundred
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class SalesTests
         var smith = Row(8, false, (0, Half));
         Assert.Equal(100, Day(smith, f => f == Closed, 0)[0]);
         Assert.Equal(70, Day(smith, f => f is Closed or Reopened, 0)[0]);
-        Assert.Equal(70, Day(Row(9, false, (0, Half)), f => f == Closed, 0)[0]); // il 9 delle armi è un altro negozio
+        Assert.Equal(70, Day(Row(9, false, (0, Half)), f => f == Closed, 0)[0]); // the 9 of the weapons is another shop
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class SalesTests
         then.Reach(2 * Phase, rows, _ => false, _ => throw new InvalidOperationException());
         Assert.Equal(100, then.Percent(2, false, 0));
         int rolls = 0;
-        older.Restore(null, 25 * Phase); // un salvataggio di prima comincia dalla fase in cui è
+        older.Restore(null, 25 * Phase); // an older save starts from the phase it is in
         older.Reach(25 * Phase, rows, _ => false, _ => ++rolls);
         Assert.Equal((1, 70), (rolls, older.Percent(2, false, 0)));
     }

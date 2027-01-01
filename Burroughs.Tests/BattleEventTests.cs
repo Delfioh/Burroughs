@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Gli script che intervengono in battaglia, con programmi, battute e nemici inventati.</summary>
+/// <summary>The scripts that step into battle, with made-up programs, lines and enemies.</summary>
 public class BattleEventTests
 {
     private static readonly Dictionary<int, int> Takes = new()
@@ -23,7 +23,7 @@ public class BattleEventTests
 
     private static IEnumerable<(Op, ushort, uint)> Call(int command, params int[] with) => with.Reverse().SelectMany(v => v < 0 ? new[] { I(Op.PushIS, -v), I(Op.Minus) } : new[] { I(Op.PushIS, v) }).Append(I(Op.Comm, command));
 
-    /// <summary>Alza la bandiera solo se il comando ha risposto di sì.</summary>
+    /// <summary>Raises the flag only if the command answered yes.</summary>
     private static IEnumerable<(Op, ushort, uint)> Flag(int flag, int command, params int[] with) =>
         Call(command, with).Concat(new[] { I(Op.PushReg), I(Op.PopLIX, 1), I(Op.PushLIX, 1), I(Op.If, 0) }).Concat(Call(0x001, flag));
 
@@ -37,11 +37,11 @@ public class BattleEventTests
             if (!more) return i;
             each?.Invoke(i);
         }
-        throw new InvalidOperationException("Non finisce.");
+        throw new InvalidOperationException("It does not end.");
     }
 
     [Fact]
-    public void Un_incontro_puo_averne_un_altro_dietro()
+    public void An_encounter_can_have_another_behind_it()
     {
         var row = new byte[96];
         row[20] = 5;
@@ -51,7 +51,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Una_battaglia_chiesta_col_suo_seguito_lo_dice_e_una_senza_lo_toglie()
+    public void A_battle_requested_with_its_sequel_says_so_and_one_without_clears_it()
     {
         int now = 0;
         NextEvent? then = null;
@@ -62,16 +62,16 @@ public class BattleEventTests
         Run(stage, Call(0x0D6, 311));
         Assert.Equal((311, (NextEvent?)null), (now, then));
         Assert.Equal(EventStage.Footing.OutsideUnlessWon, stage.After); // 0x002EB634
-        Run(stage, Call(0x0CF, 13, 77, 1)); // gli stessi, passando dalla mappa
+        Run(stage, Call(0x0CF, 13, 77, 1)); // the same ones, going through the map
         Assert.Equal((13, 77, 1), (now, then!.Event, then.Procedure));
         Run(stage, Call(0x0D0, 1));
         Assert.Equal((1, (NextEvent?)null), (now, then));
         Assert.Equal(EventStage.Footing.Outside, stage.After); // 0x002EB59C
     }
 
-    /// <summary>0x001ED32C: il lampo bianco dura ventun passi, al massimo a otto decimi, e poi non resta niente.</summary>
+    /// <summary>0x001ED32C: the white flash lasts twenty-one steps, at most at eight tenths, and then nothing is left.</summary>
     [Fact]
-    public void Il_lampo_bianco_passa_e_se_ne_va()
+    public void The_white_flash_passes_and_goes_away()
     {
         var stage = new EventStage();
         var seen = new List<float>();
@@ -85,9 +85,9 @@ public class BattleEventTests
         Assert.Null(stage.Streaks);
     }
 
-    /// <summary>0x003CD430: dietro la barriera ogni colpo toglie uno a un nemico, e ai nostri quello di sempre; caduta, tutto torna.</summary>
+    /// <summary>0x003CD430: behind the barrier every hit takes one off an enemy, and off ours the usual; once it falls, everything comes back.</summary>
     [Fact]
-    public void Dietro_la_barriera_ogni_colpo_vale_uno()
+    public void Behind_the_barrier_every_hit_is_worth_one()
     {
         static Fighter One(bool enemy) => new() { Enemy = enemy, Hp = 500, MaxHp = 500, Stats = new[] { 50, 50, 50, 50, 50 }, Strike = new Strike(0, 1, 1, 100, 60, 50) };
         static int Lost(bool enemy, bool warded)
@@ -104,9 +104,9 @@ public class BattleEventTests
         Assert.True(up);
     }
 
-    /// <summary>0x00327D24: caduta la barriera di Xi Wangmu, il turno riparte intero.</summary>
+    /// <summary>0x00327D24: once Xi Wangmu's barrier has fallen, the turn starts again whole.</summary>
     [Fact]
-    public void Quando_la_scena_si_apre_la_telecamera_torna_di_fronte()
+    public void When_the_scene_opens_the_camera_returns_to_the_front()
     {
         int times = 0;
         Run(new EventStage { Battle = new BattleCues { Fronts = () => times++ } }, Call(0x23C, 0));
@@ -116,29 +116,29 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Uno_script_puo_far_ricominciare_il_turno()
+    public void A_script_can_restart_the_turn()
     {
         int times = 0;
         Run(new EventStage { Battle = new BattleCues { Renews = () => times++ } }, Call(0x25D));
         Assert.Equal(1, times);
     }
 
-    /// <summary>0x0030B828: le Orde della storia parlano in coro, e lo script aspetta che si sia letto.</summary>
+    /// <summary>0x0030B828: the story Hordes speak in chorus, and the script waits until it has been read.</summary>
     [Fact]
-    public void Un_Orda_parla_in_coro_anche_nella_storia()
+    public void A_horde_speaks_in_chorus_in_the_story_too()
     {
         var stage = new EventStage { Lines = new Dictionary<int, DialoguePage[]> { [1] = new[] { new DialoguePage("", "a\nb\nc\nd\ne", 0) } }, Battle = new BattleCues { Standing = () => 50 } };
         var script = new Script(Flw0File.Parse(Fake.Flw0("prova", new[] { 3 }, Call(0x235, 1).Append(I(Op.End)).ToArray())), "prova", stage, new Shared(), new Dictionary<int, int> { [0x235] = 1 });
         Assert.True(script.Step());
         Assert.NotNull(stage.Message);
         Assert.False(stage.Message!.Narrates);
-        // A metà parlano in quattro, ognuna una riga sua in un posto suo; la prima e l'ultima non mancano mai.
+        // Halfway four of them speak, each a line of its own in a place of its own; the first and the last are never missing.
         var voices = stage.Message.Choir!;
         Assert.Equal(4, voices.Select(v => v.Line).Distinct().Count());
         Assert.Equal(4, voices.Select(v => v.Place).Distinct().Count());
         Assert.Contains(0, voices.Select(v => v.Line));
         Assert.Contains(4, voices.Select(v => v.Line));
-        // La prima non aspetta mai (0x0028E93C). Il fumetto è grande dopo quattro passi, si vede del tutto dopo otto, e al nono c'è la scritta.
+        // The first never waits (0x0028E93C). The speech bubble is big after four steps, is fully visible after eight, and at the ninth there is the text.
         Assert.Equal(0, voices[0].Late);
         for (int i = 0; i < 4; i++) { stage.Tick(); script.Step(); }
         Assert.Equal((1, 0.5f), (stage.Message.Grown(voices[0]), stage.Message.Heard(voices[0])));
@@ -156,11 +156,11 @@ public class BattleEventTests
     [InlineData(69, 4)]
     [InlineData(40, 4)]
     [InlineData(39, 3)]
-    public void Meno_ne_restano_meno_voci_ha_il_coro(int standing, int voices) => Assert.Equal(voices, Choir.Of(Choir.Voices(standing), new Random(1)).Length);
+    public void The_fewer_remain_the_fewer_voices_the_choir_has(int standing, int voices) => Assert.Equal(voices, Choir.Of(Choir.Voices(standing), new Random(1)).Length);
 
-    /// <summary>0x001F3658: fra mezza e intera forza, un asse solo cambia verso per volta, e negli ultimi dieci passi si spegne.</summary>
+    /// <summary>0x001F3658: between half and full strength, only one axis changes direction at a time, and in the last ten steps it dies out.</summary>
     [Fact]
-    public void Una_scena_trema_e_poi_sta_ferma()
+    public void A_scene_shakes_and_then_stands_still()
     {
         var tremor = new SceneTremor(new Random(3));
         tremor.Start(4, 40);
@@ -178,9 +178,9 @@ public class BattleEventTests
         Assert.Equal(System.Numerics.Vector2.Zero, tremor.Offset);
     }
 
-    /// <summary>0x0031C00C e 0x00324010: lo script aspetta che l'effetto finisca; se il file manca, non aspetta.</summary>
+    /// <summary>0x0031C00C and 0x00324010: the script waits for the effect to end; if the file is missing, it does not wait.</summary>
     [Fact]
-    public void Un_effetto_di_battaglia_in_scena_si_aspetta()
+    public void A_battle_effect_on_stage_is_waited_for()
     {
         var shown = new List<int>();
         var stage = new EventStage { Flare = n => { shown.Add(n); return n == 4 ? 30 : 0; } };
@@ -191,7 +191,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void I_compagni_si_aggiungono_una_volta_sola_e_uno_entra_quando_lo_script_lo_chiama()
+    public void Companions_are_added_once_and_one_comes_in_when_the_script_calls()
     {
         int joined = 0;
         var stage = new EventStage { Battle = new BattleCues { Joins = () => joined++ } };
@@ -201,19 +201,19 @@ public class BattleEventTests
         Assert.Equal(1, joined);
         Run(stage, Call(0x079));
         Assert.Empty(stage.Beside);
-        Run(stage, Call(0x07A, 93, 0).Concat(Call(0x07A, 93, 0))); // Lucifer, da solo (0x00245414)
+        Run(stage, Call(0x07A, 93, 0).Concat(Call(0x07A, 93, 0))); // Lucifer, by himself (0x00245414)
         Assert.Equal(new[] { 93 }, stage.Beside);
     }
 
     [Theory]
-    [InlineData(0x195, new[] { 3 }, true)]        // il terzo turno
+    [InlineData(0x195, new[] { 3 }, true)]        // the third turn
     [InlineData(0x195, new[] { 4 }, false)]
-    [InlineData(0x1A5, new[] { 70, 50 }, true)]   // il 70 è a metà
+    [InlineData(0x1A5, new[] { 70, 50 }, true)]   // 70 is at half
     [InlineData(0x1A5, new[] { 70, 49 }, false)]
-    [InlineData(0x1A5, new[] { 71, 100 }, false)] // il 71 è caduto
+    [InlineData(0x1A5, new[] { 71, 100 }, false)] // 71 has fallen
     [InlineData(0x1FE, new int[0], true)]
     [InlineData(0x21A, new[] { 5 }, false)]
-    public void Un_copione_chiede_come_va_la_battaglia(int command, int[] with, bool yes)
+    public void A_script_asks_how_the_battle_is_going(int command, int[] with, bool yes)
     {
         var stage = new EventStage { Battle = new BattleCues { Turn = () => 3, Icons = () => 2, Health = d => d == 70 ? (20, 40) : null } };
         Run(stage, Flag(9, command, with));
@@ -222,7 +222,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void I_segni_restano_fino_alla_battaglia_dopo()
+    public void Marks_last_until_the_next_battle()
     {
         var stage = new EventStage { Battle = new BattleCues() };
         Run(stage, Call(0x21B, 5).Concat(Call(0x21B, 40)).Concat(Call(0x21C, 5)));
@@ -235,23 +235,23 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Il_demone_si_fa_avanti_e_poi_torna_al_suo_posto()
+    public void The_demon_steps_forward_and_then_returns_to_its_place()
     {
         var cues = new BattleCues();
         var stage = new EventStage { Battle = cues };
         var seen = new List<(float Dim, float Face)>();
         Run(stage, Call(0x238, 0).Concat(Call(0x146, 70)).Concat(Call(0x236, 1)).Concat(Call(0x00C, 20)), _ => seen.Add((cues.Dim, cues.SpeakerAlpha)));
         Assert.Equal((70, 1f, 1f, 0f), (cues.Speaker, cues.Dim, cues.SpeakerAlpha, cues.Enemies));
-        Assert.Equal(BattleCues.Waits, seen.TakeWhile(s => s.Face == 0).Count()); // la scena comincia a scurirsi prima
+        Assert.Equal(BattleCues.Waits, seen.TakeWhile(s => s.Face == 0).Count()); // the scene starts darkening first
         Assert.True(seen[0].Dim > 0);
         int leaves = Run(stage, Call(0x238, 1).Concat(Call(0x147)).Concat(Call(0x236, 0)));
-        Assert.InRange(leaves, BattleCues.Dims, BattleCues.Dims + 2); // 236 aspetta che la scena sia tornata chiara
+        Assert.InRange(leaves, BattleCues.Dims, BattleCues.Dims + 2); // 236 waits until the scene is light again
         Assert.Equal((null, 0f), ((int?)cues.Speaker, cues.Dim));
-        Assert.InRange(cues.Enemies, 0.1f, 0.9f); // i nemici ci mettono di più
+        Assert.InRange(cues.Enemies, 0.1f, 0.9f); // the enemies take longer
     }
 
     [Fact]
-    public void Le_istruzioni_in_battaglia_non_scuriscono_le_icone()
+    public void Instructions_in_battle_do_not_darken_the_icons()
     {
         var stage = new EventStage { Battle = new BattleCues(), Lines = new Dictionary<int, DialoguePage[]> { [4] = new[] { new DialoguePage("", "ecco", 0) } } };
         bool seen = false;
@@ -266,17 +266,17 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Quando_chiamare_lo_script()
+    public void When_to_call_the_script()
     {
         byte[] Row(int when, string name) { var r = new byte[36]; BitConverter.GetBytes(when).CopyTo(r, 0); Encoding.ASCII.GetBytes(name).CopyTo(r, 4); return r; }
-        // 812 sta nei due byte alti, e il secondo byte dice che conta.
+        // 812 is in the two high bytes, and the second byte says that it counts.
         var all = BattleHook.ReadAll(TbcrFile.Parse(Fake.Tbcr((36, Row(0, "apre").Concat(Row(4, "dopo")).Concat(Row(1, "")).Concat(Row(812 << 16 | 0x105, "cade")).ToArray())))).ToArray();
         Assert.Equal(new[] { new BattleHook(BattleMoment.Start, "apre"), new BattleHook(BattleMoment.AfterAction, "dopo"), new BattleHook(BattleMoment.Fallen, "cade", 812) }, all);
     }
 
-    /// <summary>Le bandiere della riga di un incontro di storia (0x003BC470).</summary>
+    /// <summary>The flags of the row of a story encounter (0x003BC470).</summary>
     [Fact]
-    public void Le_bandiere_di_un_incontro()
+    public void The_flags_of_an_encounter()
     {
         Formation Read(int bit) { var row = new byte[96]; row[bit >> 3] = (byte)(1 << (bit & 7)); return Formation.ReadEvent(1, row); }
         (bool, bool, bool, bool, bool) Of(int bit) => Read(bit) is var f ? (f.Spurns, f.Fades, f.Ranked, f.Hushed, f.Mute) : default;
@@ -289,9 +289,9 @@ public class BattleEventTests
         Assert.Equal((true, false, true, false), (Read(26).Centred, Read(25).Centred, Read(8).Unpaid, Read(26).Unpaid));
     }
 
-    /// <summary>Con la bandiera 24 un punto debole non dà lo Smirk, e chi ce l'ha non lo perde (0x0022AA5C).</summary>
+    /// <summary>With flag 24 a weak point does not give Smirk, and whoever has it does not lose it (0x0022AA5C).</summary>
     [Fact]
-    public void Con_la_bandiera_24_lo_Smirk_non_si_muove()
+    public void With_flag_24_Smirk_does_not_move()
     {
         Fighter F(bool enemy) => new() { Enemy = enemy, Hp = 999, MaxHp = 999, Mp = 99, MaxMp = 99, Stats = new[] { 5, 5, 5, 5, 5 }, Resistances = Enumerable.Repeat(new Resistance(2, 125), Resistance.Count).ToArray() };
         int Grins(bool rooted, bool had) => Enumerable.Range(1, 200).Count(s =>
@@ -306,9 +306,9 @@ public class BattleEventTests
         Assert.Equal(200, Grins(true, true));
     }
 
-    /// <summary>Con la bandiera 24 lo stesso colpo fa sempre lo stesso danno, a ogni difficoltà, non va mai a vuoto e una raffica è sempre la più lunga (0x00228834, 0x003BDF18, 0x003CF830).</summary>
+    /// <summary>With flag 24 the same hit always does the same damage, at every difficulty, never misses and a multi-hit is always the longest one (0x00228834, 0x003BDF18, 0x003CF830).</summary>
     [Fact]
-    public void Con_la_bandiera_24_non_c_e_caso()
+    public void With_flag_24_nothing_is_random()
     {
         Fighter F(bool enemy) => new() { Enemy = enemy, Hp = 9999, MaxHp = 9999, Mp = 99, MaxMp = 99, Stats = new[] { 20, 20, 20, enemy ? 90 : 5, 20 } };
         var many = new Skill(1, "", 1, 0, Reach.OneFoe, 0, 40, 100, 0, 0) { MinHits = 2, MaxHits = 5 };
@@ -320,9 +320,9 @@ public class BattleEventTests
         Assert.True(all.Select(a => Blow(a.Seed, a.Level, false)).Distinct().Count() > 20);
     }
 
-    /// <summary>Con la bandiera 24 la fila non tira dadi e nessuno si smarrisce (0x002552A0, 0x003BD88C).</summary>
+    /// <summary>With flag 24 the queue makes no random rolls and nobody goes missing (0x002552A0, 0x003BD88C).</summary>
     [Fact]
-    public void Fila_senza_dadi_e_nessuno_smarrito()
+    public void The_queue_rolls_nothing_and_nobody_goes_missing()
     {
         Fighter F(int speed) => new() { Hp = 999, MaxHp = 999, Stats = new[] { 5, 5, 5, speed, 5 } };
         Fighter slow = F(10), fast = F(11);
@@ -337,11 +337,11 @@ public class BattleEventTests
     }
 
     /// <summary>
-    /// Il gioco moltiplica per un terzo e per i centesimi, non divide: un conto che farebbe un intero esatto ne esce un filo sotto, e troncando perde un punto
-    /// (0x003BEB40, 0x003BEDD0). Visto in 179 colpi su 11.000 rigiocati da Pocky.
+    /// The game multiplies by one third and by hundredths, it does not divide: a calculation that would give an exact integer comes out a hair below, and truncating loses a point
+    /// (0x003BEB40, 0x003BEDD0). Seen in 179 hits out of 11,000 replayed from the original.
     /// </summary>
     [Fact]
-    public void Il_danno_si_arrotonda_come_nel_gioco()
+    public void Damage_is_rounded_as_in_the_game()
     {
         var bolt = new Skill(1, "", 1, 1, Reach.OneFoe, 3, 0, 100, 0, 0) { MinHits = 1, MaxHits = 1 };
         int Blow(int magic, int power) => -new BattleRules(new GameRandom(1), BattleNumbers.Guess) { Steady = true }.Perform(new Fighter { Enemy = true, Hp = 99, MaxHp = 99, Mp = 99, MaxMp = 99, Stats = new[] { 5, 5, magic, 5, 5 }, Strike = new Strike(0, 1, 1, 100, 80, 0) },
@@ -349,12 +349,12 @@ public class BattleEventTests
         float Game(int magic, int power) { float r = power + magic * 4.5f; r *= 1 / 3f; r *= 0.8f; r *= 80 * 0.01f; return r; }
         var all = (from magic in Enumerable.Range(10, 60) from power in Enumerable.Range(1, 60) select (magic, power)).ToArray();
         Assert.All(all, x => Assert.Equal((int)Game(x.magic, x.power), Blow(x.magic, x.power)));
-        Assert.Contains(all, x => (int)Game(x.magic, x.power) == (int)((x.power + x.magic * 4.5m) * 0.64m / 3) - 1); // il conto esatto, a volte, direbbe un punto di più
+        Assert.Contains(all, x => (int)Game(x.magic, x.power) == (int)((x.power + x.magic * 4.5m) * 0.64m / 3) - 1); // the exact calculation would sometimes say one point more
     }
 
-    /// <summary>Con la bandiera 24 uno stato attacca sempre, e del suo dado resta solo l'oscillazione, che non conta (0x003BD9F0, 0x003BDB80).</summary>
+    /// <summary>With flag 24 an ailment always takes hold, and of its roll only the variation remains, which does not count (0x003BD9F0, 0x003BDB80).</summary>
     [Fact]
-    public void Con_la_bandiera_24_lo_stato_attacca_sempre()
+    public void With_flag_24_ailments_always_land()
     {
         (int, uint) Taken(uint seed, bool rooted, Ailment kind)
         {
@@ -366,13 +366,13 @@ public class BattleEventTests
         }
         Assert.All(Enumerable.Range(1, 80), s => Assert.NotEqual(0, Taken((uint)s, true, Ailment.Poison).Item1));
         Assert.Contains(Enumerable.Range(1, 80), s => Taken((uint)s, false, Ailment.Poison).Item1 == 0);
-        // il vento non porta via nessuno, ma il suo dado si tira come gli altri
+        // the wind carries nobody away, but its roll is made like the others
         Assert.All(Enumerable.Range(1, 80), s => Assert.Equal((0, Taken((uint)s, true, Ailment.Poison).Item2), Taken((uint)s, true, Ailment.Lost)));
     }
 
-    /// <summary>Chi si ripara dagli stati non scende sotto la metà della probabilità dell'abilità: il limite viene dopo (0x003BDABC).</summary>
+    /// <summary>Whoever is protected from ailments does not go below half of the skill's probability: the limit comes afterwards (0x003BDABC).</summary>
     [Fact]
-    public void Riparare_non_scende_sotto_la_meta()
+    public void Repairing_does_not_go_below_half()
     {
         float Odds(int shelter) => new BattleRules(new GameRandom(1), BattleNumbers.Guess).Afflicts(new Fighter { Stats = new[] { 5, 5, 5, 5, 5 } }, new Skill(1, "", 1, 2, Reach.OneFoe, 5, 0, 100, (int)Ailment.Poison, 40),
             new Fighter { Hp = 9, MaxHp = 9, Stats = new[] { 5, 5, 5, 5, 5 }, Passives = new[] { new Passive(1, 0, 0, 0, 0, 0, 0, shelter, 0) } }, (int)Ailment.Poison);
@@ -380,7 +380,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Un_incontro_dice_il_suo_script_e_se_il_caso_conta()
+    public void An_encounter_says_its_script_and_whether_randomness_counts()
     {
         var row = new byte[96];
         Assert.Equal((null, false), (Formation.ReadEvent(1, row).Script, Formation.ReadEvent(1, row).Steady));
@@ -390,7 +390,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Senza_caso_ogni_colpo_e_uguale()
+    public void Without_randomness_every_hit_is_the_same()
     {
         Fighter One(bool enemy) => new() { Name = "x", Enemy = enemy, Hp = 9999, MaxHp = 9999, Stats = new[] { 20, 20, 20, 20, 20 }, Strike = new Strike(0, 1, 1, 100, 60, 50) };
         HashSet<(Outcome, int)> Blows(bool steady)
@@ -403,7 +403,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Un_evento_prenota_il_prossimo_incontro()
+    public void An_event_books_the_next_encounter()
     {
         int booked = 0;
         Run(new EventStage { Battle = new BattleCues(), Ambush = n => booked = n }, Call(0x0C4, 11));
@@ -411,14 +411,14 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Un_evento_vuole_subito_una_battaglia()
+    public void An_event_wants_a_battle_at_once()
     {
         int now = 0;
         Run(new EventStage { Battle = new BattleCues(), Duel = n => now = n }, Call(0x030).Concat(Call(0x0D6, 311)));
         Assert.Equal(311, now);
     }
 
-    /// <summary>030 e 275 (0x002FB4C0, 0x00316FFC): dopo un passo il suono 0x184 e l'immagine ferma; lo script riparte al terzo. 030 ferma la sola mappa.</summary>
+    /// <summary>030 and 275 (0x002FB4C0, 0x00316FFC): after one step the sound 0x184 and the still picture; the script resumes at the third. 030 stops only the map.</summary>
     [Theory]
     [InlineData(0x030)]
     [InlineData(0x275)]
@@ -433,7 +433,7 @@ public class BattleEventTests
         Assert.Equal(new[] { 0x1000184 }, heard);
     }
 
-    /// <summary>Un campo di prova: Flynn (100 PV, 40 PM) e un compagno con la metà; un nemico al posto 5.</summary>
+    /// <summary>A test field: Flynn (100 HP, 40 MP) and an ally with half; an enemy in seat 5.</summary>
     private sealed class Ring : IArena
     {
         public readonly List<string> Said = new();
@@ -452,22 +452,22 @@ public class BattleEventTests
 
     [Theory]
     [InlineData(0x103, new[] { 30 }, "perde 30 0")]
-    [InlineData(0x103, new[] { 500 }, "perde 99 0")] // le parole non uccidono
+    [InlineData(0x103, new[] { 500 }, "perde 99 0")] // words do not kill
     [InlineData(0x106, new[] { 9 }, "perde 0 9")]
     [InlineData(0x223, new[] { 0, -1 }, "-1: 0 -1|-1: giù")]
-    [InlineData(0x224, new[] { 3, 1 }, "-2: 0 1|-2: 1 1|-2: 2 1|-2: su")] // il 3 vuol dire tutte
+    [InlineData(0x224, new[] { 3, 1 }, "-2: 0 1|-2: 1 1|-2: 2 1|-2: su")] // 3 means all of them
     [InlineData(0x225, new[] { 5, 2, -1 }, "5: 2 -1|5: giù")]
-    [InlineData(0x223, new[] { 1, 0 }, "-1: 1 0")] // zero toglie quello che c'era, e non si vede niente
+    [InlineData(0x223, new[] { 1, 0 }, "-1: 1 0")] // zero takes away what there was, and nothing is visible
     [InlineData(0x220, new[] { 8, 1, 1 }, "-1: stato 8 True True")]
     [InlineData(0x221, new[] { 9, 0, 0 }, "-2: stato 9 False False")]
-    [InlineData(0x227, new[] { 50, 0 }, "tutti (100, 0) (50, 0)")] // metà del massimo
-    [InlineData(0x228, new[] { 25, 1 }, "tutti (0, 10) (0, 5)")] // un quarto di quanti ne ha
+    [InlineData(0x227, new[] { 50, 0 }, "tutti (100, 0) (50, 0)")] // half of the maximum
+    [InlineData(0x228, new[] { 25, 1 }, "tutti (0, 10) (0, 5)")] // a quarter of what one has
     [InlineData(0x228, new[] { 12, 2 }, "tutti (0, 12) (0, 12)")]
     [InlineData(0x229, new[] { 100, 50, 0 }, "cura 100 50 False")]
-    [InlineData(0x229, new[] { 100, 100, 1 }, "cura 100 100 True")] // e guarisce
+    [InlineData(0x229, new[] { 100, 100, 1 }, "cura 100 100 True")] // and it heals
     [InlineData(0x239, new[] { 855 }, "salvo 855")]
     [InlineData(0x139, new[] { 12 }, "via dal posto 12")]
-    public void Le_parole_di_un_boss_lasciano_il_segno(int command, int[] with, string said)
+    public void The_words_of_a_boss_leave_a_mark(int command, int[] with, string said)
     {
         var ring = new Ring();
         var stage = new EventStage { Battle = new BattleCues { Arena = ring } };
@@ -477,7 +477,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Lo_script_vede_i_posti_i_punti_vita_e_le_azioni()
+    public void The_script_sees_places_hit_points_and_actions()
     {
         var stage = new EventStage { Battle = new BattleCues { Arena = new Ring(), SeatOf = d => d == 880 ? 5 : -1 } };
         int Answer(int command, params int[] with)
@@ -490,7 +490,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Il_velo_copre_poco_per_volta_e_se_ne_va()
+    public void The_veil_covers_little_by_little_and_goes_away()
     {
         var cues = new BattleCues();
         var stage = new EventStage { Battle = cues };
@@ -504,7 +504,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Uno_script_puo_chiudere_la_battaglia_togliere_icone_e_nascondere_i_riquadri()
+    public void A_script_can_end_the_battle_remove_icons_and_hide_the_panels()
     {
         var cues = new BattleCues();
         var given = new List<int>();
@@ -522,7 +522,7 @@ public class BattleEventTests
     [Theory]
     [InlineData(1, 23)]
     [InlineData(4, 35)]
-    public void Chi_entra_a_comando_esce_dal_vortice_uno_ogni_quattro_passi_e_lo_script_aspetta_l_ultimo(int foes, int waits)
+    public void Those_summoned_by_command_leave_the_vortex_one_every_four_steps_and_the_script_waits_for_the_last(int foes, int waits)
     {
         var cues = new BattleCues();
         int came = 0;
@@ -533,7 +533,7 @@ public class BattleEventTests
     }
 
     [Fact]
-    public void Un_nemico_risparmiato_resta_con_un_punto_vita()
+    public void A_spared_enemy_keeps_one_hit_point()
     {
         var foe = new Fighter { Hp = 3, MaxHp = 30, Enemy = true, Spared = true };
         var who = new Fighter { Hp = 50, MaxHp = 50, Stats = new[] { 99, 99, 99, 99, 99 } };

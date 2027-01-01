@@ -3,13 +3,13 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// La finestra del Guanto che cerca o riceve (SearchWin; 022 la apre, 023 la chiude, 0x002CED28 e 0x001AD07C): una scritta e nove quadretti, coi due
-/// accesi che girano. Entra da destra rallentando, esce a sinistra svanendo.
+/// The window of the gauntlet searching or receiving (SearchWin; 022 opens it, 023 closes it, 0x002CED28 and 0x001AD07C): a text and nine small squares, with the two
+/// lit ones going round. It comes in from the right slowing down, leaves to the left fading out.
 /// </summary>
 public sealed class SearchWindow
 {
     public const int Opens = 0x1000180, Closes = 0x1000181;
-    /// <summary>Quanti quadretti fanno il giro; quello in mezzo resta spento.</summary>
+    /// <summary>How many squares make the round; the middle one stays off.</summary>
     public const int Around = 8;
     private const int FarRight = 320, Leaves = 4, FarLeft = 330;
     private int _came, _gone = -1, _speed = 55;
@@ -22,7 +22,7 @@ public sealed class SearchWindow
     public float Alpha => _gone < 0 ? 1 : 1 - Math.Min(1, _gone / (float)Leaves);
     public bool Gone => _gone >= Leaves;
 
-    /// <summary>Se ne va; se sta ancora entrando, prima arriva (+0xC).</summary>
+    /// <summary>It goes away; if it is still coming in, it arrives first (+0xC).</summary>
     public void Dismiss() => _dismissed = true;
 
     public void Tick()
@@ -37,7 +37,7 @@ public sealed class SearchWindow
         else if (_dismissed) _gone = 0;
     }
 
-    /// <summary>Quanto è acceso un quadretto: due opposti, con dietro la loro scia; vanno avanti ogni cinque passi.</summary>
+    /// <summary>How lit a square is: two opposite ones, with their trail behind; they move on every five steps.</summary>
     public enum Dot { Dark, Trail, Bright }
 
     public Dot At(int dot)

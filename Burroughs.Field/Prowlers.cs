@@ -7,81 +7,81 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Che cosa sta facendo un nemico sulla mappa, con i numeri del gioco. Gli altri servono solo agli eventi.</summary>
+/// <summary>What an enemy on the map is doing, with the game's numbers. The others are used only by events.</summary>
 public enum ProwlerMood
 {
     Watching = 0, Hidden = 2, Rising = 3, Choosing = 4, Strolling = 5, Alert = 6, Chasing = 7, Rounding = 8, Losing = 9, Fading = 10,
-    /// <summary>Cacciato dalla spada: svanisce in metà tempo.</summary>
+    /// <summary>Chased off by the sword: it fades in half the time.</summary>
     Banished = 11,
     Leaving = 12, Leading = 13, LeadingRound = 14, Charging = 15, Struck = 16,
-    /// <summary>Messo lì dalla storia: fermo, finché non lo si tocca.</summary>
+    /// <summary>Put there by the story: still, until you touch it.</summary>
     Posted = 17,
-    /// <summary>Guardia che cambia posto: svanisce qui; se il posto nuovo non è in questa zona, resta via finché non le tocca tornarci.</summary>
+    /// <summary>A sentry changing place: it fades here; if the new place is not in this area, it stays away until its turn to come back.</summary>
     Moving = 18, Elsewhere = 19,
-    /// <summary>Un agguato (<see cref="Ambush"/>): richiamato da in giro, in arrivo, richiamato da nascosto, sbuca da una porta, salta.</summary>
+    /// <summary>An ambush (<see cref="Ambush"/>): called from around, on its way, called from hiding, popping out of a door, jumping.</summary>
     Roused = 20, Answering = 21, Summoned = 22, Bursting = 24, Leaping = 25,
 }
 
-/// <summary>Le animazioni dei modelli sym: il numero è il posto nel file.</summary>
+/// <summary>The animations of the sym models: the number is the position in the file.</summary>
 public enum ProwlerPose { Rising = 0, Standing = 1, Walking = 2, Leaping = 3, Running = 4, Struck = 5, Fading = 6 }
 
-/// <summary>Flynn visto da loro: la figura, il corpo che la precede, dove va, se ha vicino qualcosa di mai visto, e la spada quando ferisce.</summary>
+/// <summary>Flynn as they see the character: the figure, the body ahead of it, where it goes, whether there is something never seen nearby, and the sword when it wounds.</summary>
 public readonly record struct Quarry(Vector3 Shown, Vector3 Body, float Heading, bool Busy = false, Blade? Cut = null, float Speed = Walker.Speed);
 
-/// <summary>Un nemico sulla mappa: 384 byte nel gioco, qui solo quelli che contano.</summary>
+/// <summary>An enemy on the map: 384 bytes in the game, here only those that matter.</summary>
 public sealed class Prowler
 {
     public Vector3 Birthplace, Home, At;
     public float Facing;
     public ProwlerMood Mood = ProwlerMood.Hidden;
     public ProwlerPose Pose = ProwlerPose.Standing;
-    /// <summary>Quale gruppo si combatte toccandolo, e con quale sagoma si mostra.</summary>
+    /// <summary>Which group you fight on touching it, and with which shape it shows.</summary>
     public int Encounter, Kind;
-    /// <summary>L'incontro è uno di quelli della storia.</summary>
+    /// <summary>The encounter is one of the story's.</summary>
     public bool Staged;
-    /// <summary>Chi della storia è di guardia qui; niente per chi capita.</summary>
+    /// <summary>Who of the story is on guard here; nothing for a random one.</summary>
     public Sentry? Post;
-    /// <summary>È di guardia e non insegue: una volta sbucato resta fermo.</summary>
+    /// <summary>It is on guard and does not chase: once popped out it stays still.</summary>
     public bool Still;
-    /// <summary>Fa a turno: vedi <see cref="Sentry.Shifts"/>.</summary>
+    /// <summary>It takes turns: see <see cref="Sentry.Shifts"/>.</summary>
     public bool Shifts => Post?.Shifts == true;
-    /// <summary>È ora che si sposti, e dove: niente se fuori da questa zona. Vedi <see cref="Prowlers.Send"/>.</summary>
+    /// <summary>It is time for it to move, and where: nothing if outside this area. See <see cref="Prowlers.Send"/>.</summary>
     public bool Called;
     public (Vector3 At, float Facing)? Next;
-    /// <summary>Se sta nell'inquadratura: chi non si vede non vede.</summary>
+    /// <summary>Whether it is in the framing: one that is not seen does not see.</summary>
     public bool OnScreen;
-    /// <summary>Un altro gli ha preso il posto nella caccia: rallenta e lascia perdere.</summary>
+    /// <summary>Another has taken its place in the hunt: it slows down and gives up.</summary>
     public bool Relieved;
-    /// <summary>L'ha chiamato un allarme (+0x13D): finché insegue non gli importa quanto è lontano da casa, e se un muro gli toglie Flynn non cerca l'angolo.</summary>
+    /// <summary>An alarm called it (+0x13D): as long as it chases it does not care how far it is from home, and if a wall takes Flynn away from it, it does not look for the corner.</summary>
     public bool Rallied;
-    /// <summary>Passi nello stato, passi da quando c'è, quanto aspetta fermo, quanto manca a comparire.</summary>
+    /// <summary>Steps in the state, steps since it has existed, how long it waits standing, how long until it appears.</summary>
     public int Time, Age, Patience, Delay;
-    /// <summary>Quante volte di fila un muro gli ha tolto Flynn dalla vista.</summary>
+    /// <summary>How many times in a row a wall has taken Flynn out of its sight.</summary>
     public int Lost;
     public Vector3 Goal, Corner, Aim;
     public float Speed, TopSpeed, LeadSpeed, LeadTop, LeadFacing, ChargeFacing, Away;
-    /// <summary>Quant'era lontano Flynn l'ultima volta che ha rifatto i conti.</summary>
+    /// <summary>How far Flynn was the last time it redid its calculations.</summary>
     public float Range;
     public int Rethink, Breath, LeadRethink, LeadBreath;
-    /// <summary>Fra quanto fa un verso, e fra quanto alza la polvere.</summary>
+    /// <summary>How long until it makes a cry, and until it raises dust.</summary>
     public int Grunt, Stride;
-    /// <summary>Dov'era quando la spada l'ha colpito, e di quanto trema ancora.</summary>
+    /// <summary>Where it was when the sword hit it, and how much it still shakes.</summary>
     public Vector3 Rooted;
     public int Shake;
 
-    /// <summary>Il salto che sta facendo.</summary>
+    /// <summary>The jump it is making.</summary>
     public Ambush? Jump;
 
     public bool Visible => Mood is not (ProwlerMood.Hidden or ProwlerMood.Leaving or ProwlerMood.Elsewhere or ProwlerMood.Summoned) && !(Time == 0 && Mood is (ProwlerMood.Bursting or ProwlerMood.Leaping));
     public bool Hunting => Mood is ProwlerMood.Chasing or ProwlerMood.Rounding or ProwlerMood.Leading or ProwlerMood.LeadingRound or ProwlerMood.Charging;
-    /// <summary>Ha visto Flynn: porta un bollo sopra la testa (0x001F9EC0).</summary>
+    /// <summary>It has seen Flynn: it carries a stamp above its head (0x001F9EC0).</summary>
     public bool Alarmed => Mood == ProwlerMood.Alert || Hunting;
 }
 
 /// <summary>
-/// I nemici che girano per una zona (0x00208CE8, trenta volte al secondo). Ognuno ha un posto suo: aspetta nascosto che Flynn sia
-/// alla distanza giusta, sbuca, passeggia, e se lo vede gli corre dietro. Dopo dodici secondi senza novità rientra e ricomincia,
-/// magari con un altro gruppo. Chi è messo lì dalla storia (<see cref="Sentry"/>) invece non si muove.
+/// The enemies roaming an area (0x00208CE8, thirty times a second). Each has its own place: it waits hidden for Flynn to be
+/// at the right distance, pops out, strolls, and if it sees the player it runs after them. After twelve seconds with nothing new it goes back in and starts over,
+/// maybe with another group. Those put there by the story (<see cref="Sentry"/>) do not move instead.
 /// </summary>
 public sealed partial class Prowlers
 {
@@ -92,34 +92,34 @@ public sealed partial class Prowlers
     private readonly Func<GameRandom, (int Encounter, int Kind)> _pick;
     private readonly IReadOnlyList<ProwlerKind> _kinds;
 
-    /// <summary>L'ultima posizione su cui ha lavorato il giro: vedi <see cref="Stroll"/>.</summary>
+    /// <summary>The last position the pass worked on: see <see cref="Stroll"/>.</summary>
     private Vector3 _last;
-    /// <summary>Quanto manca alla battaglia dopo un colpo di spada, e contro chi.</summary>
+    /// <summary>How long until the battle after a sword hit, and against whom.</summary>
     private int _struck;
     private bool _banishes;
-    /// <summary>Se quel gruppo è abbastanza debole da sparire a un colpo di Estoma Sword; niente se non è attiva.</summary>
+    /// <summary>Whether that group is weak enough to vanish at one hit of Estoma Sword; nothing if it is not active.</summary>
     public Func<int, bool>? Weak { get; set; }
-    /// <summary>La spada ne ha colpito uno, il primo; e se lo caccia via.</summary>
+    /// <summary>The sword has hit one, the first; and whether it chases it off.</summary>
     public event Action<Prowler, bool>? Cut;
     private Prowler? _victim;
-    /// <summary>Una di quelle a turno è già uscita, da quando si è entrati.</summary>
+    /// <summary>One of those taking turns has already come out, since you entered.</summary>
     private bool _called;
 
     public ProwlerZone Zone { get; }
     public List<Prowler> All { get; } = new();
-    /// <summary>Quanti in giro, quanti a caccia, quanti passi prima che un altro possa dare il cambio.</summary>
+    /// <summary>How many around, how many hunting, how many steps before another can take over.</summary>
     public int Active, Hunters, Truce;
-    /// <summary>Appena entrati, per due secondi nessuno vede niente.</summary>
+    /// <summary>Just after entering, for two seconds nobody sees anything.</summary>
     public int Grace = 60;
     public int Most { get; set; }
 
-    /// <param name="pick">Sceglie il gruppo da incontrare e la sua sagoma.</param>
+    /// <param name="pick">Chooses the group to encounter and its shape.</param>
     public Prowlers(Ground ground, IReadOnlyList<ProwlerKind> kinds, ProwlerZone zone, GameRandom random, Func<GameRandom, (int Encounter, int Kind)> pick)
     {
         (_ground, _kinds, Zone, _random, _pick, Most) = (ground, kinds, zone, random, pick, zone.Most);
     }
 
-    /// <summary>0x00253634: un gruppo a sorte, secondo i pesi della zona.</summary>
+    /// <summary>0x00253634: a group at random, according to the weights of the area.</summary>
     public static int Draw(EncounterArea area, GameRandom random)
     {
         int all = area.Groups.Sum(g => g.Weight), left = all > 0 ? random.UpTo(all - 1) : 0;
@@ -129,8 +129,8 @@ public sealed partial class Prowlers
     }
 
     /// <summary>
-    /// 0x0021BDA4: entrando in una zona ogni punto ha già il suo nemico, quasi sempre nascosto. Quelli a mezza strada possono
-    /// essere già in giro.
+    /// 0x0021BDA4: on entering an area each point already has its enemy, almost always hidden. Those halfway may
+    /// already be around.
     /// </summary>
     public void Fill(IEnumerable<Vector3> places, Vector3 hero)
     {
@@ -152,11 +152,11 @@ public sealed partial class Prowlers
     }
 
     /// <summary>
-    /// 0x001F9290: un nemico della storia, al suo posto. Va messo prima degli altri (<see cref="Fill"/>), perché chi è in vista conta fra quelli in giro.
-    /// Se Flynn è a meno di 200 comincia nascosto come un nemico qualunque, e sbuca quando lui si allontana: è così che, rianimati da Caronte accanto a
-    /// chi ci ha battuti, non si ricomincia subito. Visto anche in Pocky con Orthrus: fermi non torna mai, a tornargli a meno di 60 si combatte.
+    /// 0x001F9290: a story enemy, at its place. It must be placed before the others (<see cref="Fill"/>), because those in view count among the ones around.
+    /// If Flynn is less than 200 away it starts hidden like any enemy, and pops out when the player moves away: this is how, after being revived by Charon next to
+    /// whoever beat you, it does not start again at once. Seen in the original too with Orthrus: standing still it never comes back, coming back within 60 of it starts a fight.
     /// </summary>
-    /// <param name="away">È una che si sposta e adesso sta altrove, ma di qui passa.</param>
+    /// <param name="away">It is one that moves around and is elsewhere now, but passes through here.</param>
     public void Post(Sentry s, Vector3 hero, bool away = false)
     {
         var e = new Prowler { Birthplace = s.At, Home = s.At, At = s.At, Facing = s.Facing, Kind = s.Kind, Encounter = s.Encounter, Staged = true, Post = s, Still = !s.Watches };
@@ -173,8 +173,8 @@ public sealed partial class Prowlers
     }
 
     /// <summary>
-    /// È scaduto il tempo di una guardia che si sposta. Chi è nascosto, sbuca o ha appena visto Flynn finisce prima quello che sta facendo; chi insegue lascia perdere
-    /// (il segno 0x20, guardato in cima a nove stati: 0x0020C2B0).
+    /// The time of a moving sentry is up. One that is hidden, popping out or has just seen Flynn first finishes what it is doing; one that is chasing gives up
+    /// (mark 0x20, checked at the top of nine states: 0x0020C2B0).
     /// </summary>
     public void Send(int slot, (Vector3 At, float Facing)? next)
     {
@@ -184,7 +184,7 @@ public sealed partial class Prowlers
     private static bool Movable(ProwlerMood m) => m is ProwlerMood.Watching or ProwlerMood.Choosing or ProwlerMood.Strolling or ProwlerMood.Chasing or ProwlerMood.Rounding
         or ProwlerMood.Leading or ProwlerMood.LeadingRound or ProwlerMood.Charging or ProwlerMood.Posted;
 
-    /// <summary>0x0020C2E0 e 0x0020C450: trenta passi a svanire, poi sbuca al posto nuovo, se è qui.</summary>
+    /// <summary>0x0020C2E0 and 0x0020C450: thirty steps to fade, then it pops out at the new place, if it is here.</summary>
     private void Move(Prowler e)
     {
         if (e.Mood == ProwlerMood.Moving ? Pass(e, ProwlerPose.Fading) <= 30 : !e.Called) return;
@@ -196,11 +196,11 @@ public sealed partial class Prowlers
             return;
         }
         (e.At, e.Home, e.Birthplace, e.Facing) = (next.At, next.At, next.At, next.Facing);
-        Turn(e, ProwlerMood.Rising); // la posa resta quella di chi svanisce ancora un passo
+        Turn(e, ProwlerMood.Rising); // the pose stays that of the fading one for one more step
     }
 
     /// <summary>
-    /// 0x00253DE0: fra quelle a turno tocca alla più vicina, e chi è nascosta conta 300 in più: per dare il cambio a chi è fuori bisogna essere più vicine di tanto.
+    /// 0x00253DE0: among those taking turns the closest one goes, and a hidden one counts 300 more: to take over from the one outside you must be closer by that much.
     /// </summary>
     private bool Called(Prowler e, Quarry hero)
     {
@@ -208,7 +208,7 @@ public sealed partial class Prowlers
         return !All.Any(x => x != e && x.Shifts && Far(x) < Far(e));
     }
 
-    /// <summary>Più Flynn è vicino, più tardano a comparire.</summary>
+    /// <summary>The closer Flynn is, the longer they take to appear.</summary>
     private static int Wary(float away) => away < 500 ? 300 : away < 800 ? 210 : away < 1200 ? 150 : 0;
 
     public void Advance(Quarry hero)
@@ -219,7 +219,7 @@ public sealed partial class Prowlers
         {
             var from = e.At;
             if (Falls(e, hero)) { Turn(e, ProwlerMood.Struck); continue; }
-            if (e.Called && Movable(e.Mood)) // chi inseguiva resta nel conto di chi insegue: è così anche nel gioco
+            if (e.Called && Movable(e.Mood)) // one that was chasing stays in the count of chasers: the game does that too
             {
                 Turn(e, ProwlerMood.Moving);
                 continue;
@@ -256,7 +256,7 @@ public sealed partial class Prowlers
         foreach (var e in All) e.Away = Vector3.Distance(hero.Shown, e.At);
     }
 
-    /// <summary>0x001D2F1C: chi sta entro 40 gradi dal centro dell'inquadratura si vede.</summary>
+    /// <summary>0x001D2F1C: those within 40 degrees of the center of the framing are visible.</summary>
     public void See(Vector3 eye, Vector3 look)
     {
         float middle = Toward(eye, look);
@@ -265,8 +265,8 @@ public sealed partial class Prowlers
     }
 
     /// <summary>
-    /// 0x00253BA8: la spada arriva a due metri e mezzo, 70 gradi per parte. Chi è appena sbucato si salva. Il primo colpito si volta, e
-    /// sette passi dopo comincia la battaglia.
+    /// 0x00253BA8: the sword reaches two and a half meters, 70 degrees each side. One that has just popped out is spared. The first one hit turns around, and
+    /// seven steps later the battle begins.
     /// </summary>
     private bool Falls(Prowler e, Quarry hero)
     {
@@ -291,12 +291,12 @@ public sealed partial class Prowlers
         if (e.Shake > 0) e.Shake--;
     }
 
-    /// <summary>Le sagome 6 e 16 sono lunghe: corrono con la testa avanti di un metro.</summary>
+    /// <summary>Shapes 6 and 16 are long: they run with the head a meter ahead.</summary>
     private bool Longer(Prowler e) => _kinds[e.Kind].Model is 6 or 16 && e.Pose == ProwlerPose.Running;
 
     /// <summary>
-    /// 0x002D2A94: contro chi si combatte adesso, e chi comincia: loro se colgono Flynn alle spalle, la squadra se li ha colpiti con
-    /// la spada. Chi è appena sbucato o sta svanendo non tocca. Va chiesto una volta a passo, prima di muovere tutti.
+    /// 0x002D2A94: who you are fighting against now, and who starts: they do if they catch Flynn from behind, the party if it has hit them with
+    /// the sword. One that has just popped out or is fading does not touch. It must be asked once per step, before moving everyone.
     /// </summary>
     public (Prowler Enemy, Opening First)? Touch(Vector3 hero, float facing)
     {
@@ -318,7 +318,7 @@ public sealed partial class Prowlers
         return null;
     }
 
-    /// <summary>0x001D2E4C: niente battaglia, spariscono tutti i colpiti. Le sagome da 11 in su, e quella senza modello, restano.</summary>
+    /// <summary>0x001D2E4C: no battle, all those hit vanish. Shapes from 11 up, and the one with no model, stay.</summary>
     private void Banish()
     {
         foreach (var e in All) if (e.Mood == ProwlerMood.Struck && Slight(e)) Turn(e, ProwlerMood.Banished);
@@ -349,7 +349,7 @@ public sealed partial class Prowlers
     /// <summary>0x00287E4C.</summary>
     private static float Toward(Vector3 from, Vector3 to) => Field.Turn.Whole(MathF.Atan2(to.X - from.X, to.Z - from.Z) * Field.Turn.Degrees);
 
-    /// <summary>0x0025382C: al massimo <paramref name="step"/> gradi per volta.</summary>
+    /// <summary>0x0025382C: at most <paramref name="step"/> degrees at a time.</summary>
     private static float Swing(float from, float to, float step)
     {
         float turn = Field.Turn.Between(from, to);
@@ -361,16 +361,16 @@ public sealed partial class Prowlers
 
     private bool Clear(Vector3 a, Vector3 b, float up) => !_ground.Blocked(a + new Vector3(0, up, 0), b + new Vector3(0, up, 0));
 
-    /// <summary>I tre versi di ogni sagoma: ogni tanto e quando sbuca, quando ha visto Flynn, quando la spada lo colpisce (0x00253AA0).</summary>
+    /// <summary>The three cries of each shape: now and then and when it pops out, when it has seen Flynn, when the sword hits it (0x00253AA0).</summary>
     public const int Mumble = 0, Shout = 1, Groan = 2;
-    /// <summary>Chi fa un verso, e quale.</summary>
+    /// <summary>Who makes a cry, and which.</summary>
     public event Action<Prowler, int>? Cries;
 
-    /// <summary>Il primo suono di ogni sagoma; gli altri due lo seguono. Ventuno sagome, due file uguali dalla seconda in poi.</summary>
+    /// <summary>The first sound of each shape; the other two follow it. Twenty-one shapes, two identical rows from the second on.</summary>
     private static readonly int[] Voices = { 0x242, 0x242, 0x245, 0x248, 0x24B, 0x24E, 0x24B, 0x251, 0x254, 0x251, 0x257 };
     public static int CryOf(int kind, int which) => kind is < 0 or > 20 ? 0 : Voices[kind > 10 ? kind - 10 : kind] + which;
 
-    /// <summary>Ogni secondo, una volta su sette, un verso.</summary>
+    /// <summary>Every second, one time in seven, a cry.</summary>
     private void Mutter(Prowler e)
     {
         if (e.Grunt != 30) return;
@@ -390,9 +390,9 @@ public sealed partial class Prowlers
         var rival = !e.Shifts && Truce == 0 && Hunters > 0 ? All.FirstOrDefault(x => x.Hunting) : null;
         if (rival != null && !Outruns(e, rival, hero.Shown)) rival = null;
         bool may = (rival != null || Hunters <= 0) && e.OnScreen;
-        // Chi è vicino a un punto di domanda, con l'anello largo acceso, è quasi invisibile: uno sguardo ogni mezzo secondo, e uno su cinque è buono (0x00209104).
+        // Someone near a question mark, with the wide ring lit, is almost invisible: one look every half second, and one in five succeeds (0x00209104).
         if (may && hero.Busy) may = e.Time % 15 == 0 && _random.UpTo(100) >= 80;
-        may |= e.Shifts; // 0x00209090: vede anche di spalle, e anche se un altro è già a caccia
+        may |= e.Shifts; // 0x00209090: it sees from behind too, and even if another is already hunting
         if (may && Grace == 0 && MathF.Abs(hero.Shown.Y - e.At.Y) < 120 && Vector3.Distance(hero.Shown, e.At) < sight && Clear(hero.Shown, e.At, 35))
         {
             if (rival != null) { rival.Relieved = true; Truce = 90; }
@@ -406,7 +406,7 @@ public sealed partial class Prowlers
         Mutter(e);
     }
 
-    /// <summary>Se può dare il cambio a chi insegue: di solito sì, a meno che quello sia molto più lontano e lui già addosso.</summary>
+    /// <summary>Whether it can take over from the chaser: usually yes, unless that one is much farther and this one already right there.</summary>
     private static bool Outruns(Prowler e, Prowler rival, Vector3 hero)
     {
         if (rival.Relieved) return false;
@@ -417,7 +417,7 @@ public sealed partial class Prowlers
     private void Hide(Prowler e, Quarry hero)
     {
         if (Active >= Most) return;
-        if (e.Shifts) // 0x00209470: senza attesa, appena non c'è più nessun'altra
+        if (e.Shifts) // 0x00209470: no waiting, as soon as there is no other
         {
             if (!_called && Vector3.Distance(hero.Body, e.At) < 150 || All.Any(x => x.Shifts && x.Mood != ProwlerMood.Hidden) || !Called(e, hero)) return;
             Emerge(e);
@@ -487,7 +487,7 @@ public sealed partial class Prowlers
         e.Time++;
         e.Age++;
         e.Grunt++;
-        // Vorrebbe fermarsi quando Flynn è vicino, ma il gioco guarda la posizione sbagliata: quella del nemico prima di lui.
+        // It would like to stop when Flynn is near, but the game looks at the wrong position: that of the enemy before it.
         if (e.Time > 5 && _random.UpTo(100) < 5 && Vector3.Distance(hero.Shown, _last) < 1200) { Rest(e, 100); return; }
         e.Pose = ProwlerPose.Walking;
         float left = Vector3.Distance(e.Goal, e.At);
@@ -514,7 +514,7 @@ public sealed partial class Prowlers
         e.Stride = 0;
         var kind = _kinds[e.Kind];
         int roll = _random.UpTo(kind.Chase + kind.Lead + kind.Charge - 1);
-        // Chi è stato radunato parte già di corsa, e va da uno a quattro più svelto degli altri (0x00209E54, 0x00209EFC, 0x00209F94).
+        // One that has been rounded up starts already running, and goes one to four faster than the others (0x00209E54, 0x00209EFC, 0x00209F94).
         float More() => e.Rallied ? _random.UpTo(3) + 1 : 0;
         float start = e.Rallied ? kind.ChaseSpeed : 6;
         if (roll < kind.Chase || e.Shifts)
@@ -525,7 +525,7 @@ public sealed partial class Prowlers
         else if (roll < kind.Chase + kind.Lead)
         {
             Turn(e, ProwlerMood.Leading);
-            // La velocità di questo inseguimento non riparte da capo: resta quella dell'ultima volta. Fa così il gioco.
+            // The speed of this chase does not start over: it stays that of the last time. That is what the game does.
             (e.Speed, e.LeadTop, e.LeadFacing, e.LeadRethink, e.LeadBreath) = (start, kind.LeadSpeed + More(), e.Facing, 0, 240);
         }
         else
@@ -536,7 +536,7 @@ public sealed partial class Prowlers
         }
     }
 
-    /// <summary>Finché ha fiato accelera, poi rallenta; sotto 5 smette. Falso se ha smesso.</summary>
+    /// <summary>While it has breath it speeds up, then slows down; below 5 it stops. False if it has stopped.</summary>
     private bool Pace(Prowler e, ref float speed, float top)
     {
         if (e.Shifts || e.Breath >= 0 && !e.Relieved) speed = MathF.Min(top, speed + (3 + _random.UpTo(300) * 0.01f));
@@ -584,10 +584,10 @@ public sealed partial class Prowlers
         Pursue(e);
     }
 
-    /// <summary>Chi fa a turno non lascia perdere per la distanza (0x0020A1A4, 0x0020A7E8).</summary>
+    /// <summary>Those taking turns do not give up because of distance (0x0020A1A4, 0x0020A7E8).</summary>
     private static bool TooFar(Prowler e, Vector3 hero) => !e.Shifts && (!e.Rallied && Vector3.Distance(e.Home, e.At) > 2500 || Vector3.Distance(hero, e.At) > 3000 || e.Lost > 90);
 
-    /// <summary>Con un muro in mezzo prova i due angoli retti fra lui e Flynn: se da uno passa lo sguardo, va lì.</summary>
+    /// <summary>With a wall in between it tries the two right-angle corners between itself and Flynn: if the gaze gets through from one, it goes there.</summary>
     private bool GoRound(Prowler e, Vector3 corner, Vector3 hero, ProwlerMood mood)
     {
         if (MathF.Abs(e.At.Y - hero.Y) >= 10) return false;
@@ -614,7 +614,7 @@ public sealed partial class Prowlers
         Land(e, Apart(e, to), 9);
     }
 
-    /// <summary>Non si montano addosso: il primo altro nemico entro 50 lo scosta di 5, anche se è nascosto.</summary>
+    /// <summary>They do not climb over each other: the first other enemy within 50 shifts it by 5, even if hidden.</summary>
     private Vector3 Apart(Prowler e, Vector3 to)
     {
         foreach (var other in All)
@@ -631,7 +631,7 @@ public sealed partial class Prowlers
         to.Y -= 5;
         _ground.Settle(ref to);
         e.At = to;
-        if (--e.Stride <= 0) e.Stride = _random.UpTo(2) + stride; // uno sbuffo di polvere a ogni falcata
+        if (--e.Stride <= 0) e.Stride = _random.UpTo(2) + stride; // a puff of dust at every stride
     }
 
     private void Return(Prowler e, Quarry hero)
@@ -646,10 +646,10 @@ public sealed partial class Prowlers
         e.Patience = _random.UpTo(100) + 30;
         e.Age = e.Grunt = 0;
         e.Delay = _random.UpTo(120) + 30 + Wary(Vector3.Distance(hero.Shown, e.Home));
-        if (e.Staged) e.Delay = 240; // 0x0020AED8: il conto di prima il gioco lo fa e lo butta
+        if (e.Staged) e.Delay = 240; // 0x0020AED8: the game computes the earlier count and throws it away
     }
 
-    /// <summary>Mira dove Flynn sarà, non dov'è: fino a 40 passi avanti, meno quando è già a tiro.</summary>
+    /// <summary>It aims where Flynn will be, not where the character is: up to 40 steps ahead, less when already within range.</summary>
     private void Lead(Prowler e, Quarry hero)
     {
         Pass(e, ProwlerPose.Running);
@@ -712,12 +712,12 @@ public sealed partial class Prowlers
         else
         {
             e.Facing = Swing(e.Facing, e.LeadFacing, 5);
-            if (MathF.Abs(Field.Turn.Between(e.Facing, e.LeadFacing)) > 10 && e.LeadSpeed > 5) e.LeadSpeed--; // 0x0027F150: girando da tutt'e due le parti
+            if (MathF.Abs(Field.Turn.Between(e.Facing, e.LeadFacing)) > 10 && e.LeadSpeed > 5) e.LeadSpeed--; // 0x0027F150: turning on both sides
         }
         Land(e, Apart(e, e.At + Field.Turn.Forward(e.LeadFacing) * e.LeadSpeed), 9);
     }
 
-    /// <summary>Prende la mira per otto passi e poi va dritto: se c'è un muro davanti lascia perdere.</summary>
+    /// <summary>It takes aim for eight steps and then goes straight: if there is a wall ahead it gives up.</summary>
     private void Charge(Prowler e, Quarry hero)
     {
         Pass(e, ProwlerPose.Running);

@@ -4,13 +4,13 @@ using System.Numerics;
 
 namespace Burroughs.Field;
 
-/// <summary>Angoli come li conta il gioco: gradi da 0 a 360, 0 verso +Z, 90 verso +X.</summary>
+/// <summary>Angles as the game counts them: degrees from 0 to 360, 0 toward +Z, 90 toward +X.</summary>
 public static class Turn
 {
-    /// <summary>Radianti in gradi, col numero del gioco (57,325, non 57,296).</summary>
+    /// <summary>Radians to degrees, with the game's number (57.325, not 57.296).</summary>
     public const float Degrees = 57.325f, Radians = 0.017453292f;
 
-    /// <summary>0x00287D74: di quanto girare per andare da un angolo all'altro. Butta via i decimali.</summary>
+    /// <summary>0x00287D74: how much to turn to go from one angle to the other. It throws away the decimals.</summary>
     public static float Between(float from, float to)
     {
         if (from < 0 || to < 0) { from += 360; to += 360; }
@@ -23,10 +23,10 @@ public static class Turn
 
     public static Vector3 Forward(float angle) => new(MathF.Sin(angle * Radians), 0, MathF.Cos(angle * Radians));
 
-    /// <summary>Da che parte sta un punto, visto da un altro (0x00287E4C).</summary>
+    /// <summary>Which way a point is, seen from another (0x00287E4C).</summary>
     public static float Toward(Vector3 from, Vector3 to) => Whole(MathF.Atan2(to.X - from.X, to.Z - from.Z) * Degrees);
 
-    /// <summary>Metà della strada per volta, mai meno di un grado; oltre <paramref name="limit"/>, tutta in una volta.</summary>
+    /// <summary>Half the way at a time, never less than one degree; beyond <paramref name="limit"/>, all at once.</summary>
     internal static float Halfway(float from, float to, float limit)
     {
         float turn = Between(from, to), size = MathF.Abs(turn), step = MathF.Max(1, size * 0.5f);
@@ -34,43 +34,43 @@ public static class Turn
     }
 }
 
-/// <summary>La spada nel momento in cui può colpire: da dove parte il colpo e verso dove.</summary>
+/// <summary>The sword at the moment it can hit: where the hit starts from and toward where.</summary>
 public readonly record struct Blade(Vector3 At, float Facing);
 
 /// <summary>
-/// Chi cammina in un sotterraneo (0x001FA840), trenta passi al secondo. Il corpo fa 20 a passo da subito e si ferma di colpo;
-/// la figura lo insegue di un terzo, e da lì vengono la partenza e l'arresto morbidi.
+/// Whoever walks in a dungeon (0x001FA840), thirty steps a second. The body does 20 per step from the start and stops dead;
+/// the figure chases it by a third, and that is where the soft start and stop come from.
 /// </summary>
 public sealed class Walker
 {
     public const float Speed = 20;
 
     public Vector3 Body { get; private set; }
-    /// <summary>Dove si disegna, e ciò che la telecamera guarda.</summary>
+    /// <summary>Where it is drawn, and what the camera looks at.</summary>
     public Vector3 Shown { get; private set; }
-    /// <summary>Dove va.</summary>
+    /// <summary>Where it is going.</summary>
     public float Heading { get; private set; }
-    /// <summary>Dove guarda la figura.</summary>
+    /// <summary>Where the figure looks.</summary>
     public float Facing { get; private set; }
     public bool Moving { get; private set; }
 
-    /// <summary>A che punto è il colpo di spada, in passi; −1 se non ce n'è uno.</summary>
+    /// <summary>How far along the sword hit is, in steps; −1 if there is none.</summary>
     public int Slash { get; private set; } = -1;
-    /// <summary>La spada, solo nei quattro passi in cui ferisce.</summary>
+    /// <summary>The sword, only in the four steps in which it wounds.</summary>
     public Blade? Cut { get; private set; }
 
-    /// <summary>L'arma che ha in mano: quale colpo dà.</summary>
+    /// <summary>The weapon in hand: which hit it deals.</summary>
     public int Arm { get; set; }
     public Swing Swing => Swing.All[Math.Clamp(Arm, 0, Swing.All.Count - 1)];
 
     private float _stick, _fall;
 
-    /// <summary>Le persone attorno: non ci si passa attraverso (0x0027FAB8).</summary>
+    /// <summary>The people around: you do not pass through them (0x0027FAB8).</summary>
     public IEnumerable<Passerby> Crowd { get; set; } = Array.Empty<Passerby>();
 
     /// <summary>
-    /// Sulla mappa del mondo (0x002FB94C) si va a 35 per passo, dritti dove dice la leva: niente trentadue direzioni, niente rincorsa della figura, e la
-    /// caduta è quella di chi viene posato per terra. La spada non c'è.
+    /// On the world map (0x002FB94C) you go at 35 per step, straight where the stick says: no thirty-two directions, no chasing by the figure, and the
+    /// fall is that of someone being placed on the ground. There is no sword.
     /// </summary>
     public const float WorldSpeed = 35;
     public bool World { get; }
@@ -82,7 +82,7 @@ public sealed class Walker
         World = world;
     }
 
-    /// <summary>Se all'ultimo passo sotto c'era un pavimento.</summary>
+    /// <summary>Whether there was a floor underneath at the last step.</summary>
     public bool Standing { get; private set; } = true;
 
     private void Stride(Ground ground, Vector2 stick, float camera)
@@ -96,28 +96,28 @@ public sealed class Walker
         Body = Shown = to;
     }
 
-    /// <summary>Lo ferma dove lo si vede: il corpo torna alla figura, che se no arriverebbe ancora avanti di un passo (0x00272A78, 0x002727AC).</summary>
+    /// <summary>Stops them where they are seen: the body goes back to the figure, which otherwise would still move one step further (0x00272A78, 0x002727AC).</summary>
     public void Halt()
     {
         (Body, Heading) = (Shown, Facing);
         Moving = false;
     }
 
-    /// <summary>Lo porta un passaggio, senza che cammini.</summary>
+    /// <summary>A passage carries them, without walking.</summary>
     public void Carry(Vector3 at, float facing) => (Body, Shown, Heading, Facing) = (at, at, facing, facing);
 
-    /// <param name="stick">X a destra, Y in avanti. Sotto metà corsa sta fermo; sopra, la velocità è sempre quella.</param>
-    /// <param name="camera">L'angolo della telecamera: avanti è ciò che lei ha di fronte.</param>
-    /// <param name="slash">Se in questo passo si dà un colpo di spada.</param>
+    /// <param name="stick">X right, Y forward. Below half travel you stand still; above, the speed is always the same.</param>
+    /// <param name="camera">The camera angle: forward is what it faces.</param>
+    /// <param name="slash">Whether a sword hit is dealt in this step.</param>
     public void Step(Ground ground, Vector2 stick, float camera, bool slash = false)
     {
         if (World) { Stride(ground, stick, camera); return; }
         var from = Body;
         bool still = MathF.Abs(stick.X) < 0.5f && MathF.Abs(stick.Y) < 0.5f;
         Cut = null;
-        // Ripremendo a gesto quasi finito il colpo ricomincia da capo (0x002C98E4).
+        // Pressing again with the gesture almost over, the hit starts over (0x002C98E4).
         if (slash && (Slash < 0 || Slash >= Swing.Again)) Slash = 0;
-        // Passato il colpo, chi vuole camminare non aspetta la fine del gesto.
+        // Once the hit is past, someone who wants to walk does not wait for the end of the gesture.
         if (Slash >= Swing.Lasts || Slash >= Swing.Recovers && !still) Slash = -1;
         if (Slash >= 0) { Strike(ground, from, Slash++); return; }
         bool settled = still && MathF.Abs(_fall) < 0.1f;
@@ -127,10 +127,10 @@ public sealed class Walker
         else
         {
             float angle = MathF.Atan2(stick.X, stick.Y) * Turn.Degrees;
-            // Al primo passo il gioco non si segna l'angolo: al secondo smussa partendo da quello della camminata prima.
+            // At the first step the game does not record the angle: at the second it smooths starting from that of the previous walk.
             if (Moving) angle = _stick = Turn.Halfway(_stick, angle, 60);
             Moving = true;
-            // Trentadue direzioni in tutto.
+            // Thirty-two directions in all.
             float seen = Turn.Whole(angle - camera);
             while (seen >= 360) seen -= 360;
             while (seen < 0) seen += 360;
@@ -161,7 +161,7 @@ public sealed class Walker
         Face();
     }
 
-    /// <summary>0x00280BF8: la figura gira verso dove va, un quinto o un terzo per volta, mai meno di 5 gradi.</summary>
+    /// <summary>0x00280BF8: the figure turns toward where it is going, a fifth or a third at a time, never less than 5 degrees.</summary>
     private void Face()
     {
         float turn = Turn.Between(Facing, Heading), size = MathF.Abs(turn), step = MathF.Max(5, size * (size < 15 ? 0.2f : 1 / 3f));

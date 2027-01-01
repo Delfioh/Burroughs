@@ -18,7 +18,7 @@ public class CurtainTests
         Assert.All(Enumerable.Range(0, 24), i => Assert.Equal(0, c.Tile(i)));
     }
 
-    /// <summary>Come nelle foto di Pocky: quattro passi di fondo, poi la prima casella a un ottavo, e un passo dopo le due vicine.</summary>
+    /// <summary>As in the screenshots of the original: four steps of background, then the first tile at one eighth, and one step later the two next to it.</summary>
     [Fact]
     public void TilesGrowFromTheCorner()
     {
@@ -51,7 +51,7 @@ public class CurtainTests
         Assert.Equal(0, c.Shade);
     }
 
-    /// <summary>Chiudendo a metà apertura le caselle restano della grandezza che avevano.</summary>
+    /// <summary>Closing halfway through the opening, the tiles keep the size they had.</summary>
     [Fact]
     public void ClosingEarlyFreezesTheirSize()
     {
@@ -68,8 +68,8 @@ public class CurtainTests
         p.Step(false);
         Assert.Equal(0, p.Seen);
         for (int i = 0; i <= 7; i++) p.Step(true, 3);
-        Assert.Equal((130, 0.5f), (p.Away, p.Seen)); // settimo passo: la foto a f=102
-        Assert.Equal((160, 1f), (p.GuestAway, p.GuestSeen)); // la stessa foto, con la candela accanto a Flynn
+        Assert.Equal((130, 0.5f), (p.Away, p.Seen)); // seventh step: the screenshot at f=102
+        Assert.Equal((160, 1f), (p.GuestAway, p.GuestSeen)); // the same screenshot, with the candle next to Flynn
         for (int i = 0; i < 6; i++) p.Step(true, 3);
         Assert.Equal((0, 1f), (p.Away, p.Seen));
         p.Step(false);

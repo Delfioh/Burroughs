@@ -5,22 +5,22 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Dove porta la città quando se ne esce: un evento, un sotterraneo, o la taverna.</summary>
+/// <summary>Where the town leads when you leave it: an event, a dungeon, or the tavern.</summary>
 public sealed record TownExit(NextEvent? Event = null, (int Map, int Part, int Place)? Travel = null, int? Hall = null, (int Number, bool Goods)? Market = null, int? Terminal = null);
 
 /// <summary>
-/// La città: si sceglie un posto dal plastico, o qualcuno con cui parlare in una stanza. Qui c'è solo lo stato, un passo per volta, come in
-/// <see cref="EventStage"/>. Tempi letti in 0x003B9078 (partenza), 0x00234E70 (la telecamera scivola in dieci passi) e 0x0019416C (stanze).
+/// The town: you choose a place from the town model, or someone to talk to in a room. Here there is only the state, one step at a time, as in
+/// <see cref="EventStage"/>. Timings read in 0x003B9078 (departure), 0x00234E70 (the camera glides in ten steps) and 0x0019416C (rooms).
 /// </summary>
 public sealed class Town
 {
     public enum Phases { Rising, Choosing, Shutting, Asking, Departing, Darkening, Gone, Entering, Welcoming, Meeting, Answering, Talking, Closing }
 
-    /// <summary>Passi: dal nero e verso il nero, da una vista all'altra, l'elenco che se ne va (misurato), e l'avvicinarsi prima che faccia buio.</summary>
+    /// <summary>Steps: from black and toward black, from one view to another, the list leaving (measured), and getting closer before it gets dark.</summary>
     public const int Fades = 10, Slides = 10, Shuts = 10, Departs = 15;
-    /// <summary>In quanti passi è piena la luce di una stanza.</summary>
+    /// <summary>In how many steps the light of a room is full.</summary>
     public const int Lights = 2;
-    /// <summary>La procedura di npc.bf che dice che nella stanza non c'è nessuno.</summary>
+    /// <summary>The procedure of npc.bf that says there is nobody in the room.</summary>
     private const string Empty = "NpcRoomNoData";
     private readonly CityTable _city;
     private readonly CityRooms _rooms;
@@ -35,50 +35,50 @@ public sealed class Town
     public IReadOnlyList<CityPlace> Places { get; private set; } = Array.Empty<CityPlace>();
     public int Chosen { get; private set; }
     public CityPlace? Place => Chosen < Places.Count ? Places[Chosen] : null;
-    /// <summary>Il nome della schermata: entra arrivando, e da capo quando si risponde di no a una domanda (0x003B9CA4); resta fino al nero (visto in Pocky).</summary>
+    /// <summary>The name of the screen: it comes in on arriving, and again from the start when a question is answered no (0x003B9CA4); it stays until black (seen in the original).</summary>
     public TitleBar Title { get; } = new();
-    /// <summary>Da quanti passi la telecamera guarda il posto scelto.</summary>
+    /// <summary>For how many steps the camera has been looking at the chosen place.</summary>
     public int Looking { get; private set; } = Slides;
-    /// <summary>Da quanti passi si sta partendo; null se si sta ancora scegliendo.</summary>
+    /// <summary>For how many steps the departure has been going on; null if still choosing.</summary>
     public int? Leaving { get; private set; }
-    /// <summary>La domanda in fondo: si apre un passo dopo che si può scegliere, e tre dopo aver scelto comincia a scendere (misurato in Pocky).</summary>
+    /// <summary>The question at the bottom: it opens one step after you can choose, and three after choosing it starts to go down (measured in the original).</summary>
     public InfoStrip Strip { get; } = new();
-    /// <summary>Da quanti passi si è arrivati nella schermata: l'elenco entra insieme alla luce.</summary>
+    /// <summary>For how many steps you have been on the screen: the list comes in together with the light.</summary>
     public int Came { get; private set; }
-    /// <summary>Da quanti passi dura questa fase.</summary>
+    /// <summary>For how many steps this phase has lasted.</summary>
     public int Lasted => _steps;
-    /// <summary>Si vede l'elenco. Lo script d'ingresso quasi sempre non ha niente da dire, e intanto l'elenco resta; quando si è scelto resta il tempo che la striscia scende (dopo, da noi, coprirebbe la ripresa: nel gioco sta sull'altro schermo).</summary>
+    /// <summary>The list is visible. The entry script almost always has nothing to say, and meanwhile the list stays; once a choice is made it stays for the time the strip takes to go down (after that, here, it would cover the shot: in the game it is on the other screen).</summary>
     public bool Lists => Phase is Phases.Rising or Phases.Choosing or Phases.Shutting || Phase == Phases.Welcoming && Came <= Fades + 1;
-    /// <summary>La riga scelta si accende solo quando si può scegliere, e un passo dopo si legge che posto è.</summary>
+    /// <summary>The chosen row lights up only when you can choose, and one step later you can read what place it is.</summary>
     public bool Points => Phase is Phases.Choosing or Phases.Shutting;
     public bool Explains => Phase == Phases.Shutting || Phase == Phases.Choosing && _steps > 0;
 
-    // L'elenco che entra, passo per passo da quando torna la luce (misurato in Pocky, caricando ad Aquila).
-    /// <summary>Le righe si accendono una per passo, in quattro passi.</summary>
+    // The list coming in, step by step from when the light returns (measured in the original, loading at Aquila).
+    /// <summary>The rows light up one per step, in four steps.</summary>
     public static float Row(int row, int came) => Math.Clamp((came - row) / 4f, 0, 1);
-    /// <summary>Quanto la foto è ancora a destra del suo posto: parte a 40 punti per passo e frena di cinque.</summary>
+    /// <summary>How far right of its place the photo still is: it starts at 40 points per step and brakes by five.</summary>
     public static float Aside(int came) => came <= 3 ? 170 : came >= 10 ? 0 : Math.Max(0, 170 - 40 * (came - 3) + 5 * (came - 3) * (came - 4) / 2);
-    /// <summary>Il riquadro delle parole si apre dal mezzo.</summary>
+    /// <summary>The text panel opens from the middle.</summary>
     public static float Tall(int came) => Math.Clamp(6 + 8 * came, 0, 30) / 30f;
-    /// <summary>Il nero davanti a tutto, da zero a uno.</summary>
+    /// <summary>The black in front of everything, from zero to one.</summary>
     public float Dark { get; private set; }
 
     public CityRoom? Room { get; private set; }
     public IReadOnlyList<CityPerson[]> People { get; private set; } = Array.Empty<CityPerson[]>();
     public int Facing { get; private set; }
 
-    /// <summary>Esegue una procedura della città; finché <see cref="Talks"/> dice di sì, si aspetta.</summary>
+    /// <summary>Runs a procedure of the town; as long as <see cref="Talks"/> says yes, it waits.</summary>
     public Action<string, string>? Play { get; set; }
     public Func<bool>? Talks { get; set; }
-    /// <summary>Con un incarico in corso la storia non va avanti: lo dice, e risponde vero.</summary>
+    /// <summary>With a quest under way the story does not go on: it says so, and answers true.</summary>
     public Func<bool>? Halts { get; init; }
-    /// <summary>Se la città ha quella procedura: mNNN_MapIn parte entrando in una schermata.</summary>
+    /// <summary>Whether the town has that procedure: mNNN_MapIn starts on entering a screen.</summary>
     public Func<string, string, bool>? Knows { get; set; }
-    /// <summary>La risposta dell'ultima domanda (comando 0FA): zero vuol dire sì.</summary>
+    /// <summary>The answer to the last question (command 0FA): zero means yes.</summary>
     public Func<int>? Reply { get; set; }
-    /// <summary>Cambia chi c'è nella stanza e chi è in luce, nessuno se il posto è oltre l'ultimo; null quando la stanza si chiude.</summary>
+    /// <summary>Changes who is in the room and who is lit, nobody if the place is past the last; null when the room closes.</summary>
     public Action<CityRoom?, IReadOnlyList<CityPerson[]>, int>? Show { get; set; }
-    /// <summary>Apre l'elenco di chi c'è; null quando si è risposto e l'elenco è uscito: si chiude la fascia.</summary>
+    /// <summary>Opens the list of who is there; null once answered and the list has left: the band closes.</summary>
     public Action<StageChoice?>? Ask { get; set; }
     private StageChoice? _whom;
     private Action? _then;
@@ -87,14 +87,14 @@ public sealed class Town
     public Town(CityTable city, CityRooms rooms, ISet<int> flags, Func<string, bool> passes) => (_city, _rooms, _flags, _passes) = (city, rooms, flags, passes);
 
     public string? Point => Map is { } m && Place is { } p ? _city.Point(m, p.Point) : null;
-    /// <summary>Il plastico: la piazza di Aquila ne ha uno in rovina.</summary>
+    /// <summary>The town model: the square of Aquila has a ruined one.</summary>
     public string Model => Map is not { } m ? "" : m.ChangedBy.Any(_flags.Contains) && m.Changed != "" ? m.Changed : m.Model;
 
-    /// <summary>Si arriva in una schermata (comando 0F9), o si torna a quella di prima (0F8) sull'ultimo posto scelto.</summary>
+    /// <summary>You arrive at a screen (command 0F9), or go back to the previous one (0F8) on the last chosen place.</summary>
     public void Enter(int? map = null, int? list = null)
     {
-        if (map is { } number) Map = _city.Maps.FirstOrDefault(m => m.Number == number) ?? throw new ArgumentOutOfRangeException(nameof(map), $"La città non ha la schermata {number}.");
-        if (Map is not { } here) throw new InvalidOperationException("Non c'è una schermata a cui tornare.");
+        if (map is { } number) Map = _city.Maps.FirstOrDefault(m => m.Number == number) ?? throw new ArgumentOutOfRangeException(nameof(map), $"The town has no screen {number}.");
+        if (Map is not { } here) throw new InvalidOperationException("There is no screen to go back to.");
         Places = _city.Open(list ?? here.List, _flags.Contains, _passes);
         Chosen = Math.Clamp(_last.GetValueOrDefault(here.Number), 0, Math.Max(0, Places.Count - 1));
         (Looking, Leaving, Came, Dark) = (Slides, null, 0, 1);
@@ -133,14 +133,14 @@ public sealed class Town
         return Phase == Phases.Meeting && _whom!.Take() && Answer(Speak);
     }
 
-    /// <summary>Indietro: da una stanza si torna alla città.</summary>
+    /// <summary>Back: from a room you return to the town.</summary>
     public bool Back()
     {
         return Phase == Phases.Meeting && _whom!.Quit() && Answer(null);
     }
 
-    /// <summary>Esce l'elenco, si spegne la fascia, e solo allora succede qualcosa (visto in Pocky).</summary>
-    /// <param name="then">Null se si esce: allora fascia e luce si spengono insieme (misurato al castello di Mikado).</param>
+    /// <summary>The list leaves, the band goes off, and only then does something happen (seen in the original).</summary>
+    /// <param name="then">Null if leaving: then band and light go off together (measured at the castle of Mikado).</param>
     private bool Answer(Action? then)
     {
         _then = then;
@@ -156,8 +156,8 @@ public sealed class Town
         Turn(Phases.Talking);
     }
 
-    /// <summary>Si entra in una stanza da fuori della città: uscendone è finita (<see cref="Phases.Gone"/>).</summary>
-    /// <returns>L'evento che ci aspetta dentro, se ce n'è uno.</returns>
+    /// <summary>You enter a room from outside the town: on leaving it, it is over (<see cref="Phases.Gone"/>).</summary>
+    /// <returns>The event waiting for us inside, if there is one.</returns>
     public TownExit? Call(int number)
     {
         if (_rooms.Room(number) is not { } room) { Turn(Phases.Gone); return null; }
@@ -168,12 +168,12 @@ public sealed class Town
     {
         if (room.Scenes.FirstOrDefault(s => _flags.Contains(s.From) && !_flags.Contains(s.Until)) is { } scene) { Turn(Phases.Gone); return new(new NextEvent(scene.Event, Name: scene.Name)); }
         (Room, People, Facing) = (room, CityRooms.Entries(_rooms.In(room.Number, _flags.Contains)), 0);
-        Show?.Invoke(room, Array.Empty<CityPerson[]>(), 0); // chi c'è compare solo a stanza illuminata (visto in Pocky)
+        Show?.Invoke(room, Array.Empty<CityPerson[]>(), 0); // who is there appears only once the room is lit (seen in the original)
         Turn(Phases.Entering);
         return null;
     }
 
-    /// <returns>Dove si va, il passo in cui si parte.</returns>
+    /// <returns>Where to go, at the step in which you leave.</returns>
     public TownExit? Step()
     {
         _steps++;
@@ -211,7 +211,7 @@ public sealed class Town
                 Dark = Math.Min(1, _steps / (float)Fades);
                 if (_steps > Fades) return Arrive();
                 break;
-            case Phases.Entering: // appena la stanza è caricata il gioco chiede una dissolvenza di un passo (0x001941D4), che scavalca quella di dieci già partita: in Pocky 0,18 e poi piena
+            case Phases.Entering: // as soon as the room is loaded the game asks for a fade of one step (0x001941D4), which overrides the ten-step one already started: in the original 0.18 and then full
                 Dark = _steps < Lights ? 0.8f : 0;
                 if (_steps >= Lights) Meet(first: true);
                 break;
@@ -243,10 +243,10 @@ public sealed class Town
         return null;
     }
 
-    /// <summary>Con una persona sola le si parla subito, e poi si esce.</summary>
+    /// <summary>With only one person you talk to them at once, and then leave.</summary>
     private void Meet(bool first)
     {
-        _lit = !first || People.Count < 2; // entrando sono tutti in ombra finché l'elenco non è aperto; tornando resta in luce chi ha parlato
+        _lit = !first || People.Count < 2; // on entering they are all in shadow until the list is open; on coming back whoever has spoken stays lit
         Show?.Invoke(Room, People, _lit ? Facing : People.Count);
         if (People.Count > 1)
         {
@@ -258,11 +258,11 @@ public sealed class Town
         else { Play?.Invoke("npc", Empty); Turn(Phases.Talking); }
     }
 
-    /// <summary>Se scegliendo quel posto parte un evento della storia: subito, o entrando nella stanza.</summary>
+    /// <summary>Whether choosing that place starts a story event: at once, or on entering the room.</summary>
     public bool Tells(CityPlace place) => place.Kind == PlaceKind.Event
         || place.Kind == PlaceKind.Room && _rooms.Room(place.To) is { } room && room.Scenes.Any(s => _flags.Contains(s.From) && !_flags.Contains(s.Until));
 
-    /// <summary>Il posto da scegliere adesso per arrivare a uno di quelli voluti, anche passando per altre schermate; null se non ce n'è.</summary>
+    /// <summary>The place to choose now to get to one of the wanted ones, passing through other screens too; null if there is none.</summary>
     public CityPlace? Toward(Func<CityPlace, bool> wanted)
     {
         var known = new HashSet<(int?, int?)>();
@@ -289,12 +289,12 @@ public sealed class Town
             case PlaceKind.Event: Turn(Phases.Gone); return new(new NextEvent(to.Event, Name: to.EventName));
             case PlaceKind.Room when _rooms.Room(to.To) is { } room: return Come(room);
             case PlaceKind.Tavern: Turn(Phases.Gone); return new(Hall: Math.Max(1, to.To));
-            case PlaceKind.Rest: // ones_room: lo script chiede, cura e rimanda alla città (0F8)
+            case PlaceKind.Rest: // ones_room: the script asks, heals and sends back to town (0F8)
                 Turn(Phases.Gone);
                 Play?.Invoke("onesRoom", "onesRoom_00");
                 return null;
             case PlaceKind.Blacksmith or PlaceKind.Apothecary: Turn(Phases.Gone); return new(Market: (to.To, to.Kind == PlaceKind.Apothecary));
-            case PlaceKind.Terminal: Turn(Phases.Gone); return new(Terminal: 0); // 0x001F5E18: da qui è sempre quello di Mikado
+            case PlaceKind.Terminal: Turn(Phases.Gone); return new(Terminal: 0); // 0x001F5E18: from here it is always Mikado's
             default: Enter(); return null;
         }
     }

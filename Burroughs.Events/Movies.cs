@@ -2,7 +2,7 @@ using System;
 
 namespace Burroughs.Events;
 
-/// <summary>I filmati per numero, come li chiama il comando 044 (tabella a 0x0044D060). Nel gioco sono moflex/nome(3d).moflex.</summary>
+/// <summary>The movies by number, as command 044 calls them (table at 0x0044D060). In the game they are moflex/name(3d).moflex.</summary>
 public static class Movies
 {
     private static readonly string[] Names =

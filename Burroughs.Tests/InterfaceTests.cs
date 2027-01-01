@@ -9,7 +9,7 @@ namespace Burroughs.Tests;
 
 public class InterfaceTests
 {
-    /// <summary>Due texture, tre ritagli: uno specchiato, uno solo colore, uno della seconda texture.</summary>
+    /// <summary>Two textures, three clips: one mirrored, one color only, one of the second texture.</summary>
     private static byte[] Table()
     {
         using var file = new MemoryStream();
@@ -38,8 +38,8 @@ public class InterfaceTests
         Assert.True(t.Parts[1].Plain);
         Assert.Equal((77, 0.5f, 4 / 16f), (t.Parts[1].Paint!.Width, t.Parts[1].Paint!.Alpha, t.Parts[1].Paint!.Corners[1].R));
         Assert.Equal(1, t.Parts[2].Texture);
-        Assert.True((t.Parts[1] with { Width = 256, Height = 256 }).Plain); // solo tinta, benché indichi una texture intera
-        // Due fogli che dicono lo stesso ritaglio: il numero resta dell'ultimo, ma ognuno ritrova il suo.
+        Assert.True((t.Parts[1] with { Width = 256, Height = 256 }).Plain); // tint only, even though it names a whole texture
+        // Two sheets that name the same clip: the number stays with the last one, but each finds its own again.
         var twins = Table();
         int row = BitConverter.ToInt32(twins, 0x24) + 16;
         BitConverter.GetBytes(1).CopyTo(twins, row);
@@ -67,7 +67,7 @@ public class InterfaceTests
     {
         using var file = new MemoryStream();
         using var w = new BinaryWriter(file);
-        // "Ab" a larghezza doppia, a capo, il codice 7D con 14, "!"
+        // "Ab" at double width, line break, code 7D with 14, "!"
         byte[] body = { 0x82, 0x60, 0x82, 0x82, 0xF8, 0x01, 0xF8, 0x7D, 14, 0, 0x81, 0x49, 0xFF, 0xFF };
         w.Write(0); w.Write("MSG2"u8); w.Write(0x10000); w.Write(0); w.Write(1); w.Write(0x20); w.Write(0L);
         w.Write(7); w.Write(body.Length); w.Write(0x30); w.Write(0);
@@ -75,7 +75,7 @@ public class InterfaceTests
         Assert.Equal("Ab\n<14>!", MessageFile.Parse(file.ToArray(), (code, what) => code == 0x7D ? $"<{what}>" : "")[7]);
     }
 
-    /// <summary>"*cough*", "# of hits": erano punti di domanda. Ciò che non ha una lettera stretta resta col codice del carattere, mai un segno inventato.</summary>
+    /// <summary>"*cough*", "# of hits": they used to be question marks. What has no narrow letter keeps the code of the character, never a made-up sign.</summary>
     [Theory]
     [InlineData("*a*", 0x8196, 0x8281, 0x8196)]
     [InlineData("#$@^{}", 0x8194, 0x8190, 0x8197, 0x814F, 0x816F, 0x8170)]

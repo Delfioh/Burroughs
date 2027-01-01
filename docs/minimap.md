@@ -1,98 +1,98 @@
-# La mappina (App Mapper)
+# The minimap (Mapper App)
 
-Il disegno del posto in cui si è, che si scopre camminando. Regole in `Burroughs.Field/Mapper.cs`, tabella in `Burroughs.Formats/NaviTable.cs`, schermo in `viewer/NaviView.cs` e
-`viewer/Field.Navi.cs`, prove in `MapperTests.cs`. Tab, o la levetta sinistra premuta: grande in mezzo, poi grande da lontano, poi di nuovo piccola.
+The drawing of the place one is in, uncovered by walking. Rules in `Burroughs.Field/Mapper.cs`, table in `Burroughs.Formats/NaviTable.cs`, screen in `viewer/NaviView.cs` and
+`viewer/Field.Navi.cs`, tests in `MapperTests.cs`. Tab, or pressing the left stick: large in the middle, then large zoomed out, then small again.
 
-Si vede con l'App `0x76` e la bandiera 1024 (`0x0039F678`). **Si scopre comunque**, anche prima di comprarla. Sullo schermo sta dove la mette Pocky: `map` e `bigmap` di
-`config/hud_layouts.txt`, in basso a sinistra a metà grandezza oppure in mezzo intera, senza fondo, cornice e pulsanti dello zoom. A quella grande abbiamo rimesso in cima
-il nome del posto, che Pocky toglie.
+It is seen with App `0x76` and flag 1024 (`0x0039F678`). **It is uncovered anyway**, even before buying the App. On the screen it is where Pocky (the recompiled original, used as reference) puts it: `map` and `bigmap` in Scripts and recordings named here as `attrezzi/…`, `laboratorio/…` or `registri/…` are test tools kept outside this repository; they are cited to say how something was checked.
+`config/hud_layouts.txt`, bottom left at half size or whole in the middle, without background, frame or zoom buttons. On the large one we put the name of the place back
+at the top, which Pocky removes.
 
-## I dati
+## The data
 
-`map/all/MapNaviTable.tbb`, quattro tabelle:
+`map/all/MapNaviTable.tbb`, four tables:
 
-| | Righe da | Che cosa |
+| | Rows of | Contents |
 |---|---|---|
-| 0 | 20 byte | le zone: mappa, zona, **numero**, pennello, quadretti (da 500 unità), altezze (in centinaia), dove cade l'origine nel disegno |
-| 1 | 20 byte | che cosa si disegna: mappa, zona per numero, segno, piano, bandiere dopo e finché, tipo, ritaglio grande e piccolo, posto |
-| 2 | 16 byte | caselle che si scoprono solo stando in un rettangolo |
-| 3 | 12 byte | riquadri che coprono finché non si è scoperto un segno; ce n'è solo nella mappa 23 |
+| 0 | 20 bytes | the areas: map, area, **number**, brush, squares (of 500 units), heights (in hundreds), where the origin falls in the drawing |
+| 1 | 20 bytes | what is drawn: map, area by number, mark, floor, flags after and until which, type, large and small clip, position |
+| 2 | 16 bytes | squares that are uncovered only by standing inside a rectangle |
+| 3 | 12 bytes | panels that cover until a mark has been uncovered; there are some only in map 23 |
 
-I disegni sono `tex/stex/automap/amNNN.cmp`, uno per luogo con tutte le zone dentro. I ritagli si numerano a mille per texture: 9001 è il secondo della decima (`0x0024C3F8`).
-Tipi: 0 la zona, 1 le righe fra un'altezza e l'altra, 2 i passaggi, 4 le stanze. Il 3 non lo disegna nessuno.
+The drawings are `tex/stex/automap/amNNN.cmp`, one per place with all the areas in it. Clips are numbered a thousand per texture: 9001 is the second of the tenth (`0x0024C3F8`).
+Types: 0 the area, 1 the lines between one height and another, 2 the passages, 4 the rooms. Nobody draws 3.
 
-## Regole lette
+## Rules read in the code
 
-- **Le caselle**: 1000 unità per lato, in fila per zona nell'ordine della tabella (`0x002F5898`). A ogni passo si scoprono quelle sotto nove punti attorno a Flynn, a 500 unità, o 100,
-  700, 300 secondo il pennello (`0x00404BD0`, `0x0039F238`).
-- **Disegnando si copre, non si scopre** (`0x0039D2EC`): il gioco stende prima le caselle ancora da vedere, invisibili, e il disegno sotto non passa. Una casella copre anche le zone più in
-  basso nell'elenco. Il disegno fuori da ogni casella si vede subito.
-- **I passaggi scoprono** (`0x0028550C`, `0x002C86A8`): ogni punto di `MapHaichiTable` ha fino a tre coppie zona e segno, dal byte `0xB`. Di solito: la scala, la zona di là, la scala vista
-  da là. Entrare in una zona scopre la zona.
-- **Quanto è grande**: 0,024 pixel per unità. La piccola è la metà.
-- **Colori**: la zona in cui si è `B4FF83`, le altre bianche al 60%. Si vede solo il piano in cui si è.
-- **La freccia**: otto direzioni, e un cono per dove guarda la telecamera (`0x00231E38`).
-- Due zone (`0x73` e `0x77`) hanno il disegno specchiato.
+- **The squares**: 1000 units per side, in a row for each area in the order of the table (`0x002F5898`). At every step those under nine points around Flynn are uncovered, at 500 units, or 100,
+  700, 300 depending on the brush (`0x00404BD0`, `0x0039F238`).
+- **Drawing covers, it does not uncover** (`0x0039D2EC`): the game first lays down the squares still to be seen, invisible, and the drawing underneath does not get through. A square also covers the areas lower
+  in the list. The drawing outside every square is seen at once.
+- **Passages uncover** (`0x0028550C`, `0x002C86A8`): every point of `MapHaichiTable` has up to three pairs of area and mark, from byte `0xB`. Usually: the stairs, the area beyond, the stairs seen
+  from there. Entering an area uncovers the area.
+- **How large it is**: 0.024 pixels per unit. The small one is half.
+- **Colors**: the area one is in `B4FF83`, the others white at 60%. Only the floor one is on is seen.
+- **The arrow**: eight directions, and a cone for where the camera looks (`0x00231E38`).
+- Two areas (`0x73` and `0x77`) have a mirrored drawing.
 
-## A che piano si è
+## Which floor one is on
 
-Una zona a più altezze ha più di un numero (`0x0049F924`). Lo dicono due cose, mai le altezze della tabella, che il gioco non legge:
+An area with several heights has more than one number (`0x0049F924`). Two things say which, never the heights in the table, which the game does not read:
 
-- **il punto d'arrivo**: il byte 3 della sua riga in `MapHaichiTable` (`Landing.Floor`; `0x001BDA20`, `0x001BF004`). 255 è nessuno. Tornando da una battaglia resta quello di prima (`+0x304`);
-- **le rampe**: i punti di tipo `0x27` (`DoorwayKind.Storey`), a coppie, uno per verso. Chi li attraversa va al piano scritto al posto della mappa (`0x001B9800`), e scopre i loro segni. Ce ne
-  sono 36: Ueno 1/1 e il castello, 23/1–4.
+- **the landing point**: byte 3 of its row in `MapHaichiTable` (`Landing.Floor`; `0x001BDA20`, `0x001BF004`). 255 is none. Coming back from a battle, the earlier one stays (`+0x304`);
+- **the ramps**: points of type `0x27` (`DoorwayKind.Storey`), in pairs, one per direction. Whoever crosses them goes to the floor written in place of the map (`0x001B9800`), and uncovers their marks. There are
+  36 of them: Ueno 1/1 and the castle, 23/1–4.
 
-Se il numero lì non esiste vale il primo della zona (`0x0039C798`). Provato in Pocky a Ueno, nei due versi (`altrove_pocky.py` con `PIANO=1`). Prima lo deducevamo dalle altezze: in 23/4 era rovesciato.
+If the number does not exist there, the first of the area counts (`0x0039C798`). Verified in Pocky in Ueno, in both directions (`altrove_pocky.py` with `PIANO=1`). Deducing the floor from the heights, as was done before, gave it reversed in 23/4.
 
-Le caselle si segnano solo quando Flynn è al suo posto: in un evento il gioco non lo fa (`0x002B89D4`).
+Squares are marked only when Flynn is in his place: during an event the game does not do it (`0x002B89D4`).
 
-## Sfogliare i piani
+## Browsing the floors
 
-Nel gioco la mappina ha cinque pulsanti da toccare (ritagli 4021–4025, premuti 4026–4030, spenti a metà; disegno `0x0023239C`, tocco `0x0039B864`): piano di sopra, avvicina, torna dove si è, allontana, piano
-di sotto. Avvicina e allontana stanno nello stesso posto, uno alla volta; le frecce si spengono se da quella parte non c'è niente. L'elenco dei piani (`0x0039CE04`) sono quelli di cui si è già scoperto qualcosa, dal più alto; le
-frecce vanno al vicino (`0x0039AE80`). Il piano sfogliato resta finché non si cambia zona o si torna. **Su un altro piano la freccia e il cono di Flynn non si disegnano** (`0x00399B50`). Naraku ne ha nove, il labirinto 22 sette.
+In the game the minimap has five touch buttons (clips 4021–4025, pressed 4026–4030, dimmed to half; drawing `0x0023239C`, touch `0x0039B864`): floor above, zoom in, back to where one is, zoom out, floor
+below. Zoom in and zoom out are in the same place, one at a time; the arrows go off if there is nothing on that side. The list of floors (`0x0039CE04`) is those of which something has already been uncovered, from the highest; the
+arrows go to the neighboring one (`0x0039AE80`). The browsed floor stays until one changes area or goes back. **On another floor Flynn's arrow and cone are not drawn** (`0x00399B50`). Naraku has nine, labyrinth 22 seven.
 
-Il disegno si trascina (`0x0039B58C`): senza limite, e camminando resta spostato. Lasciandolo mentre si muove scivola ancora, ogni passo la metà di prima; tenuto fermo per tre passi, no. Allontanando si dimezza anche lo spostamento.
+The drawing can be dragged (`0x0039B58C`): without limit, and it stays shifted while walking. Released while moving it slides on, each step half of the one before; if held still for three steps, it does not. Zooming out halves the shift too.
 
-Tutto questo visto in Pocky il 31/12 toccando lo schermo di sotto (`mappina_pocky.py`, righe `touch`): i pulsanti ci sono, e il disegno resta dove lo si lascia. Prima qui c'era scritto il contrario.
+All this was seen in Pocky by touching the lower screen (`mappina_pocky.py`, `touch` rows): the buttons are there, and the drawing stays where it is left.
 
-Da noi i pulsanti stanno su quella grande, col mouse o col dito, in una striscia a destra. In più, nostri: **croce su e giù, o R e F** per i piani (`Mapper.Turn`, `NaviView.Turn`), e chiudendo quella grande si torna al proprio posto.
-"Last Map", "Next Map", "Last Point" e "Next Point", che stanno nello stesso foglio, non le disegna nessuno: avanzi.
+Here the buttons are on the large one, used with mouse or finger, in a strip on the right. In addition, ours: **d-pad up and down, or R and F** for the floors (`Mapper.Turn`, `NaviView.Turn`), and closing the large one goes back to one's own place.
+"Last Map", "Next Map", "Last Point" and "Next Point", which are in the same sheet, are drawn by nobody: leftovers.
 
-## Sulla mappa del mondo
+## On the world map
 
-`0x00399F28`. Il disegno è `tex/stex/mapnavi/big_map001`, `002` e `003`, a riquadri da 64 pixel, cinque per sette. Si scoprono quelli a pochi pixel da Flynn: 8 a Tokyo, 14 e più nel secondo
-mondo, dove in certe parti si guarda ancora più lontano. I luoghi già visitati sono puntini, e li scopre entrarci.
+`0x00399F28`. The drawing is `tex/stex/mapnavi/big_map001`, `002` and `003`, in panels of 64 pixels, five by seven. Those a few pixels from Flynn are uncovered: 8 in Tokyo, 14 or more in the second
+world, where in some parts one sees even farther. Places already visited are dots, and entering them uncovers them.
 
-Serve anche la bandiera 1321, quella del primo arrivo. Il nome in cima è il quartiere (`Quarters`, `0x002E0328`): `MapYukaTable`, tabella 0 tipo 6, rettangoli per zona, e la tabella 2 per i nomi.
-Vale il primo che contiene Flynn, coi templi prima dei quartieri; fuori da tutti resta l'ultimo.
+Flag 1321 is also needed, that of the first arrival. The name at the top is the district (`Quarters`, `0x002E0328`): `MapYukaTable`, table 0 type 6, rectangles per area, and table 2 for the names.
+The first one that contains Flynn counts, with temples before districts; outside all of them the last one stays.
 
-## I segni messi sui punti
+## The marks put on points
 
-Non stanno nella tabella: li aggiunge il gioco (`0x0039DB4C`, `0x0039DF14`, `0x0039B054`), a 0,024 pixel per unità dall'origine della zona. `Mapper.Pin`, `Field.Pins`.
+They are not in the table: the game adds them (`0x0039DB4C`, `0x0039DF14`, `0x0039B054`), at 0.024 pixels per unit from the origin of the area. `Mapper.Pin`, `Field.Pins`.
 
-- **Posti di reliquie** in cui si è cercato almeno una volta: ritaglio 7015. Il 7055 da lontano.
-- **Varchi dei Domini a caso** dentro un luogo (tipo `0x2B`, ce ne sono tre): 7015, da quando ci si è bussato e se non è chiuso per sempre (`0x001BB048`). Quello di Shinjuku lo perde con la bandiera 239.
-- **Guardie che si spostano**: 7013, dov'è la loro tappa di adesso (`0x002672A0`).
+- **Relic spots** where one has searched at least once: clip 7015. 7055 from afar.
+- **Gates of the random Domains** inside a place (type `0x2B`, there are three): 7015, from when one has knocked on them and if they are not closed for good (`0x001BB048`). The Shinjuku one loses it with flag 239.
+- **Sentries that move**: 7013, where their current stage is (`0x002672A0`).
 
-## Che cosa è nostro, e che cosa manca
+## What is ours, and what is missing
 
-- **I riquadri della tabella 3**: qui coprono come le caselle. Letti, non visti.
-- Le guardie qui hanno il segno sempre pieno; nel gioco è a metà finché sono nascoste (`0x002F3EB8`).
-- **Confrontata con Pocky** (`navi_da_pocky.py`, `mappina_pocky.py`: stesso posto, stesse caselle): disegno, colori, segni, freccia e cono uguali. Il velo dietro quella grande è nostro.
-- I piani in Pocky li ho sfogliati scrivendone due finti in memoria: frecce, pulsante di mezzo e freccia di Flynn che sparisce sono veri, il disegno di un altro piano non l'ho visto.
+- **The panels of table 3**: here they cover like the squares. Read in the code, not seen.
+- Here sentries always have the full mark; in the game it is half while they are hidden (`0x002F3EB8`).
+- **Compared with Pocky** (`navi_da_pocky.py`, `mappina_pocky.py`: same place, same squares): drawing, colors, marks, arrow and cone are the same. The veil behind the large one is ours.
+- The floors in Pocky were browsed by writing two fake ones into memory: the arrows, the middle button and Flynn's arrow disappearing are real; the drawing of another floor was not seen.
 
-Per le prove: aggiungendo `su` o `giu` si sfoglia di un piano. `--mappina=tutta` scopre il luogo intero, `--mappina=grande` la apre in mezzo; insieme, `--mappina=tutta,grande`.
+For tests: adding `su` or `giu` browses by one floor. `--mappina=tutta` uncovers the whole place, `--mappina=grande` opens it in the middle; together, `--mappina=tutta,grande`.
 
-## Dove la mappina non riesce, e i Dominii
+## Where the minimap fails, and the Domains
 
-- **"Mapper Analysis Failed"**, in un riquadro rosso al posto del disegno (`0x0039BC48`; scritta a `0x00404CF0`, colore a `0x0044CDD4`, ritagli 4376-4379 di `mapnavi`): nei tre corridoi di Tsukiji 19-6, 19-7 e
-  19-8 (`0x0039F6E0`), nei Dominii a caso (`0x001B8ED8`), e nei due mondi in rovina finché la storia non li spiega (`0x002891E0`). Senza freccia né pulsanti. `Survey.Baffles`. Visto in Pocky in 19-6, 25-1,
-  102-1 e in un Dominio a caso; da noi uguale. Nel mondo in rovina non c'è nemmeno il nome in cima.
-- **I Dominii della storia la mappina ce l'hanno**: il disegno sta sotto un altro luogo (`0x001B8748`, `Mapper.Host`): il primo è 10-11, il secondo 4-6, e così gli altri nove. Da noi fino al 31/12 non c'era.
-  Confrontato con Pocky nel secondo, stesso punto: stessi due pezzi scoperti, stesso posto.
-- **"Activating..."** (`0x0039BF20`, `StageScan.Aside` e `Lights`): mentre il Guanto esamina un luogo, al posto della mappina c'è una striscia nera con la scritta arancione, carattere da 16, e nove quadretti; due
-  coppie opposte girano sugli otto del bordo, un posto ogni quattro passi. Entra da destra in otto passi, e due passi dopo l'inizio del buio esce a sinistra (moti 5 e 6 a `0x00404ACC`). Solo con l'App: senza, in
-  Pocky lo schermo di sotto resta vuoto. Messo accanto a Pocky nella mappa 8: scritta e quadretti allo stesso punto. Nostro: chi teneva aperta quella grande non ha il velo scuro sopra la scena.
-- **Non si vede**: arrivando in un Dominio a caso il riquadro rosso entra da destra in otto passi, dal primo in cui il sipario si apre (`0x001B8ED8`, `0x0039CB84`). Da noi la mappina sta nascosta finché il buio non è a metà, cioè proprio per quegli otto passi.
-- **Manca** un esame senza la scena, dove il riquadro si accende al passo 20 (`0x001BD740`): non si è trovato quando succede.
+- **"Mapper Analysis Failed"**, in a red panel in place of the drawing (`0x0039BC48`; text at `0x00404CF0`, color at `0x0044CDD4`, clips 4376-4379 of `mapnavi`): in the three Tsukiji corridors 19-6, 19-7 and
+  19-8 (`0x0039F6E0`), in the random Domains (`0x001B8ED8`), and in the two ruined worlds until the story explains them (`0x002891E0`). Without arrow or buttons. `Survey.Baffles`. Seen in Pocky in 19-6, 25-1,
+  102-1 and in a random Domain; the same here. In the ruined world there is not even the name at the top.
+- **The story Domains do have a minimap**: the drawing is under another place (`0x001B8748`, `Mapper.Host`): the first is 10-11, the second 4-6, and so on for the other nine.
+  Compared with Pocky in the second, same point: same two pieces uncovered, same place.
+- **"Activating..."** (`0x0039BF20`, `StageScan.Aside` and `Lights`): while the Gauntlet scans a place, in place of the minimap there is a black strip with the orange text, size 16 font, and nine small squares; two
+  opposite pairs turn on the eight of the edge, one position every four steps. It comes in from the right in eight steps, and two steps after the dark begins it leaves to the left (motions 5 and 6 at `0x00404ACC`). Only with the App: without it, in
+  Pocky the lower screen stays empty. Put next to Pocky in map 8: text and squares at the same point. Ours: whoever had the large one open does not have the dark veil over the scene.
+- **Not visible**: on arriving in a random Domain the red panel comes in from the right in eight steps, from the first one in which the curtain opens (`0x001B8ED8`, `0x0039CB84`). Here the minimap stays hidden until the dark is halfway, that is, exactly for those eight steps.
+- **Missing** a scan without the scene, where the panel lights up at step 20 (`0x001BD740`): when it happens has not been found.

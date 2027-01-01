@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Chi va portato sano e salvo: le regole della tabella, chi agisce, e quando se ne va.</summary>
+/// <summary>Those who must be brought through safe and sound: the rules of the table, who acts, and when they leave.</summary>
 public class EscortTests
 {
     private static byte[] Row(int demon, byte hidden, byte still, int flags, int shares, int burns = 0, int every = 0)
@@ -20,7 +20,7 @@ public class EscortTests
         return row;
     }
 
-    /// <summary>La tabella vera si dice da 8 byte per riga, e ogni ospite ne prende due.</summary>
+    /// <summary>The real table declares 8 bytes per row, and each guest takes two.</summary>
     [Fact]
     public void Two_short_rows_make_one_guest()
     {
@@ -52,7 +52,7 @@ public class EscortTests
         Assert.Null(log.Escorted);
     }
 
-    /// <summary>Una candela non agisce; chi non è fermo sì, dopo la squadra.</summary>
+    /// <summary>A candle does not act; whoever is not standing still does, after the party.</summary>
     [Fact]
     public void A_still_guest_never_acts()
     {
@@ -67,7 +67,7 @@ public class EscortTests
         Assert.Equal(guest, rounds.Guest(field));
     }
 
-    /// <summary>069: l'incarico dell'altra strada sparisce, preso o no; quello già a posto resta.</summary>
+    /// <summary>069: the quest of the other path disappears, accepted or not; the one already settled stays.</summary>
     [Fact]
     public void A_discarded_quest_leaves_the_list()
     {

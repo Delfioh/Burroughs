@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I terminali: dove si può andare, quando non si può, e il viaggio passo per passo. I luoghi sono inventati, le bandiere sono quelle del gioco.</summary>
+/// <summary>Terminals: where one can go, when one cannot, and the journey step by step. The places are made up, the flags are those of the game.</summary>
 public class TerminalTests
 {
     private static TerminalSpot[] Spots() => Enumerable.Range(0, TerminalSpot.Many)
@@ -106,7 +106,7 @@ public class TerminalTests
     }
 
     [Fact]
-    public void L_elenco_resta_con_la_voce_scelta_fino_al_buio_in_fondo()
+    public void The_list_stays_with_the_chosen_entry_until_the_final_fade()
     {
         var ride = new Ride();
         ride.Reached.Add(4);
@@ -122,7 +122,7 @@ public class TerminalTests
         Assert.Equal((false, 0), (at.Listed, at.Opened));
         ride.Until(Terminal.Phases.Greeting);
         at.Step();
-        Assert.Equal((Terminal.Phases.Choosing, 0f), (at.Phase, at.Alpha(0))); // di là se ne apre un altro
+        Assert.Equal((Terminal.Phases.Choosing, 0f), (at.Phase, at.Alpha(0))); // on the other side another one opens
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class TerminalTests
         ride.Talking = false;
         at.Step();
         Assert.Equal((Terminal.Phases.Choosing, false, 0f), (at.Phase, at.Ready, at.Alpha(0)));
-        Assert.False(at.Press()); // l'elenco si sta ancora aprendo
+        Assert.False(at.Press()); // the list is still opening
         ride.Until(Terminal.Phases.Choosing);
         Assert.True(at.Title.Shown);
         Assert.True(at.Press());
@@ -155,12 +155,12 @@ public class TerminalTests
         Assert.Equal((Terminal.Journey, 0), (steps, at.Here.Number));
         ride.Until(Terminal.Phases.Arriving);
         Assert.Equal((4, 1, Terminal.Coming, false), (at.Here.Number, at.Reel, at.Shot, at.Seen));
-        Assert.Equal(0.6f, at.Light); // la sala è bassa finché non scende il bagliore
+        Assert.Equal(0.6f, at.Light); // the room is low until the glow comes down
         Assert.False(at.Title.Shown);
         Assert.Equal(new[] { 0 }, at.Ways.Select(w => w.Number));
         ride.Until(Terminal.Phases.Greeting);
         Assert.Equal(1f, at.Light);
-        Assert.Equal((Terminal.Landing + 1, Terminal.Coming, true), (at.Reel, at.Shot, at.Seen)); // Flynn si sta ancora posando
+        Assert.Equal((Terminal.Landing + 1, Terminal.Coming, true), (at.Reel, at.Shot, at.Seen)); // Flynn is still settling
         Assert.Equal(new[] { Terminal.Launch, Terminal.Descent, Terminal.Landed }, ride.Heard);
         Assert.Equal(new[] { (1, 180), (2, 319), (3, 90), (4, 123) }, flashes);
         Assert.Equal((Terminal.Lands, 0), ride.Acts.Last());
@@ -185,13 +185,13 @@ public class TerminalTests
         at.Hurry();
         Assert.Equal(Terminal.Phases.Travelling, at.Phase);
         at.Step();
-        Assert.False(at.Press()); // A non salta
+        Assert.False(at.Press()); // A does not skip
         at.Hurry();
         Assert.Equal(Terminal.Phases.Dimming, at.Phase);
         ride.Until(Terminal.Phases.Arriving, 60);
-        Assert.Equal((Terminal.Still, false), (at.Shot, at.Seen)); // chi salta vede l'arrivo dalla ripresa ferma
+        Assert.Equal((Terminal.Still, false), (at.Shot, at.Seen)); // whoever skips sees the arrival from the fixed shot
         ride.Until(Terminal.Phases.Greeting, 60);
-        Assert.Equal(new[] { Terminal.Launch, Terminal.Landed }, ride.Heard); // la luce che scende è già passata
+        Assert.Equal(new[] { Terminal.Launch, Terminal.Landed }, ride.Heard); // the light coming down has already passed
         Assert.Equal(0, at.Here.Number);
     }
 
@@ -227,7 +227,7 @@ public class TerminalTests
         ride.Reached.UnionWith(new[] { 1, 2 });
         var at = ride.Open(0).At;
         at.Move(1);
-        Assert.Equal(0, at.Chosen); // non si sceglie ancora
+        Assert.Equal(0, at.Chosen); // one cannot choose yet
         ride.Until(Terminal.Phases.Choosing);
         at.Move(-1);
         Assert.Equal(1, at.Chosen);

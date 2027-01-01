@@ -3,28 +3,28 @@ using System.Linq;
 
 namespace Burroughs.Events;
 
-/// <summary>Una voce del coro: quale riga dice, in quale dei cinque posti, e dopo quanti passi si fa sentire.</summary>
+/// <summary>One voice of the choir: which line it says, in which of the five places, and after how many steps it is heard.</summary>
 public readonly record struct ChoirVoice(int Line, int Place, int Late);
 
 /// <summary>
-/// Un'Orda che parla tutta insieme (finestra 0xC di 0x0028DF98): ogni riga è un fumetto a sé, in un posto a caso. Le frasi hanno cinque righe; quando l'Orda si assottiglia
-/// qualcuna tace (0x0024BB80).
+/// A Horde talking all at once (window 0xC of 0x0028DF98): each line is a speech bubble of its own, in a random place. The sentences have five lines; as the Horde thins out
+/// some go silent (0x0024BB80).
 /// </summary>
 public static class Choir
 {
     /// <summary>
-    /// Quanto ritarda al più una voce, in quanti passi il suo fumetto diventa grande e in quanti si vede del tutto (due conti diversi, 0x002AF854 e 0x002AA268), quando esce la scritta, e in
-    /// quanti se ne va: il primo è intero ma già senza scritta. Misurato in Pocky con quattro schiere.
+    /// The longest a voice is delayed, in how many steps its bubble grows and in how many it is fully visible (two different counts, 0x002AF854 and 0x002AA268), when the text appears, and in
+    /// how many it goes away: the first one is whole but already without text. Measured in the original with four hordes.
     /// </summary>
     public const int Latest = 10, Grows = 4, Clears = 8, Comes = 9, Leaves = 4;
     public const int Most = 5;
-    /// <summary>Dove sta il fumetto, in alto a sinistra, sullo schermo di sopra (ritagli 8F–93 di tex/messagewindow), quanto è grande e dove comincia in alto la scritta.</summary>
+    /// <summary>Where the bubble sits, top left, on the top screen (clips 8F–93 of tex/messagewindow), how big it is and where the text starts from the top.</summary>
     public static readonly (int X, int Y)[] Places = { (120, 32), (220, 53), (46, 68), (10, 11), (254, 3) };
     public const int Width = 140, Height = 44, TextTop = 10;
-    /// <summary>I tre disegni del fumetto, che si danno il cambio ogni due passi.</summary>
+    /// <summary>The three drawings of the bubble, which take turns every two steps.</summary>
     public const int Balloon = 0x8B, Shivers = 3, Beats = 2;
 
-    /// <param name="standing">Quanti ne restano, in centesimi di quanti erano.</param>
+    /// <param name="standing">How many are left, in hundredths of how many there were.</param>
     public static int Voices(int standing) => standing >= 70 ? 5 : standing >= 40 ? 4 : 3;
 
     public static ChoirVoice[] Of(int voices, Random dice)
@@ -33,7 +33,7 @@ public static class Choir
         void Mix(int[] what) { for (int i = 0; i < what.Length; i++) { var (a, b) = (dice.Next(what.Length), dice.Next(what.Length)); (what[a], what[b]) = (what[b], what[a]); } }
         Mix(lines);
         Mix(places);
-        // Il primo non aspetta mai: il suo ritardo viene rimesso a zero dopo averlo tirato (0x0028E93C).
+        // The first one never waits: its delay is reset to zero after rolling it (0x0028E93C).
         return lines.Select((line, i) => (line, late: dice.Next(Latest + 1), i)).Select(v => new ChoirVoice(v.line, places[v.i], v.i == 0 ? 0 : v.late)).ToArray();
     }
 }

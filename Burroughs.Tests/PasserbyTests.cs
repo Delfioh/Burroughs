@@ -18,10 +18,10 @@ public class PasserbyTests
         Assert.Equal(Vector3.Zero, one.At);
         one.Step();
         Assert.Equal(new Vector3(0, 0, 4), one.At);
-        one.Step(); one.Step(); // ne mancano due: si salta al punto
+        one.Step(); one.Step(); // two are left: it jumps to the point
         Assert.Equal(new Vector3(0, 0, 10), one.At);
         one.Step();
-        Assert.Equal((4, 15), (one.At.X, one.Facing)); // un sesto di 90 gradi per passo
+        Assert.Equal((4, 15), (one.At.X, one.Facing)); // a sixth of 90 degrees per step
         one.Step(); one.Step();
         Assert.Equal(Vector3.Zero, one.At);
     }
@@ -31,14 +31,14 @@ public class PasserbyTests
     {
         var one = new Passerby(Who(1), new[] { Array.Empty<Vector3>(), new Vector3[] { new(0, 0, 0), new(400, 0, 3) } });
         for (int i = 0; i < 60; i++) one.Step();
-        Assert.Equal(MathF.Atan2(400, 3) * Turn.Degrees, one.Facing, 0.1f); // non quello troncato a gradi interi
+        Assert.Equal(MathF.Atan2(400, 3) * Turn.Degrees, one.Facing, 0.1f); // not the one truncated to whole degrees
     }
 
     [Theory]
     [InlineData(15, 0, 100, true)]
-    [InlineData(15, 90, 100, false)] // più in là di 85
-    [InlineData(15, 0, 260, false)] // la telecamera è troppo in alto
-    [InlineData(5, 0, 170, false)] // le figure 5 e 6 sono basse
+    [InlineData(15, 90, 100, false)] // farther than 85
+    [InlineData(15, 0, 260, false)] // the camera is too high
+    [InlineData(5, 0, 170, false)] // figures 5 and 6 are short
     [InlineData(5, 0, 120, true)]
     [InlineData(15, 0, -10, false)]
     public void ChiStaAddossoAllaTelecameraNonSiDisegna(int model, float aside, float above, bool covers)
@@ -54,10 +54,10 @@ public class PasserbyTests
         Passerby At(float x, float z, int model = 1) => new(Who() with { At = new(x, 0, z), Model = model }, Array.Empty<Vector3[]>());
         var all = new[] { At(0, 900), At(900, 900), At(1200, 900), At(0, -900, 16), At(300, 3000) };
         Vector3 eye = new(0, 170, 0), look = new(0, 150, 420);
-        Assert.Equal(new[] { all[0], all[1], all[4] }, all.Where(Passerby.Seen(all, null, false, false, default, eye, look).Drawn.Contains)); // entro 50 gradi
-        Assert.Equal(new[] { all[0], all[1], all[3] }, all.Where(Passerby.Seen(all, null, false, true, default, eye, look).Drawn.Contains)); // nel mondo i tre più vicini
-        Assert.Equal(new[] { all[3] }, all.Where(Passerby.Seen(all, null, true, false, default, eye, look).Drawn.Contains)); // con la telecamera di uno script solo gli arredi
-        Assert.Equal(new[] { all[2] }, all.Where(Passerby.Seen(all, all[2], false, false, default, eye, look).Drawn.Contains)); // chi parla
+        Assert.Equal(new[] { all[0], all[1], all[4] }, all.Where(Passerby.Seen(all, null, false, false, default, eye, look).Drawn.Contains)); // within 50 degrees
+        Assert.Equal(new[] { all[0], all[1], all[3] }, all.Where(Passerby.Seen(all, null, false, true, default, eye, look).Drawn.Contains)); // on the world map the three nearest
+        Assert.Equal(new[] { all[3] }, all.Where(Passerby.Seen(all, null, true, false, default, eye, look).Drawn.Contains)); // with a script camera only the props
+        Assert.Equal(new[] { all[2] }, all.Where(Passerby.Seen(all, all[2], false, false, default, eye, look).Drawn.Contains)); // who is speaking
     }
 
     [Fact]
@@ -73,8 +73,8 @@ public class PasserbyTests
     {
         var all = new[] { new Passerby(Who(), Array.Empty<Vector3[]>()) };
         Assert.Same(all[0], Passerby.Heard(all, new(20, 0, 0), 90));
-        Assert.Null(Passerby.Heard(all, new(20, 0, 0), 0)); // di fianco
-        Assert.Null(Passerby.Heard(all, new(0, 0, 0), 90)); // troppo lontano, ma sulla mappa del mondo basta
+        Assert.Null(Passerby.Heard(all, new(20, 0, 0), 0)); // sideways
+        Assert.Null(Passerby.Heard(all, new(0, 0, 0), 90)); // too far, but on the world map it is enough
         Assert.Same(all[0], Passerby.Heard(all, new(0, 0, 0), 0, world: true));
     }
 

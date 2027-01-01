@@ -4,7 +4,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Un disegno che si muove secondo un <see cref="MotionPack"/>: posto, trasparenza e grandezza vanno ognuno per conto suo (0x002BF9F0).</summary>
+/// <summary>A drawing that moves according to a <see cref="MotionPack"/>: position, transparency and size each go on their own (0x002BF9F0).</summary>
 public sealed class SpriteMover
 {
     private readonly MotionPack _pack;
@@ -19,7 +19,7 @@ public sealed class SpriteMover
         public int Step, Beat;
 
         public void Take(Stretch on, bool back) => (On, Back, Step, Value) = (on, back, 0, back ? on.To : on.From);
-        /// <returns>Vero quando il tratto è finito e ne vuole un altro. Arrivarci costa un passo in più.</returns>
+        /// <returns>True when the stretch is over and wants another one. Getting there costs one more step.</returns>
         public bool Goes()
         {
             if (On is not { } on) return false;
@@ -32,15 +32,15 @@ public sealed class SpriteMover
 
     public SpriteMover(MotionPack pack) => _pack = pack;
 
-    /// <summary>In punti interi: il gioco tiene il posto in 4096esimi e disegna con la sola parte intera (0x002BEF70, 0x002BEF7C, 0x003883C0).</summary>
+    /// <summary>In whole points: the game keeps the position in 4096ths and draws with the integer part only (0x002BEF70, 0x002BEF7C, 0x003883C0).</summary>
     public Vector2 At => new(Whole(_x.Value), Whole(_y.Value));
-    private static float Whole(float v) => MathF.Floor(v + 0.001f); // i suoi passi sono troncati, e restano un filo sopra
+    private static float Whole(float v) => MathF.Floor(v + 0.001f); // its steps are truncated, and stay a hair above
     public float Seen { get => _seen.Value; set => _seen.Value = value; }
     public float Scale => _scale.Value;
-    /// <summary>Non ha più niente da fare.</summary>
+    /// <summary>It has nothing left to do.</summary>
     public bool Rests => _x.On == null && _seen.On == null && _scale.On == null;
 
-    /// <summary>Comincia un moto. Ciò che il moto non tocca resta com'è, e un tratto già partito arriva in fondo.</summary>
+    /// <summary>Starts a motion. What the motion does not touch stays as it is, and a stretch already under way goes to its end.</summary>
     public void Plays(int move)
     {
         _move = _pack.Moves[move];

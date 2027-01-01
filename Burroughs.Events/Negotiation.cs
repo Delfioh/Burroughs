@@ -6,99 +6,99 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Che cosa si va a chiedere: il numero che lo script si aspetta (comando 128).</summary>
+/// <summary>What one is going to ask for: the number the script expects (command 128).</summary>
 public enum ParleyKind { Scout = 0, Truce = 1, Chat = 2, Plea = 3, Money = 4, Gift = 5, Stray = 7, Begging = 8, Quest = 9 }
 
-/// <summary>Quanto costa aver parlato (0x003CFB78).</summary>
+/// <summary>How much having talked costs (0x003CFB78).</summary>
 public enum ParleyCost { Icon = 1, TwoIcons = 2, HalfIcon = 3, All = 4, Nothing = 7 }
 
-/// <summary>Com'è finita (comando 126): se il demone è dei nostri, quanto costa, e se gli altri se ne vanno o la tregua regge.</summary>
+/// <summary>How it ended (command 126): whether the demon is one of ours, how much it costs, and whether the others leave or the truce holds.</summary>
 public readonly record struct ParleyEnd(bool Joined, ParleyCost Cost, int Mood)
 {
-    /// <summary>Se ne vanno tutti, e la battaglia finisce (misurato in Pocky con le sue variabili di prova).</summary>
+    /// <summary>They all leave, and the battle ends (measured in the original with its test variables).</summary>
     public const int AllLeave = 2;
-    /// <summary>La tregua: ce ne andiamo noi, senza pagare icone (0x003CFC28).</summary>
+    /// <summary>The truce: we are the ones to leave, without paying icons (0x003CFC28).</summary>
     public const int Truce = 3;
 }
 
-/// <summary>Chi era e com'è Flynn mentre parla.</summary>
+/// <summary>Who Flynn was and what state Flynn is in while talking.</summary>
 public readonly record struct ParleyHero(int Level, int Hp, int MostHp, int Mp, int MostMp);
 
 /// <summary>
-/// Ciò che la trattativa chiede alla battaglia. I nemici si chiamano per posto, i compagni pure; un posto che non c'è è -1.
+/// What the negotiation asks of the battle. Enemies are referred to by seat, companions too; a seat that does not exist is -1.
 /// </summary>
 public interface IParley
 {
     int Target { get; }
     ParleyHero Hero { get; }
     int Macca { get; }
-    /// <summary>0..last compreso (0x002C0BCC).</summary>
+    /// <summary>0..last inclusive (0x002C0BCC).</summary>
     int UpTo(int last);
-    /// <summary>Tra due numeri, compresi (0x00297004).</summary>
+    /// <summary>Between two numbers, inclusive (0x00297004).</summary>
     int Between(int a, int b);
     int DemonOf(int foe);
-    /// <summary>Che schiera è: 0 un demone solo, altrimenti un gruppo che parla in coro.</summary>
+    /// <summary>What horde it is: 0 a single demon, otherwise a group speaking in chorus.</summary>
     int Crowd(int foe);
     bool Ails(int foe, int ailment);
     void Ail(int foe, int ailment, bool on);
-    /// <summary>Distratto dalle chiacchiere: perderà tanti turni (0x003001E8).</summary>
+    /// <summary>Distracted by the chatter: will lose that many turns (0x003001E8).</summary>
     void Distract(int foe, int turns);
-    /// <summary>Lascia la battaglia, da amico o no.</summary>
+    /// <summary>Leaves the battle, as a friend or not.</summary>
     void Leaves(int foe);
-    /// <summary>Tutti i nemici scappano.</summary>
+    /// <summary>All the enemies run away.</summary>
     void AllLeave();
-    /// <summary>Un nemico nuovo si presenta.</summary>
+    /// <summary>A new enemy shows up.</summary>
     int Summon(int demon);
-    /// <summary>Un altro nemico che si unirebbe anche lui: vivo, non più forte, non già nostro, di un'altra specie (0x0031F57C).</summary>
+    /// <summary>Another enemy that would join too: alive, not stronger, not already ours, of another species (0x0031F57C).</summary>
     int Companion(int foe);
-    /// <summary>Il posto di uno dei nostri che si era smarrito ed è tornato, o -1.</summary>
+    /// <summary>The seat of one of ours who had got lost and has come back, or -1.</summary>
     int Stray() => -1;
-    /// <summary>Se da qui qualcuno può venire con noi.</summary>
+    /// <summary>Whether from here someone can come with us.</summary>
     bool Joins => true;
-    /// <summary>Uno stato dato o tolto a uno dei nostri (0x002F7DD4).</summary>
+    /// <summary>An ailment given to or removed from one of ours (0x002F7DD4).</summary>
     void Mark(int member, int ailment, bool on) { }
     void Pay(int macca);
     void Tally(int what, int by, bool most) { }
     int Count(int item);
     void Give(int item, int many);
     void Lose(int hp, int mp);
-    /// <summary>Percentuali del massimo: a Flynn soltanto o a tutti quelli in campo.</summary>
-    /// <param name="cures">Passano anche gli stati (0x002F7F60).</param>
+    /// <summary>Percentages of the maximum: to Flynn only or to all those on the field.</summary>
+    /// <param name="cures">Ailments are cured too (0x002F7F60).</param>
     void Heal(int hpPercent, int mpPercent, bool all, bool cures = false);
     void Cure();
     bool Room(int many);
     int Member(int demon);
     int DemonAt(int member);
     int Recruit(int demon);
-    /// <summary>Se c'è posto, entra subito in campo.</summary>
+    /// <summary>If there is room, it enters the field at once.</summary>
     void Enter(int member);
-    /// <summary>Il compagno di cui chi parla può chiedere la vita; -1 se nessuno. E quello che ce la rimette.</summary>
+    /// <summary>The companion whose life the speaker can ask for; -1 if none. And the one who loses it.</summary>
     int Tribute(int but) => -1;
     void Slay(int member);
-    /// <summary>L'abilità che un demone appena preso impara; 0 se nessuna.</summary>
+    /// <summary>The skill a demon just taken learns; 0 if none.</summary>
     int Teach(int member) => 0;
-    /// <summary>Quante volte l'abbiamo colpito: più sono, più è facile che si arrabbi.</summary>
+    /// <summary>How many times we have hit it: the more they are, the more easily it gets angry.</summary>
     int Struck(int foe) => 0;
-    /// <summary>L'etichetta dell'azione dice quale App sta aiutando, per tanti passi.</summary>
+    /// <summary>The action label says which App is helping, for that many steps.</summary>
     void Credit(int app, int steps) { }
-    /// <summary>Tiene a mente che cosa ha avuto: se poi cade, lo restituisce.</summary>
+    /// <summary>Keeps in mind what it got: if it falls later, it gives it back.</summary>
     void Owe(int foe, int item, int macca) { }
-    /// <summary>Uno, due o tre punti in più a tutte le statistiche.</summary>
+    /// <summary>One, two or three more points in all stats.</summary>
     void Grow(int member, int points);
     void Earn(int experience);
 }
 
 /// <summary>
-/// Parlare con i demoni. Tutta la trattativa la conduce uno script del gioco (battle/talk/talk.bf, procedura "talk"): qui ci sono i suoi
-/// comandi, da 0x100 in su. Le battute dipendono dal carattere del demone.
+/// Talking with demons. The whole negotiation is run by a script of the game (battle/talk/talk.bf, procedure "talk"): here are its
+/// commands, from 0x100 up. The lines depend on the demon's personality.
 /// </summary>
 public sealed class Negotiation
 {
     public const string Procedure = "talk", StrayProcedure = "stray_Main";
     private const int Remembered = 32;
-    /// <summary>Più di così un demone non vuole bene a nessuno (0x00245888).</summary>
+    /// <summary>No demon is fonder of anyone than this (0x00245888).</summary>
     public const int MostFond = 9999;
-    /// <summary>In ordine di numero, come nell'eseguibile: TalkTone + nome + .mbm.</summary>
+    /// <summary>In number order, as in the executable: TalkTone + name + .mbm.</summary>
     public static readonly string[] Tones = { "Boy", "Young", "Gentle", "Ijin", "Oldman", "Girl", "Gal", "Lady", "Oldwoman", "Beast", "Heehaw", "Info", "Nakigoe", "Unarigoe", "Unknown",
         "HumanMale", "HumanFemale", "Human03", "Human04", "Human05", "Shiki01", "Shiki02", "Shiki03", "Shiki04", "Shiki05", "Shiki06", "Shiki07", "Shiki08", "Shiki09", "Shiki10",
         "MajinTrum", "MajinPale", "MajinBlack", "MajinRed", "MajinWhite", "MajinMat", "MajinDavid", "MajinMother", "MajinShadow" };
@@ -114,38 +114,38 @@ public sealed class Negotiation
     private byte[]? _tone;
     private ParleyTopics? _topics;
 
-    /// <param name="file">Un file di battle/talk per nome, niente se non c'è.</param>
+    /// <param name="file">A file of battle/talk by name, nothing if there is none.</param>
     public Negotiation(ParleyTables tables, ParleySheet[] sheets, Func<string, byte[]?> file)
     {
         (_tables, _sheets, _file) = (tables, sheets, file);
-        _system = file("TalkSystem.mbm") ?? throw new InvalidDataException("Mancano le frasi di sistema delle trattative.");
+        _system = file("TalkSystem.mbm") ?? throw new InvalidDataException("The system sentences for negotiations are missing.");
     }
 
     public IParley World { get; set; } = null!;
     public ParleyKind Kind { get; private set; }
     public ParleyEnd End { get; private set; }
-    /// <summary>Quanto ogni demone ci vuole bene, e quali sono nel compendio: durano più di una battaglia.</summary>
+    /// <summary>How fond each demon is of us, and which ones are in the compendium: they last longer than one battle.</summary>
     public Dictionary<int, int> Fondness { get; init; } = new();
     public HashSet<int> Registered { get; init; } = new();
-    /// <summary>Le variabili di prova di chi ha fatto il gioco (a +0x22A8 della battaglia, comando 259): 13 = 5 fa chiedere un compagno, 12 = 1 fa andare bene ogni risposta. In partita sono tutte zero.</summary>
+    /// <summary>The test variables of the game's developers (at +0x22A8 of the battle, command 259): 13 = 5 makes one ask for a companion, 12 = 1 makes every answer go well. In play they are all zero.</summary>
     public IReadOnlyDictionary<int, int>? Trials { get; init; }
-    /// <summary>Le App del Guanto attive.</summary>
+    /// <summary>The active gauntlet Apps.</summary>
     public HashSet<int> Apps { get; init; } = new();
     public Func<int, string> DemonName { get; set; } = d => $"{d}";
     public Func<int, string> RaceName { get; set; } = r => $"{r}";
     public Func<int, string> ItemName { get; set; } = i => $"{i}";
     public Func<int, string> SkillName { get; set; } = s => $"{s}";
     public Func<string> HeroName { get; set; } = () => "Flynn";
-    /// <summary>Un demone fa un verso: 0 contento, 1 indifferente, 2 si unisce, 3 si arrabbia.</summary>
+    /// <summary>A demon makes a cry: 0 happy, 1 indifferent, 2 joins, 3 gets angry.</summary>
     public Action<int, int>? Cry { get; set; }
 
-    /// <summary>La finestra resta aperta tra una battuta e l'altra (comando 040).</summary>
+    /// <summary>The window stays open between one line and the next (command 040).</summary>
     public bool Keeps { get; private set; }
 
-    /// <summary>Comincia un'altra battaglia: nessuno è più stanco di sentirci.</summary>
+    /// <summary>Another battle begins: nobody is tired of hearing us any more.</summary>
     public void Forget() { _tired.Clear(); _asked.Clear(); }
 
-    /// <summary>Comincia una trattativa.</summary>
+    /// <summary>Starts a negotiation.</summary>
     public void Begin(ParleyKind kind, IParley world)
     {
         (World, Kind, End, Keeps) = (world, kind, new(false, ParleyCost.Icon, 1), false);
@@ -157,7 +157,7 @@ public sealed class Negotiation
 
     private ParleySheet Sheet(int demon) => demon >= 0 && demon < _sheets.Length ? _sheets[demon] : new(0, 0, 0, 1, 0, Array.Empty<int>(), 0, 0, 0, 0, 0, false);
 
-    /// <summary>Come si chiama un modo di parlare nei file del gioco.</summary>
+    /// <summary>What a way of speaking is called in the game's files.</summary>
     public static string ToneName(int tone) => tone >= 0 && tone < Tones.Length ? Tones[tone] : tone >= Tones.Length && tone < Tones.Length + 20 ? $"Boss{tone - Tones.Length + 1:00}" : "Unknown";
 
     private void Load(int tone)
@@ -168,7 +168,7 @@ public sealed class Negotiation
         _said = null;
     }
 
-    /// <summary>I segnaposto dei testi: F872 un oggetto, F873 un demone, F875 una razza, F877 un'abilità, F878 dei soldi, ognuno col suo numero (comando 042).</summary>
+    /// <summary>The placeholders of the texts: F872 an item, F873 a demon, F875 a race, F877 a skill, F878 money, each with its number (command 042).</summary>
     private string Fill(int code, int n)
     {
         int Slot(int first) => _slots.GetValueOrDefault(first + n - 1, -1);
@@ -193,7 +193,7 @@ public sealed class Negotiation
         return pages.Select(p => p with { Speaker = speaker }).ToArray();
     }
 
-    /// <summary>Uno dei pesi, in percentuale: quale ha vinto, da 1 (0x00312CD0).</summary>
+    /// <summary>One of the weights, in percent: which one won, from 1 (0x00312CD0).</summary>
     private int Weighted(IReadOnlyList<int> weights)
     {
         int roll = World.UpTo(99), sum = 0;
@@ -206,7 +206,7 @@ public sealed class Negotiation
         return 0;
     }
 
-    /// <summary>Che cosa chiede chi parla così: i pesi valgono solo dove la tabella 6 dice di sì, e si riportano a cento (0x00312F78).</summary>
+    /// <summary>What whoever talks like this asks for: the weights count only where table 6 says yes, and are rescaled to a hundred (0x00312F78).</summary>
     private int Wants(int row)
     {
         var weights = Enumerable.Range(0, 4).Select(i => _tables[6, row * 4 + i] != 0 ? _tables[7, row * 4 + i] : 0).ToArray();
@@ -220,7 +220,7 @@ public sealed class Negotiation
 
     private int Any(IReadOnlyList<int> all) => all.Count == 0 ? -1 : all[World.UpTo(all.Count - 1)];
 
-    /// <summary>Un argomento ancora non toccato, tra i primi trentadue (0x00318C88).</summary>
+    /// <summary>A topic not yet touched, among the first thirty-two (0x00318C88).</summary>
     private int Topic(ICollection<int> flags)
     {
         if (_topics is not { } topics) return -1;
@@ -236,14 +236,14 @@ public sealed class Negotiation
         return other != 0 && Sheet(other).Bit(10) && Sheet(other).Level <= World.Hero.Level && World.Member(other) < 0 ? other : -1;
     }
 
-    /// <returns>Come <see cref="ICommands.Run"/>, o niente se il comando non è di quelli.</returns>
+    /// <returns>Like <see cref="ICommands.Run"/>, or nothing if the command is not one of those.</returns>
     internal bool? Run(int command, Script s, ICollection<int> flags)
     {
         var w = World;
         switch (command)
         {
-            case 0x010 or 0x011: return true; // stampe di prova
-            case 0x06E or 0x06F: w.Tally(s.Int(0), s.Int(1), most: command == 0x06F); return true; // i conti del Play Log (0x00202050, 0x002CDDD8)
+            case 0x010 or 0x011: return true; // test printouts
+            case 0x06E or 0x06F: w.Tally(s.Int(0), s.Int(1), most: command == 0x06F); return true; // the Play Log counts (0x00202050, 0x002CDDD8)
             case 0x00B: s.Answer(w.Between(0, s.Int(0))); return true; // 0x001B4B98
             case 0x00F: s.Answer(MathF.Sqrt(s.Float(0))); return true; // 0x001D3A9C
             case 0x040: Keeps = s.Int(0) != 0; return true; // 0x003108E8
@@ -251,7 +251,7 @@ public sealed class Negotiation
             case 0x100: s.Answer(w.Hero.Level); return true;
             case 0x101: s.Answer(w.Hero.MostHp); return true;
             case 0x102: s.Answer(w.Hero.Hp); return true;
-            case 0x103: w.Lose(Math.Min(s.Int(0), w.Hero.Hp - 1), 0); return true; // non uccide mai
+            case 0x103: w.Lose(Math.Min(s.Int(0), w.Hero.Hp - 1), 0); return true; // never kills
             case 0x104: s.Answer(w.Hero.Mp); return true;
             case 0x105: s.Answer(w.Hero.MostMp); return true;
             case 0x106: w.Lose(0, Math.Min(s.Int(0), w.Hero.Mp)); return true;
@@ -261,7 +261,7 @@ public sealed class Negotiation
             case 0x10A: w.Slay(s.Int(0)); return true; // 0x002176EC
             case 0x10B: w.Grow(s.Int(0), s.Int(1)); return true;
             case 0x10C: s.Answer(w.Teach(s.Int(0))); return true; // 0x003004BC
-            case 0x124: s.Answer(0); return true; // le abilità di legione: le danno solo le Orde, che non si lasciano parlare
+            case 0x124: s.Answer(0); return true; // legion skills: only Hordes give them, and they cannot be talked to
             case 0x125 or 0x24C or 0x24D or 0x24E: return true;
             case 0x10D: s.Answer(w.Target); return true;
             case 0x10E: s.Answer(w.DemonOf(s.Int(0))); return true;
@@ -278,7 +278,7 @@ public sealed class Negotiation
             case 0x203: _tired[(s.Int(0), s.Int(1))] = _tired.GetValueOrDefault((s.Int(0), s.Int(1))) + s.Int(2); return true; // 0x00300278
             case 0x11B: s.Answer(w.Ails(s.Int(0), s.Int(1)) ? 1 : 0); return true;
             case 0x222: w.Ail(s.Int(0), s.Int(1), s.Int(2) != 0); return true;
-            case 0x11C: w.Distract(s.Int(0), s.Int(1)); return true; // Chitchat: uno, o due con Chitchat+
+            case 0x11C: w.Distract(s.Int(0), s.Int(1)); return true; // Chitchat: one, or two with Chitchat+
             case 0x212: w.Mark(s.Int(0), s.Int(1), s.Int(2) != 0); return true;
             case 0x11D: s.Answer(Sheet(s.Int(0)).Bit(5) ? 1 : 0); return true;
             case 0x11E: s.Answer(Sheet(s.Int(0)).Bit(6) ? 1 : 0); return true;
@@ -298,7 +298,7 @@ public sealed class Negotiation
             case 0x12C: s.Answer(_tables[4, s.Int(0) * 2 + 1]); return true;
             case 0x12D: s.Answer(s.Int(1) is >= 1 and <= 3 and var third ? _tables[5, s.Int(0) * 3 + third - 1] : 0); return true;
             case 0x12E: s.Answer(Wants(s.Int(0))); return true;
-            case 0x12F: // coppie: l'oggetto e la sua classe
+            case 0x12F: // pairs: the item and its class
                 int kind = s.Int(0);
                 var pairs = _tables.Table(8);
                 s.Answer(Any(Enumerable.Range(0, pairs.Count / 2).Where(i => pairs[i * 2 + 1] == kind).Select(i => pairs[i * 2]).ToArray()));
@@ -314,7 +314,7 @@ public sealed class Negotiation
             case 0x138: s.Answer(Any(_tables.Table(17))); return true;
             case 0x139: w.Leaves(s.Int(0)); return true;
             case 0x13A: w.Credit(s.Int(0), s.Int(1)); return true; // 0x003002DC
-            case 0x13B: return true; // un'animazione
+            case 0x13B: return true; // an animation
             case 0x13D: s.Answer(w.Summon(s.Int(0))); return true;
             case 0x13F: s.Answer(s.Int(0) >= s.Int(1) || w.UpTo(s.Int(1)) < s.Int(0) ? 1 : 0); return true; // 0x00205B14
             case 0x140: s.Answer((int)((long)s.Int(0) * (w.Between(s.Int(1) << 10, s.Int(2) << 10) / 100) >> 10)); return true; // 0x00205A98
@@ -338,8 +338,8 @@ public sealed class Negotiation
             case 0x22B: w.Cure(); return true;
             case 0x237: w.Enter(s.Int(0)); return true;
             case 0x23C: s.Answer(w.Struck(s.Int(0))); return true; // begin_ChkAngry
-            case 0x253: s.Answer(1); return true; // qui si può parlare
-            case 0x263: s.Answer(w.Joins ? 1 : 0); return true; // e reclutare (0x0030B534)
+            case 0x253: s.Answer(1); return true; // here one can talk
+            case 0x263: s.Answer(w.Joins ? 1 : 0); return true; // and recruit (0x0030B534)
             case 0x255: Cry?.Invoke(s.Int(0), s.Int(1)); return true;
             case 0x259: s.Answer(Trials?.GetValueOrDefault(s.Int(0)) ?? 0); return true; // 0x002F127C
             case 0x25E: w.Heal(s.Int(0), 0, all: true); return true;

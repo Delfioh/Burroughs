@@ -11,7 +11,7 @@ public class CreditsTests
         var credits = new Credits(100, seen: false);
         int steps = 0;
         while (credits.Phase != Credits.Phases.Gone && steps < 1000) { credits.Press(); credits.Step(); steps++; }
-        Assert.Equal(101, credits.Risen); // la prima volta un tasto non fa niente
+        Assert.Equal(101, credits.Risen); // the first time a button does nothing
         Assert.InRange(steps, 60 + 101 + 165 + 60, 60 + 101 + 165 + 60 + 3);
         Assert.Equal(1, credits.Dark);
     }
@@ -21,7 +21,7 @@ public class CreditsTests
     {
         var credits = new Credits(100, seen: true);
         credits.Press();
-        Assert.Equal((Credits.Phases.Lighting, 1f), (credits.Phase, credits.Dark)); // non mentre si accendono
+        Assert.Equal((Credits.Phases.Lighting, 1f), (credits.Phase, credits.Dark)); // not while they are fading in
         for (int i = 0; i < 70; i++) credits.Step();
         Assert.Equal((Credits.Phases.Rolling, 10f), (credits.Phase, credits.Risen));
         credits.Press();

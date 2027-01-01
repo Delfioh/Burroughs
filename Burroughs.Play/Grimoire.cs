@@ -6,24 +6,24 @@ using Burroughs.Formats;
 
 namespace Burroughs.Play;
 
-/// <summary>Perché un demone non si può richiamare, o una ricetta non si può fare.</summary>
+/// <summary>Why a demon cannot be recalled, or a recipe cannot be made.</summary>
 public enum Hindrance { None, Unknown, Macca, Level, Owned, Room }
 
-/// <summary>Un ingrediente di una fusione speciale.</summary>
-/// <param name="Who">Il demone, dalla squadra o dal compendio; niente se non lo si è mai avuto.</param>
-/// <param name="Here">È con noi: gli altri si pagano.</param>
+/// <summary>An ingredient of a special fusion.</summary>
+/// <param name="Who">The demon, from the party or from the compendium; nothing if you have never had it.</param>
+/// <param name="Here">It is with us: the others are paid for.</param>
 public sealed record Ingredient(int Demon, Fighter? Who, bool Here);
 
 /// <summary>
-/// Il compendio dei demoni: quanto costa richiamarne uno com'è scritto lì (0x0029D100). Contano corpo e statistiche, resistenze per livello, le abilità di nascita e la più
-/// alta fra quelle aggiunte; poi il moltiplicatore della scheda e le App dello sconto. I numeri stanno in bible/BibleCalcTable.tbb.
+/// The demon compendium: how much it costs to recall one as it is written there (0x0029D100). Body and stats count, resistances by level, the innate skills and the highest
+/// of the added ones; then the multiplier of the sheet and the discount Apps. The numbers are in bible/BibleCalcTable.tbb.
 /// </summary>
 public sealed class Grimoire
 {
     private const int Elements = 8, Master = 2, Dearest = 99_999_999;
-    /// <summary>Le App dello sconto: vale la migliore che si ha.</summary>
+    /// <summary>The discount Apps: the best one you have counts.</summary>
     private static readonly (int App, float Times)[] Discounts = { (45, 0.5f), (44, 0.8f), (43, 0.9f), (42, 0.95f) };
-    /// <summary>Dove sta, nella seconda tabella, il valore di ogni specie di resistenza: normale, annulla, debole, riflette, assorbe, resiste.</summary>
+    /// <summary>Where the value of each kind of resistance is in the second table: normal, null, weak, repel, drain, resist.</summary>
     private static readonly int[] Shields = { 1, 3, 0, 4, 5, 2 };
 
     private readonly int[] _body, _shields, _ranks, _weights, _times;
@@ -36,7 +36,7 @@ public sealed class Grimoire
         _times = Enumerable.Range(0, demons.Tables[0].RowCount).Select(i => BitConverter.ToUInt16(demons.Tables[0].Row(i)[0x3A..]) / 10).ToArray();
     }
 
-    /// <summary>Le tabelle che la sonda ha messo in una cartella; niente se ne manca una.</summary>
+    /// <summary>The tables the probe put in a folder; nothing if one is missing.</summary>
     public static Grimoire? Open(string folder, Cathedral? rules)
     {
         var read = new[] { "BibleCalcTable.tbb", "NKMBaseTable.tbb" }.Select(n => Path.Combine(folder, n)).ToArray();

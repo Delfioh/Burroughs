@@ -16,7 +16,7 @@ public class GuestVoicesTests
         return row;
     }
 
-    /// <summary>La tabella vera dichiara righe da 76 byte e ne usa 80.</summary>
+    /// <summary>The real table declares 76-byte rows and uses 80.</summary>
     [Fact]
     public void Never_the_same_voice_twice_in_a_row()
     {

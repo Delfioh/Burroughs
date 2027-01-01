@@ -6,9 +6,9 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Un blocco sospeso della mappa 22 (map/all/MapYukaTable.tbb, tabella 1, 20 byte, 285 righe).</summary>
-/// <param name="Stairs">Una scala (m022_blk02) invece di un appoggio (m022_blk01).</param>
-/// <param name="Cells">I riquadri del pavimento da cui lo si vede: al più otto.</param>
+/// <summary>A floating block of map 22 (map/all/MapYukaTable.tbb, table 1, 20 bytes, 285 rows).</summary>
+/// <param name="Stairs">A stairway (m022_blk02) instead of a foothold (m022_blk01).</param>
+/// <param name="Cells">The floor rectangles from which it is seen: eight at most.</param>
 public sealed record Isle(int Map, int Part, bool Stairs, Vector3 At, float Facing, int[] Cells)
 {
     public static IEnumerable<Isle> ReadAll(TbcrFile floors)
@@ -26,8 +26,8 @@ public sealed record Isle(int Map, int Part, bool Stairs, Vector3 At, float Faci
 public enum IsleState { Away, Coming, Rising, Standing, Sinking }
 
 /// <summary>
-/// I blocchi che nella mappa 22 fanno da pavimento (0x001E2C94, montati da 0x002F3FC4). Il suolo c'è sempre; loro no: spuntano quelli dei riquadri accanto a Flynn, più tardi se
-/// sono lontani, e spariscono quando lui se ne va. I modelli sono pochi, nove appoggi e tre scale: chi non ne trova uno libero aspetta.
+/// The blocks that act as the floor in map 22 (0x001E2C94, mounted by 0x002F3FC4). The ground is always there; they are not: those of the rectangles next to Flynn pop up, later if
+/// they are far, and disappear when Flynn leaves. The models are few, nine footholds and three stairways: one that finds none free waits.
 /// </summary>
 public sealed class Isles
 {
@@ -40,11 +40,11 @@ public sealed class Isles
         internal Block(Isle what) => What = what;
         public Isle What { get; }
         public IsleState State { get; internal set; }
-        /// <summary>L'animazione del modello: 0 spunta, 1 sta, 2 sparisce.</summary>
+        /// <summary>The model's animation: 0 pops up, 1 stays, 2 disappears.</summary>
         public int Clip { get; internal set; }
         internal bool Seen;
         internal int Time, Wait;
-        /// <summary>Quale dei modelli della sua specie usa adesso; -1 nessuno.</summary>
+        /// <summary>Which of the models of its kind it uses now; -1 none.</summary>
         public int Model { get; internal set; } = -1;
     }
 
@@ -54,7 +54,7 @@ public sealed class Isles
 
     public Isles(IEnumerable<Isle> isles, int map, int part) => _all = isles.Where(i => i.Map == map && i.Part == part).Take(Most).Select(i => new Block(i)).ToArray();
 
-    /// <summary>Si è entrati qui, in questo punto: quelli attorno ci sono già, senza spuntare e senza suono.</summary>
+    /// <summary>You have entered here, at this point: the ones around are already there, without popping up and without sound.</summary>
     public void Enter(int cell, Vector3 body)
     {
         foreach (var b in _all) { Turn(b, IsleState.Away, 0); b.Seen = false; }
@@ -62,9 +62,9 @@ public sealed class Isles
         Step(cell, body);
     }
 
-    /// <summary>Un passo.</summary>
-    /// <param name="cell">Il riquadro su cui si è, 0 se nessuno.</param>
-    /// <returns>Quelli che cominciano a spuntare: si sentono.</returns>
+    /// <summary>One step.</summary>
+    /// <param name="cell">The rectangle you are on, 0 if none.</param>
+    /// <returns>Those that start popping up: they are heard.</returns>
     public IEnumerable<Block> Step(int cell, Vector3 body)
     {
         var rising = new List<Block>();

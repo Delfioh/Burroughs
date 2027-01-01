@@ -12,7 +12,7 @@ public class SideTagTests
         var tag = new SideTag(891, 6);
         var seen = new List<int>();
         for (int i = 0; i < 12; i++) { seen.Add(tag.Slide); tag.Tick(); }
-        Assert.Equal(new[] { 320, 265, 215, 170, 130, 95, 65, 40, 20, 5, 0, 0 }, seen); // misurato in Pocky, gli ultimi sette
+        Assert.Equal(new[] { 320, 265, 215, 170, 130, 95, 65, 40, 20, 5, 0, 0 }, seen); // measured in the original, the last seven
         tag.Leave();
         tag.Leave();
         seen.Clear();
@@ -27,7 +27,7 @@ public class SideTagTests
         var tag = new SideTag(null, 450, 305);
         tag.Run(305);
         Assert.Equal(SideTag.Coins, tag.Tick());
-        Assert.Equal((480, 275), (tag.Amount, tag.Total)); // un decimo, senza i resti
+        Assert.Equal((480, 275), (tag.Amount, tag.Total)); // one tenth, without the remainders
         for (int i = 1; i < 10; i++) Assert.Equal(0, tag.Tick());
         Assert.Equal((750, 5), (tag.Amount, tag.Total));
         tag.Tick();

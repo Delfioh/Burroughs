@@ -3,39 +3,39 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Come si muove il cursore in un elenco: una regola sola per tutto il gioco (0x001FF3C4, preparata da 0x0029FAE8). L'elenco scorre quando il cursore sta per toccare l'ultima riga in vista,
-/// non quando ne esce: finché c'è altro, una riga oltre si vede sempre. Misurato in Pocky sulle abilità e sul Play Log.
+/// How the cursor moves in a list: a single rule for the whole game (0x001FF3C4, set up by 0x0029FAE8). The list scrolls when the cursor is about to touch the last row in view,
+/// not when it leaves it: as long as there is more, one row beyond is always visible. Measured in the original on the skills and on the Play Log.
 /// </summary>
 public static class Rolling
 {
     private const int Margin = 1;
 
     /// <summary>
-    /// Un tasto tenuto si ripete dopo otto passi e poi ogni due (0x002B902C, con 7 e 2 scritti da 0x00104DCC e 0x00103EF8; letto: in Pocky quel contatore resta fermo).
+    /// A button held down repeats after eight steps and then every two (0x002B902C, with 7 and 2 written by 0x00104DCC and 0x00103EF8; read in the code: in the original that counter stays still).
     /// </summary>
     public const int Waits = 8, Every = 2;
 
-    /// <summary>Il tasto che si sta leggendo è una ripetizione: ai due capi ci si ferma invece di girare.</summary>
+    /// <summary>The button being read is a repeat: at the two ends it stops instead of wrapping around.</summary>
     public static bool Held { get => _held; set => _held = value; }
     [ThreadStatic] private static bool _held;
 
-    /// <summary>Se dopo questo passo tocca una ripetizione.</summary>
-    /// <param name="steps">Da quanti passi il tasto è giù; quello in cui si preme è lo zero.</param>
+    /// <summary>Whether a repeat is due after this step.</summary>
+    /// <param name="steps">For how many steps the button has been down; the one in which it is pressed is zero.</param>
     public static bool Repeats(int steps) => steps >= Waits && (steps - Waits) % Every == 0;
 
-    /// <summary>In un elenco che si vede tutto.</summary>
+    /// <summary>In a list that is entirely visible.</summary>
     public static int Turn(int now, int by, int many) => Held ? Math.Clamp(now + by, 0, Math.Max(0, many - 1)) : (now + by + many) % many;
 
-    /// <summary>Il prossimo posto occupato, saltando i vuoti; se di là non c'è nessuno si resta. Tenendo premuto ai capi ci si ferma, e il capo può essere vuoto.</summary>
+    /// <summary>The next occupied place, skipping the empty ones; if there is none that way, it stays. Holding the button it stops at the ends, and an end can be empty.</summary>
     public static int Next(int now, int by, int many, Func<int, bool> taken)
     {
         for (int at = now, i = 0; i < many; i++) if (taken(at = Turn(at, by, many))) return at;
         return now;
     }
 
-    /// <summary>Una riga in su o in giù.</summary>
-    /// <param name="row">Quale voce, contando dalla prima dell'elenco.</param>
-    /// <param name="top">La prima in vista.</param>
+    /// <summary>One row up or down.</summary>
+    /// <param name="row">Which entry, counting from the first of the list.</param>
+    /// <param name="top">The first one in view.</param>
     public static (int Row, int Top) Step(int row, int top, int by, int many, int shown)
     {
         if (many <= 0) return (0, 0);
@@ -47,8 +47,8 @@ public static class Rolling
         return (next, top);
     }
 
-    /// <summary>Il Play Log non mostra il cursore, ma ce l'ha: si preme finché l'elenco non si muove o il cursore non è a un capo (0x00195260). Per questo in fondo un colpo va a vuoto.</summary>
-    /// <returns>Se l'elenco si è mosso.</returns>
+    /// <summary>The Play Log does not show the cursor, but has one: it is pressed until the list moves or the cursor is at an end (0x00195260). That is why at the bottom one press does nothing.</summary>
+    /// <returns>Whether the list moved.</returns>
     public static bool Roll(ref int row, ref int top, int by, int many, int shown)
     {
         int before = top;
@@ -58,8 +58,8 @@ public static class Rolling
     }
 
     /// <summary>
-    /// Destra e sinistra in un elenco: scorre di una pagina e il cursore resta alla stessa altezza; se da quella parte non c'è più niente da scorrere, va in fondo o in
-    /// cima (0x001FF3C4). Misurato in Pocky sulle abilità (dodici voci, undici in vista) e sugli incarichi (ventidue, dieci in vista: 0, 10, 12 e poi l'ultima riga).
+    /// Right and left in a list: it scrolls by one page and the cursor stays at the same height; if there is nothing left to scroll that way, it goes to the bottom or to the
+    /// top (0x001FF3C4). Measured in the original on the skills (twelve entries, eleven in view) and on the quests (twenty-two, ten in view: 0, 10, 12 and then the last row).
     /// </summary>
     public static (int Row, int Top) Leaf(int row, int top, int across, int many, int shown)
     {

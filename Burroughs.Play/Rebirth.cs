@@ -4,26 +4,26 @@ using System.Linq;
 
 namespace Burroughs.Play;
 
-/// <summary>Come si ricomincia dopo un finale: le prime due risposte di clearSaveProc. La terza ripete la spiegazione.</summary>
+/// <summary>How you start again after an ending: the first two answers of clearSaveProc. The third repeats the explanation.</summary>
 public enum Rebirth { Reincarnation, NewLife }
 
 public sealed partial class Playthrough
 {
-    /// <summary>Alzate da un finale: i titoli di coda visti una volta si possono saltare, e la difficoltà si sceglie dall'inizio (0x001C35D8, 0x001B0FE0).</summary>
+    /// <summary>Raised by an ending: credits seen once can be skipped, and the difficulty is chosen from the start (0x001C35D8, 0x001B0FE0).</summary>
     public const int CreditsSeen = 0x565, Expert = 0x555, Cleared = 0x556;
-    /// <summary>Con la reincarnazione il menu mostra subito ciò che la storia sblocca più avanti.</summary>
+    /// <summary>With reincarnation the menu shows at once what the story unlocks later.</summary>
     private static readonly int[] Awake = { 0x410, 0x466 };
 
-    /// <summary>L'ultimo oggetto dell'elenco che passa: dopo ci sono quelli importanti e le reliquie (0x003951F4).</summary>
+    /// <summary>The last item of the list that carries over: after it come the key items and the relics (0x003951F4).</summary>
     public const int LastCarried = 830;
 
-    /// <summary>Skill Expansion e Demon Skill+: di queste App i livelli restano.</summary>
+    /// <summary>Skill Expansion and Demon Skill+: of these Apps the levels stay.</summary>
     public static bool Endures(int app) => app is >= 0x77 and <= 0x7E;
 
-    /// <summary>I finali visti, nell'ordine in cui il posto di salvataggio ne accende le stelle (0x001A1954).</summary>
+    /// <summary>The endings seen, in the order in which the save slot lights their stars (0x001A1954).</summary>
     public static readonly int[] Endings = { 0x67A, 0x67B, 0x679, 0x678 };
 
-    /// <summary>Le bandiere che un finale non abbassa: fusioni permesse, finali visti, difficoltà (0x001C35D8).</summary>
+    /// <summary>The flags an ending does not lower: allowed fusions, endings seen, difficulty (0x001C35D8).</summary>
     public static bool Outlives(int flag) => flag switch
     {
         0x452 or 0x453 or 0x454 or 0x46F => false,
@@ -35,9 +35,9 @@ public sealed partial class Playthrough
     };
 
     /// <summary>
-    /// La partita da cui si ricomincia: senza un posto, perché comincia dal prologo. Passano sempre compendio, analisi, Play Log, tempo, fusioni permesse e
-    /// alcune App; reincarnandosi anche il livello di Flynn con ciò che sa e indossa, Macca, punti App, oggetti e l'affetto dei demoni (0x001C3B90 lo azzera, 0x001C3B74 no). I demoni no, in nessuno dei due casi:
-    /// l'originale riporta solo quello affidato al servizio in rete, che qui non c'è.
+    /// The game you start again from: without a place, because it starts from the prologue. Compendium, analysis, Play Log, time, allowed fusions and
+    /// some Apps always carry over; when reincarnating also Flynn's level with what he knows and wears, Macca, App points, items and the demons' fondness (0x001C3B90 clears it, 0x001C3B74 does not). Not the demons, in neither case:
+    /// the original brings back only the one entrusted to the online service, which is not here.
     /// </summary>
     public SavedGame Reborn(Rebirth how)
     {

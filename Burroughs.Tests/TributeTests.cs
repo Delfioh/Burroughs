@@ -9,7 +9,7 @@ public class TributeTests
 {
     private static Fighter One(int demon, bool hero = false) => new() { Name = $"d{demon}", Demon = demon, Hero = hero, MaxHp = 10, Hp = 10 };
 
-    /// <summary>0x00318A34: prima la riserva, poi chi è in campo; mai Flynn, i caduti, gli smarriti e i simili di chi chiede.</summary>
+    /// <summary>0x00318A34: first the stock, then who is on the field; never Flynn, the fallen, the lost or demons of the same kind as the one asking.</summary>
     [Fact]
     public void The_enemy_asks_for_someone_in_reserve_first()
     {

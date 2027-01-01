@@ -6,28 +6,28 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Che cosa si è già preso, e quali cristalli luccicano: resta anche uscendo dal sotterraneo, e va nel salvataggio.</summary>
+/// <summary>What has already been taken, and which crystals glint: it stays even after leaving the dungeon, and goes into the save.</summary>
 public sealed class HoardMemory
 {
     public HashSet<int> Opened { get; } = new();
     public HashSet<int> Lit { get; } = new();
-    /// <summary>Quanti passi mancano, mappa per mappa, prima che i cristalli si possano ritirare a sorte.</summary>
+    /// <summary>How many steps are left, map by map, before the crystals can be drawn again.</summary>
     public Dictionary<int, int> Clocks { get; } = new();
-    /// <summary>Passano tanti passi, per tutte le mappe in cui si è stati: non solo camminando, anche in città, in battaglia e nei menu (0x001053E4).</summary>
+    /// <summary>So many steps go by, for all the maps you have been to: not only while walking, also in town, in battle and in menus (0x001053E4).</summary>
     public void Pass(int steps)
     {
         foreach (int map in Clocks.Keys.ToArray()) Clocks[map] = Math.Max(0, Clocks[map] - steps);
     }
 
-    /// <summary>I lacci già scattati. Il gioco li salva con la partita (0x002D29AC).</summary>
+    /// <summary>The snares already sprung. The game saves them with the playthrough (0x002D29AC).</summary>
     public HashSet<int> Sprung { get; } = new();
-    /// <summary>I posti di reliquie già svuotati, per riga di SearchPointTable: tornano coi cristalli della loro mappa (0x002F36BC).</summary>
+    /// <summary>The relic spots already emptied, by SearchPointTable row: they come back with the crystals of their map (0x002F36BC).</summary>
     public HashSet<int> Combed { get; } = new();
-    /// <summary>I posti in cui si è cercato almeno una volta, per riga di ms_search_Table: il loro nome si sa (0x00316F2C).</summary>
+    /// <summary>The spots searched at least once, by ms_search_Table row: their name is known (0x00316F2C).</summary>
     public HashSet<int> Named { get; } = new();
     private const int First = 10;
 
-    /// <summary>In numeri: quanto manca a Naraku, quanti aperti, gli aperti, i cristalli; poi le altre mappe, col numero cambiato di segno e quanto manca.</summary>
+    /// <summary>As numbers: time left in Naraku, how many opened, the opened ones, the crystals; then the other maps, with the number sign-flipped and the time left.</summary>
     public int[] Record() => new[] { Clocks.GetValueOrDefault(First), Opened.Count }.Concat(Opened).Concat(Lit).Concat(Clocks.Where(c => c.Key != First).SelectMany(c => new[] { -c.Key, c.Value })).ToArray();
 
     public void Restore(int[]? from)
@@ -44,13 +44,13 @@ public sealed class HoardMemory
 }
 
 /// <summary>
-/// Ciò che si raccoglie in giro, e ciò che si è già raccolto: vale per tutta la mappa, non per una zona. I forzieri si aprono una volta;
-/// i cristalli si riformano, ma in ogni zona ne luccica uno solo, tirato a sorte entrando nella mappa, se dall'ultima volta è passato abbastanza tempo
+/// What you pick up around, and what you have already picked up: it holds for the whole map, not for one area. Chests open once;
+/// crystals grow back, but in each area only one glints, drawn at random on entering the map, if enough time has passed since the last time
 /// (0x002F364C).
 /// </summary>
 public sealed class Hoard
 {
-    /// <summary>Venti minuti a Naraku (MapSystemTable 2, colonna 0x26, una riga per mappa), contati in passi: vedi <see cref="HoardMemory.Pass"/>.</summary>
+    /// <summary>Twenty minutes in Naraku (MapSystemTable 2, column 0x26, one row per map), counted in steps: see <see cref="HoardMemory.Pass"/>.</summary>
     public const int Regrows = 20 * Minute;
     private const int Minute = 1800, Worlds = 100;
     private const float Reach = 100, High = 100, Before = 100;
@@ -62,13 +62,13 @@ public sealed class Hoard
     private readonly ISet<int> _flags;
     private readonly HoardMemory _memory;
 
-    /// <summary>Che cosa si ha in borsa, e quanti.</summary>
+    /// <summary>What is in the bag, and how many.</summary>
     public Dictionary<int, int> Bag { get; init; } = new();
-    /// <summary>Come entra in borsa: la partita guarda anche gli incarichi che lo aspettano (0x00295CBC). Senza, si aggiunge e basta.</summary>
+    /// <summary>How it goes into the bag: the game also looks at the quests waiting for it (0x00295CBC). Without it, it is just added.</summary>
     public Action<int, int>? Gives { get; init; }
-    /// <summary>Quanti dello stesso si possono portare (0x0028FDE4).</summary>
+    /// <summary>How many of the same one can be carried (0x0028FDE4).</summary>
     public const int Most = 99;
-    /// <summary>L'ultima cosa trovata era di troppo: se ne avevano già novantanove, ed è rimasta lì (0x0021E888).</summary>
+    /// <summary>The last thing found was one too many: there were already ninety-nine, and it stayed there (0x0021E888).</summary>
     public bool Spilled { get; private set; }
 
     private void Give(int item, int many)
@@ -77,11 +77,11 @@ public sealed class Hoard
         else Bag[item] = Math.Min(Most, Bag.GetValueOrDefault(item) + many);
     }
 
-    /// <summary>Cambia ogni volta che qualcosa compare o sparisce.</summary>
+    /// <summary>Changes every time something appears or disappears.</summary>
     public int Version { get; private set; }
 
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
-    /// <param name="flags">Le bandiere della storia, che valgono anche per i forzieri.</param>
+    /// <param name="upTo">A random number from 0 to the given one, included.</param>
+    /// <param name="flags">The story flags, which hold for chests too.</param>
     public Hoard(IEnumerable<Treasure> all, TreasureLot[] lots, Func<int, int> upTo, ISet<int>? flags = null, HoardMemory? memory = null)
     {
         (_all, _lots, _upTo, _flags) = (all.ToArray(), lots, upTo, flags ?? new HashSet<int>());
@@ -89,32 +89,32 @@ public sealed class Hoard
         (_opened, _lit) = (_memory.Opened, _memory.Lit);
     }
 
-    /// <summary>Ciò che la storia ha messo in una zona e aspetta ancora di essere preso.</summary>
+    /// <summary>What the story has put in an area and is still waiting to be taken.</summary>
     public IEnumerable<Treasure> Told(int part) => In(part).Where(t => t.Script != "" && !(t.Once && Opened(t)));
 
-    /// <summary>La mappa in cui si è.</summary>
+    /// <summary>The map you are in.</summary>
     public int Map { get; private set; } = -1;
 
-    /// <summary>I lacci di una mappa, da riarmare quando si riformano i cristalli.</summary>
+    /// <summary>The snares of a map, to rearm when the crystals grow back.</summary>
     public Func<int, IEnumerable<int>> SnaresOf { get; init; } = _ => Array.Empty<int>();
 
-    /// <summary>I posti di reliquie, che cosa danno, e i sacchetti fra cui si sceglie. Vuoti con una sonda di prima.</summary>
+    /// <summary>The relic spots, what they give, and the sacks to choose from. Empty with data converted by an older version.</summary>
     public RummageSpot[] Spots { get; init; } = Array.Empty<RummageSpot>();
     public RummageYield[] Yields { get; init; } = Array.Empty<RummageYield>();
     public Sack[] Sacks { get; init; } = Array.Empty<Sack>();
 
-    /// <summary>Il posto dietro quel punto, se c'è ancora qualcosa.</summary>
+    /// <summary>The spot behind that point, if there is still something.</summary>
     public RummageSpot? Untouched(Doorway door) => Site(door) is { } spot && !_memory.Combed.Contains(spot.Yield) ? spot : null;
 
-    /// <summary>Ci si è già cercato: il segno resta, e Burroughs dice che non rileva niente (0x0027BEA8, tipo 5).</summary>
-    /// <summary>Un posto in cui si è già cercato almeno una volta.</summary>
+    /// <summary>A spot that has been searched at least once.</summary>
     public bool Known(Doorway door) => Site(door) is { } spot && _memory.Named.Contains(spot.Row);
+    /// <summary>Already searched: the mark stays, and Burroughs says it detects nothing (0x0027BEA8, type 5).</summary>
     public bool Emptied(Doorway door) => Site(door) is { } spot && _memory.Combed.Contains(spot.Yield);
 
     private RummageSpot? Site(Doorway door) => door.Kind is DoorwayKind.Rummage or DoorwayKind.Digging
         && Spots.FirstOrDefault(s => s.Door == door.Id) is { } spot && (uint)spot.Yield < (uint)Yields.Length ? spot : null;
 
-    /// <summary>Ci si cerca: che cosa e quanti, gli uguali insieme.</summary>
+    /// <summary>Search it: what and how many, identical ones together.</summary>
     public (int Item, int Many)[] Rummage(RummageSpot spot)
     {
         _memory.Combed.Add(spot.Yield);
@@ -125,8 +125,8 @@ public sealed class Hoard
         return found;
     }
 
-    /// <summary>Si entra in una mappa: se il suo tempo è passato, i cristalli si tirano a sorte di nuovo.</summary>
-    /// <param name="minutes">Ogni quanto, qui.</param>
+    /// <summary>You enter a map: if its time has passed, the crystals are drawn at random again.</summary>
+    /// <param name="minutes">How often, here.</param>
     public Hoard Enter(int map, int minutes = 20)
     {
         Map = map;
@@ -143,8 +143,8 @@ public sealed class Hoard
 
     private Treasure? _loose;
 
-    /// <summary>Un forziere che non sta nelle tabelle, perché il posto è nato a caso; o nessuno.</summary>
-    /// <param name="again">È lo stesso di prima: se era aperto, resta aperto.</param>
+    /// <summary>A chest that is not in the tables, because the spot was born at random; or none.</summary>
+    /// <param name="again">It is the same as before: if it was open, it stays open.</param>
     public void Leave(Treasure? loose, bool again = false)
     {
         if (_loose != null) _opened.Remove(_loose.Row);
@@ -153,7 +153,7 @@ public sealed class Hoard
         Version++;
     }
 
-    /// <summary>Ciò che si vede in una zona, forzieri già aperti compresi.</summary>
+    /// <summary>What is visible in an area, already opened chests included.</summary>
     public IEnumerable<Treasure> In(int part) => (_loose == null ? _all : _all.Append(_loose)).Where(t => t.Part == part && t.Map == Map && t.Holds(Flag) && (!t.IsCrystal || _lit.Contains(t.Row)) && !(t.Kind == TreasureKind.Body && Opened(t)));
 
     private void Regrow()
@@ -168,8 +168,8 @@ public sealed class Hoard
     }
 
     /// <summary>
-    /// Che cosa si raccoglierebbe premendo A (0x0027079C). A meno di un metro, e in quota pure; davanti a un forziere ci si deve mettere
-    /// entro 30 gradi, e guardarlo. Un cristallo si prende da qualunque parte, anche di schiena.
+    /// What you would pick up by pressing A (0x0027079C). Less than a meter away, and in height too; in front of a chest you must stand
+    /// within 30 degrees, and look at it. A crystal can be taken from any side, even with your back to it.
     /// </summary>
     public Treasure? At(int part, Vector3 shown, float facing)
     {
@@ -178,7 +178,7 @@ public sealed class Hoard
             if (t.Once && Opened(t) || MathF.Abs(shown.Y - t.At.Y) > High) continue;
             var (x, z) = (shown.X - t.At.X, shown.Z - t.At.Z);
             if (x * x + z * z > Reach * Reach) continue;
-            if (t.IsChest && Map < Worlds) // sulla mappa del mondo da qualunque parte (0x00270914)
+            if (t.IsChest && Map < Worlds) // on the world map from any side (0x00270914)
             {
                 float side = MathF.Atan2(x, z) * Turn.Degrees;
                 if (MathF.Abs(Turn.Between(t.Facing, side)) >= 30 || MathF.Abs(Turn.Between(t.Facing, facing)) <= 150) continue;
@@ -188,8 +188,8 @@ public sealed class Hoard
         return null;
     }
 
-    /// <summary>Lo prende.</summary>
-    /// <returns>Il numero dell'oggetto; 0 se era vuoto.</returns>
+    /// <summary>Takes it.</summary>
+    /// <returns>The item number; 0 if it was empty.</returns>
     public int Take(Treasure t)
     {
         if (t.Raises != 0) _flags.Add(t.Raises);
@@ -201,23 +201,23 @@ public sealed class Hoard
         return item;
     }
 
-    /// <summary>Dove si mette chi apre un forziere: un metro davanti.</summary>
+    /// <summary>Where whoever opens a chest stands: one meter in front.</summary>
     public static Vector3 Stand(Treasure t, Vector3 now) => t.IsChest && t.Map < Worlds ? t.At + Turn.Forward(t.Facing) * Before : now;
 }
 
 /// <summary>
-/// Il gesto di chi raccoglie, passo per passo, misurato in Pocky: due passi e ci si china, la telecamera ci mette due secondi a scendere
-/// da dietro la spalla, al venticinquesimo si apre il forziere ed entra il pannello, poi si aspetta A.
+/// The gesture of picking up, step by step, measured in the original: two steps and you stoop, the camera takes two seconds to come down
+/// from over the shoulder, at the twenty-fifth the chest opens and the panel comes in, then it waits for A.
 /// </summary>
 public sealed class Finding
 {
     /// <summary>
-    /// Il tappeto a caselle sotto chi raccoglie (0x0020DC34): quattro quadri uguali, uno sull'altro. Si allargano in quattro passi, poi salgono, ognuno più svelto di quello sotto; dopo quindici
-    /// passi sbiadiscono, e ogni trentuno ricominciano.
+    /// The checkered rug under whoever is picking up (0x0020DC34): four identical squares, one above the other. They widen in four steps, then rise, each faster than the one below; after fifteen
+    /// steps they fade, and every thirty-one they start again.
     /// </summary>
-    /// <param name="age">I passi da quando è acceso, dal primo.</param>
-    /// <param name="wide">Sulla mappa del mondo: più grande, e più pallido.</param>
-    /// <returns>Metà del lato, quanto è alto il primo, quanto ogni altro sta più su, e quanto si vede.</returns>
+    /// <param name="age">The steps since it was lit, starting from the first.</param>
+    /// <param name="wide">On the world map: larger, and paler.</param>
+    /// <returns>Half the side, how high the first one is, how much higher each next one is, and how visible it is.</returns>
     public static (float Half, float Low, float Apart, float Light) Carpet(int age, bool wide)
     {
         int risen = age < Spreads ? 0 : (age - Spreads) % Round;
@@ -228,20 +228,20 @@ public sealed class Finding
     private const int Spreads = 6, Whole = 15, Round = 31;
     public const int Layers = 4;
 
-    /// <summary>In questo passo si china, o si apre il coperchio.</summary>
+    /// <summary>In this step the character stoops, or the lid opens.</summary>
     public bool Bends => Time == Stoops;
     public bool Unlocks => Time == Opens && (Treasure.IsChest || Treasure.Kind == TreasureKind.Locker);
 
     private const int Stoops = 2, Descends = 60, Drifts = 450, Reaches = 20, Closes = 3, Frees = 5;
-    /// <summary>Sulla mappa 22 i tesori stanno a mezz'aria: non ci si china, dopo venti passi ci si allunga, e si guarda da più in alto (0x00271930, 0x002719CC).</summary>
+    /// <summary>On map 22 the treasures are in mid-air: you do not stoop, after twenty steps you reach out, and the view is from higher up (0x00271930, 0x002719CC).</summary>
     private bool Aloft => Treasure.Map == 22;
     public const int Opens = 25, Glows = 21;
-    /// <summary>Le righe del pannello (0x001E5448): la prima dopo venti passi, poi una ogni tredici; tredici passi dopo l'ultima si può premere A.</summary>
+    /// <summary>The lines of the panel (0x001E5448): the first after twenty steps, then one every thirteen; thirteen steps after the last you can press A.</summary>
     private const int Waits = 21, Every = 13;
-    /// <summary>Quante righe si vedono, e se ci sono tutte.</summary>
+    /// <summary>How many lines are visible, and whether they are all there.</summary>
     public int Listed => Time - Opens < Waits ? 0 : Math.Min(Items.Length, (Time - Opens - Waits) / Every + 1);
     public bool Ready => Time - Opens >= Waits + Every * Items.Length;
-    /// <summary>Il nome del posto in cui si è cercato, null per ciò che si raccoglie.</summary>
+    /// <summary>The name of the spot searched, null for what is picked up.</summary>
     public string? Name { get; init; }
 
     public Treasure Treasure { get; }
@@ -253,13 +253,13 @@ public sealed class Finding
     public Gesture Gesture { get; private set; } = Gesture.Stand;
     public Vector3 Eye { get; private set; }
     public Vector3 Look { get; private set; }
-    /// <summary>Ha premuto A: il tappeto si spegne subito.</summary>
+    /// <summary>A was pressed: the rug goes out at once.</summary>
     public bool Quits => _closing >= 0;
-    /// <summary>Il pannello sta uscendo di scena: chi raccoglie ha premuto A.</summary>
+    /// <summary>The panel is leaving the scene: whoever is picking up has pressed A.</summary>
     public bool Closed => _closing >= Closes;
     public bool Over => _closing >= Frees;
 
-    /// <summary>Sulla mappa del mondo c'è una pedina: non si china, e la telecamera resta dov'è.</summary>
+    /// <summary>On the world map there is a token: it does not stoop, and the camera stays where it is.</summary>
     public bool Still { get; init; }
 
     private readonly Vector3 _goal, _eyeFrom, _lookFrom;
@@ -282,11 +282,11 @@ public sealed class Finding
         if (Time < Stoops || Still) return;
         Gesture = !Aloft ? Gesture.Crawl : Time < Stoops + Reaches ? Gesture.Stand : Gesture.Reach;
         At += (_goal - At) * 0.1f;
-        // L'inquadratura d'arrivo: da dietro, un po' a sinistra e dall'alto, verso i piedi.
+        // The arrival framing: from behind, a bit to the left and from above, toward the feet.
         var way = Turn.Forward(Facing);
         Vector3 From(float round, float up) => At + Turn.Forward(Facing - round) * 180 + new Vector3(0, up + (Aloft ? 80 : 0), 0);
         var (eye, look) = (From(160, 220), At + way * 40 + new Vector3(0, Aloft ? 40 : 20, 0));
         float share = MathF.Min(1, (Time - Stoops) / (float)Descends), drift = Math.Clamp((Time - Stoops - Descends) / (float)Drifts, 0, 1);
-        (Eye, Look) = (Vector3.Lerp(Vector3.Lerp(_eyeFrom, eye, share), From(170, 221), drift), Vector3.Lerp(_lookFrom, look, share)); // 0x003082EC: arrivata, gira ancora appena
+        (Eye, Look) = (Vector3.Lerp(Vector3.Lerp(_eyeFrom, eye, share), From(170, 221), drift), Vector3.Lerp(_lookFrom, look, share)); // 0x003082EC: once there, it keeps turning very slightly
     }
 }

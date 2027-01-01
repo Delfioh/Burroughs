@@ -16,11 +16,11 @@ public class RulesTests
     private static BattleRules Rules(uint seed = 1) => new(new GameRandom(seed), BattleNumbers.Guess);
 
     [Theory]
-    // interi e totali prima, esito, interi e totali dopo
+    // whole and total before, outcome, whole and total after
     [InlineData(4, 4, Outcome.Normal, 3, 3)]
-    [InlineData(3, 4, Outcome.Normal, 3, 3)] // prima quella che lampeggia
+    [InlineData(3, 4, Outcome.Normal, 3, 3)] // the blinking one first
     [InlineData(4, 4, Outcome.Weak, 3, 4)]
-    [InlineData(3, 4, Outcome.Critical, 2, 4)] // un altro punto debole ne fa lampeggiare un'altra
+    [InlineData(3, 4, Outcome.Critical, 2, 4)] // another weak point makes another one blink
     [InlineData(0, 2, Outcome.Weak, 0, 1)]
     [InlineData(4, 4, Outcome.Passed, 3, 4)]
     [InlineData(3, 4, Outcome.Passed, 3, 3)]
@@ -33,7 +33,7 @@ public class RulesTests
     public void Icone(int whole, int total, Outcome outcome, int wholeAfter, int totalAfter) =>
         Assert.Equal(new TurnIcons(wholeAfter, totalAfter), new TurnIcons(whole, total).After(outcome));
 
-    /// <summary>Dopo la 126 mancare e farsi annullare costano tre icone (0x0026C234); il resto come prima.</summary>
+    /// <summary>After 126, missing and being nullified cost three icons (0x0026C234); the rest as before.</summary>
     [Theory]
     [InlineData(4, 4, Outcome.Missed, 1, 1)]
     [InlineData(2, 4, Outcome.Blocked, 1, 1)]
@@ -44,7 +44,7 @@ public class RulesTests
     public void IconePiuCare(int whole, int total, Outcome outcome, int wholeAfter, int totalAfter) =>
         Assert.Equal(new TurnIcons(wholeAfter, totalAfter), new TurnIcons(whole, total).After(outcome, true));
 
-    /// <summary>La 126 lo dice alla battaglia, un'altra abilità no.</summary>
+    /// <summary>126 tells the battle so, another skill does not.</summary>
     [Fact]
     public void Azzardo()
     {
@@ -56,7 +56,7 @@ public class RulesTests
         Assert.True(field.Dearer);
     }
 
-    /// <summary>Quattro Smirk insieme ridanno metà di PV e PM, un punto a chi ha lo stato 3, e una volta sola finché restano quattro (0x003CBDA4, 0x003CA558; misurato).</summary>
+    /// <summary>Four Smirks together give back half of HP and MP, one point to whoever has ailment 3, and only once as long as there are still four (0x003CBDA4, 0x003CA558; measured).</summary>
     [Fact]
     public void QuattroSmirkRidannoMetaDiTutto()
     {
@@ -75,7 +75,7 @@ public class RulesTests
         Assert.Equal(4, BattleRules.Compose(party, ref done).Count);
     }
 
-    /// <summary>La morte sul colpo si annuncia solo se non è di Luce o Buio (0x003CE1B0), e se il danno non l'aveva già fatto cadere.</summary>
+    /// <summary>Instant death is announced only if it is not Light or Dark (0x003CE1B0), and if the damage had not already brought the target down.</summary>
     [Theory]
     [InlineData(1, 5000, true)]
     [InlineData(6, 5000, false)]
@@ -89,7 +89,7 @@ public class RulesTests
         Assert.Equal(said, result.Hits.Any(h => h.Slain));
     }
 
-    /// <summary>Nel panico certe abilità non fanno niente, ma i PM se ne vanno (0x00228448).</summary>
+    /// <summary>In panic certain skills do nothing, but the MP are spent (0x00228448).</summary>
     [Fact]
     public void NelPanicoCerteAbilitaVannoSprecate()
     {
@@ -110,7 +110,7 @@ public class RulesTests
         Assert.Equal(new TurnIcons(4, 4), BattleRules.IconsOf(new[] { boss, One(true), down }));
     }
 
-    /// <summary>(80 + 8 × 4,5) / 3 = 38, più un numero da 0 a 15; quel che fa un nemico vale l'80%.</summary>
+    /// <summary>(80 + 8 × 4.5) / 3 = 38, plus a number from 0 to 15; what an enemy does is worth 80%.</summary>
     [Theory]
     [InlineData(false, 38)]
     [InlineData(true, 30)]
@@ -144,18 +144,18 @@ public class RulesTests
         Assert.Equal(Outcome.Blocked, Against(1, 100, out _, out var t).Outcome);
         Assert.Equal(1000, t.Hp);
         Assert.Equal(Outcome.Weak, Against(2, 125, out _, out t).Outcome);
-        Assert.InRange(1000 - t.Hp, 60, 60 + 15); // 38,67 × 1,25 × 1,25
+        Assert.InRange(1000 - t.Hp, 60, 60 + 15); // 38.67 × 1.25 × 1.25
         Assert.Equal(Outcome.Reflected, Against(3, 100, out var w, out t).Outcome);
         Assert.Equal((1000, true), (t.Hp, w.Hp < 5000));
         Assert.Equal(Outcome.Absorbed, Against(4, 100, out _, out t).Outcome);
         Assert.True(t.Hp > 1000);
         Assert.Equal(Outcome.Normal, Against(5, 50, out _, out t).Outcome);
-        Assert.InRange(1000 - t.Hp, 9, 9 + 15); // il 50 della tabella viene ancora dimezzato
+        Assert.InRange(1000 - t.Hp, 9, 9 + 15); // the 50 of the table is still halved
     }
 
     /// <summary>
-    /// Il gioco dimezza la percentuale di chi resiste in interi (0x002462A0): 25 diventa 12, non 12,5. Misurato facendolo
-    /// girare: con 25 in tabella 0x003BDCD8 riceve 0,12. Qui (3 × 1000 + 36) / 3 = 1012, che fa 121 e non 126.
+    /// The game halves the percentage of one who resists in integers (0x002462A0): 25 becomes 12, not 12.5. Measured by running
+    /// it: with 25 in the table 0x003BDCD8 receives 0.12. Here (3 × 1000 + 36) / 3 = 1012, which makes 121 and not 126.
     /// </summary>
     [Fact]
     public void ChiResisteDimezzaInInteri()
@@ -172,7 +172,7 @@ public class RulesTests
         Assert.Equal(121, low);
     }
 
-    /// <summary>Colpi riflessi: arrivano sempre a chi li ha tirati, anche se lui annulla (0x003CD00C; 37 PV misurati nel gioco). Solo Luce e Buio si spengono.</summary>
+    /// <summary>Reflected hits: they always reach whoever threw them, even if that one nullifies (0x003CD00C; 37 HP measured in the game). Only Light and Dark fizzle.</summary>
     [Theory]
     [InlineData(2, true)]
     [InlineData(6, false)]
@@ -188,7 +188,7 @@ public class RulesTests
         }
     }
 
-    /// <summary>Un tiro solo per colpire e uno per il critico valgono per tutta la raffica, e il critico è solo il primo colpo.</summary>
+    /// <summary>A single roll to hit and one for the critical count for the whole multi-hit, and only the first hit is critical.</summary>
     [Fact]
     public void Raffica()
     {
@@ -201,7 +201,7 @@ public class RulesTests
             Assert.Equal(3, hits.Count);
             if (hits[0].Outcome != Outcome.Critical) continue;
             critical = true;
-            Assert.InRange(-hits[0].Hp, 509, 509 + 15); // (3000 + 54) / 3 / 3 × 1,5
+            Assert.InRange(-hits[0].Hp, 509, 509 + 15); // (3000 + 54) / 3 / 3 × 1.5
             Assert.All(hits.Skip(1), h => Assert.InRange(-h.Hp, 339, 339 + 15));
         }
         Assert.True(missed && critical);
@@ -217,7 +217,7 @@ public class RulesTests
         Assert.Equal(3, all.Select(x => x.Target).Distinct().Count());
     }
 
-    /// <summary>90% di base; mai sotto la metà né oltre il doppio; poi la resistenza della casella 11, il veleno (0x003BD508).</summary>
+    /// <summary>90% base; never below half nor above double; then the resistance of slot 11, poison (0x003BD508).</summary>
     [Theory]
     [InlineData(0, 100, 0, 83, 97)]
     [InlineData(5, 50, 0, 17, 30)]
@@ -252,10 +252,10 @@ public class RulesTests
         (who.Smirking, target.Smirking) = (true, false);
         Assert.Equal(100, rules.Chance(who, Fire, target));
         int damage = -rules.Perform(who, Fire, new[] { target }).Hits[0].Hp;
-        Assert.InRange(damage, 61, 61 + 15); // × 1,6
-        Assert.False(who.Smirking); // vale una volta sola
+        Assert.InRange(damage, 61, 61 + 15); // × 1.6
+        Assert.False(who.Smirking); // it counts only once
 
-        // un punto debole ne dà uno circa tre volte su dieci
+        // a weak point gives one about three times in ten
         int smirks = 0;
         for (uint seed = 1; seed <= 1000; seed++)
         {
@@ -274,10 +274,10 @@ public class RulesTests
         var hurt = One();
         hurt.Hp = 4960;
         var cure = new Skill(81, "dia", 5, 3, Reach.OneAlly, 10, 0, 120, 0, 0) { Heal = 70 };
-        Assert.Equal(70, Rules().Perform(who, cure, new[] { hurt }).Hits[0].Hp); // quanto vale, non quanto mancava
+        Assert.Equal(70, Rules().Perform(who, cure, new[] { hurt }).Hits[0].Hp); // how much it is worth, not how much was missing
         Assert.Equal((5000, 45), (hurt.Hp, who.Mp));
         var again = Rules().Perform(who, cure, new[] { hurt });
-        Assert.Equal((Outcome.Nothing, 0), (again.Outcome, again.Hits[0].Hp)); // chi è pieno non ha numero
+        Assert.Equal((Outcome.Nothing, 0), (again.Outcome, again.Hits[0].Hp)); // whoever is full has no number
         var stronger = new Skill(101, "tkaja", 15, 4, Reach.AllAllies, 11, 0, 120, 0, 0) { Boosts = new[] { 1, 0, 0 } };
         for (int i = 0; i < 4; i++) Rules().Perform(who, stronger, new[] { who });
         Assert.Equal(3, who.Boosts[0]);
@@ -352,15 +352,15 @@ public class RulesTests
         friend.Hp--;
         Assert.False(Idle(dia));
         friend.Hp = 0;
-        Assert.True(Idle(dia)); // un caduto non si cura
+        Assert.True(Idle(dia)); // a fallen one is not healed
         Assert.False(Idle(dia with { Cures = Cure.Death }));
         var recarm = new Skill(93, "recam", 20, 3, Reach.OneAlly, 9, 0, 100, 0, 0) { Aim = 7, HealPercent = 50, Cures = 1 << 1 };
-        Assert.False(Idle(recarm)); // uno a terra c'è
+        Assert.False(Idle(recarm)); // there is one down
         var call = new Skill(125, "syraibu", 0, 7, Reach.OneAlly, 9, 0, 100, 0, 0) { Aim = 7, Heal = 4000 };
         Assert.True(call.Summons && call.Beyond && !recarm.Summons && recarm.Beyond);
-        Assert.False(Idle(call)); // basta avere un demone
+        Assert.False(Idle(call)); // having one demon is enough
         bool Alone(bool hero, int stock) => BattleRules.Idle(call, new Fighter { Hero = hero, Hp = 1, MaxHp = 1 }, new[] { me }, new[] { foe }, new Odds(true, false, 0, stock));
-        Assert.Equal((true, false, true, false), (Alone(true, 0), Alone(true, 1), Alone(false, 1), Alone(false, 2))); // anche se sono tutti in riserva; a un demone ne serve un altro
+        Assert.Equal((true, false, true, false), (Alone(true, 0), Alone(true, 1), Alone(false, 1), Alone(false, 2))); // even if they are all in the stock; a demon needs another one
         var dekaja = new Skill(105, "dekaja", 5, 4, Reach.AllFoes, 17, 0, 100, 0, 0) { Aim = 1, Boosts = new[] { -5, -5, -5 } };
         foe.Boosts[0] = -2;
         Assert.True(Idle(dekaja));
@@ -376,7 +376,7 @@ public class RulesTests
 
     private static BattleRules Still(int side = 1) => new(new GameRandom(3), BattleNumbers.Guess) { Steady = true, Side = _ => side };
 
-    /// <summary>Un terzo del danno, al massimo 100, e torna a chi ha colpito (0x003BE214, 0x003CEBA8).</summary>
+    /// <summary>A third of the damage, at most 100, goes back to whoever hit (0x003BE214, 0x003CEBA8).</summary>
     [Fact]
     public void Prosciuga()
     {
@@ -396,13 +396,13 @@ public class RulesTests
 
         var spirit = Cast(Fire with { DrainMp = 100 });
         Assert.Equal((5000, 50 - plain / 3, 1000, 15 + plain / 3), (spirit.Foe.Hp, spirit.Foe.Mp, spirit.Who.Hp, spirit.Who.Mp));
-        Assert.Equal((0, 20), Cast(Fire with { DrainMp = 100 }, foeMp: 5) is var few ? (few.Foe.Mp, few.Who.Mp) : default); // mai più di quanti ne ha
-        Assert.Single(Cast(Fire with { DrainMp = 100 }, foeMp: 0).Told.Hits); // non torna niente
+        Assert.Equal((0, 20), Cast(Fire with { DrainMp = 100 }, foeMp: 5) is var few ? (few.Foe.Mp, few.Who.Mp) : default); // never more than one has
+        Assert.Single(Cast(Fire with { DrainMp = 100 }, foeMp: 0).Told.Hits); // nothing comes back
         Assert.Equal((1001, 16), Cast(Fire with { DrainHp = 100, DrainMp = 100 }, 1 << (int)Ailment.Third) is var marked ? (marked.Who.Hp, marked.Who.Mp) : default);
         Assert.Equal((5000, 26), Cast(Fire with { HalvesMp = true }, foeMp: 51) is var ray ? (ray.Foe.Hp, ray.Foe.Mp) : default);
     }
 
-    /// <summary>Macca Beam lascia l'80%, Wastrel Beam la metà, e nessuna delle due fa danno (0x003BCE40).</summary>
+    /// <summary>Macca Beam leaves 80%, Wastrel Beam half, and neither of them does damage (0x003BCE40).</summary>
     [Fact]
     public void Ruba()
     {
@@ -412,7 +412,7 @@ public class RulesTests
         Assert.Equal((200, 500, 0, 0), (BattleRules.Robbed(1000, 80), BattleRules.Robbed(1000, 50), BattleRules.Robbed(1, 80), BattleRules.Robbed(1000, 0)));
     }
 
-    /// <summary>Un'abilità fa 333 per ogni elemento che il bersaglio ferma: chi resiste o è debole non conta (0x003BDFE8).</summary>
+    /// <summary>A skill does 333 for every element the target stops: resisting or being weak does not count (0x003BDFE8).</summary>
     [Theory]
     [InlineData(0, new[] { 2, 5 })]
     [InlineData(333, new[] { 1, 5 })]
@@ -426,7 +426,7 @@ public class RulesTests
         Assert.Equal(expected, 5000 - foe.Hp);
     }
 
-    /// <summary>La 117: magia per 1,25, per il turno in corso e i due dopo (0x003BFF78, 0x001FCEDC, 0x0022A9BC).</summary>
+    /// <summary>117: magic times 1.25, for the current turn and the two after it (0x003BFF78, 0x001FCEDC, 0x0022A9BC).</summary>
     [Fact]
     public void CresceLaMagia()
     {
@@ -443,7 +443,7 @@ public class RulesTests
         Assert.Equal(plain, Still().Perform(who, Fire, new[] { foe }).Hits[0].Hp);
     }
 
-    /// <summary>Gli stati di chi non colpisce nessuno (0x003CCD84): la 117 manda in panico chi la usa, la 139 lo fa sorridere.</summary>
+    /// <summary>The ailments of those who hit nobody (0x003CCD84): 117 sends its user into panic, 139 makes them smirk.</summary>
     [Fact]
     public void ChiNonColpisceDaStati()
     {
@@ -457,7 +457,7 @@ public class RulesTests
         Assert.Equal(3, who.Swollen);
     }
 
-    /// <summary>La 138: PV massimi al 130%, una volta sola, e a fine battaglia tornano quelli di prima (0x003C0154, 0x003C1224).</summary>
+    /// <summary>138: maximum HP at 130%, only once, and at the end of the battle the earlier ones come back (0x003C0154, 0x003C1224).</summary>
     [Fact]
     public void AllargaIPv()
     {
@@ -474,7 +474,7 @@ public class RulesTests
         Assert.Equal((most, most), (who.MaxHp, who.Hp));
     }
 
-    /// <summary>Il muro dei boss (272-275): tutto torna indietro finché non arriva il suo elemento (0x002464F0, 0x003CDE74).</summary>
+    /// <summary>The bosses' wall (272-275): everything bounces back until its element arrives (0x002464F0, 0x003CDE74).</summary>
     [Fact]
     public void MuroDeiBoss()
     {
@@ -490,7 +490,7 @@ public class RulesTests
         Assert.Equal(foe, Still().Perform(who, Fire with { Element = 3 }, new[] { foe }).Hits[0].On);
     }
 
-    /// <summary>Lo si dice solo di chi resiste: chi annulla o assorbe ha 100 in tabella, e per il gioco non è stato ridotto niente (0x003BD4B4).</summary>
+    /// <summary>It is said only of one who resists: whoever nullifies or drains has 100 in the table, and for the game nothing has been reduced (0x003BD4B4).</summary>
     [Theory]
     [InlineData(0, 100, false)]
     [InlineData(1, 100, false)]
@@ -507,7 +507,7 @@ public class RulesTests
         Assert.Equal(told, Still().Perform(who, Fire, new[] { foe }).Hits.Any(h => h.Pierced));
     }
 
-    /// <summary>La 137, la 127 e la 321 non guardano chi le riceve; la 139 vuole che non abbia stati (0x0023D99C, 0x0033FE88, 0x0023DA08, 0x0023D9F4).</summary>
+    /// <summary>137, 127 and 321 do not look at who receives them; 139 requires no ailments (0x0023D99C, 0x0033FE88, 0x0023DA08, 0x0023D9F4).</summary>
     [Fact]
     public void QuandoServonoLeRare()
     {
@@ -522,9 +522,9 @@ public class RulesTests
         Assert.True(Idle(plain with { Beams = true }, default));
     }
 
-    /// <summary>Sophia's Sword pesa il 30% in più su chi è della Legge, e su nessun altro (0x003BF020).</summary>
+    /// <summary>Sophia's Sword weighs 30% more on whoever is of Law, and on nobody else (0x003BF020).</summary>
     [Fact]
-    public void Una_spada_puo_pesare_su_una_sola_indole()
+    public void A_sword_can_weigh_on_a_single_alignment()
     {
         static int Cut(int law, int side)
         {
@@ -537,9 +537,9 @@ public class RulesTests
         Assert.Equal(Cut(0, 2), Cut(130, 2));
     }
 
-    /// <summary>Blood Ritual lascia un punto a chi la usa; Recarmdra rialza i compagni e uccide chi la usa, che non se ne giova (0x003D5410, 0x003D54AC).</summary>
+    /// <summary>Blood Ritual leaves its user one point; Recarmdra revives the allies and kills its user, who does not benefit from it (0x003D5410, 0x003D54AC).</summary>
     [Fact]
-    public void Certe_abilita_si_pagano_coi_PV()
+    public void Some_skills_are_paid_with_HP()
     {
         static Fighter One(int hp) => new() { Hp = hp, MaxHp = 300, Mp = 50, MaxMp = 50, Stats = new[] { 20, 20, 20, 20, 20 } };
         var rules = new BattleRules(new GameRandom(3), BattleNumbers.Guess);
@@ -553,7 +553,7 @@ public class RulesTests
         Assert.DoesNotContain(result.Hits, h => h.On == who);
     }
 
-    /// <summary>Death's Door: un malato può restare a un punto, gli altri ne perdono uno (0x00228F44, 0x003BE40C).</summary>
+    /// <summary>Death's Door: one with an ailment can be left at one point, the others lose one (0x00228F44, 0x003BE40C).</summary>
     [Theory]
     [InlineData(100, true, 1)]
     [InlineData(0, true, 4999)]
@@ -566,7 +566,7 @@ public class RulesTests
         Assert.Equal(left, foe.Hp);
     }
 
-    /// <summary>Un colpo che uccide senza essere di Luce o Buio tira anche sulla percentuale di Death's Door: chi ha zero non muore mai (0x003BDB68).</summary>
+    /// <summary>A hit that kills without being Light or Dark also rolls against the Death's Door percentage: whoever has zero never dies (0x003BDB68).</summary>
     [Theory]
     [InlineData(100, 0, true)]
     [InlineData(0, 0, false)]
@@ -584,7 +584,7 @@ public class RulesTests
         Assert.Equal(dies, fell > 0);
     }
 
-    /// <summary>Allenamento 2: lo stato 5 non prende mai, a nessuno (EventEncountData +8 e +0xA).</summary>
+    /// <summary>Training 2: ailment 5 never takes hold, on anybody (EventEncountData +8 and +0xA).</summary>
     [Fact]
     public void LoStatoCheNonPrendeMai()
     {
@@ -593,11 +593,11 @@ public class RulesTests
         Assert.Equal((5, -100), Formation.ReadEvent(261, row).Tilt);
     }
 
-    /// <summary>Flynn malato ci casca sempre (0x00337B00), come in Pocky: sei volte su sei.</summary>
+    /// <summary>Flynn with an ailment always falls for it (0x00337B00), as in the original: six times out of six.</summary>
     [Fact]
     public void FlynnAlleSoglieDellaMorte() => Assert.Equal(100, Fighter.Novice("Flynn", 1, (50, 20), new int[5], Array.Empty<int>()).Doomed);
 
-    /// <summary>La 266 rimanda via un demone illeso; con Flynn va a vuoto (0x003D4214).</summary>
+    /// <summary>266 sends an unhurt demon back; with Flynn it does nothing (0x003D4214).</summary>
     [Theory]
     [InlineData(false, Outcome.Normal)]
     [InlineData(true, Outcome.Missed)]
@@ -610,7 +610,7 @@ public class RulesTests
         Assert.Equal((outcome, !hero, hp), (told.Outcome, told.Hits.Single().Sent, foe.Hp));
     }
 
-    /// <summary>La 318 porta al massimo chi la usa, qualunque cosa succeda al bersaglio (0x003D5350).</summary>
+    /// <summary>318 brings its user to the maximum, whatever happens to the target (0x003D5350).</summary>
     [Fact]
     public void AlMassimoLeProprie()
     {
@@ -620,13 +620,13 @@ public class RulesTests
         Assert.Equal(new[] { 3, 3, 3, -3, -3, -3 }, who.Boosts.Concat(foe.Boosts));
     }
 
-    /// <summary>Le icone in più lampeggiano, e in tutto sono al massimo nove (0x0026C2F4).</summary>
+    /// <summary>The extra icons blink, and in all there are nine at most (0x0026C2F4).</summary>
     [Theory]
     [InlineData(2, 3, 2, 6)]
     [InlineData(1, 7, 1, 9)]
     public void IconeInPiu(int whole, int total, int wholeThen, int totalThen) => Assert.Equal(new TurnIcons(wholeThen, totalThen), new TurnIcons(whole, total).Plus(3));
 
-    /// <summary>Con la 127 entrano i tre più forti in piedi (0x003D0F48, ordine 0x0032B580).</summary>
+    /// <summary>With 127 the three strongest standing ones come in (0x003D0F48, order 0x0032B580).</summary>
     [Fact]
     public void RichiamaIPiuForti()
     {
@@ -637,7 +637,7 @@ public class RulesTests
         Assert.Equal(new[] { "c", "b", "d" }, BattleRules.Strongest(squad, 3).Select(f => f.Name));
     }
 
-    /// <summary>Chi arriva a metà turno agisce già in questo, dietro a chi sta agendo, al posto che gli dà l'Agilità (0x0033B3E0).</summary>
+    /// <summary>Whoever arrives in the middle of a turn already acts in it, behind whoever is acting, in the place that Agility gives (0x0033B3E0).</summary>
     [Fact]
     public void IRinforziEntranoInFila()
     {
@@ -657,7 +657,7 @@ public class RulesTests
         Assert.Same(slow, rounds.Current(field.Side(true)));
     }
 
-    /// <summary>I posti cambiano insieme: chi passa da uno all'altro non si raddoppia, e la fila segue il posto.</summary>
+    /// <summary>The seats change together: whoever moves from one to another is not doubled, and the queue follows the seat.</summary>
     [Fact]
     public void ISeatiCambianoInsieme()
     {
@@ -670,7 +670,7 @@ public class RulesTests
         Assert.False(b.Charged || a.Charged);
     }
 
-    /// <summary>Annullato, assorbito o riflesso, a chi prosciuga non torna niente (0x003CD118, 0x003CD164).</summary>
+    /// <summary>Nullified, drained or repelled, nothing comes back to a draining attacker (0x003CD118, 0x003CD164).</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -685,7 +685,7 @@ public class RulesTests
         Assert.Equal((kind == 3, kind == 4), (who.Hp < 1000 && who.Mp < 35, foe.Hp > 1000 && foe.Mp > 10));
     }
 
-    /// <summary>Judgement e simili pesano la metà in più su una sola indole (+0x40; 0x003BED18).</summary>
+    /// <summary>Judgement and the like weigh half as much again on a single nature (+0x40; 0x003BED18).</summary>
     [Fact]
     public void PesaSullIndole()
     {

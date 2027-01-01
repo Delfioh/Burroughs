@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Una partita sola: ciò che resta da una scena all'altra e su disco, chi perde, e chi gioca da solo per provarla. Tutto inventato.</summary>
+/// <summary>A single playthrough: what remains from one scene to the next and on disk, who loses, and who plays alone to try it. All made up.</summary>
 public class JourneyTests
 {
     private static T Kept<T>(T what) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(what))!;
@@ -57,7 +57,7 @@ public class JourneyTests
         Assert.Equal((90, 7), (back.Clocks[10], back.Clocks[101]));
         Assert.Equal(new[] { 3, 5 }, back.Opened.Order());
         Assert.Equal(new[] { 8 }, back.Lit);
-        back.Restore(null); // un salvataggio di prima che ci fosse
+        back.Restore(null); // a save from before it existed
         Assert.Equal((0, 0, 0), (back.Clocks.Count, back.Opened.Count, back.Lit.Count));
     }
 
@@ -81,8 +81,8 @@ public class JourneyTests
     public void Charon_asks_more_as_time_goes_by(int level, int seconds, float factor, int price) => Assert.Equal(price, Charon.Price(level, seconds, factor));
 
     [Theory]
-    [InlineData(165, false, "ProcCharonRequestFirst")] // anche senza un soldo: dice che aspetterà
-    [InlineData(0, false, null)] // i due carcerieri non chiedono niente
+    [InlineData(165, false, "ProcCharonRequestFirst")] // even without a penny: it says it will wait
+    [InlineData(0, false, null)] // the two jailers ask for nothing
     [InlineData(0, true, "ProcCharonRequestFirst")]
     public void He_asks_as_soon_as_one_is_back(int debt, bool coins, string? asks) => Assert.Equal(asks, Charon.Collects(debt, coins));
 

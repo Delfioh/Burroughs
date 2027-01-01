@@ -6,38 +6,38 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>I tasti che servono davanti a un passaggio: A, la croce su e giù, B.</summary>
+/// <summary>The buttons used in front of a passage: A, D-pad up and down, B.</summary>
 [Flags]
 public enum Press { None = 0, Act = 1, Up = 2, Down = 4, Back = 8, Left = 16, Right = 32 }
 
-/// <summary>I gesti di chi passa: il numero è quello dell'animazione.</summary>
+/// <summary>The gestures of whoever passes: the number is that of the animation.</summary>
 public enum Gesture { Stand = 0, Jump = 5, Swept = 6, Land = 7, Crawl = 8, Leap = 13, Reach = 14, Ascend = 15, Descend = 16, Walk = 18, Climb = 21, Rise = 27, LookUp = 28, LookDown = 29 }
 
-/// <summary>Che cosa si sente in un passo: un fruscio di panni, un piede, lo stacco di un salto con la voce, l'atterraggio con la voce, chi si attacca a una scala, un suo piolo, il vuoto in cui si cade, una colonna di luce che si accende, un varco che tira, e chi ci finisce dentro.</summary>
+/// <summary>What is heard in a step: a rustle of clothes, a foot, the takeoff of a jump with the voice, the landing with the voice, grabbing a ladder, one of its rungs, the void you fall into, a column of light coming on, a passage that pulls, and someone ending up inside it.</summary>
 public enum Noise { None, Rustle, Foot, Leaves, Lands, Grips, Rung, Plunges, Lifts, Pulls, Swept }
 
-/// <summary>Dove finisce in alto una scala a pioli, e da che parte ha la faccia.</summary>
+/// <summary>Where a ladder ends at the top, and which way it faces.</summary>
 public sealed record Ladder(int Map, int Part, Vector3 Top, float Facing)
 {
-    /// <summary>La più vicina; chi sale vuole la cima almeno 20 sopra di sé (0x002C8B2C).</summary>
+    /// <summary>The closest one; whoever goes up wants the top at least 20 above them (0x002C8B2C).</summary>
     public static Ladder? Near(IEnumerable<Ladder>? all, Vector3 from, bool up) =>
         all?.Where(l => !up || l.Top.Y >= from.Y + 20).MinBy(l => (int)Vector3.Distance(l.Top, from));
 
-    /// <summary>Le figure 2 e 10, che sono scale, e il segno 102, che sta dove la scala è già nel modello del luogo.</summary>
+    /// <summary>Figures 2 and 10, which are ladders, and mark 102, which is where the ladder is already in the model of the place.</summary>
     public static IEnumerable<Ladder> Of(IEnumerable<Board> all, int map, int part) =>
         all.Where(b => b.Map == map && b.Part == part && b.Figure is (2 or 10 or 102)).Select(b => new Ladder(map, part, b.At, b.Facing));
 }
 
 /// <summary>
-/// Chi passa da un punto all'altro della mappa, trenta passi al secondo. Una porta si apre con A e un confine si attraversa e basta;
-/// davanti a un cunicolo, un bordo o un salto invece ci si mette prima in posa, con la croce giù o su (letto in 0x001B9670), e poi A passa
-/// o B rinuncia. I tempi e le inquadrature sono misurati in Pocky, passaggio per passaggio.
+/// Someone passing from one point of the map to another, thirty steps a second. A door opens with A and a boundary is simply crossed;
+/// in front of a crawlway, a ledge or a jump instead you first take up a pose, with D-pad down or up (read in 0x001B9670), and then A goes
+/// or B gives up. The timings and the framings are measured in the original, passage by passage.
 /// </summary>
 public sealed class Passage
 {
     private enum Stage { Posing, Waiting, Going, Arriving, Leaving, Done }
 
-    /// <summary>In che passo del gesto comincia il buio, quando si cambia posto e quanto dopo si torna liberi.</summary>
+    /// <summary>At which step of the gesture the dark begins, when the place changes and how long after you are free again.</summary>
     private readonly record struct Course(Gesture Gesture, int Dark, int Cross, Gesture Arrival, int Free, int Begins);
     private static readonly Course
         Walking = new(Gesture.Walk, 1, 18, Gesture.Stand, 1, 0),
@@ -55,41 +55,41 @@ public sealed class Passage
 
     private const int Turns = 2, Frames = 10, Asks = 6, Gives = 7, LeavesGround = 21, Climbs = 12, Steps = 9, FrameStays = 7;
     /// <summary>
-    /// Il salto fra due bordi dura 41 passi (0x001BE850): dieci di rincorsa, 18 in volo, poi l'atterraggio (0x002719E8). Il posto va in linea
-    /// retta (0x002C9AD8): quanto si alza lo dice l'animazione.
+    /// The jump between two ledges lasts 41 steps (0x001BE850): ten of run-up, 18 in the air, then the landing (0x002719E8). The position goes in a straight
+    /// line (0x002C9AD8): how high it rises is told by the animation.
     /// </summary>
     private const int LeapLasts = 41, LeapRises = 11, LeapFlies = 18;
 
     /// <summary>
-    /// Quanto cresce il buio a ogni passo, e quanto cala: 16 su 255 (letto nella memoria di Pocky, *(0x447A78)+0x34; lo accende 0x00273A98). Dopo una
-    /// porta o un confine si è liberi subito, e la luce torna mentre si cammina.
+    /// How much the dark grows at each step, and how much it drops: 16 out of 255 (read in the memory of the original, *(0x447A78)+0x34; it is switched on by 0x00273A98). After a
+    /// door or a boundary you are free at once, and the light comes back while you walk.
     /// </summary>
     public const float Dims = 16 / 255f;
 
     /// <summary>
-    /// Una scala a pioli (i tipi 23 e 24: stati 21 e 13, 0x002D47C8 e 0x002E9B20), ventiquattro in tutto, fatte tutte e due le vie. Al secondo passo ci si trova attaccati:
-    /// salendo 250 sotto la sua cima e 25 fuori, scendendo 142 sotto e 36. Poi due unità a passo finché è buio.
+    /// A rung ladder (types 23 and 24: states 21 and 13, 0x002D47C8 and 0x002E9B20), twenty-four in all, done both ways. At the second step you find yourself attached:
+    /// going up 250 below its top and 25 out, going down 142 below and 36. Then two units a step as long as it is dark.
     /// </summary>
     private const int Clings = 2, Climbed = 2, Below = 250, Under = 142, Outward = 25, Backward = 36;
     private readonly Ladder? _ladder;
-    /// <summary>Quale dei quattro suoni di un piolo.</summary>
+    /// <summary>Which of the four sounds of a rung.</summary>
     public int Rung => _time - Clings & 3;
 
     /// <summary>
-    /// Una colonna di luce (il tipo 25, mappa 29; stato 35, 0x00272ED4): Flynn ci sta in mezzo e dopo dodici passi sale, prima piano e poi svelto. Il gioco ha i posti in una tabella di 98 numeri
-    /// (0x0040482C): è una salita dolce ai due capi di 977 unità in 119 passi, di cui si vede la prima parte.
+    /// A column of light (type 25, map 29; state 35, 0x00272ED4): Flynn stands in the middle and after twelve steps rises, slowly at first and then fast. The game has the positions in a table of 98 numbers
+    /// (0x0040482C): it is a climb of 977 units in 119 steps, eased at both ends, of which the first part is seen.
     /// </summary>
     private const int Lights = 12, Climbing98 = 98, Eases = 119;
     private const float Heaven = 977.2f;
     /// <summary>
-    /// Un varco della mappa 22 (il tipo 26, stato 36, 0x00272FE4): tira Flynn al centro di un decimo per passo, poi se lo prende verso l'alto, di tre in più a ogni passo. Dalle zone 3 e 7, che stanno
-    /// a testa in giù, intanto la telecamera si rovescia; andandoci, all'arrivo è rovesciata e dopo trentacinque passi si raddrizza, dieci gradi per volta (0x00307B7C, 0x00307C40, 0x00307D20).
+    /// A passage of map 22 (type 26, state 36, 0x00272FE4): it pulls Flynn to the center by a tenth per step, then takes him upward, by three more at each step. From areas 3 and 7, which are
+    /// upside down, the camera flips over meanwhile; going to them, on arrival it is flipped and after thirty-five steps it straightens, ten degrees at a time (0x00307B7C, 0x00307C40, 0x00307D20).
     /// </summary>
     private const int Upturned = 35, Tilts = 10, Overturned = 67;
     private bool Inverted => Door.Part is 3 or 7;
-    /// <summary>Di quanti gradi è rovesciata la telecamera.</summary>
+    /// <summary>By how many degrees the camera is flipped.</summary>
     public float Roll { get; private set; }
-    /// <summary>Da che parte sta l'alto per la telecamera: gira attorno all'asse più vicino a dove guarda Flynn.</summary>
+    /// <summary>Which way is up for the camera: it turns around the axis closest to where Flynn is looking.</summary>
     public Vector3 Overhead
     {
         get
@@ -100,51 +100,51 @@ public sealed class Passage
     }
 
     /// <summary>
-    /// Un buco in cui buttarsi (il tipo 28, stato 17: 0x002EA4C0), dodici, tutti sulla mappa 21. Ci si ferma a 110; dopo A si salta dentro: in su di 8, poi 2 di meno a ogni passo, e in avanti un
-    /// quarantesimo per volta. Dodici passi dopo lo stacco si sente il vuoto (0x002EAAC8), dopo trentacinque il sipario si chiude in dieci, e al buio parte lo script del buco.
+    /// A hole to jump into (type 28, state 17: 0x002EA4C0), twelve, all on map 21. You stop at 110; after A you jump in: up by 8, then 2 less at each step, and forward by a
+    /// fortieth at a time. Twelve steps after the takeoff the void is heard (0x002EAAC8), after thirty-five the curtain closes in ten, and in the dark the hole's script starts.
     /// </summary>
     private const int Brink = 110, Whistles = 12, Closes = 35, Closing = 10;
     private readonly bool _hole;
 
     public Doorway Door { get; }
     public Landing To { get; }
-    /// <summary>L'arrivo è nella stessa zona: niente da caricare.</summary>
+    /// <summary>The landing is in the same area: nothing to load.</summary>
     public bool Near { get; }
 
     public Vector3 At { get; private set; }
     public float Facing { get; private set; }
     public Gesture Gesture { get; private set; }
-    /// <summary>Da 0 a 1.</summary>
+    /// <summary>From 0 to 1.</summary>
     public float Dark { get; private set; }
     public Vector3 Eye { get; private set; }
     public Vector3 Look { get; private set; }
-    /// <summary>La telecamera la muove il passaggio; altrimenti è quella di sempre, dietro a chi cammina.</summary>
+    /// <summary>The camera is moved by the passage; otherwise it is the usual one, behind the walker.</summary>
     public bool Framed { get; private set; }
-    /// <summary>Il cartello è aperto, e aspetta A.</summary>
+    /// <summary>The sign is open, and waits for A.</summary>
     public bool Asking => _stage == Stage.Waiting;
-    /// <summary>In posa davanti al passaggio, o già partito: il riquadro giallo si vede.</summary>
+    /// <summary>Posed in front of the passage, or already off: the yellow frame is visible.</summary>
     public bool Posed => _stage is Stage.Posing or Stage.Waiting || _stage == Stage.Going && (_ladder == null || _time < Clings) || _stage == Stage.Arriving && Near && _course.Gesture == Gesture.Jump && _time < FrameStays;
     /// <summary>
-    /// I segni della mappa vivono (0x49FB45): chi va a piedi, apre una porta o sale in una colonna di luce li spegne tutti finché non è di là; in posa, su una scala, in un salto o in un varco no,
-    /// e dalla cima di una scala si comincia già a esaminare quello di sopra.
+    /// The marks of the map are alive (0x49FB45): going on foot, opening a door or rising in a column of light turns them all off until you are on the other side; posing, on a ladder, in a jump or in a passage does not,
+    /// and from the top of a ladder you already start examining the one above.
     /// </summary>
     public bool Lively => _stage != Stage.Going || Door.Kind is not (DoorwayKind.Along or DoorwayKind.Up or DoorwayKind.Down or DoorwayKind.Door or DoorwayKind.Seal or DoorwayKind.Portal);
-    /// <summary>Si vedono quelli col cartello aperto (0x49FB46): si spengono al primo passo dopo A (0x002E8E5C, 0x002EA84C), al secondo su una scala (0x002D4C24), e tornano all'arrivo.</summary>
+    /// <summary>Those with their sign open are visible (0x49FB46): they go out at the first step after A (0x002E8E5C, 0x002EA84C), at the second on a ladder (0x002D4C24), and come back on arrival.</summary>
     public bool Offered => _stage != Stage.Going || Door.Kind == DoorwayKind.Leap || _time < (_ladder != null ? Clings : 1);
-    /// <summary>In questo passo la telecamera taglia: niente sfumatura con dov'era.</summary>
+    /// <summary>In this step the camera cuts: no blending with where it was.</summary>
     public bool Cuts => _stage == Stage.Going && (_ladder != null && _time == Clings || Door.Kind == DoorwayKind.Portal && _time == 1);
-    /// <summary>Da che parte guarda chi è in posa.</summary>
+    /// <summary>Which way the posing walker looks.</summary>
     public float Away => _away;
-    /// <summary>Vero in un passo solo: chi disegna carica l'altra zona e mette Flynn all'arrivo.</summary>
+    /// <summary>True in one step only: whoever draws loads the other area and puts Flynn at the landing.</summary>
     public bool Crossing { get; private set; }
-    /// <summary>Che cosa si sente in questo passo.</summary>
+    /// <summary>What is heard in this step.</summary>
     public Noise Noise { get; private set; }
-    /// <summary>In questo passo si alza la polvere attorno ai piedi (0x0027FD54).</summary>
+    /// <summary>In this step the dust rises around the feet (0x0027FD54).</summary>
     public bool Dusty { get; private set; }
-    /// <summary>Atterrando la terra trema: per quanti passi e quanto (0x002E97CC, 0x00271E88). Zero se non succede niente.</summary>
+    /// <summary>On landing the ground shakes: for how many steps and how much (0x002E97CC, 0x00271E88). Zero if nothing happens.</summary>
     public (int Steps, int By) Shock { get; private set; }
     public bool Over => _stage == Stage.Done;
-    /// <summary>Se è passato, o se ci ha ripensato.</summary>
+    /// <summary>Whether it went through, or had second thoughts.</summary>
     public bool Through { get; private set; }
 
     private Stage _stage;
@@ -152,8 +152,8 @@ public sealed class Passage
     private readonly Course _course;
     private readonly Vector3 _pose;
     /// <summary>
-    /// Un tombino (0x00280054): non ha un lato suo, lo si guarda da dove si è. Il gioco vorrebbe mettere chi arriva a un metro dal buco, trenta a passo, ma smette
-    /// appena la spinta dei muri tocca qualcosa (0x0027F6FC), e il pavimento c'è sempre: ne fa uno solo. Misurato in Pocky da due distanze. Gesto e buio sono quelli del cunicolo.
+    /// A manhole (0x00280054): it has no side of its own, you look at it from where you are. The game would like to put whoever arrives one meter from the hole, thirty per step, but it stops
+    /// as soon as the push of the walls touches something (0x0027F6FC), and the floor is always there: it takes only one. Measured in the original from two distances. Gesture and dark are those of the crawlway.
     /// </summary>
     private readonly bool _manhole;
     private const int Stride = 30, Nearby = 60, Aside = 100, Drifts = 300, Settled = 8;
@@ -165,10 +165,10 @@ public sealed class Passage
     private readonly Ground? _ground;
     private readonly Vector3 _eyeOld, _lookOld;
 
-    /// <summary>Che cosa succede premendo un tasto davanti a questo punto; null se non è cosa sua.</summary>
+    /// <summary>What happens on pressing a button in front of this point; null if it is none of its business.</summary>
     public static Passage? Begin(Doorway door, Landing? to, Press press, Walker walker, FieldCamera camera, Ground? ground = null, IEnumerable<Ladder>? ladders = null)
     {
-        if (door.Kind == DoorwayKind.Hole) to = new Landing(door.Map, door.Part, 0, door.At, door.Facing); // dove si finisce lo sa il suo script
+        if (door.Kind == DoorwayKind.Hole) to = new Landing(door.Map, door.Part, 0, door.At, door.Facing); // where you end up is known by its script
         if (to == null) return null;
         bool begins = door.Kind switch
         {
@@ -188,14 +188,14 @@ public sealed class Passage
         (Door, To, Near) = (door, to, door.ToMap == door.Map && door.ToPart == door.Part);
         (At, Facing) = (walker.Shown, walker.Facing);
         (Eye, Look, _eyeFrom, _lookFrom) = (camera.Eye, camera.Look, camera.Eye, camera.Look);
-        _away = door.Kind != DoorwayKind.Leap ? Turn.Whole(door.Facing + 180) // chi salta guarda dove arriva (0x002C9B24)
+        _away = door.Kind != DoorwayKind.Leap ? Turn.Whole(door.Facing + 180) // the jumper looks where they land (0x002C9B24)
             : Turn.Whole(MathF.Atan2(to.At.X - walker.Shown.X, to.At.Z - walker.Shown.Z) / Turn.Radians);
         _hole = door.Kind == DoorwayKind.Hole;
         _manhole = _hole || door.Kind == DoorwayKind.CrawlToo;
         float came = Vector3.Distance(walker.Body, door.At) < Nearby ? walker.Facing : walker.Heading;
         if (_manhole) _away = Turn.Whole(MathF.Atan2(door.At.X - walker.Body.X, door.At.Z - walker.Body.Z) / Turn.Radians);
         var ahead = Turn.Forward(_away);
-        // Quanto prima del punto ci si ferma, in posa.
+        // How far before the point you stop, posing.
         _pose = door.At - ahead * (door.Kind switch { DoorwayKind.Crawl => 40, DoorwayKind.Climb or DoorwayKind.ClimbFar => 25, _ => 0 });
         if (door.Kind is DoorwayKind.ClimbFar or DoorwayKind.DropFar) _ladder = Ladder.Near(ladders, _pose, door.Kind == DoorwayKind.ClimbFar);
         if (_hole) (_came, _pose) = (door.At - ahead * Brink, door.At - ahead * Brink);
@@ -214,7 +214,7 @@ public sealed class Passage
                 break;
             case DoorwayKind.Along or DoorwayKind.Up or DoorwayKind.Down:
                 (_course, _stage) = (Walking, Stage.Going);
-                // Dritto lungo il passaggio, fino a un metro oltre: arriva sempre più piano, e intanto si fa buio.
+                // Straight along the passage, up to a meter beyond: it arrives slower and slower, and meanwhile it gets dark.
                 _target = walker.Shown + ahead * (Vector3.Dot(door.At - walker.Shown, ahead) + 100);
                 break;
             case DoorwayKind.Door or DoorwayKind.Seal:
@@ -246,7 +246,7 @@ public sealed class Passage
             case Stage.Posing or Stage.Waiting: Pose(press); break;
             case Stage.Going: Go(); break;
             case Stage.Arriving:
-                // Chi si rialza riaccende la luce appena arrivato (stati 0x68-0x6B), chi scende da una scala la aspetta quattro passi (0x001BF0D8).
+                // Whoever gets up turns the light back on as soon as they arrive (states 0x68-0x6B), whoever comes down a ladder waits four steps for it (0x001BF0D8).
                 if (_course.Arrival == Gesture.Stand ? _ladder == null : _time > 1) Dark = MathF.Max(0, Dark - Dims);
                 if (Door.Kind == DoorwayKind.Warp && _time > Upturned) Roll = MathF.Max(0, Roll - Tilts);
                 Settles();
@@ -260,8 +260,8 @@ public sealed class Passage
     }
 
     /// <summary>
-    /// I rumori di chi arriva: chi cade fa polvere al terzo passo e il tonfo al sesto se ha cambiato zona, tutto al terzo se è nella stessa; chi si è
-    /// arrampicato e chi esce da un cunicolo si rialza subito, uno col tonfo e l'altro coi panni (0x002722BC, 0x00272214).
+    /// The noises of whoever arrives: whoever falls raises dust at the third step and thuds at the sixth if they changed area, all at the third if in the same one; whoever
+    /// climbed and whoever comes out of a crawlway get up at once, one with the thud and the other with the clothes (0x002722BC, 0x00272214).
     /// </summary>
     private void Settles()
     {
@@ -291,14 +291,14 @@ public sealed class Passage
             var (eye, look) = Close();
             Frame(_eyeFrom, _lookFrom, eye, look, _time / (float)Frames);
         }
-        if (_time < Asks) return; // tre passi di posa, e dal quarto ascolta (0x002802F4, uguale nelle altre sei; misurato in Pocky al tombino)
+        if (_time < Asks) return; // three steps of posing, and from the fourth it listens (0x002802F4, the same in the other six; measured in the original at the manhole)
         _stage = Stage.Waiting;
         if (press.HasFlag(Press.Act))
         {
             (_short, _askew, _posed) = (At - _pose, Turn.Between(_away, Facing), _time);
             (_stage, _time) = (Stage.Going, 0);
             (_eyeSeen, _lookSeen) = (_eyeFrom, _lookFrom);
-            if (!_manhole) (_eyeFrom, _lookFrom) = (Eye, Look); // sul tombino l'inquadratura va avanti per conto suo
+            if (!_manhole) (_eyeFrom, _lookFrom) = (Eye, Look); // on the manhole the framing goes on by itself
         }
         else if (press.HasFlag(Press.Back))
         {
@@ -307,14 +307,14 @@ public sealed class Passage
         }
     }
 
-    /// <summary>Quanto si accosta a ogni passo: un terzo di quel che manca, in altezza un sesto (0x002E8BA0, 0x00280054).</summary>
+    /// <summary>How much it draws near at each step: a third of what is left, in height a sixth (0x002E8BA0, 0x00280054).</summary>
     private static readonly Vector3 Nears = new(1 / 3f, 1 / 6f, 1 / 3f);
-    /// <summary>Quanto mancava alla posa quando si è premuto A: continua ad accostarsi e a girarsi anche dopo (0x00280BF8).</summary>
+    /// <summary>How far from the pose it still was when A was pressed: it keeps drawing near and turning afterwards too (0x00280BF8).</summary>
     private Vector3 _short, _eyeSeen, _lookSeen;
     private float _askew;
     private int _posed;
 
-    /// <summary>Da un punto della posa: a destra, in alto, avanti.</summary>
+    /// <summary>From a point of the pose: to the right, up, forward.</summary>
     private Vector3 From(float side, float up, float ahead)
     {
         var way = Turn.Forward(_away);
@@ -322,8 +322,8 @@ public sealed class Passage
     }
 
     /// <summary>
-    /// Sul tombino (0x00307DE4): in otto passi guarda da dov'era Flynn prima di muoversi, poi in trecento sale di quaranta, abbassa lo sguardo di dieci e va dov'è ora.
-    /// Non si ferma nemmeno dopo A. Ogni posto riletto in Pocky.
+    /// On the manhole (0x00307DE4): in eight steps it looks from where Flynn was before moving, then in three hundred it rises by forty, lowers its gaze by ten and goes where the walker is now.
+    /// It does not stop even after A. Every position was read back in the original.
     /// </summary>
     private void Peer()
     {
@@ -335,7 +335,7 @@ public sealed class Passage
     private int _watched;
     private readonly Vector3 _came;
 
-    /// <summary>L'inquadratura della posa, da dietro la spalla.</summary>
+    /// <summary>The framing of the pose, from over the shoulder.</summary>
     private (Vector3 Eye, Vector3 Look) Close() => _course.Gesture switch
     {
         Gesture.Crawl => (From(-121, 200, -70), From(0, 70, 120)),
@@ -355,7 +355,7 @@ public sealed class Passage
         (_short, _askew) = (_short.Length() < 0.01f ? default : _short - _short * Nears, MathF.Abs(_askew) * 2 / 3 < 1 ? 0 : _askew * 2 / 3);
         Goes();
         if (_stage != Stage.Going) return;
-        if (_ladder != null && _time >= Clings) (_short, _askew) = (default, 0); // sulla scala il posto è un altro
+        if (_ladder != null && _time >= Clings) (_short, _askew) = (default, 0); // on the ladder the position is another one
         (At, Facing) = (At + _short, Turn.Whole(Facing + _askew));
     }
 
@@ -366,7 +366,7 @@ public sealed class Passage
         switch (_course.Gesture)
         {
             case Gesture.Walk:
-                if (_time == Steps) Noise = Noise.Foot; // il fotogramma 8 della camminata (0x00274550)
+                if (_time == Steps) Noise = Noise.Foot; // frame 8 of the walk (0x00274550)
                 var to = At + (_target - At) * new Vector3(0.125f, 0, 0.125f);
                 if (_ground != null)
                 {
@@ -390,7 +390,7 @@ public sealed class Passage
                 break;
             case Gesture.Crawl:
                 if (_time == _course.Begins) Noise = Noise.Rustle;
-                if (!_manhole && _posed + _time <= Frames && Close() is var (eye, look)) Frame(_eyeSeen, _lookSeen, eye, look, (_posed + _time) / (float)Frames); // finisce di avvicinarsi
+                if (!_manhole && _posed + _time <= Frames && Close() is var (eye, look)) Frame(_eyeSeen, _lookSeen, eye, look, (_posed + _time) / (float)Frames); // it finishes moving closer
                 break;
             case Gesture.Climb:
                 if (_time == Climbs) (Noise, Dusty) = (Noise.Leaves, true);
@@ -420,7 +420,7 @@ public sealed class Passage
 
     private void Pull()
     {
-        int swept = _time - (Door.Part == 3 ? 24 : 16); // due passi più in là di quando comincia a tirare in su
+        int swept = _time - (Door.Part == 3 ? 24 : 16); // two steps later than when it starts pulling upward
         if (_time == 1) return;
         if (swept <= -7) Facing = Turn.Whole(Facing + Turn.Between(Facing, _away) * (1 / 3f));
         if (swept == -7) Noise = Noise.Pulls;
@@ -428,7 +428,7 @@ public sealed class Passage
         if (swept == 4) Noise = Noise.Swept;
         At += (Door.At - At) * new Vector3(0.1f, swept < -6 ? 0.1f : 0, 0.1f) + new Vector3(0, Math.Max(0, swept) * 3, 0);
         if (Inverted && _time > 2) Roll = Math.Min(180, Roll + Tilts);
-        // La telecamera è quella di quando si cammina: lo sguardo resta su di lui, l'occhio in alto recupera un terzo di quanto manca (misurato in Pocky, al decimo di unità).
+        // The camera is the walking one: the gaze stays on the character, the raised eye recovers a third of what is left (measured in the original, to a tenth of a unit).
         var shift = At - _target;
         float height = Eye.Y + (_eyeOld.Y + shift.Y - Eye.Y) / 3;
         (Eye, Look) = (_eyeOld + shift with { Y = height - _eyeOld.Y }, _lookOld + shift);
@@ -445,8 +445,8 @@ public sealed class Passage
     }
 
     /// <summary>
-    /// Su o giù per la scala. La telecamera taglia: salendo sta 200 dietro e guarda 200 sopra chi sale, mai più bassa di com'era in posa (0x001F8C1C); scendendo sta 350 sopra
-    /// e guarda giù (0x0021B90C). Poi gli va dietro, ogni volta di metà di quanto manca (0x00282314).
+    /// Up or down the ladder. The camera cuts: going up it stays 200 behind and looks 200 above the climber, never lower than it was in the pose (0x001F8C1C); going down it stays 350 above
+    /// and looks down (0x0021B90C). Then it follows, each time by half of what is left (0x00282314).
     /// </summary>
     private void Rungs(bool up)
     {
@@ -476,12 +476,12 @@ public sealed class Passage
         if (flight <= 0) return;
         if (flight == 1) (Noise, Dusty) = (Noise.Leaves, true);
         _flown = Math.Min(40, flight - 1);
-        // Un salto vero: sale di 15 al primo passo, poi 2 di meno ogni volta. In avanti arriverebbe a destinazione in quaranta passi.
+        // A real jump: up by 15 at the first step, then 2 less each time. Forward it would reach the destination in forty steps.
         float share = MathF.Min(1, (flight - 1) / 40f);
         var flat = Near ? To.At - _pose : Turn.Forward(_away) * 250;
         At = _pose + new Vector3(flat.X * share, 16 * flight - flight * flight, flat.Z * share);
         if (!Near) return;
-        // Da qui la telecamera gli va dietro dall'alto.
+        // From here the camera follows from above.
         var way = Turn.Forward(_away);
         var (eye, look) = (At + way * 15 + new Vector3(0, 280, 0), At + way * 126 + new Vector3(0, 60, 0));
         float close = MathF.Min(1, flight / 8f);

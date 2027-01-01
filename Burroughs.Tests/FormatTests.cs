@@ -11,7 +11,7 @@ public class FormatTests
 {
     private static NkdwPart Piece(int layer, float x, float u, int alpha = 100) => new(x, 0, 10, 10, u, 0, 10, 10, 0, alpha, layer, false);
 
-    /// <summary>Fra due pose: chi tiene il disegno si sposta; chi è ridisegnato si scambia, e in mezzo uno dei due è sempre intero.</summary>
+    /// <summary>Between two poses: whoever keeps the drawing moves; whoever is redrawn is swapped, and in between one of the two is always whole.</summary>
     [Fact]
     public void Between_two_poses_the_pieces_move_and_the_redrawn_ones_trade_places()
     {
@@ -23,13 +23,13 @@ public class FormatTests
         Assert.Equal(old, At(0).Parts);
         Assert.Equal((2f, 110f), (At(0.5f).Key.X, At(0.5f).Key.ScaleY));
         Assert.Equal(4, At(0.5f).Parts[0].X);
-        Assert.Equal(new[] { 0f, 20, 40 }, At(0.4f).Parts.Select(p => p.U)); // il ridisegnato non è ancora entrato
+        Assert.Equal(new[] { 0f, 20, 40 }, At(0.4f).Parts.Select(p => p.U)); // the redrawn one has not entered yet
         for (float t = 0.02f; t < 1; t += 0.02f) Assert.Equal(100, At(t).Parts.Where(p => p.Layer == 1).Max(p => p.Alpha));
         Assert.InRange(At(0.99f).Parts.Single(p => p.Layer == 2).Alpha, 0, 5);
         Assert.InRange(At(0.99f).Parts.Single(p => p.Layer == 3).Alpha, 95, 100);
     }
 
-    /// <summary>Uno stesso disegno rimesso molto più in là non attraversa lo schermo.</summary>
+    /// <summary>A same drawing put back much farther away does not cross the screen.</summary>
     [Fact]
     public void A_piece_put_back_far_away_does_not_fly_there()
     {
@@ -88,7 +88,7 @@ public class FormatTests
     [Fact]
     public void ScriptConValoriLunghi()
     {
-        // Il valore di PushI somiglia a un'istruzione Comm: non va contato.
+        // The value of PushI looks like a Comm instruction: it must not be counted.
         var script = Flw0File.Parse(Fake.Flw0("main", (Op.PushI, 0, 0x00050008), (Op.Comm, 12, 0), (Op.PushIS, 9, 0), (Op.End, 0, 0)));
         Assert.Equal("main", script.Procedures.Single().Name);
         Assert.Equal(new[] { Op.PushI, Op.Comm, Op.PushIS, Op.End }, script.Code.Select(i => i.Op));
@@ -136,7 +136,7 @@ public class FormatTests
         Assert.True(shadow.Shadow);
         Assert.Equal((10f, -20f, 40, 0), (shadow.X, shadow.Y, shadow.Alpha, shadow.Layer));
         Assert.False(enemy.Poses[1].Single().Shadow);
-        // 1 fino a 10, 0 fino a 30, e a 30 si ricomincia.
+        // 1 up to 10, 0 up to 30, and at 30 it starts over.
         Assert.Equal(new[] { 1, 1, 0, 0, 1, 0 }, new[] { 0, 9.9, 10, 29.9, 30, 41 }.Select(t => enemy.At(0, t).Pose));
     }
 
@@ -161,7 +161,7 @@ public class FormatTests
         var row = new byte[28];
         row[12] = 249;
         row[14] = 1;
-        row[24] = 5; // ciò che viene dopo non è un nemico
+        row[24] = 5; // what comes after is not an enemy
         Assert.Equal(new[] { 249, 1 }, Formation.Read(7, row).Demons);
     }
 
@@ -197,7 +197,7 @@ public class FormatTests
         Assert.Equal(150, one.Slides);
         Assert.Equal((265, -7f, 7f), (one.Places[0].Demon, one.Places[0].Position.X, one.Places[1].Position.X));
         Assert.Throws<InvalidDataException>(() => Arrangement.Parse(f.AsSpan(0, 200)));
-        // un pixel del nemico è un pixel dello schermo: 240 ne coprono tutta l'altezza inquadrata
+        // one pixel of the enemy is one pixel of the screen: 240 cover the whole framed height
         Assert.Equal(2 * 44.5 * Math.Tan(17.5 * Math.PI / 180), 240 * BattleCamera.UnitsPerPixel(0), 3);
     }
 

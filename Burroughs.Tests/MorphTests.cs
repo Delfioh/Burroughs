@@ -11,7 +11,7 @@ public class MorphTests
 {
     private const int Side = 128;
 
-    /// <summary>Una sbarra di 40 per 8, mezza rossa e mezza blu, girata di tanto attorno al centro di un ritaglio di 48.</summary>
+    /// <summary>A 40 by 8 bar, half red and half blue, rotated by a given amount around the center of a 48 clip.</summary>
     private static void Bar(byte[] to, int left, double turn)
     {
         for (int y = 0; y < 48; y++)
@@ -27,14 +27,14 @@ public class MorphTests
     private static NkdwPart Part(int u, int layer = 0) => new(100, 50, 48, 48, u, 0, 48, 48, 0, 100, layer, false);
 
     [Fact]
-    public void Un_braccio_girato_si_piega_fin_dove_e_arrivato()
+    public void A_turned_arm_bends_as_far_as_it_has_got()
     {
         var dots = new byte[Side * Side * 4];
         Bar(dots, 0, 0); Bar(dots, 64, 0.5);
         var step = NkdwFile.Pair(new[] { Part(0) }, new[] { Part(64) }, dots, Side, Side);
         Assert.Equal(0, step.To[0]);
         var (there, _) = Assert.NotNull(step.Ways[0]);
-        // a metà del pezzo destro: verso la punta i colori sono tutti uguali e il posto esatto non si può sapere
+        // in the middle of the right piece: toward the tip the colors are all the same and the exact place cannot be known
         int i = (int)Math.Round(35.5 / 48 * (there.Across - 1)), j = (there.Down - 1) / 2, n = j * there.Across + i;
         double x = i * 48.0 / (there.Across - 1) - 23.5, y = j * 48.0 / (there.Down - 1) - 23.5;
         Assert.InRange(there.X[n] - (x * Math.Cos(0.5) - y * Math.Sin(0.5) - x), -2, 2);
@@ -42,11 +42,11 @@ public class MorphTests
     }
 
     [Fact]
-    public void Lo_strato_non_basta_a_dire_chi_e_chi()
+    public void The_layer_alone_does_not_tell_who_is_who()
     {
         var dots = new byte[Side * Side * 4];
         Bar(dots, 0, 0); Bar(dots, 64, 0.3);
-        // nella seconda posa gli strati sono scambiati, ma uno tiene il suo disegno
+        // in the second pose the layers are swapped, but one keeps its drawing
         var (still, moved) = (Part(0) with { X = 300 }, Part(0));
         var step = NkdwFile.Pair(new[] { still with { Layer = 1 }, moved with { Layer = 2 } }, new[] { Part(64, 1), still with { Layer = 2 } }, dots, Side, Side);
         Assert.Equal(new[] { 1, 0 }, step.To);
@@ -55,7 +55,7 @@ public class MorphTests
     }
 
     [Fact]
-    public void In_mezzo_i_due_disegni_sono_piegati_e_ai_capi_no()
+    public void In_the_middle_both_drawings_are_bent_and_at_the_ends_they_are_not()
     {
         var dots = new byte[Side * Side * 4];
         Bar(dots, 0, 0); Bar(dots, 64, 0.5);
@@ -68,14 +68,14 @@ public class MorphTests
         NkdwFile.Tween(default, default, old, next, 0.5f, parts, step);
         Assert.Equal(new[] { 0.5f, 0.5f }, parts.Select(p => p.Bent));
         Assert.All(parts, p => Assert.NotNull(p.Bend));
-        Assert.Equal(100, parts[0].Alpha); // finché il nuovo non copre, il vecchio si vede tutto
+        Assert.Equal(100, parts[0].Alpha); // until the new one covers it, the old one is fully visible
     }
 
     [Fact]
-    public void La_fascia_del_turno_sui_passi_interi_e_quella_del_gioco()
+    public void The_turn_band_matches_the_game_on_whole_steps()
     {
         for (int step = -1; step < 60; step++) Assert.Equal(Banners.BandAt(step), Banners.BandBetween(step, 0));
-        Assert.Equal(200, Banners.BandBetween(10, 0.5f).Value.Words.Shift); // la scritta arriva di colpo
+        Assert.Equal(200, Banners.BandBetween(10, 0.5f).Value.Words.Shift); // the words arrive all at once
         Assert.InRange(Banners.BandBetween(3, 0.5f).Value.Height, Banners.BandAt(3).Value.Height + 0.01f, Banners.BandAt(4).Value.Height - 0.01f);
     }
 }

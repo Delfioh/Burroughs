@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Gli avvisi della battaglia, e gli attacchi che indeboliscono: ciò che dicono viene da ciò che fanno.</summary>
+/// <summary>The battle notices, and the attacks that weaken: what they say comes from what they do.</summary>
 public class NoticesTests
 {
     private static Fighter One(string name = "x", bool enemy = false) => new()
@@ -58,7 +58,7 @@ public class NoticesTests
         Assert.Equal(notice, BattleNotices.Turn(f, will, will == Will.Whim, (0, 0)));
     }
 
-    /// <summary>Con Flynn a terra lo dicono solo i demoni, e solo se non hanno di peggio (0x003C0788).</summary>
+    /// <summary>With Flynn down only the demons say it, and only if they have nothing worse (0x003C0788).</summary>
     [Fact]
     public void FlynnATerra()
     {
@@ -83,7 +83,7 @@ public class NoticesTests
         Assert.Equal(BattleNotices.Done, BattleNotices.How(Jihad, Rules().Perform(who, Jihad, new[] { foe })));
         for (int i = 0; i < 3; i++) foe.Boosts[i] = -3;
         Assert.Equal(BattleNotices.Full, BattleNotices.How(Jihad, Rules().Perform(who, Jihad, new[] { foe })));
-        foe.Boosts[1] = 0; // basta che se ne muova una
+        foe.Boosts[1] = 0; // it is enough that one of them moves
         Assert.Equal(BattleNotices.Done, BattleNotices.How(Jihad, Rules().Perform(who, Jihad, new[] { foe })));
     }
 

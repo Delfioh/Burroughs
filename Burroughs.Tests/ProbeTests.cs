@@ -15,8 +15,8 @@ public class ProbeTests
         {
             string rom = Path.Combine(dir, "gioco", "romfs"), to = Path.Combine(dir, "uscita");
             var demon = new byte[148 * 3];
-            demon[148 + 3] = 12;           // livello
-            demon[148 * 2 + 3] = 200;      // livello impossibile
+            demon[148 + 3] = 12;           // level
+            demon[148 * 2 + 3] = 200;      // impossible level
             Put("battle/NKMBaseTable.tbb", Fake.Tbcr((148, demon), (168, new byte[168])));
             Put("battle/rotto.tbb", new byte[] { 1, 2, 3 });
             Put("event/e001/e001.bf", Fake.Flw0("main", (Op.Comm, 0x57, 0), (Op.End, 0, 0)));

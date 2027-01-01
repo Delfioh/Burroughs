@@ -4,12 +4,12 @@ using Burroughs.Battle;
 namespace Burroughs.Play;
 
 /// <summary>
-/// Ciò che gira attorno a un demone che insegna (WhisperEffect: nasce a 0x002F6734, si muove a 0x00203B98, si disegna a 0x0022404C). Due anelli di scritte che tremano, tre veli che girano
-/// piano, e cinque parole che si spostano e cambiano lingua. I numeri dei ritagli sono quelli del foglio "wisp", mille per texture.
+/// What turns around a demon that is teaching (WhisperEffect: born at 0x002F6734, moves at 0x00203B98, drawn at 0x0022404C). Two rings of trembling writing, three veils turning
+/// slowly, and five words that move and change language. The clip numbers are those of the "wisp" sheet, a thousand per texture.
 /// </summary>
 public sealed class WhisperStorm
 {
-    /// <summary>Un ritaglio attorno al suo centro, sullo schermo di sopra. Gli angoli sono in radianti.</summary>
+    /// <summary>A clip around its center, on the top screen. Angles are in radians.</summary>
     public readonly record struct Piece(int Part, float X, float Y, float Scale, float Turn, float Seen);
 
     private readonly GameRandom _dice;
@@ -30,13 +30,13 @@ public sealed class WhisperStorm
         for (int i = 0; i < 5; i++) _roams[i].Word = dice.UpTo(Words[i].Length - 1);
     }
 
-    /// <summary>Finisce: ogni passo ne resta il settanta per cento (0x0020414C).</summary>
+    /// <summary>It ends: each step seventy percent of it remains (0x0020414C).</summary>
     public void Close() => _closes = true;
 
     private static readonly float[] Spins = { 0.1659259f, 0.1066667f };
     private const int Opens = 28, Grows = 328, Settles = 828;
 
-    // Da 0x0044DC68: dove passa ogni parola {passo, x, y, grandezza}, quando si vede {fino a, sì o no}, e quali parole sono.
+    // From 0x0044DC68: where each word passes {step, x, y, size}, when it is visible {up to, yes or no}, and which words they are.
     private static readonly (int At, float X, float Y, float Scale)[][] Ways =
     {
         new[] { (0, 267f, 102f, 1.2f), (34, 302f, 67f, 1.5f), (89, 345f, 47f, 1.8f) },
@@ -65,7 +65,7 @@ public sealed class WhisperStorm
             if (_age % 3 == 0) _shakes[i] = (200 + (Chance() - 0.5f) * 10, 128 + (Chance() - 0.5f) * 10);
             _ring[i] = Turned(_ring[i] + Spins[i]);
         }
-        if (_age >= Opens) _slow = Turned(_slow + 0.02844445f); // il primo velo si muove solo quando è pieno
+        if (_age >= Opens) _slow = Turned(_slow + 0.02844445f); // the first veil moves only when it is full
         _third = Turned(_third + 0.09756097f);
         for (int i = 0; i < 5; i++)
         {
@@ -83,7 +83,7 @@ public sealed class WhisperStorm
 
     private const float Unit = MathF.PI / 128;
 
-    /// <summary>I due anelli, che si sommano a ciò che coprono. Il primo è quello più carico.</summary>
+    /// <summary>The two rings, which add to what they cover. The first is the most loaded one.</summary>
     public Piece Ring(int i)
     {
         float scale = i == 0 ? _age >= 300 ? 1.9f : 1.7f + 0.2f * _age / 300 : _age >= 300 ? 1.75f : 1.55f + 0.25f * _age / 300;
@@ -91,8 +91,8 @@ public sealed class WhisperStorm
     }
 
     /// <summary>
-    /// I tre veli sopra agli anelli. Aperti i primi due, il gioco toglie i ventotto passi dopo aver moltiplicato e non prima (0x00204040, 0x00204070): la luce del primo fa un gradino, e la grandezza del secondo
-    /// riparte da poco meno di cinque. È così.
+    /// The three veils above the rings. Once the first two are open, the game subtracts the twenty-eight steps after multiplying and not before (0x00204040, 0x00204070): the light of the first makes a jump, and the size of the second
+    /// restarts from just under five. That is how it is.
     /// </summary>
     public Piece Veil(int i)
     {
@@ -106,7 +106,7 @@ public sealed class WhisperStorm
         return new(part, 200, 128, scale, turn * Unit, seen * Seen);
     }
 
-    /// <summary>Le parole, davanti a tutto; niente se in quel momento è spenta.</summary>
+    /// <summary>The words, in front of everything; nothing if at that moment it is off.</summary>
     public Piece? Word(int i)
     {
         var (n, blink, word, _) = _roams[i];

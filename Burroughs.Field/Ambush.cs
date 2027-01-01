@@ -7,30 +7,30 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Che cosa succede passando di lì.</summary>
+/// <summary>What happens when you pass that way.</summary>
 public enum AmbushKind
 {
-    /// <summary>L'allarme: tutti i nemici della zona si accorgono di Flynn insieme, e i lontani gli compaiono attorno (tabella 2, 0x002D29F4).</summary>
+    /// <summary>The alarm: all the enemies of the area notice Flynn at once, and the far ones appear around the character (table 2, 0x002D29F4).</summary>
     Alarm = 1,
-    /// <summary>Uno sbuca in un punto, e resta lì a guardare (tabella 3, 0x001F9020).</summary>
+    /// <summary>One pops out at a spot, and stays there watching (table 3, 0x001F9020).</summary>
     Burst = 2,
-    /// <summary>Uno salta addosso, da un muro o da un piano più alto (tabella 4, 0x001F90E4).</summary>
+    /// <summary>One jumps on you, from a wall or from a higher floor (table 4, 0x001F90E4).</summary>
     Leap = 3,
 }
 
 /// <summary>
-/// Un agguato preparato (map/all/MapEnemyTable.tbb, tabelle 2, 3 e 4; 24, 28 e 44 byte). Quasi sempre la prima volta è sicuro, e poi capita venti o trenta volte su cento.
+/// A prepared ambush (map/all/MapEnemyTable.tbb, tables 2, 3 and 4; 24, 28 and 44 bytes). The first time is almost always certain, and after that it happens twenty or thirty times in a hundred.
 /// </summary>
-/// <param name="Once">La bandiera che dice se è già scattato; 0 se non c'è una prima volta.</param>
-/// <param name="First">Quante volte su cento c'è, finché non è scattato, e quante dopo.</param>
-/// <param name="Wide">Quanto è largo il passaggio da attraversare; solo per chi sbuca.</param>
-/// <param name="Packed">I richiamati si stringono di più attorno a Flynn; solo per l'allarme.</param>
-/// <param name="To">Dove arriva chi salta, girato dove, in quanti passi e salendo di quanto.</param>
+/// <param name="Once">The flag that says whether it has already sprung; 0 if there is no first time.</param>
+/// <param name="First">How many times in a hundred it is there, until it has sprung, and how many afterwards.</param>
+/// <param name="Wide">How wide the passage to cross is; only for the one that pops out.</param>
+/// <param name="Packed">The summoned ones crowd closer around Flynn; only for the alarm.</param>
+/// <param name="To">Where the jumper lands, facing where, in how many steps and rising by how much.</param>
 public sealed record Ambush(AmbushKind Kind, int Map, int Part, int After, int Until, int Once, int First, int Later, float Wide, bool Packed, Vector3 From, float Facing, Vector3 To, float Landing, int Steps, float Rise)
 {
-    /// <summary>Il passaggio da oltrepassare, per chi sbuca: dov'è e da che parte si va.</summary>
+    /// <summary>The passage to cross, for the one that pops out: where it is and which way you go.</summary>
     public (Vector3 At, float Facing) Line { get; init; }
-    /// <summary>Dove si mette piede, per gli altri due.</summary>
+    /// <summary>Where you set foot, for the other two.</summary>
     internal GroundFace? Floor { get; init; }
 
     public static IEnumerable<Ambush> ReadAll(TbcrFile enemies)
@@ -54,7 +54,7 @@ public sealed record Ambush(AmbushKind Kind, int Map, int Part, int After, int U
             }
     }
 
-    /// <summary>Le zone dove, fra due bandiere della storia, di nemici qualunque non ne gira nessuno (tabella 1, 8 byte; 0x0021BFEC).</summary>
+    /// <summary>The areas where, between two story flags, no ordinary enemy roams at all (table 1, 8 bytes; 0x0021BFEC).</summary>
     public static bool Deserted(TbcrFile enemies, int map, int part, Func<int, bool> flag)
     {
         for (int i = 0; enemies.Tables.Count > 1 && i < enemies.Tables[1].RowCount; i++)
@@ -68,7 +68,7 @@ public sealed record Ambush(AmbushKind Kind, int Map, int Part, int After, int U
 }
 
 /// <summary>
-/// Gli agguati di una zona. Entrando si tira a sorte quali ci sono (0x002791FC, 0x0021DB28); poi ognuno scatta una volta sola.
+/// The ambushes of an area. On entering, a random roll decides which ones are there (0x002791FC, 0x0021DB28); then each springs only once.
 /// </summary>
 public sealed class Ambushes
 {
@@ -85,7 +85,7 @@ public sealed class Ambushes
         }
     }
 
-    /// <summary>Quelli scattati con questo passo, che non ci sono più. Uno per tipo: il gioco non ne guarda altri.</summary>
+    /// <summary>Those sprung with this step, which are then gone. One per kind: the game looks at no others.</summary>
     public IEnumerable<Ambush> Step(Vector3 body, Vector3 before, float facing)
     {
         foreach (var kind in new[] { AmbushKind.Burst, AmbushKind.Alarm, AmbushKind.Leap })
@@ -101,13 +101,13 @@ public sealed class Ambushes
 public sealed partial class Prowlers
 {
     private const float Far = 1500;
-    /// <summary>Chi può essere chiamato: non le guardie, e solo le sagome fino alla decima.</summary>
+    /// <summary>Who can be called: not the sentries, and only the shapes up to the tenth.</summary>
     private static bool Common(Prowler e) => e.Post == null && Slight(e);
-    /// <summary>Quanti sono già ricomparsi attorno a Flynn con questo allarme, e se stretti.</summary>
+    /// <summary>How many have already reappeared around Flynn with this alarm, and whether crowded.</summary>
     private int _around;
     private bool _packed;
 
-    /// <param name="eye">Da che parte guarda la telecamera: i richiamati si dispongono a ventaglio da lì.</param>
+    /// <param name="eye">Which way the camera looks: the summoned ones fan out from there.</param>
     public void Spring(Ambush a, float eye)
     {
         Eye = eye;
@@ -120,15 +120,15 @@ public sealed partial class Prowlers
             return;
         }
         if (All.FirstOrDefault(e => Common(e) && e.Mood == ProwlerMood.Hidden) is not { } one) return;
-        (one.Home, one.At, one.Facing, one.Jump) = (a.From, a.From, a.Facing, a); // da lì in poi casa sua è quella (0x001F90B0, 0x001F9258)
+        (one.Home, one.At, one.Facing, one.Jump) = (a.From, a.From, a.Facing, a); // from then on that is its home (0x001F90B0, 0x001F9258)
         Turn(one, a.Kind == AmbushKind.Leap ? ProwlerMood.Leaping : ProwlerMood.Bursting);
     }
 
-    /// <summary>L'angolo della telecamera a questo passo: chi compare più tardi si dispone su quello, non su quello di quando è scattato l'allarme.</summary>
+    /// <summary>The camera angle at this step: whoever appears later is placed by that one, not by the one from when the alarm sprang.</summary>
     public float Eye { get; set; }
 
     /// <summary>
-    /// 0x002DFAD4: un posto da cui si veda Flynn, alla sua altezza. Il primo in fondo alla vista, gli altri aprendosi a destra e a sinistra; dal quattordicesimo più vicini. Quattro tentativi.
+    /// 0x002DFAD4: a spot from which Flynn can be seen, at the same height. The first at the far end of the view, the others spreading right and left; from the fourteenth on, closer. Four attempts.
     /// </summary>
     private bool Gather(Prowler e, Vector3 hero)
     {
@@ -145,7 +145,7 @@ public sealed partial class Prowlers
         return false;
     }
 
-    /// <summary>Ha visto Flynn, o almeno sa dov'è.</summary>
+    /// <summary>It has seen Flynn, or at least knows where the player is.</summary>
     private void Spot(Prowler e, int time = 0)
     {
         Hunters++;
@@ -154,7 +154,7 @@ public sealed partial class Prowlers
         e.Time = time;
     }
 
-    /// <summary>0x0020C56C: chi era già in giro. Se da dov'è lo vede, parte; se no gli compare vicino.</summary>
+    /// <summary>0x0020C56C: one that was already around. If it can see Flynn from where it is, it starts off; otherwise it appears nearby.</summary>
     private void Rouse(Prowler e, Quarry hero)
     {
         Pass(e, ProwlerPose.Standing);
@@ -164,7 +164,7 @@ public sealed partial class Prowlers
     }
 
     /// <summary>
-    /// 0x0020C808: chi era nascosto. Vicino sbuca al suo posto, lontano compare attorno a Flynn. Se in giro ce n'è già troppi, o non c'è posto, resta nascosto (nel gioco finisce fra quelli fermi, ma senza figura).
+    /// 0x0020C808: one that was hidden. If near it pops out at its place, if far it appears around Flynn. If there are already too many around, or there is no room, it stays hidden (in the game it ends up among the idle ones, but with no figure).
     /// </summary>
     private void Heed(Prowler e, Quarry hero)
     {
@@ -177,7 +177,7 @@ public sealed partial class Prowlers
         (e.Time, e.Delay, e.Pose) = (1, 0, ProwlerPose.Rising);
     }
 
-    /// <summary>0x0020C69C: sbuca, e dopo venti passi, due di più per ognuno prima di lui, sa dov'è Flynn. Se in mezzo c'è un muro si ferma lì.</summary>
+    /// <summary>0x0020C69C: it pops out, and after twenty steps, two more for each one before it, it knows where Flynn is. If there is a wall in between it stops there.</summary>
     private void Answer(Prowler e, Quarry hero, int turn)
     {
         if (e.Time == 0)
@@ -190,7 +190,7 @@ public sealed partial class Prowlers
         if (Clear(hero.Shown, e.At, 35)) Spot(e); else Rest(e, 30);
     }
 
-    /// <summary>0x0020CCC8: venti passi, e poi resta di guardia.</summary>
+    /// <summary>0x0020CCC8: twenty steps, and then it stays on guard.</summary>
     private void Burst(Prowler e)
     {
         if (e.Time == 0)
@@ -204,7 +204,7 @@ public sealed partial class Prowlers
         (e.Patience, e.Age, e.Grunt, e.Pose) = (9999, 0, 0, ProwlerPose.Standing);
     }
 
-    /// <summary>0x0020C974: un arco da un punto all'altro; il grido al quarto passo, e negli ultimi quattro si volta verso Flynn. Atterrato, gli corre dietro.</summary>
+    /// <summary>0x0020C974: an arc from one point to another; the cry at the fourth step, and in the last four it turns toward Flynn. Once landed, it runs after the player.</summary>
     private void Leap(Prowler e, Quarry hero)
     {
         var jump = e.Jump!;
@@ -225,6 +225,6 @@ public sealed partial class Prowlers
         e.Patience = 10;
     }
 
-    /// <summary>Chi salta sta per toccare terra, e poi la tocca: allora trema tutto.</summary>
+    /// <summary>The jumper is about to touch the ground, and then touches it: everything shakes then.</summary>
     public event Action<Vector3, bool>? Lands;
 }

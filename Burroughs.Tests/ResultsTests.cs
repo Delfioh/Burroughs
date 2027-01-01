@@ -15,7 +15,7 @@ public class ResultsTests
     private static void Walk(ResultCard card, int steps) { for (int i = 0; i < steps; i++) card.Step(); }
 
     [Fact]
-    public void Il_conto_dura_sempre_sessanta_passi_piu_il_resto()
+    public void The_count_always_lasts_sixty_steps_plus_the_remainder()
     {
         foreach (int gain in new[] { 1, 16, 59 })
         {
@@ -30,7 +30,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Un_livello_ferma_il_conto_mentre_dura_il_lampo_e_l_avanzo_torna_da_contare()
+    public void A_level_stops_the_count_during_the_flash_and_the_remainder_is_counted_afterwards()
     {
         var card = new ResultCard(1, 50, 60, Costs);
         Walk(card, ResultCard.CountFrom + 9);
@@ -46,19 +46,19 @@ public class ResultsTests
     [InlineData(0)]
     [InlineData(55)]
     [InlineData(70)]
-    public void Il_tasto_porta_dove_si_arriverebbe_comunque(int after)
+    public void The_button_leads_where_one_would_get_anyway(int after)
     {
         ResultCard slow = new(1, 50, 400, Costs), fast = new(1, 50, 400, Costs);
         for (int i = 0; i < 2000 && !slow.Done; i++) slow.Step();
         for (int i = 0; i < after; i++) fast.Step();
         fast.Hurry();
         Assert.True(fast.Done);
-        Assert.Equal((4, 150L), (slow.Level, slow.Left)); // 450 = 60 + 120 + 180 e ne avanzano 90 su 240
+        Assert.Equal((4, 150L), (slow.Level, slow.Left)); // 450 = 60 + 120 + 180 and 90 out of 240 are left over
         Assert.Equal((slow.Level, slow.Left), (fast.Level, fast.Left));
     }
 
     [Fact]
-    public void La_carta_finisce_dove_finisce_la_crescita()
+    public void The_card_ends_where_the_growth_ends()
     {
         var rules = GrowthTests.Rules;
         for (int level = 1; level < 98; level += 7)
@@ -73,7 +73,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void In_cima_non_si_sale_piu()
+    public void At_the_top_it_rises_no_further()
     {
         var card = new ResultCard(9, 0, 500, Costs);
         card.Hurry();
@@ -81,7 +81,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void La_cifra_del_guadagno_cresce_torna_giusta_e_sparisce_prima_del_conto()
+    public void The_gain_figure_grows_returns_to_size_and_disappears_before_the_count()
     {
         var card = new ResultCard(1, 0, 16, Costs);
         var seen = new List<(float Scale, float Alpha)> { default };
@@ -97,7 +97,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void La_fascia_verde_si_apre_in_cinque_passi_e_si_spegne_allargandosi()
+    public void The_green_band_opens_in_five_steps_and_fades_while_widening()
     {
         var card = new ResultCard(1, 59, 60, Costs);
         Walk(card, ResultCard.CountFrom);
@@ -113,7 +113,7 @@ public class ResultsTests
     private static ResultCourse Course(ResultCard[] cards, bool[] items = null, int won = 0) => new(cards, items ?? Array.Empty<bool>(), 450, won);
 
     [Fact]
-    public void Il_pannello_e_la_cassa_entrano_come_in_Pocky_ed_escono_in_quattro_passi()
+    public void The_panel_and_the_box_come_in_as_in_the_original_and_leave_in_four_steps()
     {
         var course = Course(new[] { new ResultCard(1, 0, 0, Costs) }, won: 123);
         var panel = new List<int>();
@@ -124,8 +124,8 @@ public class ResultsTests
         while (course.Passed < 39) course.Step();
         Assert.Equal((450, 123), (course.Purse.Amount, course.Purse.Total));
         Assert.Equal(new[] { SideTag.Coins }, course.Step());
-        Assert.Equal((462, 111), (course.Purse.Amount, course.Purse.Total)); // visto in Pocky
-        Assert.Empty(course.Press()); // prima del conto il tasto non fa niente
+        Assert.Equal((462, 111), (course.Purse.Amount, course.Purse.Total)); // seen in the original
+        Assert.Empty(course.Press()); // before the count the button does nothing
         while (course.Passed < 50) course.Step();
         Assert.Equal((573, 0, -1), (course.Purse.Amount, course.Purse.Total, course.Left));
         Assert.Equal(new[] { ResultCourse.Accepts }, course.Press());
@@ -135,7 +135,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Gli_oggetti_arrivano_uno_dopo_l_altro_e_solo_i_nuovi_lo_dicono()
+    public void Items_arrive_one_after_the_other_and_only_new_ones_say_so()
     {
         var course = Course(new[] { new ResultCard(1, 0, 0, Costs) }, new[] { true, false });
         var rang = new List<int>();
@@ -155,9 +155,9 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Chi_sale_si_annuncia_a_turno_e_l_ultimo_resta()
+    public void Level_ups_are_announced_in_turn_and_the_last_one_stays()
     {
-        // il terzo sale al primo passo del conto, il primo dopo
+        // the third levels up at the first step of the count, the first one afterwards
         var cards = new[] { new ResultCard(1, 50, 60, Costs), new ResultCard(1, 0, 5, Costs), new ResultCard(1, 59, 60, Costs) };
         var course = Course(cards);
         var rang = new List<int>();
@@ -168,8 +168,8 @@ public class ResultsTests
             if (course.Step().Contains(ResultCourse.Rises)) rang.Add(course.Passed);
             if (course.Told != last) told.Add((course.Passed, last = course.Told));
         }
-        Assert.Equal(new[] { 50 }, rang); // il lampo dell'altro copre il secondo
-        Assert.Equal(new[] { (50, 2), (50 + 9 + 90 + 5, 0) }, told); // sale in nove passi, resta novanta, scende in cinque (visto in Pocky: 402 e 610)
+        Assert.Equal(new[] { 50 }, rang); // the flash of the other one covers the second
+        Assert.Equal(new[] { (50, 2), (50 + 9 + 90 + 5, 0) }, told); // it rises in nine steps, stays ninety, goes down in five (seen in the original: 402 and 610)
         Assert.Equal((true, 0), (course.Strip.Open, course.Strip.Drop));
         Assert.Equal(new[] { ResultCourse.Accepts }, course.Press());
         course.Step();
@@ -177,7 +177,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Chi_affretta_sente_una_volta_sola_che_qualcuno_e_salito_e_non_lo_vede_annunciato()
+    public void Skipping_plays_the_level_up_sound_once_and_shows_no_announcement()
     {
         ResultCourse Fresh() => Course(new[] { new ResultCard(1, 0, 400, Costs), new ResultCard(1, 0, 90, Costs) });
         var course = Fresh();
@@ -189,12 +189,12 @@ public class ResultsTests
         Assert.False(course.Strip.Open);
         Assert.Equal(new[] { ResultCourse.Accepts }, course.Press());
         var late = Fresh();
-        while (late.Passed < 90) late.Step(); // il primo è già salito, e ha già suonato
+        while (late.Passed < 90) late.Step(); // the first has already risen, and has already rung
         Assert.Empty(late.Press());
     }
 
     [Fact]
-    public void La_striscia_dura_un_secondo_e_mezzo()
+    public void The_strip_lasts_a_second_and_a_half()
     {
         var strip = new InfoStrip();
         strip.Show();
@@ -206,7 +206,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Quando_parla_Burroughs_la_scritta_entra_da_destra_e_resta_tre_secondi()
+    public void When_Burroughs_speaks_the_text_enters_from_the_right_and_stays_three_seconds()
     {
         var strip = new InfoStrip();
         strip.Speak();
@@ -218,7 +218,7 @@ public class ResultsTests
     }
 
     [Fact]
-    public void Un_oggetto_finito_non_torna_nuovo()
+    public void An_item_used_up_does_not_become_new_again()
     {
         var game = new Playthrough();
         Assert.True(game.Fresh(41));
@@ -228,17 +228,17 @@ public class ResultsTests
     }
 
     [Fact]
-    public void I_punti_si_mettono_e_si_riprendono()
+    public void Points_are_placed_and_taken_back()
     {
         var a = new Allotment(new[] { 12, 7, 7, 998, 7 }, 5);
-        Assert.False(a.Add(-1)); // quelli di prima non si toccano
+        Assert.False(a.Add(-1)); // the earlier ones are not touched
         a.Move(-1);
         Assert.Equal(4, a.Row);
         Assert.True(a.Add(1) && a.Add(1) && a.Add(-1));
         Assert.Equal((8, 4), (a.Now(4), a.Left));
         a.Move(-1);
         Assert.True(a.Add(1));
-        Assert.False(a.Add(1)); // 999 è il massimo
+        Assert.False(a.Add(1)); // 999 is the maximum
         a.Move(2);
         Assert.Equal(0, a.Row);
         for (int i = 0; i < 3; i++) Assert.True(a.Add(1));

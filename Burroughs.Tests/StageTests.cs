@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I fondali di battaglia: nebbia, bagliore, cieli e lo shader dei materiali. Tutti i numeri qui sono inventati.</summary>
+/// <summary>Battle backdrops: fog, glow, skies and the material shader. All the numbers here are made up.</summary>
 public class StageTests
 {
     private static byte[] Look(short map, short part, short start, short length, byte figures = 100)
@@ -34,15 +34,15 @@ public class StageTests
     {
         var all = StageLook.ReadAll(Look(3, 1, 4900, 500).Concat(Look(0, 0, 0, 0)).Concat(Look(3, 1, 0, 100))
             .Concat(Look(7, 12, 4900, 500, 255)).Concat(Look(-1, 0, 0, 0)).Concat(Look(9, 9, 0, 1)).ToArray());
-        Assert.Equal(new[] { "b003_01", "b007_12" }, all.Select(l => l.Backdrop)); // vale la prima riga giusta, e gli zeri si saltano
+        Assert.Equal(new[] { "b003_01", "b007_12" }, all.Select(l => l.Backdrop)); // the first right row counts, and zeros are skipped
         Assert.Equal(new Vector3(0.2f, 0.4f, 0.8f), all[0].FogColor);
         Assert.Equal(new Vector4(1, 0, 0.2f, 0.4f), all[0].Glow);
         Assert.Equal((0.2f, 0.4f, 1f), (all[1].Sharp, all[1].Halo, all[1].Figures));
     }
 
     [Theory]
-    [InlineData(4900, 500, 0.247f)]  // (25575,0234 - 25574,9004) / 0,5: i float a questa grandezza saltano di due millesimi
-    [InlineData(6000, 500, 0f)]      // comincia oltre il fondo: niente nebbia
+    [InlineData(4900, 500, 0.247f)]  // (25575.0234 - 25574.9004) / 0.5: floats of this size step by two thousandths
+    [InlineData(6000, 500, 0f)]      // it starts beyond the far end: no fog
     [InlineData(0, 500, 1f)]
     [InlineData(4900, 0, 0f)]
     public void QuantaNebbiaInFondo(short start, short length, float expected) =>
@@ -53,7 +53,7 @@ public class StageTests
     {
         var row = new byte[76];
         (row[0], row[2]) = (4, 5);
-        row[4] = (byte)'0'; // "0" vuol dire nessuno
+        row[4] = (byte)'0'; // "0" means none
         Encoding.ASCII.GetBytes("cielo").CopyTo(row, 40);
         (row[0x22 + 36], row[0x26 + 36]) = (7, 9);
         var sky = Assert.Single(StageSky.ReadAll(TbcrFile.Parse(Fake.Tbcr((76, row)))));
@@ -68,7 +68,7 @@ public class StageTests
         p.ColorOperation.BlendMode = PICABlendMode.Blend;
         p.BlendFunction.ColorSrcFunc = p.BlendFunction.AlphaSrcFunc = blend ? PICABlendFunc.SourceAlpha : PICABlendFunc.One;
         p.BlendFunction.ColorDstFunc = p.BlendFunction.AlphaDstFunc = blend ? onto : PICABlendFunc.Zero;
-        p.DepthColorMask.DepthWrite = true; // SPICA mette sempre sì
+        p.DepthColorMask.DepthWrite = true; // SPICA always sets yes
         return m;
     }
 
@@ -121,7 +121,7 @@ public class StageTests
     public void LoSchermoPerdeQualcosaUnaVoltaPerPixel()
     {
         Assert.Contains("- lost", StageShader.Write(Material(false), new[] { 1, 0, 0 }));
-        // Chi si somma trova uno sfondo che ha già perso la sua parte.
+        // Whatever is additive finds a background that has already lost its share.
         Assert.DoesNotContain("- lost", StageShader.Write(Material(true), new[] { 1, 0, 0 }));
     }
 
@@ -139,13 +139,13 @@ public class StageTests
     }
 
     [Theory]
-    [InlineData(128, 4, 3)] // 128, 64, 32 e 16: quelle che dice il file
+    [InlineData(128, 4, 3)] // 128, 64, 32 and 16: the ones the file says
     [InlineData(128, 1, 0)]
-    [InlineData(16, 4, 1)] // sotto gli 8 pixel non si scende
+    [InlineData(16, 4, 1)] // it does not go below 8 pixels
     public void LeVersioniRidotteSonoQuelleDelFile(int side, int levels, int smaller)
     {
         var full = new H3DTexture { Name = "x", Width = side, Height = side, Format = PICATextureFormat.RGB565, MipmapSize = (byte)levels, RawBuffer = new byte[side * side * 4] };
-        full.RawBuffer[side * side * 2] = 7; // il primo byte della seconda
+        full.RawBuffer[side * side * 2] = 7; // the first byte of the second one
         var found = GlbWriter.Smaller(full).ToArray();
         Assert.Equal(smaller, found.Length);
         if (smaller == 0) return;
@@ -170,7 +170,7 @@ public class StageTests
         Assert.Contains("filter_linear,", one);
         Assert.Contains("filter_linear_mipmap,", many);
         Assert.DoesNotContain("anisotropic", one + many);
-        Assert.NotEqual(one.Split("void fragment")[1], many.Split("void fragment")[1]); // lo spostamento vale solo se i livelli ci sono
+        Assert.NotEqual(one.Split("void fragment")[1], many.Split("void fragment")[1]); // the offset counts only if the levels are there
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class StageTests
     [Fact]
     public void LOmbraVaAncheSuiTrasparenti()
     {
-        // Prima si indovinava dalla texture finta, e solo per i pieni: il gioco legge un numero accanto al materiale, e 473 trasparenti delle mappe ce l'hanno.
+        // It used to be guessed from the fake texture, and only for the solid ones: the game reads a number next to the material, and 473 transparent ones on the maps have it.
         var veil = Material(true, PICABlendFunc.OneMinusSourceAlpha);
         veil.Texture0Name = "dummy";
         Assert.DoesNotContain("shaded(", StageShader.Write(veil, new[] { 1, 1, 0 }));
@@ -212,7 +212,7 @@ public class StageTests
         var lit = stage["nodes"]!.AsArray().Select(n => n!["extras"]?["light"]).Single(l => l != null)!;
         Assert.Equal(new[] { 1f, 2f, 3f, 1f }, lit["sun"]!.AsArray().Select(x => (float)x!));
         Assert.Equal(-0.2f, (float)lit["sun_diffuse"]![0]!);
-        // I demoni e gli oggetti restano come prima.
+        // Demons and objects stay as before.
         Assert.DoesNotContain("shader_type", Json(GlbWriter.Write(Fake.Arm()).Data).ToJsonString());
     }
 }

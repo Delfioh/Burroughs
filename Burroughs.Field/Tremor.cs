@@ -4,8 +4,8 @@ using System.Numerics;
 namespace Burroughs.Field;
 
 /// <summary>
-/// La terra trema (0x00287C44, passo a 0x00276D70): si sposta solo il punto che la telecamera guarda, quindi si muove tutto ciò che sta nella mappa,
-/// persone e demoni compresi, mentre messaggi e primi piani restano fermi. Più in alto e in basso che di lato, e cala fino a zero nei passi chiesti.
+/// The ground shakes (0x00287C44, step at 0x00276D70): only the point the camera looks at moves, so everything on the map moves,
+/// people and demons included, while messages and close-ups stay still. More up and down than sideways, and it dies down to zero in the requested steps.
 /// </summary>
 public sealed class Tremor
 {
@@ -17,18 +17,18 @@ public sealed class Tremor
     private int _left, _rank;
     private bool _on;
 
-    /// <param name="dice">Un numero a caso da 0 a 1 (0x0027DC18).</param>
+    /// <param name="dice">A random number from 0 to 1 (0x0027DC18).</param>
     public Tremor(Func<float> dice) => _dice = dice;
 
-    /// <summary>Di quanto è spostato adesso il punto guardato.</summary>
+    /// <summary>By how much the looked-at point is displaced now.</summary>
     public Vector3 Offset => new(_at[0], _at[1], _at[2]);
 
-    /// <summary>I passi che mancano, meno uno se non finisce da sé; niente se la terra è ferma.</summary>
+    /// <summary>The steps left, minus one if it does not end by itself; nothing if the ground is still.</summary>
     public int? Left => _on ? _left : null;
 
-    /// <param name="steps">Per quanti passi; zero, finché qualcuno non lo ferma.</param>
-    /// <param name="by">Quanto forte; zero lo ferma.</param>
-    /// <param name="rank">Uno di grado più basso non interrompe quello in corso.</param>
+    /// <param name="steps">For how many steps; zero, until someone stops it.</param>
+    /// <param name="by">How strong; zero stops it.</param>
+    /// <param name="rank">One of a lower rank does not interrupt the one in progress.</param>
     public void Shake(int steps, int by, int rank = 0)
     {
         if (by == 0) { (_on, _rank) = (false, 0); return; }
@@ -49,7 +49,7 @@ public sealed class Tremor
             float reach = _reach[i] * Unit, at = _at[i];
             if (reach == 0) continue;
             float by = (_dice() * 0.5f + 0.5f) * reach;
-            // Vicino al centro va dove capita, lontano torna indietro.
+            // Near the center it goes anywhere, far from it it comes back.
             if (reach * Weight > MathF.Abs(at)) at += (_dice() - 0.5f) * by * 2;
             else at += at <= 0 ? by : -by;
             _at[i] = Math.Clamp(at, -reach, reach);

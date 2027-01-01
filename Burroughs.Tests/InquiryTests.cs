@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le finestre dei menu che non chiedono niente: si salva e si carica (0x001C8D28).</summary>
+/// <summary>The menu windows that ask for nothing: saving and loading (0x001C8D28).</summary>
 public class InquiryTests
 {
     [Fact]
@@ -23,7 +23,7 @@ public class InquiryTests
             ask.Step();
             steps++;
         }
-        Assert.Equal((31, 0), (steps, done)); // la frase si chiude ancora
+        Assert.Equal((31, 0), (steps, done)); // the sentence still closes
         for (int i = 0; i <= StageMessage.Closes; i++) ask.Step();
         Assert.Equal((1, false), (done, ask.Busy));
     }

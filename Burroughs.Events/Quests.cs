@@ -5,23 +5,23 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Gli incarichi in un salvataggio: a che punto è ognuno, e le prede già battute (incarico, demone, quante).</summary>
-/// <param name="Active">L'incarico secondario preso, 0 se nessuno.</param>
+/// <summary>The quests in a save: how far each one is, and the prey already brought down (quest, demon, how many).</summary>
+/// <param name="Active">The side quest taken, 0 if none.</param>
 public sealed record QuestRecord(int[][] Marks, int[][] Beaten, int Active = 0, int[][]? Steps = null, int[]? Escorted = null, int Tested = 0);
 
-/// <summary>Che cosa c'è scritto accanto a un incarico nel suo elenco (0x001AF748).</summary>
+/// <summary>What is written next to a quest in its list (0x001AF748).</summary>
 public enum QuestBadge { None, Active, Hold, Done, Taken, Delivery, Closed, Undeliverable }
 
-/// <summary>Di che colore è la sua riga: come tutte, verde se è in corso, grigia se non c'è più niente da fare.</summary>
+/// <summary>What color its row is: like all of them, green if it is under way, grey if there is nothing left to do.</summary>
 public enum QuestInk { Plain, Lively, Faded }
 
-/// <summary>Le domande e gli avvisi della schermata degli incarichi: frasi di event/quest/QuestSys.mbm.</summary>
+/// <summary>The questions and notices of the quest screen: sentences of event/quest/QuestSys.mbm.</summary>
 public enum QuestTalk { YesNo = 11, Accept = 34, Abandon = 35, Replace = 36, Taken = 37, Refused = 38, Delivered = 39, Dangerous = 40, Battles = 50, Completed = 51 }
 
-/// <summary>Le pagine della scheda di un incarico: di che si tratta, i conti, e ciò che Burroughs o chi l'ha dato aggiungono strada facendo.</summary>
+/// <summary>The pages of a quest's card: what it is about, the counts, and what Burroughs or whoever gave it add along the way.</summary>
 public enum QuestLeaf { Info, Brief, Note }
 
-/// <summary>A che punto è ogni incarico: nel gioco sono quattro byte ciascuno (0x002ADF14 + 0x200), qui i cinque segni che gli script guardano.</summary>
+/// <summary>How far each quest is: in the game it is four bytes each (0x002ADF14 + 0x200), here the five marks the scripts look at.</summary>
 public sealed class QuestLog
 {
     [Flags]
@@ -29,12 +29,12 @@ public sealed class QuestLog
     private readonly Dictionary<int, Mark> _marks = new();
     private readonly Dictionary<int, int> _steps = new();
 
-    /// <summary>Da che parte pende Flynn: qualche incarico lo guarda.</summary>
+    /// <summary>Which way Flynn leans: some quests look at it.</summary>
     public Func<int> Leaning { get; init; } = () => 0;
-    /// <summary>Le 32 bandiere da 0x500, che servono all'incarico preso: si azzerano quando se ne prende, se ne lascia o se ne finisce uno.</summary>
+    /// <summary>The 32 flags from 0x500, which serve the quest taken: they are cleared when one is taken, dropped or finished.</summary>
     public Action Wipe { get; init; } = () => { };
 
-    /// <summary>L'incarico entra nell'elenco (061, 0x00348C20). Le consegne cominciano da sé; gli altri li fa cominciare 062, o chi gioca dal menu.</summary>
+    /// <summary>The quest enters the list (061, 0x00348C20). Deliveries start by themselves; the others are started by 062, or by the player from the menu.</summary>
     public void Give(Quest quest)
     {
         Give(quest.Number, begins: false);
@@ -44,13 +44,13 @@ public sealed class QuestLog
     public void Give(int quest, bool begins)
     {
         _marks[quest] = Of(quest) | Mark.Known | Mark.New | (begins ? Mark.Begun : 0);
-        _steps.Remove(quest); // anche se lo si era già fatto (0x00348C3C)
+        _steps.Remove(quest); // even if it had already been done (0x00348C3C)
     }
 
-    /// <summary>A che punto è la sua storia, da uno (il secondo dei quattro byte).</summary>
+    /// <summary>How far its story is, from one (the second of the four bytes).</summary>
     public int StepOf(int quest) => Math.Max(1, _steps.GetValueOrDefault(quest));
 
-    /// <summary>Un incarico va avanti, e torna NEW: al punto dopo, o a quello che si dice; da due in giù ricomincia da capo (0x00349310, 0x00349348).</summary>
+    /// <summary>A quest goes forward, and becomes NEW again: to the next point, or to the one given; from two down it starts over (0x00349310, 0x00349348).</summary>
     public void Advance(int quest, int? to = null)
     {
         int now = to ?? StepOf(quest) + 1;
@@ -60,18 +60,18 @@ public sealed class QuestLog
         _marks[quest] = Of(quest) | Mark.New;
     }
 
-    /// <summary>Ancora da guardare nel menu: c'è scritto NEW (bit 5, 0x00288930). Guardarlo lo spegne (0x002543D8).</summary>
+    /// <summary>Still to be looked at in the menu: it says NEW (bit 5, 0x00288930). Looking at it turns it off (0x002543D8).</summary>
     public bool Fresh(int quest) => Of(quest).HasFlag(Mark.New);
     public void Look(int quest) { if (Fresh(quest)) _marks[quest] = Of(quest) & ~Mark.New; }
 
-    /// <summary>Aprendo il menu, NEW se ne va da quelli che hanno già le condizioni a posto, conclusi compresi (0x0026A184).</summary>
+    /// <summary>On opening the menu, NEW goes away from those whose conditions are already met, completed ones included (0x0026A184).</summary>
     public void Glance() { foreach (int q in _marks.Keys.Where(q => Is(q, 2)).ToArray()) Look(q); }
 
-    /// <summary>L'elenco del menu (0x00189B24): quelli che si conoscono; i principali nell'ordine scritto nella loro riga (0x001E15EC), gli altri per numero.</summary>
+    /// <summary>The menu's list (0x00189B24): the ones that are known; the main ones in the order written in their row (0x001E15EC), the others by number.</summary>
     public Quest[] Listed(IEnumerable<Quest> quests, bool main) =>
         quests.Where(q => q.Main == main && Is(q.Number, 0)).OrderBy(q => main ? q.Order : 0).ThenBy(q => q.Number).ToArray();
 
-    /// <summary>L'incarico comincia (0x0028F15C). Dei secondari che non sono consegne se ne tiene uno solo: se ce n'è già uno preso, non succede niente.</summary>
+    /// <summary>The quest starts (0x0028F15C). Of the side quests that are not deliveries only one is held: if one is already taken, nothing happens.</summary>
     public bool Begin(Quest quest)
     {
         bool taken = !quest.Main && quest.Kind != QuestKind.Delivery;
@@ -84,17 +84,17 @@ public sealed class QuestLog
         return true;
     }
 
-    /// <summary>Chi si sta portando, e quanti PV gli restano: finito o lasciato l'incarico se ne va.</summary>
+    /// <summary>Who is being escorted, and how many HP they have left: once the quest is finished or dropped they leave.</summary>
     public (int Demon, int Hp)? Escorted
     {
         get => _escorted;
         set { if ((_escorted, _escorted = value).Item1?.Demon != value?.Demon) Accompany(value?.Demon ?? 0); }
     }
     private (int Demon, int Hp)? _escorted;
-    /// <summary>Chi si accompagna è cambiato: 0 se adesso non c'è nessuno.</summary>
+    /// <summary>Whoever is accompanying has changed: 0 if there is nobody now.</summary>
     public Action<int> Accompany { get; init; } = _ => { };
 
-    /// <summary>Lasciare l'incarico preso (0x00290410): torna com'era prima di prenderlo, e le prede battute si dimenticano.</summary>
+    /// <summary>Dropping the quest taken (0x00290410): it goes back to how it was before it was taken, and the prey brought down are forgotten.</summary>
     public void Abandon()
     {
         if (Active == 0) return;
@@ -104,8 +104,8 @@ public sealed class QuestLog
         Wipe();
     }
 
-    /// <summary>L'incarico sfuma e sparisce dall'elenco (069, 0x00348C74): chi segue una strada perde quelli dell'altra. Quelli già a posto restano.</summary>
-    /// <returns>Se c'era.</returns>
+    /// <summary>The quest fades and disappears from the list (069, 0x00348C74): whoever follows one path loses those of the other. Those already met remain.</summary>
+    /// <returns>Whether it was there.</returns>
     public bool Discard(int quest)
     {
         if (!Is(quest, 0) || Of(quest).HasFlag(Mark.Met)) return false;
@@ -115,17 +115,17 @@ public sealed class QuestLog
         return true;
     }
 
-    /// <summary>Se lasciandolo parte il suo script (018, 0x003492D8): due incarichi, 210 e 211, lo fanno solo da un certo punto in poi.</summary>
+    /// <summary>Whether dropping it starts its script (018, 0x003492D8): two quests, 210 and 211, do so only from a certain point on.</summary>
     public void Minds(int quest, bool on) => _marks[quest] = on ? Of(quest) | Mark.Minded : Of(quest) & ~Mark.Minded;
 
-    /// <summary>Lo script di chi lascia questo incarico adesso; niente se non parte (0x002904EC).</summary>
+    /// <summary>The script for dropping this quest now; nothing if none starts (0x002904EC).</summary>
     public string? Quitting(Quest q) => !q.Waits || Of(q.Number).HasFlag(Mark.Minded) ? q.Quits : null;
 
     private void Forget(int quest) { foreach (var key in _beaten.Keys.Where(k => k.Quest == quest).ToArray()) _beaten.Remove(key); }
 
     public void Begin(int quest) => _marks[quest] = (Of(quest) | Mark.Known | Mark.Begun) & ~Mark.Met;
 
-    /// <summary>Un incarico concluso (0x00348AE4). Una consegna che si può rifare ricomincia subito.</summary>
+    /// <summary>A quest completed (0x00348AE4). A delivery that can be redone starts again at once.</summary>
     public void End(Quest quest)
     {
         if (!Is(quest.Number, 1)) return;
@@ -134,21 +134,21 @@ public sealed class QuestLog
         else if (!quest.Main && quest.Kind == QuestKind.Delivery && quest.Repeats) Begin(quest);
     }
 
-    /// <summary>Non è più in corso, ed è fatto e concluso.</summary>
+    /// <summary>It is no longer under way, and it is done and completed.</summary>
     public void End(int quest)
     {
         if (Of(quest).HasFlag(Mark.Begun)) _marks[quest] = Of(quest) & ~Mark.Begun | Mark.Met | Mark.Done | Mark.Ended;
     }
 
-    /// <summary>Ciò che risponde 064 (0x0029923C): 0 se si conosce, 1 se è in corso, 2 se le condizioni ci sono, 3 se è fatto, 4 se è concluso.</summary>
+    /// <summary>What 064 answers (0x0029923C): 0 if it is known, 1 if it is under way, 2 if the conditions are met, 3 if it is done, 4 if it is completed.</summary>
     public bool Is(int quest, int what) => what is >= 0 and < 5 && Of(quest).HasFlag((Mark)(1 << what));
 
     private readonly Dictionary<(int Quest, int Foe), int> _beaten = new();
 
-    /// <summary>L'incarico secondario preso, uno solo; ne parla lo script con 060 (0x00290694). 0 se nessuno.</summary>
+    /// <summary>The side quest taken, only one; the script speaks of it with 060 (0x00290694). 0 if none.</summary>
     public int Active { get; set; }
 
-    /// <summary>Le partite salvate prima del 30/12/2026 avevano in corso tutte le cacce insieme: si tiene la prima.</summary>
+    /// <summary>Games saved before 30 December 2026 had all the hunts under way together: the first one is kept.</summary>
     public void Settle(IEnumerable<Quest> quests)
     {
         foreach (var q in quests.Where(q => !q.Main && q.Kind != QuestKind.Delivery && Is(q.Number, 1)).OrderBy(q => q.Number))
@@ -156,7 +156,7 @@ public sealed class QuestLog
             else if (Active != q.Number) _marks[q.Number] = Of(q.Number) & ~Mark.Begun;
     }
 
-    /// <summary>Un demone battuto conta per ogni caccia in corso che lo chiede.</summary>
+    /// <summary>A demon brought down counts for every hunt under way that asks for it.</summary>
     public void Slay(int foe, IEnumerable<Quest> quests)
     {
         foreach (var q in quests)
@@ -169,13 +169,13 @@ public sealed class QuestLog
         }
     }
 
-    /// <summary>Tutti gli incarichi che ci sono, per sapere se qualcuno vuole la cosa appena avuta.</summary>
+    /// <summary>All the quests there are, to know whether any wants the thing just obtained.</summary>
     public Func<IEnumerable<Quest>> Book { get; set; } = () => Array.Empty<Quest>();
     private readonly HashSet<int> _told = new();
     private int _foeDone, _foePart, _itemDone, _itemPart;
 
-    /// <summary>Si è avuta una cosa: se manca a una consegna, tornando sulla mappa Burroughs lo dice (0x003490E0).</summary>
-    /// <param name="had">Quante ce n'erano prima.</param>
+    /// <summary>A thing has been obtained: if a delivery lacks it, on returning to the map Burroughs says so (0x003490E0).</summary>
+    /// <param name="had">How many there were before.</param>
     public void Found(int item, int had, int many)
     {
         foreach (var q in Book())
@@ -191,8 +191,8 @@ public sealed class QuestLog
     }
 
     /// <summary>
-    /// Che cosa c'è da dire appena si torna sulla mappa (0x001A8FFC); poi si dimentica. Guarda gli incarichi in fila e dice l'ultimo. Una caccia finita zittisce anche chi veniva prima (0x002E8668): parla il suo script,
-    /// e delle consegne che vengono dopo si tace.
+    /// What there is to say as soon as you return to the map (0x001A8FFC); then it is forgotten. It looks at the quests in a row and says the last one. A finished hunt also silences whoever came before (0x002E8668): its script speaks,
+    /// and nothing is said about the deliveries that come after.
     /// </summary>
     public Tally? Count(Func<int, int> owned, Func<int, bool> flag, Func<int, bool>? follows = null)
     {
@@ -219,32 +219,32 @@ public sealed class QuestLog
 
     public int Beaten(int quest, int foe) => _beaten.GetValueOrDefault((quest, foe));
 
-    /// <summary>Una caccia appena finita: la chiude lo script della mappa (scr_sbq_hunt_clear), non chi l'ha data.</summary>
+    /// <summary>A hunt just finished: it is closed by the map's script (scr_sbq_hunt_clear), not by whoever gave it.</summary>
     public Quest? Hunted(IEnumerable<Quest> quests) => quests.FirstOrDefault(Caught);
 
-    /// <summary>Se la preda è già caduta: sulla mappa non c'è più, anche se lo script non ha ancora chiuso la caccia.</summary>
+    /// <summary>Whether the prey has already fallen: it is no longer on the map, even if the script has not closed the hunt yet.</summary>
     public bool Caught(Quest q) => q.Kind == QuestKind.Hunt && q.Needs.Length > 0 && Is(q.Number, 1) && q.Met(_ => 0, foe => Beaten(q.Number, foe));
 
-    /// <summary>Di un demone chiesto, quanti ne contano: in una caccia quelli battuti, altrimenti se è con noi (0x002990DC).</summary>
+    /// <summary>Of a demon asked for, how many count: in a hunt those brought down, otherwise whether it is with us (0x002990DC).</summary>
     public Func<int, int> Foes(Quest q, Func<int, bool>? follows) => foe => q.Kind == QuestKind.Hunt ? Beaten(q.Number, foe) : follows?.Invoke(foe) == true ? 1 : 0;
 
     /// <summary>
-    /// Se le condizioni ci sono tutte (0x00251100): lo chiedono 064 con la domanda 5 e 063 prima di chiudere. Chi si accompagna deve essere vivo; in una scorta deve anche
-    /// esserci, e basta quello. Di una sfida conta solo com'è finita la battaglia.
+    /// Whether the conditions are all met (0x00251100): 064 asks with question 5 and 063 before closing. Whoever is being accompanied must be alive; in an escort they must also
+    /// be there, and that is enough. Of a challenge only how the battle ended counts.
     /// </summary>
     public bool Fulfills(Quest q, Func<int, int> owned, Func<int, bool>? follows) => q.Kind is QuestKind.Transport or QuestKind.Escort
         ? Escorted is { Hp: > 0 } : q.Kind == QuestKind.Challenge ? Passed : Escorted is not { Hp: <= 0 } && q.Met(owned, Foes(q, follows));
 
-    /// <summary>L'ultima sfida è stata vinta: persa o abbandonata non vale (esito 4, 0x0025116C).</summary>
+    /// <summary>The last challenge was won: lost or abandoned does not count (outcome 4, 0x0025116C).</summary>
     public bool Passed { get; set; }
-    /// <summary>A che punto del gioco, in secondi, si è guardato l'ultima volta se c'erano sfide nuove, e ogni quanto si guarda (0x003492A4).</summary>
+    /// <summary>At what point of the game, in seconds, new challenges were last looked for, and how often they are looked for (0x003492A4).</summary>
     private int _tested;
     private const int TestedEvery = 900;
 
     /// <summary>
-    /// Le sfide non le offre nessuno: al banco arrivano da sole tutte quelle che la storia permette, un controllo ogni quarto d'ora di gioco (0x003491C8).
+    /// Nobody offers the challenges: all those the story allows arrive at the counter by themselves, one check every quarter of an hour of play (0x003491C8).
     /// </summary>
-    /// <returns>Se ne è arrivata qualcuna.</returns>
+    /// <returns>Whether any has arrived.</returns>
     public bool Challenged(IEnumerable<Quest> quests, Func<int, bool> flag, int seconds)
     {
         if (seconds - _tested < TestedEvery) return false;
@@ -254,27 +254,27 @@ public sealed class QuestLog
         return found.Length > 0;
     }
 
-    /// <summary>La sfida presa, se ce n'è una: da adesso non si fa altro (0x003837CC, 0x001D8E5C).</summary>
+    /// <summary>The challenge taken, if there is one: from now on nothing else is done (0x003837CC, 0x001D8E5C).</summary>
     public Quest? Tried(IReadOnlyDictionary<int, Quest> quests) => quests.GetValueOrDefault(Active) is { Kind: QuestKind.Challenge, Trial: > 0 } q ? q : null;
 
-    /// <summary>Se può comparire sulla lavagna: non lo si conosce ancora, e la storia è al punto giusto (0x00240B9C).</summary>
+    /// <summary>Whether it can appear on the board: it is not known yet, and the story is at the right point (0x00240B9C).</summary>
     public bool Offers(Quest q, int hall, Func<int, bool> flag) =>
         q.Hall == hall && !Is(q.Number, 0) && Due(q, flag);
 
     private bool Due(Quest q, Func<int, bool> flag) => (q.After == 0 || flag(q.After)) && (q.Unless == 0 || !flag(q.Unless)) && q.Follows.All(f => Is(f, 3))
         && q.Terms.Leans(Leaning()) && !q.Terms.Rivals.Any(r => Is(r, 3)) && q.Terms.Offered(flag);
 
-    /// <summary>Se una consegna si accetta ancora (0x0028F460).</summary>
+    /// <summary>Whether a delivery is still accepted (0x0028F460).</summary>
     public bool Open(Quest q, Func<int, bool> flag) => Due(q, flag) && q.Terms.Open(q.Number, flag);
 
     private const int Barred = 0x560;
-    /// <summary>Se si può prendere (0x0028F5A8). Quello già preso si può "prendere" anche lui: è chi chiede a guardare.</summary>
-    /// <param name="deep">In un Dominio: là quelli arrivati coi contenuti scaricati non si prendono (0x0028F660, 0x00333CE0).</param>
+    /// <summary>Whether it can be taken (0x0028F5A8). The one already taken can also be "taken": it is up to the caller to look.</summary>
+    /// <param name="deep">In a Domain: there those that arrived with the downloaded content cannot be taken (0x0028F660, 0x00333CE0).</param>
     public bool Takes(Quest q, Func<int, bool> flag, bool deep = false) => !Kept(q, deep) && Open(q, flag) && (q.Repeats || !Is(q.Number, 3)) && !flag(Barred);
 
     private static bool Kept(Quest q, bool deep) => deep && q.Kind == QuestKind.Added && q.Number >= 350;
 
-    /// <summary>Lo stato scritto accanto a un incarico, e il colore della sua riga (0x001AF748).</summary>
+    /// <summary>The status written next to a quest, and the color of its row (0x001AF748).</summary>
     public (QuestBadge Badge, QuestInk Ink) BadgeOf(Quest q, Func<int, bool> flag, Func<int, int> owned, Func<int, bool>? follows = null, bool deep = false)
     {
         bool done = Is(q.Number, 3);
@@ -290,7 +290,7 @@ public sealed class QuestLog
         return Active == q.Number ? (QuestBadge.Taken, QuestInk.Lively) : (done ? QuestBadge.Done : QuestBadge.None, QuestInk.Plain);
     }
 
-    /// <summary>La riga di event/quest/QuestUITable.tbb da scrivere sotto (0x002906A8).</summary>
+    /// <summary>The row of event/quest/QuestUITable.tbb to write underneath (0x002906A8).</summary>
     public int HelpOf(Quest q, Func<int, bool> flag, bool deep = false)
     {
         const int Going = 0, Free = 1, FreeAgain = 2, Completed = 3, DeliveredAgain = 4, NotNow = 5, Held = 6;
@@ -300,7 +300,7 @@ public sealed class QuestLog
         return !Takes(q, flag, deep) ? done ? Completed : NotNow : Active == q.Number ? Going : done ? FreeAgain : Free;
     }
 
-    /// <summary>Che cosa risponde A su un incarico secondario (0x001AFEE0): la domanda da fare, dopo quella sul livello quando serve.</summary>
+    /// <summary>What A answers on a side quest (0x001AFEE0): the question to ask, after the one about the level when needed.</summary>
     public (bool Warns, QuestTalk Talk) Talks(Quest q, Func<int, bool> flag, int level, bool deep = false)
     {
         bool done = Is(q.Number, 3);
@@ -310,11 +310,11 @@ public sealed class QuestLog
         return (q.Fit > level, Active != 0 ? QuestTalk.Replace : QuestTalk.Accept);
     }
 
-    /// <summary>I criteri di X sui secondari (0x001AFE68), e l'elenco che si ricorda la scelta.</summary>
+    /// <summary>The X criteria on side quests (0x001AFE68), and the list that remembers the choice.</summary>
     public static readonly SortKey[] Sorts = { SortKey.Time, SortKey.Sort, SortKey.Difficulty, SortKey.Incomplete, SortKey.Repeatable };
     public const int SortSlot = 14;
 
-    /// <summary>In ordine (0x0032ACB8): a parità decide il posto scritto nella riga, e per la difficoltà prima il tipo. All'indietro si gira tutto.</summary>
+    /// <summary>In order (0x0032ACB8): ties are decided by the place written in the row, and for difficulty by the type first. Backwards everything is reversed.</summary>
     public Quest[] Sorted(IEnumerable<Quest> quests, SortKey by, bool rising)
     {
         var all = quests.OrderBy(q => by switch
@@ -326,8 +326,8 @@ public sealed class QuestLog
     }
 
     /// <summary>
-    /// Le linguette della scheda (0x0029025C): "Info" sempre; "Brief" se la riga la vuole; "Note" se l'incarico è andato avanti almeno una volta (0x00241D70).
-    /// Le ultime due, per i secondari, solo se è in corso (0x00299064), o se è una consegna dal 350 in su (0x00299084): finito, resta "Info".
+    /// The tabs of the card (0x0029025C): "Info" always; "Brief" if the row wants it; "Note" if the quest has gone forward at least once (0x00241D70).
+    /// The last two, for side quests, only if it is under way (0x00299064), or if it is a delivery from 350 up (0x00299084): once finished, "Info" remains.
     /// </summary>
     public QuestLeaf[] Leaves(Quest q)
     {
@@ -336,10 +336,10 @@ public sealed class QuestLog
     }
 
     private const int Called = 6, LateDeliveries = 350;
-    /// <summary>L'ordine dei tipi (0x001F6204): prima le cacce, poi il 6, poi le consegne.</summary>
+    /// <summary>The order of the types (0x001F6204): the hunts first, then 6, then the deliveries.</summary>
     private static int RankOf(Quest q) => (int)q.Kind is >= 0 and < 10 and var kind ? new[] { 2, 0, 5, 6, 3, 4, 1, 7, 8, 9 }[kind] : 0;
 
-    /// <summary>Da scrivere in un salvataggio, e da rimettere a posto.</summary>
+    /// <summary>To be written in a save, and to be put back.</summary>
     public QuestRecord Record() => new(_marks.Select(m => new[] { m.Key, (int)m.Value }).ToArray(), _beaten.Select(b => new[] { b.Key.Quest, b.Key.Foe, b.Value }).ToArray(), Active,
         _steps.Select(s => new[] { s.Key, s.Value }).ToArray(), Escorted is { } e ? new[] { e.Demon, e.Hp } : null, _tested);
 
@@ -360,8 +360,8 @@ public sealed class QuestLog
 }
 
 /// <summary>
-/// La scheda di un incarico: quando arriva (065), e ogni volta che va avanti (06A e 276), già aperta sulla nota nuova di Burroughs (0x00215BD8). Entra da destra come i mezzi busti, aspetta il
-/// tasto ed esce a sinistra; intanto L e R voltano le linguette (stato 0x1D di 0x001955BC, 0x00196B08).
+/// A quest's card: when it arrives (065), and every time it goes forward (06A and 276), already open on Burroughs's new note (0x00215BD8). It comes in from the right like the bust portraits, waits for the
+/// button and leaves to the left; meanwhile L and R flip the tabs (state 0x1D of 0x001955BC, 0x00196B08).
 /// </summary>
 public sealed class QuestSheet
 {
@@ -370,26 +370,26 @@ public sealed class QuestSheet
     public Quest Quest { get; }
     public DialoguePage About { get; }
     public string Task { get; }
-    /// <summary>Il premio scritto sulla scheda: chi l'ha già fatto vede il secondo (0x0019811C).</summary>
+    /// <summary>The reward written on the card: whoever has already done it sees the second one (0x0019811C).</summary>
     public QuestPay Pay { get; }
-    /// <summary>Quanto è spostata, in pixel.</summary>
+    /// <summary>How far it is moved, in pixels.</summary>
     public float Slide { get; private set; } = 400;
     public bool Over => _left > Exits;
 
     private readonly Func<QuestLeaf, DialoguePage?> _text;
-    /// <summary>Le linguette che ha, e quale è aperta.</summary>
+    /// <summary>The tabs it has, and which one is open.</summary>
     public QuestLeaf[] Leaves { get; }
     public int Tab { get; private set; }
-    /// <summary>Da che parte si sta voltando, 0 se è ferma.</summary>
+    /// <summary>Which way it is turning, 0 if it is still.</summary>
     public int Side { get; private set; }
     private int _turned;
-    /// <summary>Di quanto è spostato il foglio mentre si volta: esce a sinistra in cinque passi, quello nuovo entra come le finestre, come nel menu.</summary>
+    /// <summary>How far the sheet is moved while turning: it leaves to the left in five steps, the new one comes in like the windows, as in the menu.</summary>
     public int Fold => Side == 0 ? 0 : _turned < Goes ? -80 * _turned : StageChoice.Comes[Math.Min(_turned - Goes, StageChoice.Opens)];
     public const int Goes = 5;
-    /// <summary>Ciò che c'è scritto nella linguetta aperta.</summary>
+    /// <summary>What is written in the open tab.</summary>
     public DialoguePage Page => (Leaves[Tab] == QuestLeaf.Info ? About : _text(Leaves[Tab])) ?? new DialoguePage("", "", 0);
 
-    /// <param name="open">Quale linguetta si apre per prima; se non c'è, la prima.</param>
+    /// <param name="open">Which tab opens first; if it is not there, the first one.</param>
     internal QuestSheet(Quest quest, DialoguePage about, string task, QuestPay pay, QuestLeaf[]? leaves = null, QuestLeaf open = QuestLeaf.Info, Func<QuestLeaf, DialoguePage?>? text = null)
     {
         (Quest, About, Task, Pay, Leaves, _text) = (quest, about, task, pay, leaves is { Length: > 0 } ? leaves : new[] { QuestLeaf.Info }, text ?? (_ => null));
@@ -398,7 +398,7 @@ public sealed class QuestSheet
 
     internal void Press() { if (Slide == 0 && Side == 0) _left ??= 0; }
 
-    /// <returns>Falso se non c'è niente da voltare, o non è il momento.</returns>
+    /// <returns>False if there is nothing to turn, or it is not the moment.</returns>
     internal bool Turn(int by)
     {
         if (Slide != 0 || _left != null || Side != 0 || Leaves.Length < 2) return false;
@@ -419,22 +419,22 @@ public sealed class QuestSheet
 }
 
 /// <summary>
-/// Un incarico concluso (063, 0x00213B24): la fascia col nome e COMPLETE, che aspetta A. Poi viene il conto. La crea 0x0026A02C, la muovono gli stati 0x11, 0x12 e 0x13 di
-/// 0x001955BC, la disegna 0x00186948; i moti sono la tabella a 0x00402E54.
+/// A quest completed (063, 0x00213B24): the band with the name and COMPLETE, which waits for A. Then comes the tally. 0x0026A02C creates it, states 0x11, 0x12 and 0x13 of
+/// 0x001955BC move it, 0x00186948 draws it; the motions are the table at 0x00402E54.
 /// </summary>
 public sealed class QuestEnd
 {
-    /// <summary>La musica della vittoria e il suono della scritta (0x002CDE7C).</summary>
+    /// <summary>The victory music and the sound of the text (0x002CDE7C).</summary>
     internal const int Fanfare = 0x3C, Cheers = 0x25D, CheersAt = 1;
-    /// <summary>Quanto è alta la fascia (ritaglio 78), e fra dove e dove rimbalzano le righe (segnaposto 86).</summary>
+    /// <summary>How tall the band is (clip 78), and between where and where the lines bounce (placeholder 86).</summary>
     public const int Tall = 54, Top = 30, Bottom = 210, Lines = 7;
-    /// <summary>Il passo da cui si apre, quanti ne prende, e quanti la scritta (0,8 e poi 1) e il lampo che la segue.</summary>
+    /// <summary>The step from which it opens, how many it takes, and how many the text (0.8 and then 1) and the flash that follows it.</summary>
     public const int Starts = 1, Opens = 6, Writes = 12, Flashes = 21;
-    /// <summary>Da qui, passato il lampo, A la manda via (stato 0x12); prima non conta. E in quanti passi se ne va (0x13).</summary>
+    /// <summary>From here, once the flash has passed, A sends it away (state 0x12); before that it does not count. And in how many steps it leaves (0x13).</summary>
     public const int Listens = Starts + Opens + Writes + Flashes + 1, Shuts = 6;
 
     public Quest Quest { get; }
-    /// <summary>I passi da quando è cominciato.</summary>
+    /// <summary>The steps since it started.</summary>
     public int Age { get; private set; }
     private int _left;
     private readonly Random _dice;
@@ -445,35 +445,35 @@ public sealed class QuestEnd
     private int Count => Age - Starts;
     private int Word => Count - Opens;
     private int Flash => Word - Writes;
-    /// <summary>I passi da quando se ne va: 0 finché sta.</summary>
+    /// <summary>The steps since it began leaving: 0 as long as it stays.</summary>
     private int Leaves => _left > 0 ? Age - _left : 0;
 
     public bool Shown => Count > 0 && !Gone;
-    /// <summary>Quanto è alta la fascia, e di quanto sono spostati il suo bordo di sopra e quello di sotto. Chiudendosi quello di sotto riparte da fuori, 31 più giù: è così nel gioco.</summary>
+    /// <summary>How tall the band is, and how far its top and bottom edges are moved. When closing, the bottom one starts again from outside, 31 further down: that is how it is in the game.</summary>
     public (int High, int Upper, int Lower) Strip => Leaves > 0 ? (Tall - 10 * Leaves, 5 * Leaves, 31 - 5 * Leaves) : Count < Opens ? (10 * Count - 8, 31 - 5 * Count, 5 * Count - 31) : (Tall, 0, 0);
-    /// <summary>Di quanto si accostano i due aloni.</summary>
+    /// <summary>How far the two halos draw together.</summary>
     public int Halo => 5 * Leaves;
-    /// <summary>Di quanto è a sinistra tutto quanto, andandosene.</summary>
+    /// <summary>How far to the left everything is, while leaving.</summary>
     public int Slide => Leaves > 0 ? -80 * (Leaves - 1) : 0;
-    /// <summary>Di quanto è fuori il nome, che entra come le finestre (0x002B9220).</summary>
+    /// <summary>How far out the name is, which comes in like the windows (0x002B9220).</summary>
     public int Name { get { int at = -320; for (int n = 0; n < Word; n++) at += Math.Max(0, 55 - 5 * n); return Math.Min(0, at); } }
 
-    /// <summary>La scritta e gli aloni ci sono.</summary>
+    /// <summary>The text and the halos are there.</summary>
     public bool Written => Word > 0;
-    /// <summary>Quanto si vedono la scritta e gli aloni, e quanto è grande la scritta: arriva tripla e si stringe fin sotto la sua misura.</summary>
+    /// <summary>How visible the text and the halos are, and how big the text is: it arrives triple size and shrinks to just below its size.</summary>
     public float Light => Beats.Once(Word, (0, 1, 10));
     public float Size => Leaves > 0 ? 1 - 0.2f * (Leaves - 1) : Beats.Once(Word, (3, 0.8f, 5), (0.8f, 1, 5));
-    /// <summary>Di quanto si staccano la scritta e la sua ombra, una volta ferme; niente quando si muove.</summary>
+    /// <summary>How far apart the text and its shadow are, once still; nothing while moving.</summary>
     public int? Depth => Leaves > 0 || Word < Writes ? null : Math.Min(2, Word - Writes + 1);
-    /// <summary>Il lampo: quanto si vede e quanto è alto. Si somma a tutto.</summary>
+    /// <summary>The flash: how visible and how tall it is. It is added to everything.</summary>
     public (float Light, float Tall)? Glare => Flash is > 0 and <= Flashes ? (Beats.Once(Flash, (0, 1, 6), (1, 0, 14)), Beats.Once(Flash, (0, 2, 6), (2, 0, 14))) : null;
 
-    /// <summary>Le righe che vanno su e giù mentre aspetta, e quanto si vedono.</summary>
+    /// <summary>The lines that go up and down while it waits, and how visible they are.</summary>
     public IEnumerable<int> Rows => Age >= Listens ? _lines.Select(l => l.At) : Array.Empty<int>();
     public float RowLight => Math.Max(0, 1 - 0.25f * Leaves);
 
     internal void Press() { if (Age >= Listens && _left == 0) _left = Age; }
-    /// <summary>La fascia è passata: tocca al conto.</summary>
+    /// <summary>The band has passed: the tally is next.</summary>
     public bool Gone => _left > 0 && Leaves >= Shuts;
     internal int Sound => Age == CheersAt ? Cheers : 0;
 
@@ -492,17 +492,17 @@ public sealed class QuestEnd
     }
 }
 
-/// <summary>Una cosa da consegnare: un oggetto, quanti e quanti se ne hanno; o un demone della squadra, che può essersi smarrito.</summary>
+/// <summary>A thing to deliver: an item, how many and how many one has; or a demon of the party, which may have got lost.</summary>
 public readonly record struct Handed(string Name, int Many, int Number, int Held, bool Demon = false, bool Lost = false)
 {
     public static implicit operator Handed((string Name, int Many, int Number, int Held) item) => new(item.Name, item.Many, item.Number, item.Held);
 }
 
-/// <summary>Una consegna in corso: le cose, e com'è finita.</summary>
+/// <summary>A delivery in progress: the things, and how it ended.</summary>
 public sealed class Handover
 {
     public Handed[] Items { get; }
-    /// <summary>Vero se è stato dato tutto, falso se ci si è ripensato, null finché se ne parla.</summary>
+    /// <summary>True if everything was given, false if the player changed their mind, null while it is being discussed.</summary>
     public bool? Given { get; internal set; }
     internal int At { get; set; }
     internal int Turn { get; set; }

@@ -12,7 +12,7 @@ public class RoundsTests
     private static Passive Knows(int element = 0, int effect = 0, int endure = 0, int protects = 0, int pierces = -1) => new(1, element, effect, endure, protects, pierces, 0, 0, 0);
     private static readonly Skill Fire = new(1, "fuoco", 5, 1, Reach.OneFoe, 2, 80, 120, 0, 0);
 
-    /// <summary>Con 7 punti di distacco nessun dado cambia l'ordine; con 2 a volte sì. Il protagonista ne ha 5 in più.</summary>
+    /// <summary>With a gap of 7 points no roll changes the order; with 2 sometimes it does. The protagonist has 5 more.</summary>
     [Fact]
     public void Ordine()
     {
@@ -44,7 +44,7 @@ public class RoundsTests
     [InlineData(Ailment.Sleep, 0, 0, 30)]
     [InlineData(Ailment.Panic, 100, 0, 50)]
     [InlineData(Ailment.Bind, 0, 2, 60)]
-    [InlineData(Ailment.Sleep, 900, 1, 100)] // la Fortuna si ferma a 80, i turni no
+    [InlineData(Ailment.Sleep, 900, 1, 100)] // Luck stops at 80, the turns do not
     public void Guarire(Ailment what, int luck, int turns, float chance)
     {
         var f = One();
@@ -102,10 +102,10 @@ public class RoundsTests
         var hits = Strike(-1);
         Assert.NotEmpty(hits);
         Assert.All(hits, h => Assert.Equal(outcome, h.Outcome));
-        // chi perfora passa comunque, ma non contro chi riflette
+        // whoever pierces gets through anyway, but not against someone who repels
         var pierced = Strike(2);
         Assert.All(pierced, h => Assert.Equal(effect == 3 ? Outcome.Reflected : Outcome.Normal, h.Outcome));
-        // metà dei 38 di base; il dado da 0 a 15 si aggiunge dopo e non si dimezza
+        // half of the base 38; the roll from 0 to 15 is added afterwards and is not halved
         if (effect == 1) Assert.InRange(hits.Average(h => (double)h.Hp) - pierced.Average(h => (double)h.Hp), 17, 21);
     }
 
@@ -172,7 +172,7 @@ public class RoundsTests
         Assert.Empty(Attack(Punch, fallen).Replies);
     }
 
-    /// <summary>Si prenota prima chi è colpito, poi i compagni; rispondono al contrario.</summary>
+    /// <summary>First whoever is hit books, then the allies; they answer in reverse order.</summary>
     [Fact]
     public void RispondePrimaIlCompagno()
     {
@@ -203,7 +203,7 @@ public class RoundsTests
         Assert.Null(new BattleRules(new GameRandom(1), BattleNumbers.Guess).Answer(new Reply(One(true), Counters(100)), gone));
     }
 
-    /// <summary>0x003D30CC: chi è distratto perde il turno, tante volte quante ne dice la trattativa.</summary>
+    /// <summary>0x003D30CC: whoever is distracted loses the turn, as many times as the negotiation says.</summary>
     [Fact]
     public void A_distracted_foe_loses_that_many_turns()
     {

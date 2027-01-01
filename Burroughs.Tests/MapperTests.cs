@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>La mappina dei luoghi.</summary>
+/// <summary>The minimap of places.</summary>
 public class MapperTests
 {
     private static byte[] Floor(short map, short zone, byte id, byte brush, sbyte x0, sbyte z0, sbyte x1, sbyte z1, sbyte low, sbyte high, short u, short v, short ox, short oy) =>
@@ -19,7 +19,7 @@ public class MapperTests
         new[] { map, floor, number, (byte)level }.Concat(new[] { after, until, kind, big, small, x, y }.SelectMany(BitConverter.GetBytes)).Concat(new[] { (byte)dx, (byte)dy }).ToArray();
     private static byte[] End(int size) => Enumerable.Repeat((byte)0xFF, size).ToArray();
 
-    /// <summary>Due zone vicine sullo stesso piano (5 e 6), una sotto (7), e una zona a due altezze (8 e 9).</summary>
+    /// <summary>Two neighboring areas on the same level (5 and 6), one below (7), and one area on two heights (8 and 9).</summary>
     private static NaviTable Table() => NaviTable.Read(TbcrFile.Parse(Fake.Tbcr(
         (20, new[]
         {
@@ -55,21 +55,21 @@ public class MapperTests
     public void LeafsThroughTheFloorsAlreadySeen()
     {
         var map = new Mapper(Table(), new HashSet<int>());
-        map.Enter(10, 3); // il piano più basso: gli altri non li si è ancora visti
+        map.Enter(10, 3); // the lowest level: the others have not been seen yet
         Assert.Equal((-2, false, false), (map.Level, map.Turns(1, None), map.Turns(-1, None)));
         map.Enter(10, 4, 9);
         map.Enter(10, 1);
-        Assert.Equal(new[] { 1, -1, -2 }, map.Levels(None)); // dal più alto; quello a 0 manca
+        Assert.Equal(new[] { 1, -1, -2 }, map.Levels(None)); // from the highest; the one at 0 is missing
         Assert.False(map.Away);
         Assert.True(map.Turn(1, None));
-        Assert.True(map.Away); // qui la freccia di Flynn non si disegna
+        Assert.True(map.Away); // here Flynn's arrow is not drawn
         Assert.Equal((1, false), (map.Level, map.Turn(1, None)));
         Assert.True(map.Look(None, Big).Pieces.All(p => p.Mark.Level == 1 && !p.Here));
         Assert.True(map.Return());
         Assert.False(map.Away);
         Assert.Equal((-1, false), (map.Level, map.Return()));
         Assert.True(map.Turn(-1, None));
-        map.Enter(10, 2); // cambiando zona si torna al proprio
+        map.Enter(10, 2); // changing area goes back to one's own
         Assert.Equal(-1, map.Level);
     }
 
@@ -82,12 +82,12 @@ public class MapperTests
         Assert.False(map.Enter(10, 1));
         Assert.True(map.Seen(5, 0));
         Assert.Equal(-1, map.Level);
-        // L'origine della zona è due caselle a destra e due sotto l'angolo; attorno a Flynn si scopre a 500 unità.
+        // The origin of the area is two squares to the right and two below the corner; around Flynn it is uncovered at 500 units.
         Assert.True(map.Walk(new(500, 0, 500)));
         Assert.Equal(new[] { 0 + 2 + 4 * 2, 3 + 4 * 2, 2 + 4 * 3, 3 + 4 * 3 }.OrderBy(n => n), known.Where(n => n >= 0).OrderBy(n => n));
         Assert.False(map.Walk(new(500, 0, 500)));
         Assert.Equal(new Vector2(148 + 12, 248 + 12), map.Foot(new(500, 0, 500)));
-        // La prima colonna si scopre solo da dentro il suo rettangolo.
+        // The first column is uncovered only from inside its rectangle.
         map.Walk(new(-900, 0, 500));
         Assert.DoesNotContain(8, known);
         map.Walk(new(-1100, 0, 500));
@@ -108,12 +108,12 @@ public class MapperTests
         Assert.Equal(4 * 24 * 24, Area(piece));
         Assert.Equal((148, 248, 196, 296), (piece.Open.Min(b => b.X0), piece.Open.Min(b => b.Y0), piece.Open.Max(b => b.X1), piece.Open.Max(b => b.Y1)));
 
-        // La zona accanto si sovrappone: finché è solo nota e non girata nasconde quella sotto; lei stessa non si vede ancora.
+        // The neighboring area overlaps: while it is only known and not walked it hides the one below; itself, it is not visible yet.
         map.Pass(new Doorway(1, 0, 10, 1, DoorwayKind.Door, 10, 2, 0, default, 0, 0) { Charts = new[] { (5, 1), (6, 0) } });
         (pieces, marks) = map.Look(None, Big);
         Assert.Equal(2, pieces.Length);
-        Assert.Equal(48 * 48 - 36 * 40, Area(pieces[0])); // fra 160,248 e 196,288 è coperto
-        Assert.Equal(96 * 96 - 48 * 48, Area(pieces[1])); // il disegno fuori dalle caselle non lo copre nessuno
+        Assert.Equal(48 * 48 - 36 * 40, Area(pieces[0])); // between 160,248 and 196,288 it is covered
+        Assert.Equal(96 * 96 - 48 * 48, Area(pieces[1])); // nobody covers the drawing outside the squares
         Assert.Equal(1, Assert.Single(marks).Mark.Number);
     }
 
@@ -126,7 +126,7 @@ public class MapperTests
         Assert.Equal(1, map.Look(None, Big).Marks.Length);
         Assert.Equal(new[] { NaviKind.Room, NaviKind.Way }, map.Look(f => f == 42, Big).Marks.Select(m => m.Mark.Kind));
         Assert.Single(map.Look(f => f is 42 or 49, Big).Marks);
-        Assert.Equal(new[] { 9000, 9001 }, map.Look(None, Big).Pieces.Select(p => p.Mark.Big)); // la 7 sta un piano sotto
+        Assert.Equal(new[] { 9000, 9001 }, map.Look(None, Big).Pieces.Select(p => p.Mark.Big)); // 7 is one level below
         Assert.True(map.Enter(10, 3));
         Assert.Equal(9002, Assert.Single(map.Look(None, Big).Pieces).Mark.Big);
     }
@@ -135,15 +135,15 @@ public class MapperTests
     public void WhoArrivesSaysTheFloorAndItStaysUntilARampSaysAnother()
     {
         var map = new Mapper(Table(), new());
-        map.Enter(10, 4); // nessuno lo dice: il primo della zona
+        map.Enter(10, 4); // nobody says it: the first of the area
         Assert.Equal(8, map.Floor!.Id);
         Assert.True(map.Enter(10, 4, 9));
         Assert.Equal((9, 1), (map.Floor!.Id, map.Level));
         Assert.False(map.Enter(10, 4));
-        Assert.False(map.Enter(10, 4, 77)); // un piano che qui non c'è
+        Assert.False(map.Enter(10, 4, 77)); // a level that is not here
         Assert.Equal(9, map.Floor!.Id);
         Assert.True(map.Enter(10, 4, 8));
-        Assert.True(map.Enter(99, 1)); // un luogo senza mappina
+        Assert.True(map.Enter(99, 1)); // a place without a minimap
         Assert.Null(map.Floor);
         Assert.False(map.Walk(default));
         Assert.Empty(map.Look(None, Big).Pieces);
@@ -175,7 +175,7 @@ public class MapperTests
         Assert.Null(WorldSheet.Of(10));
         Assert.True((new Vector2(317, 400) - sheet.Foot(new(4000, 19500))).Length() < 0.01f);
         Assert.True(map.Roam(101, new(-25500 + 32 / sheet.Scale.X, 0, -18500 + 60 / sheet.Scale.Y)));
-        Assert.Equal(new[] { (0, 0), (0, 1) }, map.World(101, None).Tiles); // otto pixel più in giù comincia il riquadro sotto
+        Assert.Equal(new[] { (0, 0), (0, 1) }, map.World(101, None).Tiles); // eight pixels farther down the panel below begins
         Assert.False(map.Roam(101, new(-25500 + 32 / sheet.Scale.X, 0, -18500 + 60 / sheet.Scale.Y)));
         Assert.Empty(map.World(102, None).Tiles);
         Assert.False(map.Roam(10, default));
@@ -193,7 +193,7 @@ public class MapperTests
         Assert.Equal((5, 6), (WorldSheet.Of(103)!.Reach(default).Count(), WorldSheet.Of(103)!.Reach(new(0, 4000)).Count()));
     }
 
-    /// <summary>Un segno su un punto della zona: 0,024 pixel per unità dall'origine, e il ritaglio è largo quattordici (0x0039DB4C).</summary>
+    /// <summary>A mark on a point of the area: 0.024 pixels per unit from the origin, and the clip is fourteen wide (0x0039DB4C).</summary>
     [Fact]
     public void Pins_a_spot_only_on_the_level_you_are_on()
     {

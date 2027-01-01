@@ -19,7 +19,7 @@ public class TappingTests
     public void Ten_steps_and_eight_points_and_something_still_decide()
     {
         var t = At(5);
-        Assert.False(t.Slide(108, 54, 15)); // 8,9 punti: il gioco ne conta 8
+        Assert.False(t.Slide(108, 54, 15)); // 8.9 pixels: the game counts 8
         Assert.True(t.Lift(15));
         t = At(5);
         Assert.True(t.Slide(100, 50, 15.5));

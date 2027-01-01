@@ -5,13 +5,13 @@ using System.Numerics;
 namespace Burroughs.Field;
 
 /// <summary>
-/// Dove il gioco mette la luce che fa le ombre (0x003085D0): il centro del quadrato in cui ci sono, che non è Flynn se vicino a lui c'è gente, e quanto lontano da lì.
+/// Where the game puts the light that casts the shadows (0x003085D0): the center of the square in which there are shadows, which is not Flynn if there are people nearby, and how far from there.
 /// </summary>
 public static class ShadeLight
 {
     /// <param name="who">Flynn.</param>
-    /// <param name="eye">Quanto la telecamera è lontana da ciò che guarda.</param>
-    /// <param name="seen">Chi altro c'è, in vista.</param>
+    /// <param name="eye">How far the camera is from what it looks at.</param>
+    /// <param name="seen">Who else is there, in view.</param>
     public static (Vector3 Middle, float Away) Of(Vector3 who, float eye, IEnumerable<Vector3> seen)
     {
         var sum = who - new Vector3(0, 20, 0);

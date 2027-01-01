@@ -5,44 +5,44 @@ using Burroughs.Formats;
 
 namespace Burroughs.Events;
 
-/// <summary>Che cosa sa il bancone di chi compra.</summary>
+/// <summary>What the counter knows about the buyer.</summary>
 public interface ICustomer
 {
     int Macca { get; set; }
-    /// <summary>Quanti se ne hanno, compreso quello indosso.</summary>
+    /// <summary>How many one has, including the one worn.</summary>
     int Have(int item);
     bool Wears(int item);
     void Give(int item, int many);
     void Wear(int item);
-    /// <summary>Tutto ciò che si ha, in ordine di numero, vestiti indosso compresi.</summary>
+    /// <summary>Everything one has, in number order, worn clothes included.</summary>
     IEnumerable<int> Owned { get; }
-    /// <summary>Le merci già viste in un negozio.</summary>
+    /// <summary>The goods already seen in a shop.</summary>
     ISet<int> Seen { get; }
-    /// <summary>Come si è ordinato l'ultima volta ogni elenco: vedi <see cref="SortMenu"/>.</summary>
+    /// <summary>How each list was sorted last time: see <see cref="SortMenu"/>.</summary>
     IDictionary<int, int> Sorts { get; }
 }
 
-/// <summary>Una riga dell'elenco.</summary>
-/// <param name="Most">Quanti se ne possono prendere o dare adesso: con zero la riga è grigia.</param>
+/// <summary>A row of the list.</summary>
+/// <param name="Most">How many can be taken or given now: with zero the row is grey.</param>
 public sealed record Shelf(Worth What, int Price, int Have, int Most, bool Worn, bool New = false, bool Sale = false);
 
 /// <summary>
-/// Un negozio (shopMain.cpp, da 0x003A18B8 a 0x003A604C): il saluto, che cosa si vuole, l'elenco, quanti, la conferma. Le reliquie se le prende e le paga
-/// chi sta al banco appena si entra (0x003A2E64). Le frasi sono quelle dei suoi testi, coi numeri che dice shop.bf.
+/// A shop (shopMain.cpp, from 0x003A18B8 to 0x003A604C): the greeting, what you want, the list, how many, the confirmation. The relics are taken and paid for
+/// by whoever is at the counter as soon as you walk in (0x003A2E64). The sentences are those of the shop's texts, with the numbers that shop.bf says.
 /// </summary>
 public sealed class Counter
 {
     public enum Phases { Rising, Admiring, Appraising, Paying, Greeting, Choosing, Sorting, Browsing, Arranging, Counting, Confirming, Thanking, Fitting, Leaving, Parting, Darkening, Gone }
 
-    /// <summary>I testi: righe di shop_*.mbm, quelle di shop.bf.</summary>
+    /// <summary>The texts: rows of shop_*.mbm, those of shop.bf.</summary>
     public const int Admires = 23, Values = 24, Greets = 25, Returns = 26, Parts = 27, BuyAsks = 28, SellAsks = 29, Thanks = 30, WearAsks = 31, SellShows = 32, BuyShows = 33, SaleGreets = 34, YesNo = 55;
-    /// <summary>Le voci: righe della tabella 0 di ShopTable.</summary>
+    /// <summary>The menu entries: rows of table 0 of ShopTable.</summary>
     private const int Weapons = 0, Armor = 1, Goods = 2, Selling = 3;
     private static readonly (int Label, GearKind Kind)[] Kinds =
         { (4, GearKind.Sword), (5, GearKind.Gun), (6, GearKind.Bullets), (7, GearKind.Head), (8, GearKind.Body), (9, GearKind.Legs), (10, GearKind.Accessory) };
-    /// <summary>Dal nero e verso il nero, in passi: come le altre stanze della città.</summary>
+    /// <summary>From black and toward black, in steps: like the other rooms of the town.</summary>
     public const int Fades = 10;
-    /// <summary>Il massimo per volta (0x00230DB0).</summary>
+    /// <summary>The maximum at a time (0x00230DB0).</summary>
     private const int AtOnce = 99;
 
     private readonly EventStage _stage;
@@ -54,7 +54,7 @@ public sealed class Counter
     private readonly HashSet<int> _new;
     private readonly int _dear;
     private int _steps, _main, _kind;
-    // Le merci di ogni tipo, nell'ordine in cui le si è messe: aprendo il negozio, quello della tabella.
+    // The goods of each kind, in the order they were put in: on opening the shop, that of the table.
     private readonly Dictionary<int, int> _at = new();
     private readonly Dictionary<int, Worth[]> _lists = new();
     private const int ToSell = -1, SortSlot = 12;
@@ -64,51 +64,51 @@ public sealed class Counter
     private (int Label, GearKind Kind)[] _kinds = Array.Empty<(int, GearKind)>();
 
     public Shop Shop { get; }
-    /// <summary>Il nome del negozio: entra aprendo (0x003A10F4), e non lo toglie nessuno.</summary>
+    /// <summary>The shop's name: it comes in on opening (0x003A10F4), and nothing removes it.</summary>
     public TitleBar Title { get; } = new();
     public Phases Phase { get; private set; } = Phases.Rising;
     public float Dark { get; private set; } = 1;
     public Shelf[] Rows { get; private set; } = Array.Empty<Shelf>();
-    /// <summary>Comprando, ogni tipo tiene la sua riga finché non si esce; vendendo si ricomincia dalla prima.</summary>
+    /// <summary>When buying, each kind keeps its row until you leave; when selling you start again from the first.</summary>
     public int Row { get => _at.GetValueOrDefault(Drawer); private set => _at[Drawer] = value; }
     public int Count { get; private set; }
     public bool Sells { get; private set; }
-    /// <summary>La scheda di ciò che si vende: tutto, armi, protezioni, oggetti che si usano.</summary>
+    /// <summary>The tab of what is being sold: everything, weapons, protections, usable items.</summary>
     public int Tab { get; private set; }
     public const int Tabs = 4;
-    /// <summary>I tipi che si comprano qui, nell'ordine in cui L e R li girano; con meno di due non si gira.</summary>
+    /// <summary>The kinds that are bought here, in the order L and R cycle them; with fewer than two there is no cycling.</summary>
     public IReadOnlyList<GearKind> Shelves => _kinds.Select(k => k.Kind).ToArray();
-    /// <summary>Che cosa c'è nell'elenco; null se oggetti, o tutto.</summary>
+    /// <summary>What is in the list; null if items, or everything.</summary>
     public GearKind? Kind { get; private set; }
     public Shelf? Picked => Row < Rows.Length ? Rows[Row] : null;
     public bool Listing => Phase is Phases.Browsing or Phases.Arranging or Phases.Counting or Phases.Confirming or Phases.Fitting or Phases.Thanking or Phases.Appraising or Phases.Leaving;
-    /// <summary>Di quanto cambierà il denaro: in rosso se scende, in verde se sale.</summary>
+    /// <summary>By how much the money will change: in red if it goes down, in green if it goes up.</summary>
     public int Total => _owed != 0 ? _owed : Phase == Phases.Appraising ? Rows.Sum(r => r.Price * r.Have) : Phase is Phases.Counting or Phases.Confirming && Picked is { } p ? p.Price * Count * (Sells ? 1 : -1) : 0;
 
-    /// <summary>Il denaro come si legge: pagando, il totale ci passa dentro un decimo a passo (misurato).</summary>
+    /// <summary>The money as it reads: when paying, the total flows into it a tenth per step (measured).</summary>
     public int Macca => _who.Macca - _owed;
     private const int Counts = 10;
     private int _owed, _share, _pours;
     private void Pay(int much) => (_who.Macca, _owed, _share, _pours) = (_who.Macca + much, much, much / Counts, Counts);
 
-    /// <summary>La scheda di Flynn, solo davanti alle armi e ai vestiti da comprare.</summary>
+    /// <summary>Flynn's card, only in front of weapons and clothes to be bought.</summary>
     public FittingRoom? Room { get; private set; }
-    /// <summary>Y: ciò che si ha indosso.</summary>
+    /// <summary>Y: what is being worn.</summary>
     public bool Compare() { if (Phase != Phases.Browsing || Room is not { Leaves: false } room) return false; room.Toggle(); return true; }
-    /// <summary>Se ciò che si è comprato si può indossare subito: lo si chiede dopo aver ringraziato (visto in Pocky).</summary>
+    /// <summary>Whether what has been bought can be put on right away: it is asked after the thanks (seen in the original).</summary>
     private bool _fits;
-    /// <summary>Quanti se ne hanno si aggiorna a ringraziamento già scritto, tanti passi dopo il sì (misurato).</summary>
+    /// <summary>The owned count is updated once the thanks are already written, this many steps after the yes (measured).</summary>
     private const int Tallies = 27;
 
     private readonly IReadOnlyDictionary<int, TreasureLot> _sacks;
     private readonly Func<int, int> _upTo, _percent;
-    /// <summary>Se qualcosa di ciò che c'è è in offerta: lo dice anche chi sta al banco (0x003A3714).</summary>
+    /// <summary>Whether any of what there is is on sale: whoever is at the counter says so too (0x003A3714).</summary>
     public bool OnSale { get; }
 
-    /// <param name="sacks">Che cosa c'è nei sacchetti di reliquie.</param>
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
-    /// <param name="percent">Quanto si paga, su cento, di un reparto (<see cref="SaleRow.Shelf"/>).</param>
-    /// <param name="difficulty">Alla terza tutto costa il triplo (0x00230A34).</param>
+    /// <param name="sacks">What is in the relic bags.</param>
+    /// <param name="upTo">A random number from 0 to the given one, inclusive.</param>
+    /// <param name="percent">How much is paid, out of a hundred, for a department (<see cref="SaleRow.Shelf"/>).</param>
+    /// <param name="difficulty">On the third one everything costs triple (0x00230A34).</param>
     public Counter(Shop shop, EventStage stage, IReadOnlyDictionary<int, Worth> worth, IReadOnlyDictionary<int, DialoguePage[]> words, string[] labels, ICustomer who,
         Func<int, bool> flag, Func<int, bool> finished, int difficulty = 0, IReadOnlyDictionary<int, TreasureLot>? sacks = null, Func<int, int>? upTo = null, Func<int, int>? percent = null)
     {
@@ -117,7 +117,7 @@ public sealed class Counter
         _dear = difficulty == 2 ? 3 : 1;
         Title.Enter();
         _wares = shop.Wares.Where(w => w.Offered(flag, finished) && worth.ContainsKey(w.Item)).ToArray();
-        // Aprendo si segnano tutte come viste, anche negli elenchi che non si guardano: NEW dura una visita (0x003A6340).
+        // On opening they are all marked as seen, even in the lists that are not looked at: NEW lasts one visit (0x003A6340).
         _new = _wares.Where(w => w.Arrives && !who.Seen.Contains(w.Item)).Select(w => w.Item).ToHashSet();
         who.Seen.UnionWith(_new);
         OnSale = _wares.Any(w => Percent(worth[w.Item]) != 100);
@@ -129,35 +129,35 @@ public sealed class Counter
     {
         var pages = _words.GetValueOrDefault(line) ?? new[] { new DialoguePage("", "", 0) };
         string item = Picked?.What.Name ?? "", many = $"{Count}", price = $"{Math.Abs(Total)}";
-        int? who = Shop.Look.Keeper is not 0 and var keeper ? keeper : null; // la punta della finestra va verso chi sta al banco
+        int? who = Shop.Look.Keeper is not 0 and var keeper ? keeper : null; // the window's tip points toward whoever is at the counter
         _stage.Tell(pages.Select(p => p.Put("{item}", item).Put("{many}", many).Put("{price}", price) with { Person = p.Person ?? who }).ToArray(), stays);
         Turn(then);
     }
 
-    /// <summary>Si è risposto, e la finestra delle voci sta uscendo: chi sta al banco reagisce solo dopo (visto in Pocky).</summary>
+    /// <summary>The answer has been given, and the window with the entries is leaving: whoever is at the counter reacts only afterwards (seen in the original).</summary>
     public bool Answered => _then != null;
     private bool Take(StageChoice choice, Action then) { if (choice.Take()) _then = then; return Answered; }
     private bool Quit(Action then) { if (_stage.Choice is not { } c || c.Quit()) _then = then; return Answered; }
 
-    /// <summary>Il reparto di una merce (0x003A49A0): i proiettili non vanno mai in offerta.</summary>
+    /// <summary>The department of a ware (0x003A49A0): bullets never go on sale.</summary>
     private int Percent(Worth w) => w.Family switch { 1 => _percent(0), >= (int)GearKind.Sword and <= (int)GearKind.Accessory => _percent(w.Family - (int)GearKind.Sword), _ => 100 };
 
-    /// <summary>Le voci del banco. Tornandoci dai tipi, senza essere passati da un elenco, chi sta al banco tace (visto in Pocky).</summary>
+    /// <summary>The counter's entries. Coming back to them from the kinds, without having gone through a list, whoever is at the counter stays silent (seen in the original).</summary>
     private void Main(int? says)
     {
         if (says == Greets && OnSale) says = SaleGreets;
         _voices = Shop.Goods ? new[] { Goods, Selling } : new[] { Weapons, Armor, Selling };
         if (says is { } line) Say(line, Phases.Choosing, stays: true); else Hush(Phases.Choosing);
-        _stage.Propose(_voices.Select(v => _labels[v]).ToArray(), _main); // si apre insieme alla frase
+        _stage.Propose(_voices.Select(v => _labels[v]).ToArray(), _main); // it opens together with the sentence
     }
 
-    /// <summary>Con più di un tipo si sceglie quale (0x003A38CC); con uno solo si va dritti all'elenco.</summary>
+    /// <summary>With more than one kind you choose which (0x003A38CC); with only one you go straight to the list.</summary>
     private void Sort(bool again)
     {
         _kinds = Kinds.Where(k => _voices[_main] == Weapons == (k.Label <= 6) && _wares.Any(w => _worth[w.Item].Family == (int)k.Kind)).ToArray();
         if (_kinds.Length == 0) { Main(Returns); return; }
         if (_kinds.Length == 1) { if (again) Main(Returns); else Open(0); return; }
-        if (again) Say(Returns, Phases.Sorting, stays: true); else Hush(Phases.Sorting); // andando avanti il fumetto si chiude (visto in Pocky)
+        if (again) Say(Returns, Phases.Sorting, stays: true); else Hush(Phases.Sorting); // going forward the speech bubble closes (seen in the original)
         _stage.Propose(_kinds.Select(k => _labels[k.Label]).ToArray(), _kind);
     }
 
@@ -170,7 +170,7 @@ public sealed class Counter
         Browse();
     }
 
-    /// <summary>Davanti a Flynn chi sta al banco tace (visto in Pocky).</summary>
+    /// <summary>In front of Flynn whoever is at the counter stays silent (seen in the original).</summary>
     private void Browse()
     {
         if (Room == null) { Say(Sells ? SellShows : BuyShows, Phases.Browsing, stays: true); return; }
@@ -179,17 +179,17 @@ public sealed class Counter
 
     private void Hush(Phases then) { _stage.Dismiss(); Turn(then); }
 
-    /// <summary>In che ordine si mette in fila ciò che si vende: oggetti, spade, pistole, proiettili, testa, corpo, gambe, accessori (0x0022FE4C).</summary>
+    /// <summary>In what order what is being sold is lined up: items, swords, guns, bullets, head, body, legs, accessories (0x0022FE4C).</summary>
     private static readonly int[] Order = { 1, 2, 3, 8, 4, 5, 6, 7 };
-    /// <summary>Dopo l'ultimo proiettile ci sono le cose che non si vendono.</summary>
+    /// <summary>After the last bullet come the things that cannot be sold.</summary>
     private const int LastSold = 830, LastUsed = 60;
 
     private bool OnTab(Worth w) => w.Id <= LastSold && Array.IndexOf(Order, w.Family) is >= 0 and var at && Tab switch { 0 => true, 1 => at is >= 1 and <= 3, 2 => at > 3, _ => at == 0 } && (at > 0 || w.Id <= LastUsed);
 
-    /// <summary>Ciò che si vende si rilegge dalla borsa ogni volta che si apre, si cambia scheda o si vende: l'ordine scelto si perde (0x0022FE4C).</summary>
+    /// <summary>What is being sold is reread from the bag every time the list is opened, the tab is changed or something is sold: the chosen order is lost (0x0022FE4C).</summary>
     private void Unpack() => (_lists[ToSell], Row) = (_who.Owned.Where(_worth.ContainsKey).Select(i => _worth[i]).Where(OnTab).OrderBy(w => Array.IndexOf(Order, w.Family)).ThenBy(w => w.Id).ToArray(), 0);
 
-    /// <summary>L'elenco: comprando, ciò che c'è di quel tipo; vendendo, quello che sta nella scheda.</summary>
+    /// <summary>The list: when buying, what there is of that kind; when selling, what belongs in the tab.</summary>
     private void Fill()
     {
         if (!_lists.TryGetValue(Drawer, out var list)) list = _lists[Drawer] = _wares.Select(w => _worth[w.Item]).Where(w => Kind == null || w.Family == (int)Kind).ToArray();
@@ -201,15 +201,15 @@ public sealed class Counter
     {
         int have = _who.Have(w.Id), percent = Sells ? 100 : Percent(w), price = Sells ? w.Sell : w.Buy * percent / 100 * _dear;
         bool worn = _who.Wears(w.Id);
-        // Quello che si ha indosso non si vende (0x00230D24), e non si compra più di quanto ci si può permettere e portare (0x00230DB0).
+        // What is being worn is not sold (0x00230D24), and no more is bought than one can afford and carry (0x00230DB0).
         int most = Sells ? Math.Min(AtOnce, have) - (worn ? 1 : 0) : Math.Min(Math.Min(AtOnce, price > 0 ? _who.Macca / price : AtOnce), w.Most - have);
         return new Shelf(w, price, have, Math.Max(0, most), worn, !Sells && _new.Contains(w.Id), percent != 100);
     }
 
-    /// <summary>La finestra dei criteri, se è aperta.</summary>
+    /// <summary>The criteria window, if it is open.</summary>
     public SortMenu? Sorting { get; private set; }
 
-    /// <summary>X: in che ordine mettere l'elenco (0x0022FBC0). Le armi si ordinano anche per potenza.</summary>
+    /// <summary>X: in what order to put the list (0x0022FBC0). Weapons can also be sorted by power.</summary>
     public bool Arrange()
     {
         if (Phase != Phases.Browsing) return false;
@@ -221,8 +221,8 @@ public sealed class Counter
     }
 
     /// <summary>
-    /// 0x003A4144. Chi è pari resta in ordine di genere, in tutti e due i versi. Le novità crescenti stanno in fondo: è la prima A di tutte, decrescente, a portarle in cima.
-    /// La riga scelta resta quella, qualunque cosa ci finisca.
+    /// 0x003A4144. Ties stay in order of kind, in both directions. The new ones, ascending, are at the bottom: it is the very first A, descending, that brings them to the top.
+    /// The chosen row stays the same, whatever ends up in it.
     /// </summary>
     private void Put(SortKey by, bool rising)
     {
@@ -234,7 +234,7 @@ public sealed class Counter
         Fill();
     }
 
-    /// <summary>Destra e sinistra: in fondo o in cima ai criteri. Nell'elenco la riga la sa chi disegna, che conta quante ce ne stanno.</summary>
+    /// <summary>Right and left: to the bottom or the top of the criteria. In the list the row is known by whoever draws, who counts how many fit.</summary>
     public bool Leap(int by) => Phase == Phases.Arranging && Sorting!.Leap(by);
     public bool Jump(int row)
     {
@@ -243,7 +243,7 @@ public sealed class Counter
         return true;
     }
 
-    /// <summary>Su e giù: nelle scelte, nell'elenco, e nella quantità, che gira fra zero e il massimo.</summary>
+    /// <summary>Up and down: in the choices, in the list, and in the quantity, which wraps between zero and the maximum.</summary>
     public bool Move(int by)
     {
         if (Phase == Phases.Browsing && Rows.Length > 1) { int before = Row; Row = Rolling.Turn(Row, by, Rows.Length); return Row != before; }
@@ -252,7 +252,7 @@ public sealed class Counter
         return Phase is Phases.Choosing or Phases.Sorting or Phases.Confirming or Phases.Fitting && _stage.Move(by);
     }
 
-    /// <summary>L e R: gli altri tipi dello stesso reparto, o le altre schede. Chi sta al banco non dice niente.</summary>
+    /// <summary>L and R: the other kinds of the same department, or the other tabs. Whoever is at the counter says nothing.</summary>
     public bool Leaf(int by)
     {
         if (Phase != Phases.Browsing || !Sells && (Kind == null || _kinds.Length < 2)) return false;
@@ -292,7 +292,7 @@ public sealed class Counter
         return false;
     }
 
-    /// <summary>La domanda, e sotto Sì e No, che sono in un testo solo.</summary>
+    /// <summary>The question, and under it Yes and No, which are in a single text.</summary>
     private void Ask(int line, Phases then)
     {
         Say(line, then, stays: true);
@@ -309,14 +309,14 @@ public sealed class Counter
     }
 
     /// <summary>
-    /// Ogni sacchetto si apre per conto suo; le reliquie uguali uscite da sacchetti uguali stanno in una riga, in ordine di sacchetto e poi di reliquia
-    /// (0x003A442C, 0x003A07E0). Il prezzo è quello della reliquia (0x002466DC), con la percentuale del suo reparto: la regola c'è, ma nella tabella è sempre zero.
+    /// Each bag is opened on its own; identical relics that came out of identical bags are in one row, in order of bag and then of relic
+    /// (0x003A442C, 0x003A07E0). The price is the relic's (0x002466DC), with the percentage of its department: the rule is there, but in the table it is always zero.
     /// </summary>
     private Shelf[] Appraise() => _who.Owned.Where(_sacks.ContainsKey).ToArray()
         .SelectMany(s => Enumerable.Range(0, _who.Have(s)).Select(_ => (Sack: s, Relic: _sacks[s].Draw(_upTo, _ => true))).ToArray())
         .Where(d => _worth.ContainsKey(d.Relic)).GroupBy(d => d).OrderBy(g => g.Key).Select(g => new Shelf(_worth[g.Key.Relic], _worth[g.Key.Relic].Sell * _percent(Shop.Goods ? 1 : 6) / 100, g.Count(), 0, false)).ToArray();
 
-    /// <summary>Venduta una cosa, l'elenco si rilegge; la riga resta dov'era (0x003A5660).</summary>
+    /// <summary>Once something is sold, the list is reread; the row stays where it was (0x003A5660).</summary>
     private void Restock()
     {
         int row = Row;
@@ -348,7 +348,7 @@ public sealed class Counter
         return false;
     }
 
-    /// <summary>Un passo; quando è <see cref="Phases.Gone"/> si è di nuovo in città.</summary>
+    /// <summary>One step; when it is <see cref="Phases.Gone"/> you are back in town.</summary>
     public void Step()
     {
         _steps++;
@@ -356,7 +356,7 @@ public sealed class Counter
         Sorting?.Step();
         if (_owed != 0) _owed = --_pours == 0 ? 0 : _owed - _share;
         Room?.Step(Picked?.What.Id);
-        if (Room is { Gone: true }) Room = null; // e il nome del locale torna al suo posto, senza entrare
+        if (Room is { Gone: true }) Room = null; // and the name of the place goes back where it was, without coming in
         if (_then is { } then)
         {
             if (_stage.Choice is { Shut: false }) return;

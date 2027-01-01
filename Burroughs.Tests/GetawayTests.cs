@@ -14,7 +14,7 @@ public class GetawayTests
         Assert.Equal((1f, 0.5f, 0f), (Getaway.There(30, true), Getaway.There(31, true), Getaway.There(32, true)));
     }
 
-    /// <summary>Al 35 la telecamera riparte da zero e va avanti, più di quanto era arretrata; al 43 è a casa.</summary>
+    /// <summary>At 35 the camera starts again from zero and goes forward, farther than it had pulled back; at 43 it is home.</summary>
     [Fact]
     public void Fallita()
     {

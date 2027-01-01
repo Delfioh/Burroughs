@@ -5,7 +5,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Play;
 
-/// <summary>Che cosa conta la partita, col numero che usano anche gli script (comandi 06E e 06F) e la prima colonna di PlayLogTable.tbb.</summary>
+/// <summary>What the game counts, with the number the scripts use too (commands 06E and 06F) and the first column of PlayLogTable.tbb.</summary>
 public enum Deed
 {
     Earned = 0, Encounters = 2, Preemptive = 3, Escapes = 4, FailedEscapes = 5, Dealt = 6, Sustained = 7,
@@ -14,11 +14,11 @@ public enum Deed
     InCathedral = 0x25, Fusions = 0x26, Accidents = 0x27, OnCompendium = 0x28, GivenUp = 0x29,
 }
 
-/// <summary>I quarantadue contatori del Play Log (0x002544E4). Salgono e basta (0x0029C0FC), e chi torna indietro con Caronte li ritrova com'erano.</summary>
+/// <summary>The forty-two counters of the Play Log (0x002544E4). They only go up (0x0029C0FC), and whoever goes back with Charon finds them as they were.</summary>
 public sealed class Deeds
 {
     public const int Count = 42;
-    /// <summary>Un chilometro, in unità della mappa (0x001FAF58).</summary>
+    /// <summary>One kilometer, in map units (0x001FAF58).</summary>
     private const float Kilometre = 100_000;
 
     private readonly int[] _of = new int[Count];
@@ -27,7 +27,7 @@ public sealed class Deeds
     public int this[int what] => (uint)what < Count ? _of[what] : 0;
 
     public void Add(Deed what, int by = 1) => Add((int)what, by);
-    /// <summary>Un incarico pagato: contano solo quelli a sfida (0x002CE020).</summary>
+    /// <summary>A paid quest: only Challenge Quests count (0x002CE020).</summary>
     public void Pay(QuestPaid due)
     {
         if (due.Quest.Main) return;
@@ -41,7 +41,7 @@ public sealed class Deeds
         if ((uint)what < Count && by > 0) _of[what] = (int)Math.Min(int.MaxValue, (long)_of[what] + by);
     }
 
-    /// <summary>Di questi si tiene il più alto (0x002CDDD8).</summary>
+    /// <summary>Of these the highest is kept (0x002CDDD8).</summary>
     public void Peak(int what, int value)
     {
         if ((uint)what < Count) _of[what] = Math.Max(_of[what], value);
@@ -62,14 +62,14 @@ public sealed class Deeds
     }
 }
 
-/// <summary>Una riga del Play Log (interface: PlayLogTable.tbb, 64 byte): quale contatore, come si chiama, in che cosa si misura.</summary>
+/// <summary>A row of the Play Log (interface: PlayLogTable.tbb, 64 bytes): which counter, what it is called, what it is measured in.</summary>
 public sealed record PlayLogLine(int What, string Name, string Unit, bool Time)
 {
-    /// <summary>Il tempo totale non è fra i contatori.</summary>
+    /// <summary>The total time is not among the counters.</summary>
     public const int Played = -1;
 
     /// <summary>
-    /// Le righe da mostrare coi loro valori: quelle ancora a zero non ci sono (0x00194F4C), e le rinunce si contano dalla seconda (0x00194FE4).
+    /// The rows to show with their values: those still at zero are not there (0x00194F4C), and the give-ups are counted from the second one (0x00194FE4).
     /// </summary>
     public static IEnumerable<(PlayLogLine Line, string Value)> Shown(IEnumerable<PlayLogLine> all, Deeds deeds, int seconds)
     {
@@ -81,7 +81,7 @@ public sealed record PlayLogLine(int What, string Name, string Unit, bool Time)
         }
     }
 
-    /// <summary>Il tempo è in secondi e si dice in ore e minuti (0x00194CC8).</summary>
+    /// <summary>Time is in seconds and is said in hours and minutes (0x00194CC8).</summary>
     public string Says(int value) => Time ? $"{value / 3600}H {value % 3600 / 60}M" : Unit == "" ? $"{value}" : $"{value} {Unit}";
 
     public static IEnumerable<PlayLogLine> ReadAll(Burroughs.Formats.TbcrFile table)

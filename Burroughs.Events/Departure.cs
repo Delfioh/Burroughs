@@ -3,8 +3,8 @@ using System;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Letto "Load complete." si va via dal menu: la figura sparisce, la scheda scivola a sinistra di 120 punti a passo, il fondo resta velato otto passi, poi tutto si spegne in dodici e si apre
-/// la partita. Misurato in Pocky a ogni passo, dal menu del campo e dal titolo: uguale. Funzione non trovata (il velo è 0x002155A4, chi carica 0x001C9B54).
+/// Once "Load complete." has been read, the menu is left: the figure disappears, the card slides left by 120 points per step, the background stays veiled for eight steps, then everything goes dark in twelve and
+/// the game opens. Measured in the original at every step, from the field menu and from the title: identical. Function not found (the veil is 0x002155A4, the loader 0x001C9B54).
 /// </summary>
 public sealed class Departure
 {
@@ -12,19 +12,19 @@ public sealed class Departure
     private const float Glides = 120, Wide = 422;
     private int _steps;
 
-    /// <summary>Un trentesimo di secondo, da quando la finestra si è chiusa.</summary>
-    /// <returns>Vero una volta sola, quando è tutto nero e si può aprire la partita.</returns>
+    /// <summary>One thirtieth of a second, counted from when the window closed.</summary>
+    /// <returns>True only once, when everything is black and the game can be opened.</returns>
     public bool Step() => ++_steps == Darkens + Fades;
 
-    /// <summary>A che passo della caduta è un tasto della striscia in fondo, da L ad A.</summary>
+    /// <summary>Which step of its fall a button of the bottom strip is at, from L to A.</summary>
     public int Drops(int place) => _steps - 3 - place;
 
-    /// <summary>La figura in piedi c'è ancora.</summary>
+    /// <summary>The standing figure is still there.</summary>
     public bool Stands => _steps < 1;
-    /// <summary>Di quanto la scheda è già andata a sinistra, in punti del 3DS.</summary>
+    /// <summary>How far left the card has already gone, in 3DS points.</summary>
     public float Away => Glides * Math.Max(0, _steps - Parts + 1);
-    /// <summary>La scheda non si vede più.</summary>
+    /// <summary>The card is no longer visible.</summary>
     public bool Gone => Away >= Wide;
-    /// <summary>Quanto è nero lo schermo.</summary>
+    /// <summary>How black the screen is.</summary>
     public float Dark => Math.Clamp((_steps - Darkens + 1) / (float)Fades, 0, 1);
 }

@@ -29,10 +29,10 @@ public class SentryTests
         Assert.False(Holds(guard));
         Assert.True(Holds(guard, 26));
         Assert.False(Holds(guard, 26, 1646));
-        Assert.False(Holds(One(mission: 4), 26)); // le missioni a tempo non ci sono ancora
+        Assert.False(Holds(One(mission: 4), 26)); // timed missions are not there yet
     }
 
-    /// <summary>Chi è di guardia non si sposta, neanche se Flynn gli passa davanti, ma toccarlo fa cominciare il suo incontro.</summary>
+    /// <summary>A sentry does not move, even if Flynn passes in front of it, but touching it starts its encounter.</summary>
     [Fact]
     public void A_guard_never_leaves_its_post()
     {
@@ -49,7 +49,7 @@ public class SentryTests
     private static readonly Vector3 There = new(-820, 451, 12);
     private static Prowlers Herd() => new(FieldTests.Room(), new[] { new ProwlerKind(1, 1300, 30, 18, 40, 18, 30, 23) }, ProwlerZone.Default, new GameRandom(1), _ => (7, 0));
 
-    /// <summary>Rianimati da Caronte si riappare accanto a chi ci ha battuti: non c'è finché non ci si allontana, poi torna di guardia e si può riprovare.</summary>
+    /// <summary>Revived by Charon, one reappears next to whoever beat us: it is not there until one walks away, then it stands guard again and one can retry.</summary>
     [Fact]
     public void A_guard_hides_from_the_one_it_has_just_beaten_until_they_step_away()
     {
@@ -79,7 +79,7 @@ public class SentryTests
         Assert.Equal(mood, Assert.Single(herd.All).Mood);
     }
 
-    /// <summary>Chi insegue e rinuncia rientra, ma resta il nemico della storia e aspetta otto secondi.</summary>
+    /// <summary>Whoever chases and gives up goes back, but remains the story enemy and waits eight seconds.</summary>
     [Fact]
     public void A_guard_that_gives_up_keeps_its_battle()
     {
@@ -92,7 +92,7 @@ public class SentryTests
         Assert.Equal((311, ProwlerMood.Hidden, 240), (guard.Encounter, guard.Mood, guard.Delay));
     }
 
-    /// <summary>Le salme di Shinjuku (incarico 210): ognuna ha la sua bandiera, e il suo script viene prima della battaglia.</summary>
+    /// <summary>The corpses of Shinjuku (quest 210): each has its own flag, and its script comes before the battle.</summary>
     [Fact]
     public void Quest_guards_stay_beaten()
     {
@@ -114,7 +114,7 @@ public class SentryTests
         Assert.False(all[0].Holds(f => f == 784, _ => true));
     }
 
-    /// <summary>Le otto dell'incarico 129: ne gira una sola, e quando un'altra è più vicina quella svanisce e tocca a lei.</summary>
+    /// <summary>The eight of quest 129: only one roams, and when another is closer that one vanishes and it is the other's turn.</summary>
     [Fact]
     public void Guards_that_take_turns_come_out_one_at_a_time()
     {
@@ -134,9 +134,9 @@ public class SentryTests
         Stay(-1000, 1);
         Assert.Equal((ProwlerMood.Rising, ProwlerMood.Hidden), (a.Mood, b.Mood));
         Stay(-1000, 600);
-        Assert.True(a.Visible); // gli altri dopo dodici secondi rientrano
+        Assert.True(a.Visible); // the others go back after twelve seconds
         Stay(100, 100);
-        Assert.True(a.Visible); // la nascosta conta trecento in più
+        Assert.True(a.Visible); // the hidden one counts three hundred more
         Stay(1000, 100);
         Assert.Equal((false, true), (a.Visible, b.Visible));
     }
@@ -168,7 +168,7 @@ public class PatrolTests
     {
         var (s, clock) = (Tour(), new Burroughs.Events.Patrols());
         Assert.Equal((3, 3, "b001_02"), (s.Stops.Count, clock.Placed(s).Part, clock.Current(s).Backdrop));
-        Assert.Equal(-820, clock.Placed(s).At.X); // non -4828, che sta nella sua riga
+        Assert.Equal(-820, clock.Placed(s).At.X); // not -4828, which is in its row
         Assert.False(clock.Turn(s, 100));
         Assert.False(clock.Turn(s, 219));
         Assert.True(clock.Turn(s, 220));
@@ -176,11 +176,11 @@ public class PatrolTests
         var kept = new Burroughs.Events.Patrols();
         kept.Restore(clock.Record());
         Assert.False(kept.Turn(s, 279));
-        Assert.True(kept.Turn(s, 5000)); // una tappa per volta, anche se è passato tanto
+        Assert.True(kept.Turn(s, 5000)); // one stage at a time, even if a lot has passed
         Assert.Equal(-400, kept.Placed(s).At.X);
         Assert.True(kept.Turn(s, 5120));
         Assert.Equal(-820, kept.Placed(s).At.X);
-        Assert.False(kept.Turn(s with { Mission = 137 }, 9999)); // un altro incarico: si riparte
+        Assert.False(kept.Turn(s with { Mission = 137 }, 9999)); // another quest: it starts over
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class PatrolTests
         Assert.Equal((ProwlerMood.Moving, ProwlerPose.Fading), (guard.Mood, guard.Pose));
         Steps(1);
         Assert.Equal((ProwlerMood.Elsewhere, false), (guard.Mood, guard.Visible));
-        Assert.InRange(guard.Patience, 30, 130); // i conti ricominciano (0x0020C40C)
+        Assert.InRange(guard.Patience, 30, 130); // the counts start again (0x0020C40C)
         Steps(400);
         Assert.False(guard.Visible);
         herd.Send(0, (new(-400, 451, 12), 45));

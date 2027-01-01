@@ -5,7 +5,7 @@ namespace Burroughs.Tests;
 
 public class MetamorphosisTests
 {
-    [Theory] // passo, bordo dell'onda, bianco
+    [Theory] // step, edge of the wave, white
     [InlineData(1, -30f, 0f)]
     [InlineData(8, -240f, 0f)]
     [InlineData(12, -240f, 0.5f)]
@@ -19,7 +19,7 @@ public class MetamorphosisTests
         Assert.Equal(white, Metamorphosis.White(step), 3);
     }
 
-    /// <summary>Quando il demone cambia non lo deve vedere nessuno.</summary>
+    /// <summary>Nobody must see the moment the demon changes.</summary>
     [Fact]
     public void SiCambiaSottoIlBianco() => Assert.Equal(1, Metamorphosis.White(Metamorphosis.Swaps));
 }

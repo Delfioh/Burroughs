@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le fusioni, con sei demoni inventati: due genitori, un figlio, uno forte, uno che chiede una bandiera e un demone battuto, uno che non nasce mai.</summary>
+/// <summary>Fusions, with six made-up demons: two parents, one child, a strong one, one that asks for a flag and a beaten demon, one that is never born.</summary>
 public class FusionTests
 {
     private const int Mother = 1, Father = 2, Child = 3, Strong = 4, Hidden = 5, Barred = 6, Wild = 7, Flag = 90, Gift = 100;
@@ -37,7 +37,7 @@ public class FusionTests
         return TbcrFile.Parse(Fake.Tbcr((Formats.Demon.MinRow, Join(rows)), (168, Join(rows.Select(_ => U32(new byte[168], 0x70, Gift)).ToArray()))));
     }
 
-    /// <summary>0x003C8B18: con un genitore a terra una volta su 32, con tutti e due una su 21.</summary>
+    /// <summary>0x003C8B18: with one parent down one time in 32, with both one in 21.</summary>
     [Theory]
     [InlineData(0, 64)]
     [InlineData(1, 32)]
@@ -48,7 +48,7 @@ public class FusionTests
         for (int i = 0; i < 2000; i++) Assert.Equal(twin.UpTo(odds - 1) == 1, rules.Slips(Mother, Father, dice, fallen));
     }
 
-    /// <summary>0x003A8CC0 chi c'è in Analyze, 0x0022CB88 in che ordine: coi valori da nemici, e il verso rovesciato rovescia anche i pari merito.</summary>
+    /// <summary>0x003A8CC0 who is in Analyze, 0x0022CB88 in what order: with the enemy values, and the reversed direction reverses the ties too.</summary>
     [Fact]
     public void Analyze_lists_the_known_foes_with_their_own_numbers()
     {
@@ -60,13 +60,13 @@ public class FusionTests
         game.Beaten.UnionWith(new[] { Father, Mother, Child, Strong });
         int[] By(int key) { game.Sorts[Playthrough.StudySlot] = key; return game.Analyzed().Select(f => f.Demon).ToArray(); }
         int[] race = By((int)SortKey.Race);
-        Assert.Equal(new[] { Father, Mother, Child }.OrderBy(d => d), race.OrderBy(d => d)); // chi non è in elenco non c'è
+        Assert.Equal(new[] { Father, Mother, Child }.OrderBy(d => d), race.OrderBy(d => d)); // whoever is not in the list is not there
         Assert.Equal((500 - 10 * Child, 7 * Child, 10 + Child), game.Analyzed().Where(f => f.Demon == Child).Select(f => (f.MaxHp, f.MaxMp, f.Level)).Single());
         Assert.Equal(race.OrderByDescending(d => d), By((int)SortKey.Hp));
         Assert.Equal(race.OrderBy(d => d), By((int)SortKey.Hp | 0x80));
         Assert.Equal(race.OrderBy(d => d), By((int)SortKey.Mp));
-        Assert.Equal(Child, By((int)SortKey.Level)[0]); // dal più forte
-        Assert.Equal(race.Reverse(), By((int)SortKey.Price | 0x80)); // un criterio dei negozi diventa la razza, il verso resta
+        Assert.Equal(Child, By((int)SortKey.Level)[0]); // from the strongest
+        Assert.Equal(race.Reverse(), By((int)SortKey.Price | 0x80)); // a sort criterion of the shops becomes the race, the direction stays
         Assert.Equal((int)SortKey.Race | 0x80, game.Sorts[Playthrough.StudySlot]);
     }
 
@@ -83,7 +83,7 @@ public class FusionTests
             (4, BitConverter.GetBytes(5u << 8)), (4, new byte[4]), (4, BitConverter.GetBytes((uint)Hidden))));
     }
 
-    /// <param name="odds">Una volta su quante la fusione va storta. Con 2, metà delle volte.</param>
+    /// <param name="odds">One time in how many the fusion goes wrong. With 2, half of the times.</param>
     private static Cathedral Rules(byte odds = 64)
     {
         var unite = Unite(odds);
@@ -120,7 +120,7 @@ public class FusionTests
         Assert.Equal((Refusal.None, Refusal.TooStrong, Refusal.Barren, Refusal.Barren), (Judge(Child), Judge(Strong), Judge(Barred), Judge(0)));
         Assert.Equal(Refusal.Unmet, Judge(Hidden));
         game.Flags.Add(Flag);
-        game.Registered.Add(Wild); // averlo avuto con sé non basta
+        game.Registered.Add(Wild); // having had it with us is not enough
         Assert.Equal(Refusal.Unmet, Judge(Hidden));
         game.Beaten.Add(Wild);
         Assert.Equal(Refusal.None, Judge(Hidden));
@@ -128,7 +128,7 @@ public class FusionTests
         Assert.Equal(Refusal.Owned, Judge(Child));
     }
 
-    /// <summary>0x003C27C4: cinquanta a livello, fino a 9999; a Flynn no.</summary>
+    /// <summary>0x003C27C4: fifty per level, up to 9999; not for Flynn.</summary>
     [Fact]
     public void Every_level_makes_a_demon_fonder()
     {
@@ -143,7 +143,7 @@ public class FusionTests
         Assert.Equal(9999, game.Fondness[mother.Demon]);
     }
 
-    /// <summary>0x0029C084: un'abilità è vista se un demone nostro l'ha avuta, anche se poi se n'è andato o l'ha lasciata.</summary>
+    /// <summary>0x0029C084: a skill is seen if a demon of ours has had it, even if it has since left or dropped it.</summary>
     [Fact]
     public void A_skill_once_had_stays_known()
     {
@@ -151,7 +151,7 @@ public class FusionTests
         var mother = game.Squad[1];
         Assert.True(game.Skilled(Ice) && game.Skilled(Fire));
         Assert.False(game.Skilled(Third));
-        game.Seen.Add(Third); // una merce con lo stesso numero non c'entra
+        game.Seen.Add(Third); // a piece of merchandise with the same number has nothing to do with it
         Assert.False(game.Skilled(Third));
         foreach (var f in game.Squad.Where(f => !f.Hero).ToArray()) game.Dismiss(f);
         Assert.True(game.Skilled(Ice) && game.Skilled(Fire));
@@ -172,11 +172,11 @@ public class FusionTests
     {
         var game = New(demons: new[] { Mother, Father });
         var (mother, father) = (game.Squad[1], game.Squad[2]);
-        Assert.Equal(new[] { Ice, Fire }, game.Cathedral!.Choices(mother.Skills.Concat(father.Skills), Child, Array.Empty<int>())); // la più alta davanti
-        Assert.Equal(new[] { Ice }, game.Cathedral.Choices(new[] { Ice, Own, Secret }, Child, Array.Empty<int>())); // le sue le ha già, e una non si eredita
-        Assert.Equal(new[] { Own, Secret, Ice, Fire }, game.Offered(Child, mother, father)); // le sue davanti, anche quella che non si eredita
-        Assert.Null(game.Fuse(mother, father, new[] { Third })); // nessuno la sa
-        Assert.Null(game.Fuse(mother, father, Array.Empty<int>())); // almeno una
+        Assert.Equal(new[] { Ice, Fire }, game.Cathedral!.Choices(mother.Skills.Concat(father.Skills), Child, Array.Empty<int>())); // the highest first
+        Assert.Equal(new[] { Ice }, game.Cathedral.Choices(new[] { Ice, Own, Secret }, Child, Array.Empty<int>())); // it already has its own, and one is not inherited
+        Assert.Equal(new[] { Own, Secret, Ice, Fire }, game.Offered(Child, mother, father)); // its own first, including the one that is not inherited
+        Assert.Null(game.Fuse(mother, father, new[] { Third })); // nobody knows it
+        Assert.Null(game.Fuse(mother, father, Array.Empty<int>())); // at least one
         Assert.Null(game.Fuse(mother, father, new[] { Fire, Fire }));
         Assert.Null(game.Fuse(mother, mother, new[] { Fire }));
         Assert.Null(game.Fuse(game.Hero!, father, new[] { Fire }));
@@ -186,18 +186,18 @@ public class FusionTests
         Assert.False(birth.Stray);
         Assert.Equal(new[] { game.Hero, birth.Child }, game.Squad);
         Assert.Equal((Child, true), (birth.Child.Demon, game.Registered.Contains(Child)));
-        Assert.Equal(new[] { Ice, Own }, birth.Child.Skills); // solo le scelte, nell'ordine in cui si sono scelte: anche una di nascita si può lasciare
+        Assert.Equal(new[] { Ice, Own }, birth.Child.Skills); // only the chosen ones, in the order in which they were chosen: even an innate one can be left out
         Assert.Equal((birth.Child.MaxHp, birth.Child.MaxMp), (birth.Child.Hp, birth.Child.Mp));
-        Assert.Equal(115, birth.Gift); // 100, un antenato su sette, più 0,9
-        Assert.Equal(new[] { game.Hero, birth.Child }, birth.Gains.Select(g => g.Who)); // la prendono tutti
+        Assert.Equal(115, birth.Gift); // 100, one ancestor in seven, plus 0.9
+        Assert.Equal(new[] { game.Hero, birth.Child }, birth.Gains.Select(g => g.Who)); // everybody gets it
         Assert.Equal(115, birth.Gains[1].Experience);
-        Assert.Equal(14, birth.Child.Level); // appena nato paga un decimo di ogni livello, dieci punti
+        Assert.Equal(14, birth.Child.Level); // just born, it pays a tenth of each level, ten points
         Assert.True(birth.Was[birth.Child].Level < 14);
-        Assert.Equal(new Fighter?[] { null, null, null }, game.Posts); // resta in riserva
+        Assert.Equal(new Fighter?[] { null, null, null }, game.Posts); // it stays in the stock
         Assert.Equal(new[] { (Mother, 1), (Father, 1) }.OrderBy(p => p.Item1), birth.Child.Lineage.Select(p => (p.Key, p.Value)));
     }
 
-    /// <summary>0x0029B3CC: prima ciò di cui la squadra ha meno, poi il valore; una passiva sta con l'attacco che potenzia; in fondo ciò che il figlio imparerà da solo.</summary>
+    /// <summary>0x0029B3CC: first what the party has less of, then the value; a passive goes with the attack it boosts; at the end what the child will learn by itself.</summary>
     [Fact]
     public void Mido_puts_first_what_the_party_lacks()
     {
@@ -207,16 +207,16 @@ public class FusionTests
         var child = U16(U16(Demon(3), 0x4C, 9), 0x4E, lesson);
         var demons = TbcrFile.Parse(Fake.Tbcr((Formats.Demon.MinRow, Join(new byte[Formats.Demon.MinRow], child)), (168, new byte[168 * 2])));
         var actives = Enumerable.Range(1, 30).Select(i => U32(new byte[104], 0x28, i == blaze ? 2u << 12 : i == frost ? 3u << 12 : 4u << 12)).ToArray();
-        var passive = U32(U16(new byte[60], 0x20, boost), 0x38, 5u << 6 | 2u << 11 | 5u << 16); // il fuoco, un quarto in più
+        var passive = U32(U16(new byte[60], 0x20, boost), 0x38, 5u << 6 | 2u << 11 | 5u << 16); // fire, a quarter more
         var rules = new Cathedral(FusionTable.Parse(Pairs((1, 1, 1))), demons, Unite(), inherit,
             TbcrFile.Parse(Fake.Tbcr((104, Join(actives)), (60, passive))));
         int[] pool = { lesson, boost, frost, cure, blaze };
         Assert.Equal(new[] { frost, cure, blaze, boost, lesson }, rules.Choices(pool, 1, Array.Empty<int>()));
         Assert.Equal(new[] { cure, frost, blaze, boost, lesson }, rules.Choices(pool, 1, new[] { frost, frost, blaze }));
-        Assert.Equal(new[] { lesson, frost }, rules.Hurried(pool, 1, Array.Empty<int>(), 2)); // in battaglia non si sa chi nasce
+        Assert.Equal(new[] { lesson, frost }, rules.Hurried(pool, 1, Array.Empty<int>(), 2)); // in battle it is not known who is born
     }
 
-    /// <summary>0x0029C7C8, 0x003C8BA8: i conti dei genitori si sommano, più uno per ogni genitore, e non passano 255. Il salvataggio li tiene, e i vecchi salvataggi non ne hanno.</summary>
+    /// <summary>0x0029C7C8, 0x003C8BA8: the parents' counts add up, plus one for each parent, and do not go over 255. The save keeps them, and old saves have none.</summary>
     [Fact]
     public void Who_ended_up_in_the_fusions_is_counted()
     {
@@ -227,13 +227,13 @@ public class FusionTests
         father.Lineage[Wild] = 253;
         var child = game.Fuse(mother, father, new[] { Ice })!.Child;
         Assert.Equal((255, 3, 1), (child.Lineage[Wild], child.Lineage[Mother], child.Lineage[Father]));
-        Assert.Equal((3, 253), (mother.Lineage[Wild], father.Lineage[Wild])); // i loro non cambiano
+        Assert.Equal((3, 253), (mother.Lineage[Wild], father.Lineage[Wild])); // theirs do not change
         var kept = System.Text.Json.JsonSerializer.Deserialize<FighterRecord>(System.Text.Json.JsonSerializer.Serialize(child.Record()))!;
         Assert.Equal(new[] { Wild, Mother, Father }.OrderBy(d => d), kept.Lineage!.Select(p => p[0]));
         Assert.Equal(child.Lineage, Fighter.From(kept, null, _ => null, new System.Collections.Generic.Dictionary<int, Passive>()).Lineage);
         Assert.Null(game.Roster!.Follower(Wild).Record().Lineage);
 
-        // La riserva: prima il più forte, poi per razza e per numero; le altre voci cominciano dal loro valore. 0x80 rovescia, 0 lascia l'ordine d'arrivo.
+        // The stock: first the strongest, then by race and by number; the other entries start from their value. 0x80 reverses, 0 leaves the order of arrival.
         var stock = new[] { mother, father, child };
         Fighter[] Stock(int key) { game.Sorts[Playthrough.StockSlot] = key; return game.Stocked(stock); }
         Assert.Equal(stock, Stock(0));
@@ -243,7 +243,7 @@ public class FusionTests
         Assert.Equal(stock.Select(f => game.Roster!.KinOf(f.Demon)).OrderBy(r => r), Stock(1).Select(f => game.Roster!.KinOf(f.Demon)));
         foreach (int key in new[] { 1, 2, 3, 4, 5, 31 }) Assert.Equal(Stock(key).Reverse(), Stock(key | 0x80));
 
-        // History: razza, volte, livello, nome; 0x80 rovescia tutto. Senza scelta resta per numero.
+        // History: race, times, level, name; 0x80 reverses everything. Without a choice it stays by number.
         int[] By(int key) { game.Sorts[Playthrough.LineageSlot] = key; return game.Ancestors(child).Select(p => p.Key).ToArray(); }
         int LevelOf(int d) => game.Cathedral!.Sheet(d)!.Level;
         Assert.Equal(child.Lineage.Keys, By(0));
@@ -252,7 +252,7 @@ public class FusionTests
         foreach (int key in new[] { 1, 2, 3, 8 }) Assert.Equal(By(key).Reverse(), By(key | 0x80));
     }
 
-    /// <summary>0x001D1728: a metà battaglia le abilità passano da sole, non ci sono incidenti e il figlio va nel posto scelto.</summary>
+    /// <summary>0x001D1728: in the middle of a battle the skills pass by themselves, there are no accidents and the child goes into the chosen seat.</summary>
     [Fact]
     public void In_battle_the_child_takes_what_fits_and_the_chosen_post()
     {
@@ -268,12 +268,12 @@ public class FusionTests
             var child = game.Merge(mother, father, 2)!.Child;
             Assert.Equal(Child, child.Demon);
             Assert.Equal(new[] { null, null, child }, game.Posts);
-            Assert.Equal(new[] { game.Hero, wild, child }, game.Squad); // chi stava lì è in riserva
-            Assert.Equal((1, 0), (game.TakeGifts().Length, game.TakeGifts().Length)); // si paga una volta, coi premi
+            Assert.Equal(new[] { game.Hero, wild, child }, game.Squad); // whoever was there is in the stock
+            Assert.Equal((1, 0), (game.TakeGifts().Length, game.TakeGifts().Length)); // it is paid once, with the rewards
         }
     }
 
-    /// <summary>Misurato in Pocky: scegliendo la voce di un genitore nello Stock il figlio resta in riserva e i loro posti restano vuoti. Gli altri non si muovono.</summary>
+    /// <summary>Measured in the original: choosing the entry of a parent in the Stock, the child stays in the stock and their seats stay empty. The others do not move.</summary>
     [Fact]
     public void In_battle_the_child_may_stay_in_stock()
     {
@@ -287,7 +287,7 @@ public class FusionTests
         Assert.DoesNotContain(mother, game.Squad);
     }
 
-    /// <summary>0x001C3ED4: la scheda di chi nascerebbe si vede anche se è già con noi o è troppo forte; la fusione no. Chi non fa nascere niente non ha scheda (0x001D1728).</summary>
+    /// <summary>0x001C3ED4: the card of who would be born is seen even if it is already with us or is too strong; the fusion is not allowed. Whoever gives birth to nothing has no card (0x001D1728).</summary>
     [Fact]
     public void In_battle_the_child_is_shown_even_when_it_cannot_be_made()
     {
@@ -298,7 +298,7 @@ public class FusionTests
         Assert.Equal(4, game.Squad.Length);
     }
 
-    /// <summary>0x00402AA0, moti 3 e 4: il cerchio cresce in 8 passi, poi sfuma in 24 mentre uno dei due strati si allarga di metà.</summary>
+    /// <summary>0x00402AA0, motions 3 and 4: the circle grows in 8 steps, then fades in 24 while one of the two layers widens by half.</summary>
     [Fact]
     public void The_green_circle_grows_then_fades()
     {
@@ -309,7 +309,7 @@ public class FusionTests
         Assert.Equal((0f, 1f, 0f), (Burroughs.Events.Beats.MeltDark(2), Burroughs.Events.Beats.MeltDark(20), Burroughs.Events.Beats.MeltDark(45)));
     }
 
-    /// <summary>0x0029C360: vale l'App più alta, non la somma. 0x0029CB94: un posto per App.</summary>
+    /// <summary>0x0029C360: the highest App counts, not the sum. 0x0029CB94: one seat per App.</summary>
     [Fact]
     public void The_apps_raise_the_gift_and_the_slots()
     {
@@ -318,7 +318,7 @@ public class FusionTests
         Assert.Equal((4, 6, 8), (Cathedral.Slots(_ => false), Cathedral.Slots(a => a is 123 or 126), Cathedral.Slots(_ => true)));
     }
 
-    /// <summary>0x003C8B18, 0x003C94E0: va storta una volta su tante, e chi nasce non è quello voluto né uno dei genitori.</summary>
+    /// <summary>0x003C8B18, 0x003C94E0: it goes wrong one time in so many, and who is born is neither the wanted one nor one of the parents.</summary>
     [Fact]
     public void Now_and_then_someone_else_is_born()
     {
@@ -331,23 +331,23 @@ public class FusionTests
             if (!birth.Stray) { Assert.Equal(Child, birth.Child.Demon); continue; }
             strays++;
             Assert.DoesNotContain(birth.Child.Demon, new[] { Mother, Father, Child });
-            Assert.Contains(Fire, birth.Child.Skills); // qui non si sceglie: riceve il mucchio intero
+            Assert.Contains(Fire, birth.Child.Skills); // here one does not choose: it receives the whole pile
         }
         Assert.InRange(strays, 1, tries - 1);
     }
 
-    /// <summary>0x00183670: si aggiunge finché c'è un posto libero, e i posti li danno le App.</summary>
+    /// <summary>0x00183670: one is added as long as there is a free seat, and the seats are given by the Apps.</summary>
     [Fact]
     public void Skills_are_added_while_there_is_room()
     {
         var game = New(demons: new[] { Mother, Father });
         game.Squad[1].Skills = new[] { Fire, Third };
-        Assert.Null(game.Fuse(game.Squad[1], game.Squad[2], new[] { Own, Secret, Fire, Ice, Third })); // cinque, e i posti sono quattro
+        Assert.Null(game.Fuse(game.Squad[1], game.Squad[2], new[] { Own, Secret, Fire, Ice, Third })); // five, and there are four seats
         game.Apps.Add(123);
         Assert.Equal(5, game.Fuse(game.Squad[1], game.Squad[2], new[] { Own, Secret, Fire, Ice, Third })!.Child.Skills.Length);
     }
 
-    /// <summary>0x0029E080: vale l'ultimo Booster che si ha, e la Booster X toglie il limite.</summary>
+    /// <summary>0x0029E080: the last Booster one has counts, and Booster X removes the limit.</summary>
     [Fact]
     public void Boosters_raise_the_ceiling()
     {
@@ -358,7 +358,7 @@ public class FusionTests
         Assert.Equal(Refusal.None, game.Cathedral.Judge(Strong, game.Progress));
     }
 
-    /// <summary>0x001DE238: fra i consigli solo ciò che si può fare subito, il punteggio più alto davanti, mai due volte lo stesso demone.</summary>
+    /// <summary>0x001DE238: among the suggestions only what can be done right away, the highest score first, never the same demon twice.</summary>
     [Fact]
     public void Mido_recommends_what_can_be_made_now()
     {
@@ -367,7 +367,7 @@ public class FusionTests
         Assert.Equal((Child, 3 * 20 + 5 * 5 + 5 * (3 + 9 + 1)), (one.Child, game.Cathedral.Score(one)));
         game = New(demons: new[] { Mother, Child });
         Assert.Empty(game.Cathedral!.Recommended(game.Squad.Skip(1).ToArray(), game.Progress));
-        Assert.Equal(Strong, Assert.Single(game.Cathedral.Unions(game.Squad.Skip(1).ToArray(), game.Progress)).Child); // nella ricerca c'è, e il perché lo si dice scegliendolo
+        Assert.Equal(Strong, Assert.Single(game.Cathedral.Unions(game.Squad.Skip(1).ToArray(), game.Progress)).Child); // in the search it is there, and why is said when choosing it
     }
 
     /// <summary>0x00282C44, 0x0026E690.</summary>
@@ -391,7 +391,7 @@ public class FusionTests
         game.AppPoints = 22;
         Assert.True(game.Buy(fusion));
         Assert.False(game.Buy(fusion));
-        Assert.Equal((AppState.Owned, AppState.Hidden, 20), (State(fusion), State(gift), game.AppPoints)); // per l'altra manca un livello
+        Assert.Equal((AppState.Owned, AppState.Hidden, 20), (State(fusion), State(gift), game.AppPoints)); // for the other one a level is missing
         Assert.True(game.Buy(slot));
         Assert.Equal((5, 0), (game.Squad[1].Slots, game.AppPoints));
         var again = New();
@@ -399,7 +399,7 @@ public class FusionTests
         Assert.Equal(new[] { 24, 123 }, again.Apps.Order());
     }
 
-    /// <summary>0x0026E690, 0x00329404: la lezione mostra solo la sua App e finisce comprandola. 0x002DFE88: di un'App nuova si parla una volta.</summary>
+    /// <summary>0x0026E690, 0x00329404: the lesson shows only its App and ends by buying it. 0x002DFE88: a new App is talked about once.</summary>
     [Fact]
     public void A_lesson_ends_with_its_app_and_news_are_told_once()
     {
@@ -407,7 +407,7 @@ public class FusionTests
         var dear = new GauntletApp(12, "Cara", 1, 35, 20, 0, new int[0], new int[0]);
         var game = New();
         game.AppPoints = 3;
-        Assert.True(game.Notice(new[] { scout, dear })); // quella cara si vede già
+        Assert.True(game.Notice(new[] { scout, dear })); // the expensive one is already visible
         Assert.False(game.Notice(new[] { scout, dear }));
         Assert.Null(game.Taught);
         game.Flags.Add(0x520);
@@ -416,16 +416,16 @@ public class FusionTests
         Assert.True(game.Buy(scout));
         Assert.Null(game.Taught);
         Assert.DoesNotContain(0x520, game.Flags);
-        game.Flags.Add(0x520); // chi l'aveva comprata prima che la lezione ci fosse
+        game.Flags.Add(0x520); // whoever had bought it before the lesson existed
         game.Unteach();
         Assert.Null(game.Taught);
-        // Una partita salvata prima delle lezioni le ha accese tutte: non ne resta nessuna.
+        // A game saved before the lessons has turned them all on: none is left.
         foreach (int flag in new[] { 533, 0x520, 0x527 }) game.Flags.Add(flag);
         game.Unteach();
         Assert.DoesNotContain(new[] { 533, 0x520, 0x527 }, f => game.Flags.Contains(f));
         game.Flags.Add(533);
         game.Unteach();
-        Assert.True(game.Flags.Contains(533)); // una sola è una lezione vera
+        Assert.True(game.Flags.Contains(533)); // only one is a real lesson
         var again = New();
         again.Resume(game.Record(null));
         Assert.Equal(new[] { 12, 46 }, again.Noticed.Order());
@@ -450,13 +450,13 @@ public class FusionTests
         Assert.Empty(again.Beaten);
     }
 
-    // ---- compendio e speciali
+    // ---- compendium and special fusions
 
-    /// <summary>Numeri inventati ma facili: PV e PM contano uno a uno, il resto è zero o poco più.</summary>
+    /// <summary>Made-up but easy numbers: HP and MP count one to one, the rest is zero or little more.</summary>
     private static Grimoire Prices(Cathedral rules)
     {
         byte[] Column(params int[] values) => Join(values.Select(BitConverter.GetBytes).ToArray());
-        var demons = Join(Enumerable.Range(0, 8).Select(_ => U16(new byte[Formats.Demon.MinRow], 0x3A, 20)).ToArray()); // il doppio
+        var demons = Join(Enumerable.Range(0, 8).Select(_ => U16(new byte[Formats.Demon.MinRow], 0x3A, 20)).ToArray()); // double
         return new(TbcrFile.Parse(Fake.Tbcr((4, Column(100, 100, 100, 100, 100)), (4, Column(-100, 0, 100, 300, 500, 500, 200)), (4, Column(Enumerable.Range(0, 32).ToArray())), (4, Column(1, 1, 10, 100)))),
             TbcrFile.Parse(Fake.Tbcr((Formats.Demon.MinRow, demons))), rules);
     }
@@ -470,7 +470,7 @@ public class FusionTests
         return game;
     }
 
-    /// <summary>0x0029D100: corpo e statistiche, abilità di nascita, la più alta delle aggiunte; poi scheda, difficoltà e lo sconto migliore.</summary>
+    /// <summary>0x0029D100: body and stats, innate skills, the highest of those added; then card, difficulty and the best discount.</summary>
     [Fact]
     public void A_summon_costs_what_the_demon_is_worth()
     {
@@ -484,7 +484,7 @@ public class FusionTests
         Assert.Equal((all, all * 3, all / 2, all * 9 / 10), (Price(), Price(2), Price(0, 42, 45), Price(0, 43)));
     }
 
-    /// <summary>0x0029C178: da solo una volta sola, poi solo se lo si chiede.</summary>
+    /// <summary>0x0029C178: by itself only once, then only if asked.</summary>
     [Fact]
     public void The_compendium_writes_itself_once_and_then_only_by_hand()
     {
@@ -497,10 +497,10 @@ public class FusionTests
         Assert.False(game.Register(game.Hero!));
         Assert.Null(game.Recorded(Father));
 
-        // 0x002CD2CC: da riscrivere c'è solo chi è diverso da com'è scritto.
+        // 0x002CD2CC: only what differs from how it is written needs rewriting.
         Assert.Empty(game.Changed);
         f.Skills = new[] { Ice };
-        Assert.Empty(game.Changed); // un'abilità in meno non conta, una in più sì
+        Assert.Empty(game.Changed); // one skill fewer does not count, one more does
         f.Skills = new[] { Ice, Third };
         Assert.Equal(new[] { f }, game.Changed);
         f.Skills = new[] { Fire, Ice };
@@ -532,10 +532,10 @@ public class FusionTests
         Assert.Equal(new[] { Fire, Third }, again.Recorded(Mother)!.Skills);
         again.Resume(game.Record(null) with { Ledger = null });
         Assert.Equal(new[] { Father }, again.Ledger.Keys);
-        Assert.Equal(new[] { Fire }, again.Recorded(Mother)!.Skills); // lo si è avuto, ma nessuno ha scritto com'era: com'è di nascita
+        Assert.Equal(new[] { Fire }, again.Recorded(Mother)!.Skills); // one has had it, but nobody wrote down what it was like: it is as innate
     }
 
-    /// <summary>0x0029FCAC per l'elenco, 0x0018588C per i rifiuti: chi manca si paga, e il figlio non viene mai storto.</summary>
+    /// <summary>0x0029FCAC for the list, 0x0018588C for the refusals: whoever is missing is paid for, and the child never goes wrong.</summary>
     [Fact]
     public void A_special_fusion_takes_who_is_here_and_pays_for_the_rest()
     {
@@ -557,19 +557,19 @@ public class FusionTests
         Assert.Equal(Hindrance.Macca, game.WhyNot(recipe));
         game.Macca = price + 5;
         Assert.Null(game.Fuse(recipe, new[] { Third }));
-        Assert.Equal(price + 5, game.Macca); // se non si fa, non si paga
-        var birth = game.Fuse(recipe, new[] { Ice, Fire })!; // una da chi è qui, una da chi è nel compendio
+        Assert.Equal(price + 5, game.Macca); // if it is not done, it is not paid
+        var birth = game.Fuse(recipe, new[] { Ice, Fire })!; // one from who is here, one from who is in the compendium
         Assert.Equal((Barred, false, 5), (birth.Child.Demon, birth.Stray, game.Macca));
         Assert.Equal(new[] { game.Hero, birth.Child }, game.Squad);
-        Assert.Equal(new[] { Mother, Father }.OrderBy(d => d), birth.Child.Lineage.Keys); // anche chi viene dal compendio
+        Assert.Equal(new[] { Mother, Father }.OrderBy(d => d), birth.Child.Lineage.Keys); // also one coming from the compendium
         Assert.Equal(birth.Child.Lineage, game.Recorded(Barred)!.Lineage);
         Assert.Contains(Barred, game.Ledger.Keys);
-        Assert.Equal(Refusal.Barren, game.Cathedral.Judge(Barred, game.Progress)); // dalle coppie resta fuori
+        Assert.Equal(Refusal.Barren, game.Cathedral.Judge(Barred, game.Progress)); // it stays out of the pairs
     }
 
-    // ---- le altre App
+    // ---- the other Apps
 
-    /// <summary>0x0033522C, 0x0029ABC0: un posto per App, un PM in meno per App ma mai sotto uno, e solo per i demoni.</summary>
+    /// <summary>0x0033522C, 0x0029ABC0: one seat per App, one MP less per App but never below one, and only for demons.</summary>
     [Fact]
     public void Apps_make_room_and_save_mp()
     {
@@ -585,7 +585,7 @@ public class FusionTests
         Assert.Equal(24, game.StockSize);
     }
 
-    /// <summary>0x003C26D0: uno in più a ogni livello, oltre ai cinque a caso; anche quando il livello viene dal dono di una fusione.</summary>
+    /// <summary>0x003C26D0: one more at every level, beyond the five random ones; also when the level comes from the gift of a fusion.</summary>
     [Fact]
     public void Enhancers_push_a_statistic_at_every_level()
     {
@@ -597,12 +597,12 @@ public class FusionTests
         game.Widen();
         plain.Rise(6, game.Roster.Growth, new GameRandom(5));
         pushed.Rise(6, game.Roster.Growth, new GameRandom(5));
-        Assert.Equal(Sum(plain) + 2 * 4, Sum(pushed)); // da 2 a 6 sono quattro livelli
+        Assert.Equal(Sum(plain) + 2 * 4, Sum(pushed)); // from 2 to 6 is four levels
         Assert.Equal((plain.Stats[0] + 4, plain.Stats[4] + 4), (pushed.Stats[0], pushed.Stats[4]));
         Assert.Equal(new[] { 0, 4 }, game.Draft(Child, new[] { Own })!.Pushed);
     }
 
-    /// <summary>Le statistiche in dono restano anche dopo un livello.</summary>
+    /// <summary>Gifted stats remain after a level too.</summary>
     [Fact]
     public void A_gift_of_statistics_lasts()
     {
@@ -614,7 +614,7 @@ public class FusionTests
         Assert.Equal(plain.Stats.Sum() + 10, given.Stats.Sum());
     }
 
-    /// <summary>Prima si parlava ai demoni senza comprare niente: chi riprende una partita di allora non deve perdere Scout.</summary>
+    /// <summary>It used to be possible to talk to demons without buying anything: whoever resumes a game from then must not lose Scout.</summary>
     [Fact]
     public void An_older_save_keeps_scout()
     {
@@ -627,9 +627,9 @@ public class FusionTests
         Assert.Contains(Playthrough.Scout, again.Apps);
     }
 
-    // ---- la ricerca di Mido
+    // ---- Mido's search
 
-    /// <summary>0x003C8FDC: chi nasce, da chi, e chi non si vuole.</summary>
+    /// <summary>0x003C8FDC: who is born, from whom, and who is not wanted.</summary>
     [Fact]
     public void A_search_looks_at_the_child_and_at_who_makes_it()
     {
@@ -644,7 +644,7 @@ public class FusionTests
         Assert.False(Fits(new() { Demon = Strong }));
         Assert.True(Fits(new() { Race = 1 }));
         Assert.False(Fits(new() { Race = 2 }));
-        Assert.True(Fits(new() { Race = 2, Demon = Child })); // un demone scelto conta più della razza
+        Assert.True(Fits(new() { Race = 2, Demon = Child })); // a chosen demon counts more than the race
         Assert.True(Fits(new() { NewOnly = true }, Mother));
         Assert.False(Fits(new() { NewOnly = true }, Child));
         Assert.True(Fits(new() { With = new[] { Mother, Father } }));
@@ -653,7 +653,7 @@ public class FusionTests
         Assert.False(Fits(new() { Without = new[] { Father } }));
     }
 
-    /// <summary>0x003C997C: le abilità di nascita e quelle dei genitori, ma solo se si ereditano.</summary>
+    /// <summary>0x003C997C: the innate skills and those of the parents, but only if they can be inherited.</summary>
     [Fact]
     public void A_search_for_a_skill_looks_at_what_can_be_passed_on()
     {
@@ -665,12 +665,12 @@ public class FusionTests
         Assert.Equal(new[] { Fire, Ice, Own }, rules.Pool(union).Order());
         Assert.True(Fits(new() { Skill = Ice }));
         Assert.True(Fits(new() { Skill = Own }));
-        Assert.False(Fits(new() { Skill = Secret })); // è sua, ma non si eredita
+        Assert.False(Fits(new() { Skill = Secret })); // it is its own, but is not inherited
         Assert.False(Fits(new() { Skill = Third }));
         int kind = rules.KindOf(Fire)!.Value;
         Assert.True(Fits(new() { SkillType = kind }));
         Assert.False(Fits(new() { SkillType = kind + 1 }));
-        Assert.False(Fits(new() { Affinity = 1 })); // nessuno resiste, e nessuna passiva
+        Assert.False(Fits(new() { Affinity = 1 })); // nobody resists, and no passive
         Assert.Equal(new[] { Fire, Ice, Own, Third }, rules.Inheritable(null).Order());
         Assert.Empty(rules.Inheritable(kind + 1));
         Assert.Equal((401, 404), FusionSearch.Guards(0));
@@ -679,7 +679,7 @@ public class FusionTests
         Assert.Equal((425, 426), FusionSearch.Guards(7));
     }
 
-    /// <summary>Con le schede del compendio: si paga chi non c'è, e chi c'è già non si prende due volte.</summary>
+    /// <summary>With the compendium cards: whoever is not there is paid for, and whoever is already there is not taken twice.</summary>
     [Fact]
     public void The_compendium_can_lend_a_parent()
     {
@@ -699,7 +699,7 @@ public class FusionTests
         Assert.Equal(new[] { game.Hero, birth!.Child }, game.Squad);
 
         var other = Rich(Mother, Father);
-        Assert.Null(other.Fuse(other.Squad[1], other.Recorded(Father)!, new[] { Own })); // Father è già qui: si usa lui
+        Assert.Null(other.Fuse(other.Squad[1], other.Recorded(Father)!, new[] { Own })); // Father is already here: that one is used
     }
 
     [Fact]
@@ -718,30 +718,30 @@ public class FusionTests
         Assert.Equal(new[] { new MidoTopic(3, 1048, 9, "About fusion") }, MidoTopic.ReadAll(file));
     }
 
-    /// <summary>Comando 0FB, 0x0031172C: prima i demoni con una condizione, poi le ricette; e ogni cosa una volta sola.</summary>
+    /// <summary>Command 0FB, 0x0031172C: first the demons with a condition, then the recipes; and each thing only once.</summary>
     [Fact]
     public void Mido_tells_once_what_has_become_possible()
     {
         var game = Rich(Mother);
-        Assert.Empty(game.News()); // della ricetta manca ancora un ingrediente
+        Assert.Empty(game.News()); // an ingredient of the recipe is still missing
         game.Enroll(game.Roster!.Follower(Father));
         Assert.Equal(new[] { (3, (int?)null), (4, Barred) }, game.News());
         Assert.Empty(game.News());
 
         game.Flags.Add(Flag);
-        Assert.Empty(game.News()); // manca di averlo battuto
+        Assert.Empty(game.News()); // having beaten it is missing
         game.Beaten.Add(Wild);
         Assert.Equal(new[] { (1, (int?)null), (2, Hidden) }, game.News());
         game.Heard.Add(3);
         var again = Rich();
         again.Resume(game.Record(null));
         Assert.Empty(again.News());
-        Assert.Equal(new[] { 3 }, again.Heard); // e che cosa si è già ascoltato resta nel salvataggio
+        Assert.Equal(new[] { 3 }, again.Heard); // and what has already been heard stays in the save
         again.Resume(game.Record(null) with { Told = null });
         Assert.Equal(4, again.News().Length);
     }
 
-    /// <summary>I risultati della ricerca (0x00191CF4) e le coppie (0x00196C70): quattro ordini l'uno, e al contrario si rovescia tutto.</summary>
+    /// <summary>The search results (0x00191CF4) and the pairs (0x00196C70): four orders each, and reversed everything flips.</summary>
     [Fact]
     public void Results_and_pairs_are_sorted_four_ways()
     {
@@ -752,33 +752,33 @@ public class FusionTests
             if (key is { } by) game.Sorts[Playthrough.ResultSlot] = (int)by | (rising ? 0 : 0x80);
             return game.Ranked(all, d => d, Playthrough.ResultSlot);
         }
-        Assert.Equal(new[] { Child, Mother, Father }, Ranked()); // stessa razza: dal più forte
+        Assert.Equal(new[] { Child, Mother, Father }, Ranked()); // same race: from the strongest
         Assert.Equal(new[] { Father, Mother, Child }, Ranked(SortKey.Race, false));
-        Assert.Equal(new[] { Mother, Father, Child }, Ranked(SortKey.Level)); // pari livello: chi viene prima
+        Assert.Equal(new[] { Mother, Father, Child }, Ranked(SortKey.Level)); // same level: whoever comes first
         Assert.Equal(new[] { Child, Father, Mother }, Ranked(SortKey.Level, false));
         game.Registered.Remove(Father);
         Assert.Equal(new[] { Father, Child, Mother }, Ranked(SortKey.Unregistered));
         Assert.Equal(new[] { Mother, Child, Father }, Ranked(SortKey.Unregistered, false));
-        // Nella scelta delle speciali non è cambiato niente: ogni elenco ha la sua.
+        // In the choice of special fusions nothing has changed: each list has its own.
         Assert.Equal(new[] { Child, Mother, Father }, game.Ranked(all, d => d, Playthrough.SpecialSlot));
 
         game.Registered.Add(Father);
         var (m, f, c) = (game.Recorded(Mother)!, game.Recorded(Father)!, game.Recorded(Child)!);
         Union[] pairs = { new(f, m, Child), new(m, c, Child), new(m, f, Child), new(c, f, Child) };
-        Assert.Equal(new[] { pairs[3], pairs[1], pairs[2], pairs[0] }, game.Paired(pairs)); // il primo dei due, poi il secondo
+        Assert.Equal(new[] { pairs[3], pairs[1], pairs[2], pairs[0] }, game.Paired(pairs)); // the first of the two, then the second
         game.Sorts[Playthrough.PairSlot] = (int)SortKey.Level;
         Assert.Equal(new[] { pairs[2], pairs[1], pairs[0], pairs[3] }, game.Paired(pairs));
         game.Sorts[Playthrough.PairSlot] = (int)SortKey.Price | 0x80;
         Assert.Equal(pairs.Max(u => game.PriceOf(u.First, u.Second)), game.PriceOf(game.Paired(pairs)[0].First, game.Paired(pairs)[0].Second));
     }
 
-    /// <summary>I quattro ordini del compendio (0x0022D5C8), e al contrario anche i pari merito.</summary>
+    /// <summary>The four orders of the compendium (0x0022D5C8), and reversed the ties too.</summary>
     [Fact]
     public void The_compendium_is_sorted_four_ways()
     {
         var game = Rich(Mother, Father, Child);
         int[] all = { Child, Father, Mother };
-        Assert.Equal(new[] { Child, Mother, Father }, game.Leafed(all)); // stessa razza: dal più forte
+        Assert.Equal(new[] { Child, Mother, Father }, game.Leafed(all)); // same race: from the strongest
         void By(SortKey key, bool rising) => game.Sorts[Playthrough.BookSlot] = (int)key | (rising ? 0 : 0x80);
         By(SortKey.Level, true);
         Assert.Equal(new[] { Mother, Father, Child }, game.Leafed(all));

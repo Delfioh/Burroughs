@@ -10,7 +10,7 @@ public class LowHpTests
     [InlineData(100, 21, false)]
     [InlineData(103, 20, true)]
     [InlineData(105, 20, true)]
-    [InlineData(105, 21, false)] // un quinto esatto, ma il gioco tronca prima di moltiplicare
+    [InlineData(105, 21, false)] // exactly one fifth, but the game truncates before multiplying
     [InlineData(3, 1, true)]
     [InlineData(3, 2, false)]
     public void A_fifth_cut_short_twice(int most, int now, bool low) => Assert.Equal(low, new Fighter { MaxHp = most, Hp = now }.Low(now));

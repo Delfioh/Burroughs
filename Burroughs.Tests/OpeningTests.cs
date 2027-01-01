@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Chi comincia e la fuga. Le percentuali attese sono quelle che Pocky mostra o rispetta con le stesse statistiche.</summary>
+/// <summary>Who starts, and escaping. The expected percentages are those the original shows or respects with the same stats.</summary>
 public class OpeningTests
 {
     private static readonly BattleNumbers Numbers = BattleNumbers.Guess with
@@ -27,7 +27,7 @@ public class OpeningTests
 
     private static BattleRules Rules(Battlefield field, int difficulty = 0) => new(field.Random, Numbers, difficulty);
 
-    /// <summary>Il seme dopo il quale il primo numero da 0 a <paramref name="last"/> è quello voluto.</summary>
+    /// <summary>The seed after which the first number from 0 to <paramref name="last"/> is the wanted one.</summary>
     private static uint SeedFor(int last, int wanted)
     {
         for (uint seed = 0; ; seed++) if (new GameRandom(seed * 2654435761).UpTo(last) == wanted) return seed * 2654435761;
@@ -51,7 +51,7 @@ public class OpeningTests
         Assert.True(field.EnemiesFirst);
     }
 
-    /// <summary>Fra un'ondata e l'altra cominciano i nemici tre volte su dieci, comunque siano fatti (0x00338FA4).</summary>
+    /// <summary>Between one wave and the next the enemies start three times in ten, however they are made (0x00338FA4).</summary>
     [Fact]
     public void Between_waves_it_is_three_in_ten()
     {
@@ -71,7 +71,7 @@ public class OpeningTests
         Assert.Equal(1u, field.Random.State);
     }
 
-    /// <summary>I tiri sono quelli visti in Pocky: con quei due semi, 13 e 8%, poi 11 e 14%.</summary>
+    /// <summary>The rolls are those seen in the original: with those two seeds, 13 and 8%, then 11 and 14%.</summary>
     [Theory]
     [InlineData(2654435761u, 130, 80)]
     [InlineData(1013904226u, 110, 140)]
@@ -104,7 +104,7 @@ public class OpeningTests
     [InlineData(30, 7, 77)]
     [InlineData(7, 18, 60)]
     [InlineData(7, 2, 52)]
-    [InlineData(7, 1, 52)] // la metà si tronca verso lo zero
+    [InlineData(7, 1, 52)] // the half is truncated toward zero
     [InlineData(1, 1, 46)]
     [InlineData(70, 7, 100)]
     public void QuantoEProbabileFuggire(int agility, int luck, int chance)
@@ -112,7 +112,7 @@ public class OpeningTests
         var field = Field((agility, luck));
         Assert.Equal(chance, Rules(field).FleeChance(field));
         Assert.Equal((100, 0), (Rules(field, 1).FleeChance(field), Rules(field, 2).FleeChance(field)));
-        Assert.Equal(100, new BattleRules(field.Random, Numbers) { Rooted = true }.FleeChance(field)); // bandiera 24 (0x003BF430)
+        Assert.Equal(100, new BattleRules(field.Random, Numbers) { Rooted = true }.FleeChance(field)); // flag 24 (0x003BF430)
     }
 
     [Theory]

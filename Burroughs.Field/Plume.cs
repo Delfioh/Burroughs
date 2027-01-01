@@ -5,13 +5,13 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Una particella, com'è adesso.</summary>
-/// <param name="Size">Da bordo a bordo, per un'immagine di 32 punti (0x002DE554; misurato in Pocky, mappa 6 zona 5).</param>
+/// <summary>A particle, as it is now.</summary>
+/// <param name="Size">Edge to edge, for a picture of 32 points (0x002DE554; measured in the original, map 6 area 5).</param>
 public readonly record struct Mote(Vector3 At, float Size, float Angle, byte R, byte G, byte B, byte A, int Age = 0, int Slot = 0);
 
 /// <summary>
-/// Le particelle di una fonte, un passo per volta: il fumo sale e ondeggia (0x002DD100), i puntini di P-ATOM vanno dritti e rimbalzano sulla sfera che li tiene
-/// (0x002D065C), e sulle mappe sono mosche e falene; P-SPHRE gira su cerchi di una sfera che si allarga (0x002E5C18); le scintille (0x002DDA20) partono da un punto della sfera e se ne allontanano, cadendo.
+/// The particles of a source, one step at a time: smoke rises and sways (0x002DD100), the dots of P-ATOM go straight and bounce off the sphere that holds them
+/// (0x002D065C), and on the maps they are flies and moths; P-SPHRE turns on circles of a widening sphere (0x002E5C18); sparks (0x002DDA20) start from a point of the sphere and move away from it, falling.
 /// </summary>
 public sealed class Plume
 {
@@ -36,24 +36,24 @@ public sealed class Plume
     private int _age;
 
     public IReadOnlyList<Mote> Seen => _seen;
-    /// <summary>Non ne nasceranno altre, e non ne resta nessuna.</summary>
+    /// <summary>No more will be born, and none is left.</summary>
     public bool Over => _sheet.Lasts > 0 && _age >= _sheet.Lasts && _seen.Count == 0;
     public PlumeSheet Sheet => _sheet;
-    /// <summary>Quante ce ne possono essere insieme: ognuna ha il suo posto (<see cref="Mote.Slot"/>).</summary>
+    /// <summary>How many there can be at once: each has its own place (<see cref="Mote.Slot"/>).</summary>
     public int Room => _grains.Length;
-    /// <summary>Chi sta in testa a una scia si sposta, cambia misura e prende il colore di chi la porta (0x0024C584, 0x0024C5B0, 0x001E1900). Valgono per P-SPHRE.</summary>
+    /// <summary>Whoever is at the head of a trail moves, changes size and takes the color of whoever carries it (0x0024C584, 0x0024C5B0, 0x001E1900). They apply to P-SPHRE.</summary>
     public Vector3 At { set => _at = value; }
     public float Zoom { get; set; } = 1;
     public Vector4 Tint { get; set; } = Vector4.One;
 
-    /// <param name="dice">Un numero a caso, da 0 a 1 escluso.</param>
+    /// <param name="dice">A random number, from 0 to 1 excluded.</param>
     public Plume(PlumeSheet sheet, Vector3 at, Func<float> dice)
     {
         (_sheet, _at, _dice) = (sheet, at, dice);
         _grains = new Grain[Math.Min(Crowd, sheet.Life * sheet.Count)];
     }
 
-    /// <summary>Un valore suo: fra tutto e tutto meno quanto può mancare.</summary>
+    /// <summary>A value of its own: between the full one and the full one less the amount it may fall short.</summary>
     private float Some(float full, float spread) => full * (1 - spread + _dice() * spread);
     private float Either() => (_dice() - 0.5f) * 2;
     private static Vector3 Unit(Vector3 v) => v.Length() is > 0 and var long_ ? v / long_ : v;
@@ -161,7 +161,7 @@ public sealed class Plume
 
     private void Fly(ref Grain g) => g.At += g.Up * MathF.Max(0, g.Speed + _sheet.Pull * g.Age) - Vector3.UnitY * (_sheet.Falls * g.Age);
 
-    /// <summary>Il cerchio sta in piano, poi si gira attorno all'alto e si inclina attorno alla destra (0x00248444).</summary>
+    /// <summary>The circle lies flat, then it turns around the up axis and tilts around the right axis (0x00248444).</summary>
     private static Vector3 On(in Grain g)
     {
         var (sin, cos) = MathF.SinCos(g.Round - g.Lean.Y);
@@ -185,7 +185,7 @@ public sealed class Plume
         var out_ = to - _at;
         if (out_.Length() is var far && far > g.Radius)
         {
-            // Di là dal bordo: ci arriva, e il resto lo fa rimbalzando, un po' storto.
+            // Past the edge: it gets there, and does the rest bouncing back, a bit askew.
             var wall = Unit(out_);
             var back = g.Up - wall * (2 * Vector3.Dot(wall, g.Up) * (0.925f + 0.075f * _dice()));
             float past = far - g.Radius;

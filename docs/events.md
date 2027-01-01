@@ -1,360 +1,359 @@
-# Eventi, città, incarichi
+# Events, towns, quests
 
-Regole in `Burroughs.Events`; chi le mette in scena è `viewer/Director.cs`.
+The rules are in `Burroughs.Events`; `viewer/Director.cs` puts them on screen.
 
-## La macchina degli script
+"Pocky" in this guide means the recompiled original, used as a reference to compare against. Scripts and recordings named here as `attrezzi/…`, `laboratorio/…` or `registri/…` are test tools kept outside this repository; they are cited to say how something was checked.
 
-`Script` esegue una procedura di un file `.bf`, trenta volte al secondo. Va avanti finché un comando nativo risponde "non ho finito"; al
-passo dopo quel comando viene richiamato, e `Script.Elapsed` gli dice da quanto aspetta. **I comandi che durano usano `Elapsed` come
-orologio**, e preparano le loro cose quando vale zero.
+## The script machine
 
-- `Script.Int(0)` è l'**ultimo** argomento messo sulla pila, cioè il primo del comando. `Answer` risponde.
-- Quanti argomenti toglie ogni comando lo dice la tabella del gioco (`CommandTable`, `eventi/comandi.txt`).
-- Le variabili comuni a tutti gli script stanno in `Shared`.
-- L'IA usa un esecutore a parte, `ScriptRunner`, perché decide in un colpo solo.
+`Script` runs a procedure of a `.bf` file, thirty times a second. It goes on until a native command answers "I have not finished"; on the
+next step that command is called again, and `Script.Elapsed` tells it how long it has been waiting. **Commands that take time use `Elapsed` as their
+clock**, and set up their things when it is zero.
 
-## Chi risponde ai comandi
+- `Script.Int(0)` is the **last** argument pushed on the stack, that is, the first of the command. `Answer` replies.
+- The game's table says how many arguments each command takes off (`CommandTable`, `eventi/comandi.txt`).
+- The variables shared by all scripts are in `Shared`.
+- The AI uses a separate runner, `ScriptRunner`, because it decides in one go.
 
-`EventStage.Run` riceve tutto. Durante una trattativa passa prima da `Negotiation`; in battaglia ciò che non conosce va a `BattleCues`.
-Quello che resta **non fa niente**, finisce in `EventStage.Unknown` e lo script prosegue. Il visore per ora non lo segnala (difetto D5).
+## Who answers the commands
 
-| Gruppo | Comandi |
+`EventStage.Run` receives everything. During a negotiation it goes through `Negotiation` first; in battle whatever it does not know goes to `BattleCues`.
+What is left **does nothing**, ends up in `EventStage.Unknown` and the script carries on. The viewer logs it with the script, the procedure and the instruction (`Trouble.Puzzle`).
+
+| Group | Commands |
 |---|---|
-| bandiere, attesa | `000`–`002`, `00C` |
-| messaggi, narratore, domande | `003`–`006`, `020`, `021`, `026`, `043`, `051`, `27A`, `27B` |
-| sipario, veli, fumo, risveglio | `007`, `008`, `024`, `025`, `046`–`049`, `04C`, `04D`, `052`, `053`, `056` |
-| musica, effetti, voci | `036`, `038`, `03B`–`03E`, `082`, `083`, `0DD`, `0DE` |
-| filmati, nome o parola d'ordine, Guanto da toccare | `044`, `050`, `084`, `05E` |
-| evento seguente | `04A`, `057`, `0C6`, `0C7` |
-| incarichi, taverna | `02C`, `02D`, `031`–`033`, `059`, `060`–`065`, `067` (lo si lascia), `06A`, `276`, `0FD`, `0FE` |
-| primi piani | `085`–`08E`, `0AE`, `0AF`; `09D` e `27C` fanno venire avanti uno (posto A) e passare dietro l'altro (B), `090` libera i posti; `0A7` le linee di velocità (il velo 10 delle azioni, per N passi) |
-| effetti di battaglia in scena | `0BB` accende il banco, `081` carica `EV_NNN.eft`, `0BD` lo mette in scena, `0BE` aspetta che finisca, `0BC` toglie tutto: e202, e250, e259, e685. Telecamera ferma in (0, 0, 5), campo 60° (`SceneFlares`) |
-| lampo bianco | `01B`: sale a 0,8 in dieci passi, dal nono se ne va in dodici, si aspetta il ventunesimo |
-| immagini e figure | `094`–`09B`, `09F`, `0A1`–`0A6`, `0A8`–`0AC`, `0B0`, `0B3`–`0B7` |
-| la fine: titoli di coda, e di nuovo al titolo | `01D` |
-| mappa: viaggi, riprese, pose, esame | `0C1`, `0CA`, `0CD`, `0F4`, `0D1`, `0D9`, `0DA`, `0E2`–`0E5`, `0E7` |
-| città, terminali, armaioli | `0F7`–`0FA`, `055`, `0DB`, `0DC` |
-| denaro, borsa, squadra, animo di Flynn | `017`, `207`, `209`, `20C`, `20D`, `05B`, `05F`, `035`, `1FF`, `200`, `07C`–`07F` |
-| la terra trema: passi, forza | `0EF` (`Tremor`, `0x00287C44` e `0x00276D70`) |
-| battaglie e compagni | `045`, `04B`, `076`, `077`, `078`, `079`, `0C4`, `0CF`, `0D0`, `0D6` |
-| dentro una battaglia | vedi [battaglia.md](battaglia.md#battaglie-della-storia) |
-| trattative | da `100` in su, in `Negotiation`; `041`, `123`, `143`, `144`, `149` in `EventStage` |
+| flags, waiting | `000`–`002`, `00C` |
+| messages, narrator, questions | `003`–`006`, `020`, `021`, `026`, `043`, `051`, `27A`, `27B` |
+| curtain, veils, smoke, waking up | `007`, `008`, `024`, `025`, `046`–`049`, `04C`, `04D`, `052`, `053`, `056` |
+| music, effects, voices | `036`, `038`, `03B`–`03E`, `082`, `083`, `0DD`, `0DE` |
+| movies, name or password, Gauntlet to touch | `044`, `050`, `084`, `05E` |
+| next event | `04A`, `057`, `0C6`, `0C7` |
+| quests, tavern | `02C`, `02D`, `031`–`033`, `059`, `060`–`065`, `067` (drop it), `06A`, `276`, `0FD`, `0FE` |
+| close-ups | `085`–`08E`, `0AE`, `0AF`; `09D` and `27C` bring one forward (position A) and move the other back (B), `090` frees the positions; `0A7` speed lines (veil 10 of the actions, for N steps) |
+| battle effects in a scene | `0BB` sets up the effects, `081` loads `EV_NNN.eft`, `0BD` puts it on screen, `0BE` waits for it to finish, `0BC` removes everything: e202, e250, e259, e685. Camera fixed at (0, 0, 5), field of view 60° (`SceneFlares`) |
+| white flash | `01B`: rises to 0.8 in ten steps, from the ninth it fades out in twelve, then waits for the twenty-first |
+| pictures and figures | `094`–`09B`, `09F`, `0A1`–`0A6`, `0A8`–`0AC`, `0B0`, `0B3`–`0B7` |
+| the end: credits, and back to the title | `01D` |
+| map: travel, camera shots, poses, scan | `0C1`, `0CA`, `0CD`, `0F4`, `0D1`, `0D9`, `0DA`, `0E2`–`0E5`, `0E7` |
+| town, terminals, armories | `0F7`–`0FA`, `055`, `0DB`, `0DC` |
+| money, bag, party, Flynn's alignment | `017`, `207`, `209`, `20C`, `20D`, `05B`, `05F`, `035`, `1FF`, `200`, `07C`–`07F` |
+| the ground shakes: steps, strength | `0EF` (`Tremor`, `0x00287C44` and `0x00276D70`) |
+| battles and companions | `045`, `04B`, `076`, `077`, `078`, `079`, `0C4`, `0CF`, `0D0`, `0D6` |
+| inside a battle | see [battle.md](battle.md#story-battles) |
+| negotiations | from `100` up, in `Negotiation`; `041`, `123`, `143`, `144`, `149` in `EventStage` |
 
-**Le persone di Tokyo.** Chi compra oggetti per strada paga il triplo di un negozio (`272`) e poi per 15 minuti di gioco non vuole altro (`0ED`, `0EE`; il gioco toglie uno ai suoi contatori ogni 1.801 fotogrammi, `0x00105338`). In `m003` chi mette alla prova guarda una caratteristica di Flynn, che deve arrivare a 100 (`258`).
+**The people of Tokyo.** Whoever buys items on the street pays three times what a shop pays (`272`) and then wants nothing else for 15 minutes of play (`0ED`, `0EE`; the game takes one off its counters every 1,801 frames, `0x00105338`). In `m003` the one who tests Flynn looks at one of his stats, which must reach 100 (`258`).
 
-**Quanti ne mancano.** Li conta `laboratorio/attrezzi/manca.py`. Al 30/12, sui 354 script `eNNN` fino a `e8xx`: quattro, e nessuno ferma niente; sulle battaglie della
-storia e sui bar nessuno.
+**How many are missing.** `laboratorio/attrezzi/manca.py` counts them. Of the 354 `eNNN` scripts up to `e8xx`, four use missing commands, and none of them blocks anything; among story battles and bars
+none are missing.
 
-| Comando | Dove | Che cosa si sa |
+| Command | Where | What is known |
 |---|---|---|
-| `02B`, `091`, `279` | uno o pochi ciascuno | in parte letti: niente che fermi la storia |
+| `02B`, `091`, `279` | one or a few each | partly read: nothing that blocks the story |
 
-**Accettati senza effetto**, perché da noi non c'è niente da fare:
+**Accepted with no effect**, because there is nothing to do here:
 
-- `010`, `011`: scritte di prova degli sviluppatori.
-- `22F`, `230`: preparano e liberano la memoria del busto che parla di `063`, `146` e `148` (`0x002959C4`, `0x00252630`).
-- `0F1`, `24F`: cambiano i sei pulsanti dello schermo di sotto (`0x002B8B78`, disposizioni `90` e `DD`).
-- `030` (`0x002FB4C0`) e `275` (`0x00316FFC`): prima di una battaglia un'immagine ferma copre tutto e ci cresce sopra la trama (`0x0027605C`, `0x0031EC60`); sotto, lo script fa buio e porta via le figure, ed è quell'immagine che si scioglie nel campo: `Field.Weave`. **`030` ferma la sola mappa**, con chi ci sta sopra ma senza fondale, busti e finestre: in una scena col fondale si torna di colpo sulla mappa. **`275` ferma tutto ciò che si vede.** La differenza è il segno a `+0xF99`: `0x0010A340` copia lo schermo prima che si disegni la scena, `0x0010B1B4` dopo. Visto in Pocky su `e263_06` ed `e226_01`; l'immagine compare al primo passo e la trama si conta dall'inizio del comando (misurato su `e213_01`). Delle 126 scene che finiscono in battaglia 66 usano `030`, 52 `275`, 8 nessuno dei due. Chi chiude lo schermo senza va in battaglia dal nero: vedi [battaglia](battaglia.md).
-- `03A`, `093`, `0C0`, `0C5`, `0D4`, `0D8`, `20B`, `0E1`, `0C9`: letti, niente da fare qui.
-- `0D0`, `0D6` e `0CF`: uno scontro voluto da uno script partito da un punto della mappa. Dopo, Flynn si ritrova davanti a quel punto, a 250: sempre con `0D0` (`0x002EB59C`), solo se non ha vinto con gli altri due (`0x002EB634`; lo rimette `0x001B8260`). `EventStage.Footing`. Misurato in Pocky il 31/12: guardia di `e014_02` (`0D6`) e incappucciato di `e023_01` (`0D0`); dopo una sconfitta con Caronte coincide. La vittoria con `0D6`, che lascia sul posto, è solo letta.
-- In battaglia `261` toglie il segno da chi sta agendo (`0x003253D8`); finito lo script il segno torna (`0x003C7A20`, visto in Pocky col Minotaur).
-- In battaglia `240` (carica i disegni di chi arriverà), `256` (il fondale), `257` (a che brano tornare). Anche in `Negotiation` ce n'è qualcuno muto, segnato nel codice.
+- `010`, `011`: developers' test text.
+- `22F`, `230`: they prepare and free the memory of the talking bust of `063`, `146` and `148` (`0x002959C4`, `0x00252630`).
+- `0F1`, `24F`: they change the six buttons of the bottom screen (`0x002B8B78`, layouts `90` and `DD`).
+- `030` (`0x002FB4C0`) and `275` (`0x00316FFC`): before a battle a still picture covers everything and a pattern grows over it (`0x0027605C`, `0x0031EC60`); underneath, the script darkens and takes the figures away, and it is that picture that dissolves into the battlefield: `Field.Weave`. **`030` freezes the map only**, with whoever is on it but without backdrop, busts and windows: in a scene with a backdrop you return abruptly to the map. **`275` freezes everything visible.** The difference is the bit at `+0xF99`: `0x0010A340` copies the screen before the scene is drawn, `0x0010B1B4` after. Seen in Pocky on `e263_06` and `e226_01`; the picture appears on the first step and the pattern counts from the start of the command (measured on `e213_01`). Of the 126 scenes that end in battle, 66 use `030`, 52 `275`, 8 neither. A scene that closes the screen without them goes to battle from black: see [battle](battle.md).
+- `03A`, `093`, `0C0`, `0C5`, `0D4`, `0D8`, `20B`, `0E1`, `0C9`: read, nothing to do here.
+- `0D0`, `0D6` and `0CF`: an encounter wanted by a script that started from a point of the map. Afterwards Flynn is put in front of that point, at 250: always with `0D0` (`0x002EB59C`), only if he did not win with the other two (`0x002EB634`; `0x001B8260` puts him back). `EventStage.Footing`. Measured in Pocky: the sentry of `e014_02` (`0D6`) and the hooded man of `e023_01` (`0D0`); after a defeat with Charon they coincide. Winning with `0D6`, which leaves you on the spot, is only read in the code.
+- In battle `261` removes the marker from whoever is acting (`0x003253D8`); when the script ends the marker returns (`0x003C7A20`, seen in Pocky with the Minotaur).
+- In battle `240` (loads the drawings of those about to arrive), `256` (the backdrop), `257` (which track to return to). `Negotiation` also has a few silent ones, marked in the code.
 
-**La terra che trema** (`0EF`) sposta soltanto il punto guardato dalla telecamera: si muovono la mappa e chi ci sta in piedi, non i messaggi, i busti e il riquadro di Burroughs. Con forza 50 sono 5 unità in su e in giù e 2 di lato. Misurato in Pocky su e272_01. È lo stesso tremore di spada, cadute, muri e veleno.
+**The shaking ground** (`0EF`) moves only the point the camera looks at: the map and whoever stands on it move, not the messages, the busts or Burroughs's panel. With strength 50 it is 5 units up and down and 2 sideways. Measured in Pocky on e272_01. It is the same shake used by sword, falls, walls and poison.
 
-**La scena che trema** (`080` per immagini e figure, `092` per i primi piani): `SceneTremor`. **La musica del posto** torna a metà scena con `0F0`, in quattordici eventi.
+**The shaking scene** (`080` for pictures and figures, `092` for close-ups): `SceneTremor`. **The place's music** comes back in the middle of a scene with `0F0`, in fourteen events.
 
-## Ciò che gli script mettono in scena
+## What scripts put on screen
 
-`EventStage` tiene solo stato: `StageMessage`, `StageChoice`, `StageFigure`, `StagePicture`, `CloseStage` (primi piani, 28 riprese pronte),
-`StageScan`, `StageEngage`, `Waking`, `SmokeFade`. Ciò che riguarda il mondo lo chiede a chi lo ospita, con delle funzioni: la scena è
-pronta? la ripresa è finita? Chi non risponde lascia il valore predefinito.
+`EventStage` holds only state: `StageMessage`, `StageChoice`, `StageFigure`, `StagePicture`, `CloseStage` (close-ups, 28 ready-made camera shots),
+`StageScan`, `StageEngage`, `Waking`, `SmokeFade`. What concerns the world it asks from its host, through functions: is the scene
+ready? has the camera shot finished? Anyone who does not answer leaves the default value.
 
-I testi hanno codici che dicono chi parla, con che faccia e con quale voce (`Dialogue`). Quale immagine corrisponda lo sa `CastTable`. La voce attacca quando la finestra
-comincia a scrivere; premere A a testo finito passa avanti e la taglia (`0x0010EDD4`), e così rispondere a una scelta (`0x00114E0C`).
-Dove il suono arriva tardi alle casse (Android: circa un decimo di secondo, a stima) la voce si manda prima di altrettanto, e voltando pagina aspettano le lettere: `EventStage.Leads`, nostro, zero nei
-confronti. Le voci di un testo si preparano tutte appena si apre (`Foresees`, `Sounds.Foresee`).
+Texts have codes that say who is speaking, with what face and with which voice (`Dialogue`). `CastTable` knows which picture goes with each. The voice starts when the window
+begins to type; pressing A with the text finished moves on and cuts it (`0x0010EDD4`), and so does answering a choice (`0x00114E0C`).
+Where sound reaches the speakers late (Android: about a tenth of a second, estimated) the voice is sent that much earlier, and on a page turn the letters wait: `EventStage.Leads`, ours, not in the original, zero in the
+comparisons. All the voices of a text are prepared as soon as it opens (`Foresees`, `Sounds.Foresee`).
 
-## Leggere i messaggi
+## Reading messages
 
-A va avanti; L accende e spegne l'automatico (Q sulla tastiera), X o giù tenuti scorrono, R tenuto (E) nasconde la finestra e le risposte: con quelle nascoste A non risponde, B e le frecce sì (`0x00114B80`, `0x001158D4`; visto in Pocky). Sta in `viewer/Reading.cs`, uno solo per eventi, battaglia e menu. Al terminale, e solo lì, va avanti anche B (`0x001D9F24`).
-L'automatico aspetta 105 passi a testo finito, o 8 se c'era una voce, dopo che ha smesso (`0x00115AE8`); resta acceso da un dialogo all'altro, e davanti alle istruzioni non preme. Voltare pagina suona 16C, finire di scrivere è muto.
-Si prova col pilota: `parla.txt` con `--parla=auto`, `scorre` o `nasconde`.
+A goes on; L switches auto mode on and off (Q on the keyboard), holding X or down fast-forwards, holding R (E) hides the window and the answers: with them hidden A does not answer, B and the arrows do (`0x00114B80`, `0x001158D4`; seen in Pocky). It is in `viewer/Reading.cs`, a single one for events, battle and menus. At the terminal, and only there, B also goes on (`0x001D9F24`).
+Auto mode waits 105 steps after the text is finished, or 8 if there was a voice, after it has stopped (`0x00115AE8`); it stays on from one dialogue to the next, and it does not press past instructions. Turning a page plays 16C, finishing typing is silent.
+You can try it with the automatic player: `parla.txt` with `--parla=auto`, `scorre` or `nasconde`.
 
-## La storia, fin dove arriva
+## The story, as far as it goes
 
-| Tratto | Eventi | Provato |
+| Stretch | Events | Tested |
 |---|---|---|
-| prologo, sogno, deserto, spiaggia | da `e001_01` | di fila; fino al primo filmato contro il registro di Pocky, 54 comandi su 54 |
-| risveglio, piazza, città, Guanto, compagni | `e004_01`, `e004_02`, `e005_01` e seguenti | di fila |
-| Naraku, due battaglie guidate | `e010_01`–`e012_01` | la prima di fila con l'evento prima e dopo; la seconda dalla mappa |
-| terzo incarico, guardia, forziere, ritorno | `e014_01`–`e017_02` | a pezzi |
-| taverna, tre incarichi, Orthrus | `e021_01`, `e022_02` | a pezzi |
-| uomo incappucciato, due ondate | `e023`–`e029` | di fila, a livelli veri |
-| Dominio di Alraune | `e029_02`–`e033_01` | di fila, a livello 10 |
-| Mikado, mappa 13, incontri 5, 6 e 7, mappa 36 | `e034`–`e043`, bandiere 52–81 | di fila, dal pilota (`dopo-alraune.txt`) |
-| di nuovo a Naraku: Minotaur, terminale, incontro 9 | `e060`–`e068`, bandiere 82–96 | di fila, dal pilota ai suoi livelli (il Minotaur a 18) |
-| l'ascensore e i primi passi a Tokyo | `e069`, `e079`, bandiere 97 e 110 | dal pilota, coi livelli alzati (`alza`) |
+| prologue, dream, desert, beach | from `e001_01` | straight through; up to the first movie against Pocky's log, 54 commands out of 54 |
+| waking up, square, town, Gauntlet, companions | `e004_01`, `e004_02`, `e005_01` onward | straight through |
+| Naraku, two guided battles | `e010_01`–`e012_01` | the first straight through with the event before and after; the second from the map |
+| third quest, sentry, chest, return | `e014_01`–`e017_02` | in pieces |
+| tavern, three quests, Orthrus | `e021_01`, `e022_02` | in pieces |
+| hooded man, two waves | `e023`–`e029` | straight through, at real levels |
+| Alraune's Domain | `e029_02`–`e033_01` | straight through, at level 10 |
+| Mikado, map 13, encounters 5, 6 and 7, map 36 | `e034`–`e043`, flags 52–81 | straight through, by the automatic player (`dopo-alraune.txt`) |
+| Naraku again: Minotaur, terminal, encounter 9 | `e060`–`e068`, flags 82–96 | straight through, by the automatic player at its own levels (the Minotaur at 18) |
+| the elevator and the first steps in Tokyo | `e069`, `e079`, flags 97 and 110 | by the automatic player, with raised levels (`alza`) |
 
-`e011_02` ed `e012_02` non li chiama nessuno: scarti di sviluppo. Dopo il Minotaur (`e062_01`) vengono il terminale
-a cui si dà un nome (`e064_01`, comando `050` col numero 1: il nome resta in `Playthrough.TerminalName`) e l'ascensore per Tokyo. Dopo Alraune niente è stato confrontato con Pocky.
+Nobody calls `e011_02` and `e012_02`: development leftovers. After the Minotaur (`e062_01`) come the terminal
+that you give a name to (`e064_01`, command `050` with number 1: the name stays in `Playthrough.TerminalName`) and the elevator to Tokyo. Nothing after Alraune has been compared with Pocky.
 
-## Incarichi
+## Quests
 
-`Quest` è la scheda, `QuestLog` a che punto è: consegnato, in corso, condizioni a posto, fatto, concluso. Le consegne le chiude la taverna,
-le cacce lo script della mappa al ritorno dalla battaglia. `QuestSheet` e `QuestEnd` sono la scheda e la fascia COMPLETE.
+`Quest` is the sheet, `QuestLog` is the progress: delivered, in progress, conditions met, done, concluded. The tavern closes deliveries,
+and the map script closes hunts on return from the battle. `QuestSheet` and `QuestEnd` are the sheet and the COMPLETE banner.
 
-**La fascia COMPLETE** (`0x0026A02C`, `0x001955BC`, `0x00186948`; moti a `0x00402E54`): si apre in sei passi, la scritta arriva tripla e si stringe, un lampo passa su tutto, poi **aspetta A** con sette
-righe d'oro che vanno su e giù. A conta solo dal passo 41; prima è ignorata. Se ne va a sinistra in cinque passi. Righe, aloni e lampo si sommano a ciò che coprono: per questo `QuestView.End` disegna
-cinque fogli. Finché ci sono la fascia e il conto spariscono di netto tutte le figure, anche il demone che parla da vicino (`EventStage.Cleared`; `0x00221C60`, `0x002D652C`, `0x00295780`). Vale uguale in taverna.
+**The COMPLETE banner** (`0x0026A02C`, `0x001955BC`, `0x00186948`; motions at `0x00402E54`): it opens in six steps, the lettering arrives tripled and tightens, a flash runs over everything, then it **waits for A** with seven
+gold lines moving up and down. A counts only from step 41; before that it is ignored. It leaves to the left in five steps. Lines, halos and flash are added to what they cover: this is why `QuestView.End` draws
+five layers. While the banner and the tally are up all figures disappear at once, including the demon that talks up close (`EventStage.Cleared`; `0x00221C60`, `0x002D652C`, `0x00295780`). The same in the tavern.
 
-**Se c'è tutto** (`QuestLog.Fulfills`, `0x00251100`) lo chiedono gli script con `064(incarico, 5)`, la taverna e `063` prima di chiudere. Una caccia conta le prede battute; negli altri un
-demone chiesto deve essere con noi (incarichi 121 e 136); un trasporto o una scorta vogliono solo che chi si accompagna ci sia e sia vivo; chi non chiede niente è sempre a posto.
+**Whether everything is there** (`QuestLog.Fulfills`, `0x00251100`) is asked by scripts with `064(incarico, 5)`, by the tavern and by `063` before closing. A hunt counts the prey beaten; in the others a
+requested demon must be with us (quests 121 and 136); a transport or an escort only wants the companion to be there and alive; a quest that asks for nothing is always fine.
 
-**`063` chiude solo se si può** (`0x00213B24`, `EventStage.Conclude`). Se manca qualcosa risponde 0 e l'incarico resta aperto. Le consegne fatte a qualcuno, e i trasporti, passano da
-una domanda per ogni cosa ("Hand over…?", messaggi 8, 9 e 10 di `questsys.mbm`): col no risponde 2 e non si tocca niente, con tutti i sì gli oggetti si tolgono, i demoni se ne vanno e si legge chi
-ha consegnato (58 e 59). Poi il premio, gli incarichi rivali scartati se era quello preso (16), e risponde 1. Fino al 30/12 sera chiudeva e pagava sempre, senza togliere niente.
-Lasciarne uno (`067`, `0x00223090`) lo si dice, con la frase 2. Gli incarichi 210 e 211 fanno partire il loro script di rinuncia solo dopo che un altro l'ha permesso (`018`, `QuestLog.Quitting`, `0x002904EC`).
-Chi sveglia Flynn dopo una cura (`06B`, `0x002F6038`) è a sorte uno di chi gli cammina accanto, o Burroughs.
-In taverna un demone smarrito non si può dare (frase 110). La 109, per un demone affidato al servizio in rete, non c'è: quel servizio da noi non esiste.
+**`063` closes only if it can** (`0x00213B24`, `EventStage.Conclude`). If something is missing it answers 0 and the quest stays open. Deliveries made to someone, and transports, go through
+a question for each thing (whether to hand it over, messages 8, 9 and 10 of `questsys.mbm`): with a no it answers 2 and nothing is touched; with all yeses the items are removed, the demons leave and you read who
+delivered (58 and 59). Then the reward, the rival quests are discarded if this was the one taken (16), and it answers 1.
+Dropping one (`067`, `0x00223090`) is reported with line 2. Quests 210 and 211 run their giving-up script only after another one has allowed it (`018`, `QuestLog.Quitting`, `0x002904EC`).
+Whoever wakes Flynn after a heal (`06B`, `0x002F6038`) is chosen at random among those walking beside him, or Burroughs.
+In the tavern a lost demon cannot be handed over (line 110). Line 109, for a demon entrusted to the online service, is not there: that service does not exist here.
 
-Dopo la fascia viene la stessa schermata dei risultati di una battaglia (`EventStage.Tally`, `Rewards`). L'esperienza è una percentuale del livello di Flynn:
-intera a chi è in campo, tre decimi in panchina, niente ai caduti; le passive contano per i demoni (`Growth.Study`, `0x002CDE7C`). Se Flynn sale, distribuisce i
-punti anche qui. Da 99 in su la misura è quella del 98 (`Growth.Measure`, `0x00333F9C`). Denaro e oggetti arrivano quando si chiude.
+After the banner comes the same results screen as a battle (`EventStage.Tally`, `Rewards`). Experience is a percentage of Flynn's level:
+in full to those on the field, three tenths on the bench, nothing to the fallen; passives count for demons (`Growth.Study`, `0x002CDE7C`). If Flynn levels up, he distributes
+the points here too. From 99 up the measure is that of 98 (`Growth.Measure`, `0x00333F9C`). Money and items arrive when you close.
 
-**Le cacce si prendono dal menu del campo**, Quest, Challenge: K le fa solo conoscere. Se ne tiene una per volta (`QuestLog.Active`); prenderne un'altra fa prima lasciare quella di
-prima, con la fascia ABANDONED (`0x00196204`, `0x00196710`). Le consegne non si prendono. Quali frasi e quali domande, e in che ordine, lo dice `QuestLog.Talks`; che cosa si può
-prendere dipende anche dal lato di Flynn e dalle bandiere (`QuestTerms`). Alcune si possono rifare. NEW va via restando sulla riga più di due passi e poi spostandosi, o uscendo
-(`0x001AFCA4`, `0x002542F8`). Gli ordini di X sono in `QuestLog.Sorted` (`0x0032ACB8`).
+**Hunts are taken from the camp menu**, Quest, Challenge: K only tells you about them. One is held at a time (`QuestLog.Active`); taking another first drops the
+previous one, with the ABANDONED banner (`0x00196204`, `0x00196710`). Deliveries are not taken. `QuestLog.Talks` says which lines and which questions, and in what order; what can be
+taken also depends on Flynn's alignment and on the flags (`QuestTerms`). Some can be redone. NEW goes away by staying on the line for more than two steps and then moving, or leaving
+(`0x001AFCA4`, `0x002542F8`). The sort orders of X are in `QuestLog.Sorted` (`0x0032ACB8`).
 
-**Premi** (`QuestPay`, `0x00333DA8`): un oggetto, denaro, o un sorteggio (`QuestLot`): da tre a otto estrazioni sullo stesso elenco, sei oggetti al più. Chi rifà un
-incarico prende il secondo premio, se c'è: ce l'hanno in 28; se è denaro è un decimo del primo. In 20 si può vincere un sorteggio.
+**Rewards** (`QuestPay`, `0x00333DA8`): an item, money, or a draw (`QuestLot`): three to eight draws on the same list, six items at most. Whoever redoes a
+quest takes the second reward, if there is one: 28 have it; if it is money it is a tenth of the first. In 20 a draw can be won.
 
-**Il compito** sulla scheda è scritto nella riga, oppure è una frase di `QuestSys.mbm` scelta da quante cose chiede (`Quest.Phrase`, `0x00333910`). I codici 72, 73 e 78
-dei testi sono l'oggetto, il demone e quanti (`Quest.Word`, `0x0028EFE0`). Una scheda qualunque si apre con `City.tscn --taverna=1 --scheda=102`.
+**The task** on the sheet is written in the row, or is a line of `QuestSys.mbm` chosen according to how many things it asks for (`Quest.Phrase`, `0x00333910`). Codes 72, 73 and 78
+of the texts are the item, the demon and how many (`Quest.Word`, `0x0028EFE0`). Any sheet can be opened with `City.tscn --taverna=1 --scheda=102`.
 
-**Un incarico che va avanti** (`06A` di un passo, `276` al passo detto; una quarantina di file di eventi, un'ottantina di punti) apre la sua scheda sulla nota nuova di Burroughs, e lo script aspetta che la si chiuda
-(`0x002231FC`, `0x0031C418`, `0x00215BD8`, stato `1D` di `0x001955BC`): L e R voltano le linguette, A o B chiudono (`0x00196B08`). Da noi fino al 31/12 l'incarico avanzava e basta. `QuestSheet.Leaves`, `EventStage.Present`.
-Il `0x90` che lì passa a `0x002B8B78` non è un suono: è la striscia dei tasti in fondo. Lo stesso il `3C` delle sfide. Visto a schermo da noi, da guardare in Pocky.
+**A quest that moves forward** (`06A` by one stage, `276` to a given stage; about forty event files, about eighty points) opens its sheet on Burroughs's new note, and the script waits for it to be closed
+(`0x002231FC`, `0x0031C418`, `0x00215BD8`, state `1D` of `0x001955BC`): L and R turn the tabs, A or B close (`0x00196B08`). `QuestSheet.Leaves`, `EventStage.Present`.
+The `0x90` that is passed there to `0x002B8B78` is not a sound: it is the button strip at the bottom. The same for the `3C` of Challenge Quests. Seen on screen here, still to be checked in Pocky.
 
-**Le sfide** (tipo 6, `QuestKind.Challenge`: *Training Battle* 1-10, numeri 221-230) non le offre nessuna lavagna. Entrando da K o da un'associazione, se dall'ultimo controllo sono passati 900 secondi di gioco
-(`0x003492A4`), arrivano da sole tutte quelle che la storia permette (`0x003491C8`, `QuestLog.Challenged`): `qc_sysque_add` e poi il saluto di sempre. Le bandiere che le aprono si accendono arrivando in un posto (1740, 1746,
-1751), alla 147 e alla 1608. Presa una dal menu, appena lo si chiude si combatte l'incontro scritto a `+0x148` (campo `0x001D8F44`, mappa del mondo `0x001C00C4`, città `0x003B96FC`, banco `0x003837CC`); finita, `scr_sbq_sysbtl` chiede `064`
-con la domanda 5, che per una sfida guarda solo com'è andata (`0x0025116C`): vinta la conclude (`063`) e paga, se no `067` la lascia, e si può riprendere. Dopo il sì e il suono Burroughs avverte che
-si combatte subito (frase 50, `0x00195CB4`); un no lascia tutto com'era. Detto "accepted", e l'eventuale lezione, il menu si chiude da solo (`0x0019603C`). Al banco si aspettano sette passi col locale davanti,
-suona `184`, e la battaglia si scioglie da lì (`0x0038379C`, `City.Muster`); finita, si è in piazza. Presa in un'associazione si torna sulla mappa, e `scr_sbq_sysbtl` parte di là. Provato accanto a Pocky con la 221: stesse
-domande, stessa squadra prestata, la prima scritta della sfida cade allo stesso passo (62 dopo il suono). Il tipo 9, che porta altrove (frasi 57, 60, 63-65), ce l'hanno solo gli incarichi scaricati.
-**Le procedure di un locale** si cercano prima nel suo file e poi in `qc_common` (`0x002356EC`): K non ha `qc_sysque_add`, e senza questo l'annuncio delle sfide dava errore. Copione `sfida-banco`; pilota: `sfida N`;
-`incontro N` fa combattere un incontro qualunque.
+**Challenge Quests** (type 6, `QuestKind.Challenge`: *Training Battle* 1-10, numbers 221-230) are not offered by any board. On entering K or an association, if 900 seconds of play have passed since the last check
+(`0x003492A4`), all the ones the story allows arrive on their own (`0x003491C8`, `QuestLog.Challenged`): `qc_sysque_add` and then the usual greeting. The flags that open them are set on arriving at a place (1740, 1746,
+1751), at 147 and at 1608. Once one is taken from the menu, as soon as you close it you fight the encounter written at `+0x148` (field `0x001D8F44`, world map `0x001C00C4`, town `0x003B96FC`, counter `0x003837CC`); when it ends, `scr_sbq_sysbtl` asks `064`
+with question 5, which for a Challenge Quest looks only at how it went (`0x0025116C`): won, it concludes it (`063`) and pays, otherwise `067` drops it, and you can take it again. After the yes and the sound Burroughs warns that
+you fight at once (line 50, `0x00195CB4`); a no leaves everything as it was. After the "accepted" message, and the lesson if any, the menu closes on its own (`0x0019603C`). At the counter you wait seven steps with the bar in front,
+`184` plays, and the battle dissolves from there (`0x0038379C`, `City.Muster`); when it ends, you are in the square. Taken in an association you go back to the map, and `scr_sbq_sysbtl` starts from there. Tested next to Pocky with 221: same
+questions, same loaned party, the first lettering of the challenge falls on the same step (62 after the sound). Type 9, which leads elsewhere (lines 57, 60, 63-65), exists only in the downloaded quests.
+**The procedures of a bar** are looked for first in its file and then in `qc_common` (`0x002356EC`): K has no `qc_sysque_add`. Pilot script `sfida-banco`; automatic player: `sfida N`;
+`incontro N` makes it fight any encounter.
 
-## Perdere
+## Losing
 
-Chi perde finisce sul fiume: `gameover.bf`, e la seconda volta `level_event.bf`, dove i due carcerieri rianimano gratis e sbloccano la
-difficoltà facile. Lo script decide se si torna (`EventStage.Verdict`). La musica della battaglia se ne va in quindici
-passi appena comincia `Dead_eyes` (`0x001FD528`): `gameover.bf` poi mette la sua (la 2), `level_event.bf` no, e la scena resta in silenzio. Chi ha perso non salta
-niente: fino alla 0.1.19 la A chiudeva la battaglia prima di `Dead_eyes`, e la musica restava. Il prezzo lo fa `Charon.Price` (`0x003BF674`). Si torna alla
-fotografia di prima (vedi [architettura](architettura.md)), e Caronte riscuote subito, sulla mappa: se i soldi non bastano resta il debito
-(`Charon.Collects`), e con un debito aperto la prossima sconfitta è l'ultima. Lo riscuote in fondo alla prima schermata
-dei risultati che trova abbastanza Macca, dopo i livelli di tutti (`0x0018F0CC`, `Charon.Settles`, `Rewards.Settle`): dopo una battaglia, un incarico o una fusione. Visto in Pocky.
+Whoever loses ends up at the river: `gameover.bf`, and the second time `level_event.bf`, where the two jailers revive for free and unlock the
+easy difficulty. The script decides whether you return (`EventStage.Verdict`). The battle music leaves in fifteen
+steps as soon as `Dead_eyes` begins (`0x001FD528`): `gameover.bf` then plays its own (track 2), `level_event.bf` does not, and the scene stays silent. A player who has lost skips
+nothing. `Charon.Price` sets the price (`0x003BF674`). You go back to the
+snapshot from before (see [architecture](architecture.md)), and Charon collects right away, on the map: if the money is not enough the debt remains
+(`Charon.Collects`), and with a debt open the next defeat is the last one. He collects it at the bottom of the first results screen
+that finds enough Macca, after everyone's levels (`0x0018F0CC`, `Charon.Settles`, `Rewards.Settle`): after a battle, a quest or a fusion. Seen in Pocky.
 
-Un comando che non conosciamo non ferma lo script, ma il primo incontro con ognuno finisce nel registro con script, procedura e istruzione.
+A command we do not know does not stop the script, but the first encounter with each one ends up in the log with script, procedure and instruction.
 
-## Città e taverna
+## Town and tavern
 
-`Town` è la macchina a stati della città: si sceglie un posto o una persona, e `TownExit` dice dove si va. Che cosa c'è in elenco dipende
-dalle bandiere. `Tavern` fa lo stesso per la taverna di K e per le associazioni dei cacciatori: lavagna, classifica, chiacchiere, consegne. Per le classifiche vedi sotto.
+`Town` is the town's state machine: you choose a place or a person, and `TownExit` says where you go. What is in the list depends
+on the flags. `Tavern` does the same for K's tavern and for the hunters' associations: board, ranking, chat, deliveries. For the rankings see below.
 
-I locali sono di quattro specie (`Tavern.SceneOf`, tabella a `0x00405958`): K, i cacciatori, e i due mondi di Law e Chaos, ognuna con la sua scena in `uscita/taverna`. Fuori da Mikado la prima voce è la cura: 100 macca per tutta la squadra, conto e buio
-compresi, e le altre scalano di una. Se una scena si svolge in un locale ma parte dalla mappa (comando `032`, Ueno) la mostra `Barroom`, davanti al luogo in cui si cammina.
+The bars are of four kinds (`Tavern.SceneOf`, table at `0x00405958`): K, the hunters, and the two worlds of Law and Chaos, each with its scene in `uscita/taverna`. Outside Mikado the first entry is healing: 100 Macca for the whole party, tally and darkness
+included, and the others move down by one. If a scene takes place in a bar but starts from the map (command `032`, Ueno), `Barroom` shows it, in front of the place where you walk.
 
-**Chi beve** (`viewer/Drinkers.cs`): sei figure per locale, ognuna su un osso della scena, ferme in ombra. La loro animazione va dall'ombra alla luce e ritorno in 60 passi, ma il gioco non la lascia girare: velocità zero al passo 0, si accende
-solo quella con cui si parla (passo 30, il pieno) e finito di parlare torna in ombra (`0x00384E00`, stati 1-4). Mentre si sceglie con chi parlare, su quella sotto il cursore pulsa un secondo modello, `_add1` (trenta passi in ciclo, `0x00385028`).
-A Tokyo ogni posto ha due figure, un uomo e una donna, e se ne vede una: chi c'è dice quale (`Patron.Kind`, `+0x64` della riga), i posti senza nessuno la tirano a sorte entrando (`0x00383650`). Fino al 31/12 da noi si accendevano
-e si spegnevano tutte insieme ogni due secondi, uomo e donna uno sopra l'altra. Guardato accanto a Pocky il 31/12, da K, passo per passo: scelto uno, quello si volta quattro passi prima di parlare (`Tavern.Loads`); la telecamera resta su di lui
-anche quando ha finito, e il cursore torna sul suo nome (`EventStage.Met`, `+0xFC0`). Il bagliore va disegnato dopo la figura, se no non si vede. Da noi è un po' più bianco: in Pocky il blu è al 70%, non trovato perché. Tokyo non è stata guardata.
+**The drinkers** (`viewer/Drinkers.cs`): six figures per bar, each on a bone of the scene, still, in shadow. Their animation goes from shadow to light and back in 60 steps, but the game does not let it run: speed zero at step 0, only
+the one you talk to lights up (step 30, full) and once the talk is over it goes back into shadow (`0x00384E00`, states 1-4). While you choose whom to talk to, a second model, `_add1`, pulses on the one under the cursor (a thirty-step loop, `0x00385028`).
+In Tokyo each seat has two figures, a man and a woman, and only one is visible: the person there says which (`Patron.Kind`, `+0x64` of the row); seats with nobody roll it on entry (`0x00383650`). Looked at next to Pocky, at K, step by step: once one is chosen, that figure turns four steps before speaking (`Tavern.Loads`); the camera stays on them
+even when they have finished, and the cursor returns to their name (`EventStage.Met`, `+0xFC0`). The glow must be drawn after the figure, otherwise it is not visible. Ours is a bit whiter: in Pocky blue is at 70%, and the reason was not found. Tokyo was not looked at.
 
-**La punta del fumetto** (`EventStage.Tail`): la decide l'etichetta `7A` del testo (`0x00108018`). Se nomina uno in scena va verso di lui, se nomina uno che non si vede non c'è, se vale 0 torna in mezzo. **Resta così anche per i messaggi dopo**, che non
-nominano nessuno; se non l'ha mai detto nessuno sta in mezzo (`0x001AA144`). Fino al 31/12 un testo senza etichetta restava senza punta: circa 300 negli eventi, 140 sulle mappe e tutti i clienti dei locali. Nei bar di Tokyo (`27A`, `27B`) il sesto posto l'ha a destra (`0x003823C8`).
+**The tail of the speech bubble** (`EventStage.Tail`): the `7A` tag of the text decides it (`0x00108018`). If it names someone in the scene it points toward them, if it names someone not visible there is no tail, if it is 0 it goes back to the middle. **It stays so for the following messages too**, which
+name nobody; if nobody has ever said it, it is in the middle (`0x001AA144`). This covers about 300 texts without a tag in events, 140 on maps and all the customers of the bars. In Tokyo bars (`27A`, `27B`) the sixth seat has it on the right (`0x003823C8`).
 
-In una stanza con più persone la domanda usa la finestra comune (`StageChoice`), aperta da `Town.Ask`: finché si muove nessuno risponde.
+In a room with several people the question uses the common window (`StageChoice`), opened by `Town.Ask`: while it is moving nobody answers.
+In the barracks you sleep (`ones_room`): the party is whole again, fallen included. The terminal has its own page: [terminals.md](terminals.md).
 
-In caserma si dorme (`ones_room`): la squadra torna intera, caduti compresi. Il terminale ha la sua pagina: [terminali.md](terminali.md).
+Deliveries are chosen from the Quest screen, even with only one ready (`0x00189C00` which ones, `0x003823E8` the loop): A gives it, then the screen reopens as long as there is another. Y at K's counter opens the Challenge Quests to
+read, even if there are none. In code `Tavern.Ready` and `Tavern.Pick`, on screen `CampMenu.Deliver`.
 
-Le consegne si scelgono dalla schermata Quest, anche con una sola pronta (`0x00189C00` quali, `0x003823E8` il giro): A la dà, dopo si riapre finché ce n'è un'altra. Y dal banco di K apre le sfide da
-leggere, anche se non ce ne sono. In codice `Tavern.Ready` e `Tavern.Pick`, a schermo `CampMenu.Deliver`.
+`Counter` is the shop counter. You get there from town or with `0F7` (number, type), which closes the first visit from Q and B. The price lists are in `shop/ShopTable.tbb`
+(`Shop.cs`), the lines in `shop_*.mbm` with the numbers used by `shop.bf`: 25 greeting, 26 return, 27 goodbye, 28 and 29 confirm, 30 thanks, 31 wearing it, 32 and 33 the lists, 23 and 24 the relics.
 
-`Counter` è il banco dei negozi. Ci si arriva dalla città o con `0F7` (numero, tipo), che chiude la prima visita da Q e da B. I listini sono in `shop/ShopTable.tbb`
-(`Shop.cs`), le frasi in `shop_*.mbm` con i numeri che usa `shop.bf`: 25 saluto, 26 ritorno, 27 congedo, 28 e 29 conferma, 30 grazie, 31 indossarlo, 32 e 33 gli elenchi, 23 e 24 le reliquie.
+## Rankings on the board
 
-## Classifiche sulla lavagna
+`Rankings` (`RankingTable.tbb`) and `Slates`; `Tavern.Rank` puts them in order. The bar says which board there is (`0x00384318`).
 
-`Rankings` (`RankingTable.tbb`) e `Slates`; le mette in fila `Tavern.Rank`. Quale lavagna c'è lo dice il locale (`0x00384318`).
-
-| Locale | Frase | Che cosa c'è |
+| Bar | Line | What is there |
 |---|---|---|
-| 1, Mikado | `qc_LookBoard` | i samurai: una delle quattro materie |
-| 2-8, Tokyo, di solito | `qc_LookBoard`, poi `qc_RankOut_Hunter` se Flynn non c'è | i cacciatori: le stesse quattro materie |
-| 2-8, Tokyo, durante il torneo | `qc_N_Route`, poi `qc_N_RouteReAct` | il torneo dei campioni |
-| 9 e 10-13, gli altri due mondi | `qc_L_Tokyo`, `qc_C_Tokyo` | solo il cartello, poi gli incarichi nuovi |
+| 1, Mikado | `qc_LookBoard` | the samurai: one of the four subjects |
+| 2-8, Tokyo, usually | `qc_LookBoard`, then `qc_RankOut_Hunter` if Flynn is not on it | the hunters: the same four subjects |
+| 2-8, Tokyo, during the tournament | `qc_N_Route`, then `qc_N_RouteReAct` | the champions' tournament |
+| 9 and 10-13, the other two worlds | `qc_L_Tokyo`, `qc_C_Tokyo` | just the poster, then the new quests |
 
-- Le righe sono tirate a sorte (`0x003816E4`): i punti di ognuno dipendono da **quanto è avanti la storia** (tabella a `0x0044DB62`), non dalla materia.
-- **Flynn fra i samurai**: dal sesto posto con la bandiera 37, dal primo con la 85. A ogni posto libero ci prova, con una probabilità che viene dagli incarichi finiti e da quanto ha fatto in quella materia
-  (scontri, fusioni, reclutati, reliquie: gli stessi numeri del Play Log), 80 su 100 al massimo. Se c'è, K non commenta.
-- **Flynn fra i cacciatori**: dal sesto posto con la bandiera 108, dal primo con la 124 (`0x00382C1C`); lì nessuno è primo per diritto.
-- **Quando c'è il torneo** (`0x002355AC`): dalla coppa (565) finché Flynn non l'ha vinto (448 e 1060) e il risultato non scade, un quarto d'ora dopo. Le classifiche di Mikado e di Tokyo si tengono a parte.
-- **Flynn nel torneo**: il posto lo decide la speranza (`0x00287790`). Sotto l'1% dodicesimo-quattordicesimo, sotto il 20 settimo-undicesimo, sotto il 50 quarto o quinto, poi terzo, secondo, e a 100 primo: cambia il titolo e si alza la 1060.
-- Il suo nome cambia colore ogni quindici passi. Una classifica resta quella per un quarto d'ora di gioco, anche uscendo.
+- The rows are drawn at random (`0x003816E4`): each one's points depend on **how far the story is** (table at `0x0044DB62`), not on the subject.
+- **Flynn among the samurai**: from the sixth place with flag 37, from the first with 85. He tries each free place, with a probability that comes from the quests finished and from what he has done in that subject
+  (encounters, fusions, recruits, relics: the same numbers as the Play Log), 80 out of 100 at most. If he is on it, K does not comment.
+- **Flynn among the hunters**: from the sixth place with flag 108, from the first with 124 (`0x00382C1C`); there nobody is first by right.
+- **When the tournament is on** (`0x002355AC`): from the cup (565) until Flynn has won it (448 and 1060) and the result does not expire, a quarter of an hour later. The Mikado and Tokyo rankings are kept separately.
+- **Flynn in the tournament**: hope decides the place (`0x00287790`). Below 1% twelfth to fourteenth, below 20 seventh to eleventh, below 50 fourth or fifth, then third, second, and at 100 first: the title changes and 1060 is set.
+- His name changes color every fifteen steps. A ranking stays the same for a quarter of an hour of play, even if you leave.
 
-Confrontate con Pocky il 31/12: cacciatori e torneo a Shinjuku, Mikado, e i due mondi alternativi (uno col solo Kenji, uno vuoto). Uguali, commento del barista e nome che cambia colore compresi.
+Compared with Pocky: hunters and tournament in Shinjuku, Mikado, and the two alternate worlds (one with only Kenji, one empty). Equal, including the bartender's comment and the color-changing name.
 
-## Il Guanto da toccare
+## The Gauntlet to touch
 
-`05E`, una volta sola in tutta la storia (`e007_06`). Gli stati sono di `0x00221214` (`StageEngage`), il disegno di `0x002ED5D0` (`EngageSheet`), coi ritagli di `tex/event`:
+`05E`, only once in the whole story (`e007_06`). The states are those of `0x00221214` (`StageEngage`), the drawing of `0x002ED5D0` (`EngageSheet`), with the clips of `tex/event`:
 
-- si apre in cinque tempi da otto passi: la barra in cima, la fascia che cresce dal mezzo, i riquadri di lato (due e due), l'icona con la scritta;
-- aspettando, l'icona trema (quindici passi, `0x0043DC48`) e si illumina (venti su, quaranta giù);
-- toccata, da destra scivola "Engaging" con otto punti che girano ogni cinque passi (`0x0043DC2C`); poi si chiude, si apre "Engaged", lampeggia e lo schermo sbianca.
+- it opens in five phases of eight steps: the bar at the top, the band growing from the middle, the side panels (two and two), the icon with the lettering;
+- while waiting, the icon trembles (fifteen steps, `0x0043DC48`) and lights up (twenty up, forty down);
+- once touched, "Engaging" slides in from the right with eight dots turning every five steps (`0x0043DC2C`); then it closes, "Engaged" opens, flashes and the screen whitens.
 
-La scritta "Please touch the icon." sta nel programma (`0x002D7CC4`): la sonda la mette in `interfaccia/guanto.txt`.
+The prompt asking to touch the icon is in the program (`0x002D7CC4`): the converter puts it in `interfaccia/guanto.txt`.
 
-## La finestra del Guanto che cerca
+## The window of the searching Gauntlet
 
-`SearchWindow`, comandi `022` (apre: 0 "Receiving data...", 1 "Searching...") e `023` (chiude, e aspetta che sia uscita): `0x001C2980`, `0x002008B4`, passo `0x001AD07C`, disegno `0x001ACCD4`. Entra da destra a 55, 50, 45...
-pixel per passo; esce di 330 in quattro passi svanendo. La scritta è col carattere da 16 a grandezza piena: lo `0,5664` che le passa è la profondità, non la scala. I quadretti accesi sono due opposti e girano ogni cinque passi. La usano una decina di eventi da `e063` in poi e il primo arrivo a Tokyo.
+`SearchWindow`, commands `022` (opens: 0 "Receiving data...", 1 "Searching...") and `023` (closes, and waits for it to leave): `0x001C2980`, `0x002008B4`, step `0x001AD07C`, drawing `0x001ACCD4`. It enters from the right at 55, 50, 45...
+pixels per step; it leaves by 330 in four steps, fading. The lettering uses the size-16 font at full size: the `0,5664` passed to it is the depth, not the scale. The lit squares are two opposite ones and turn every five steps. About ten events from `e063` on use it, and so does the first arrival in Tokyo.
 
-## La targhetta in alto a destra
+## The tag at the top right
 
-`SideTag`, una sola per eventi, trattative e taverna: quanti soldi si hanno (`208`, disegno `0x00124C48`), con sotto quanti ne arrivano (`017`, `01C`), o quanti di un oggetto (`20E`, disegno `0x0010AAD4`). Quella dei soldi non si disegna finche' la bandiera 1026 e' spenta (`0x00124C50`; la accende `e008_02`); la seconda riga ha il segno ed e' verde se arrivano, rossa se se ne vanno, grigia a zero (`0x002BDEB8`). Confrontata con Pocky in `e098_03`, schermo basso, con quella bandiera accesa.
-Entra con gli scarti della finestra delle risposte ed esce a sinistra di 80 a passo (`209`, `20F`; moti 6 e 7 a `0x00403D8C`). Se la cifra cambia (`207`, `20D`) i soldi corrono in dieci passi e gli
-oggetti saltano (`0x001144A0`); `20B` e `210` aspettano che abbia finito. `209` aspetta che la targhetta sia uscita, cinque passi, solo se ha ancora una seconda riga da pagare (`0x0029CEE4`; in Pocky 60 casi su 60); `20F` mai. Alla consegna compare con "Deliver" e sparisce di colpo quando la finestra è uscita: confrontata con Pocky passo per passo.
-A schermo singolo Pocky taglia lo schermo basso e non la mostra; da noi sta nello stesso angolo di quello alto.
+`SideTag`, a single one for events, negotiations and tavern: how much money you have (`208`, drawing `0x00124C48`), with below it how much is coming in (`017`, `01C`), or how many of an item (`20E`, drawing `0x0010AAD4`). The money one is not drawn while flag 1026 is clear (`0x00124C50`; `e008_02` sets it); the second line has a sign and is green if money is coming in, red if going out, gray at zero (`0x002BDEB8`). Compared with Pocky in `e098_03`, bottom screen, with that flag set.
+It enters with the offsets of the answer window and leaves to the left by 80 per step (`209`, `20F`; motions 6 and 7 at `0x00403D8C`). If the figure changes (`207`, `20D`) money runs in ten steps and
+items jump (`0x001144A0`); `20B` and `210` wait for it to finish. `209` waits for the tag to have left, five steps, only if it still has a second line to pay (`0x0029CEE4`; in Pocky 60 cases out of 60); `20F` never. At a delivery it appears with "Deliver" and disappears abruptly when the window has left: compared with Pocky step by step.
+On a single screen Pocky cuts off the bottom screen and does not show it; here it is in the same corner as on the top one.
 
-L'icona di un oggetto la sceglie `0x002BE548` (`LootPanel.IconOf`): i 48 oggetti da incarico hanno il carretto, detto da un loro byte (`+0x53`), le reliquie le stelle.
+`0x002BE548` (`LootPanel.IconOf`) chooses the icon of an item: the 48 quest items have the cart, given by a byte of theirs (`+0x53`), relics have the stars.
 
-## Scene all'ingresso di K e coppa della speranza
+## Entrance scenes at K and the cup of hope
 
-Entrando da K, prima che parli, tre scene prendono il suo posto (`0x0044DBB0`, `0x001A9A74`; `Tavern.Entrances`): `e022_02` a Mikado coi tre incarichi fatti, e a Tokyo `e270_02` (bandiere 445-446) ed `e271_01` (529-448).
+On entering K, before K speaks, three scenes take K's place (`0x0044DBB0`, `0x001A9A74`; `Tavern.Entrances`): `e022_02` in Mikado with the three quests done, and in Tokyo `e270_02` (flags 445-446) and `e271_01` (529-448).
 
-La seconda dà la **coppa** (565). Da lì, entrando in un locale di Tokyo o dopo una consegna, il gioco conta quanti incarichi conclusi ci sono fra quelli che danno speranza (bit `0x80` a `+7`, `Quest.Hopes`; `0x002C60EC`)
-e alza le bandiere della percentuale (`0x00287790`): `0x535` sempre, `0x534` sopra zero, `0x533` da 20, 531 da 50, 530 da 80, 529 a cento, che apre `e271_01`. Le frasi su quanto è piena (`qc_N_Route`, `qc_N_RouteReAct`) e quelle delle altre due vie (`qc_L_Tokyo`, `qc_C_Tokyo`; `0x00385658`)
-si sentono davanti alla lavagna: vedi le classifiche.
+The second one gives the **cup** (565). From there on, on entering a Tokyo bar or after a delivery, the game counts how many concluded quests are among those that give hope (bit `0x80` at `+7`, `Quest.Hopes`; `0x002C60EC`)
+and sets the percentage flags (`0x00287790`): `0x535` always, `0x534` above zero, `0x533` from 20, 531 from 50, 530 from 80, 529 at a hundred, which opens `e271_01`. The lines about how full it is (`qc_N_Route`, `qc_N_RouteReAct`) and those of the other two paths (`qc_L_Tokyo`, `qc_C_Tokyo`; `0x00385658`)
+are heard in front of the board: see the rankings.
 
+## After the last scene
 
-## Dopo l'ultima scena
+Command `01D` (`0x002CD85C`) opens `Finale` (viewer), in three phases.
 
-Il comando `01D` (`0x002CD85C`) apre `Finale` (viewer), in tre tempi.
+- **Credits** (`Credits`, `0x002CABCC` and `0x0030947C`): twelve 512-wide plates one below the other, one pixel per step. Sixty steps to fade in, 165 held at the end, sixty to fade out. A button closes them only if they have
+  already been seen (flag `0x565`). On the 3DS they go from the bottom screen to the top one; here the path is a single screen, so it lasts nine seconds less.
+- **How to start over** (`clear_save`, `0x001B0FE0`): "Reincarnation Restart", "New Life Restart", or the explanation again. Then you choose the save slot; whoever backs out can return to the title or change their mind.
+- **What carries over** (`Playthrough.Reborn`, `0x001C35D8`):
 
-- **Titoli di coda** (`Credits`, `0x002CABCC` e `0x0030947C`): dodici tavole da 512 una sotto l'altra, un punto a passo. Sessanta passi per accendersi, 165 fermi in fondo, sessanta per spegnersi. Un tasto li chiude solo se si sono
-  già visti (bandiera `0x565`). Sulla 3DS vanno dallo schermo basso a quello alto; qui la strada è di uno schermo solo, quindi dura nove secondi meno.
-- **Come ricominciare** (`clear_save`, `0x001B0FE0`): "Reincarnation Restart", "New Life Restart", o di nuovo la spiegazione. Poi si sceglie il posto; chi rinuncia può tornare al titolo o ripensarci.
-- **Che cosa passa** (`Playthrough.Reborn`, `0x001C35D8`):
-
-| Sempre | Solo reincarnandosi |
+| Always | Only when reincarnating |
 |---|---|
-| compendio, demoni analizzati, Play Log, tempo di gioco, nome | livello, statistiche, abilità ed equipaggiamento di Flynn |
-| App da `0x77` a `0x7E` (Skill Expansion, Demon Skill+) | Macca e punti App |
-| bandiere: fusioni permesse, finali visti, `0x800`-`0xA1F` | oggetti fino al numero 830: poi ci sono quelli importanti e le reliquie |
-| | l'affetto di ogni demone |
+| compendium, analyzed demons, Play Log, play time, name | Flynn's level, stats, skills and equipment |
+| Apps from `0x77` to `0x7E` (Skill Expansion, Demon Skill+) | Macca and App points |
+| flags: allowed fusions, endings seen, `0x800`-`0xA1F` | items up to number 830: after those come the key items and the relics |
+| | the affection of each demon |
 
-I demoni non passano mai, tranne quello affidato al DDS, che non abbiamo. Un finale alza `0x555` e `0x556`: Master si può scegliere dall'inizio (`0x0018B878`, `Playthrough.Grades`).
-Il salvataggio non ha un posto (`Cleared`): riaprendolo si comincia dal prologo e il giro sale di uno (`0x002CECD8`). Sul posto ci sono una stella per finale (bandiere `0x67A`, `0x67B`, `0x679`, `0x678`) e "Clear Data", poi "Cycle".
+Demons never carry over, except the one entrusted to the DDS, which we do not have. An ending sets `0x555` and `0x556`: Master can be chosen from the start (`0x0018B878`, `Playthrough.Grades`).
+The save has no place (`Cleared`): reopening it starts from the prologue and the cycle goes up by one (`0x002CECD8`). In the slot there is one star per ending (flags `0x67A`, `0x67B`, `0x679`, `0x678`) and "Clear Data", then "Cycle".
 
-Da soli: `res://Finale.tscn` con `--titoli=no`, `--passo=`, `--premi=`, `--foto=`. `attrezzi/finale.sh` ne fa la foto. **Confrontato con Pocky** il 31/12 (`attrezzi/comando_pocky.py`): titoli, posizioni, velocità e testi uguali. Dietro alla domanda sta il fondale
-131 (`0x001E1318`); la riga che spiega ogni risposta nel gioco è sullo schermo basso, qui appena sopra il messaggio. Le abilità già viste nella ricerca di Mido ripartono da zero. Non capiti venti byte a `0x24B1C` e `0x24B9C`.
+On their own: `res://Finale.tscn` with `--titoli=no`, `--passo=`, `--premi=`, `--foto=`. `attrezzi/finale.sh` takes a screenshot of it. **Compared with Pocky** (`attrezzi/comando_pocky.py`): credits, positions, speed and texts equal. Behind the question is backdrop
+131 (`0x001E1318`); the line that explains each answer is on the bottom screen in the game, here just above the message. Skills already seen in Mido's search start again from zero. Twenty bytes at `0x24B1C` and `0x24B9C` are not understood.
 
-## Burroughs insegna a prendere gli incarichi
+## Burroughs teaches how to take quests
 
-La prima volta in città dopo K (`mNNN_MapIn`, bandiere 36 e 532) Burroughs chiede se spiegare le Challenge Quest. Se sì, il comando `0C5` (`0x002EEB2C`) apre il menu: lì, scelto Quest e Challenge, continua `e899_02` (bandiera 533, `0x00195890`),
-e preso un incarico finisce `e899_03` (534, `0x001AFB08`). In codice `EventStage.Camps`.
+The first time in town after K (`mNNN_MapIn`, flags 36 and 532) Burroughs asks whether to explain Challenge Quests. If yes, command `0C5` (`0x002EEB2C`) opens the menu: there, once Quest and Challenge are chosen, `e899_02` continues (flag 533, `0x00195890`),
+and once a quest is taken `e899_03` finishes (534, `0x001AFB08`). In code `EventStage.Camps`.
 
-**Le lezioni tengono fermo il menu.** Ogni comando di `CampComTable` ha cinque bandiere (`+0x5A`): se una è alzata il comando è spento (`0x00198E7C`). Le lezioni sono 533 (incarichi), `0x520` (Scout),
-`0x521` (Demon Fusion), `0x527` (Mapper); `0x526` è di uno script che nessuno chiama. Finché ce n'è una B non fa niente (`0x00332E5C`), il cursore salta i comandi spenti, l'elenco delle App mostra solo quella
-indicata e comprarla chiude tutto (`0x00329BBC`). In Pocky l'aspetto è questo. Nostro: se l'App non si può comprare, o niente è acceso, B funziona: nel gioco si resterebbe chiusi dentro. Nostro anche questo: due lezioni accese
-insieme, che nel gioco non capitano, vengono da una partita salvata prima che le lezioni ci fossero, e aprendo il menu si spengono (`Playthrough.Unteach`).
+**Lessons hold the menu still.** Each command of `CampComTable` has five flags (`+0x5A`): if one is set the command is off (`0x00198E7C`). The lessons are 533 (quests), `0x520` (Scout),
+`0x521` (Demon Fusion), `0x527` (Mapper); `0x526` belongs to a script that nobody calls. While there is one, B does nothing (`0x00332E5C`), the cursor skips the disabled commands, the App list shows only the one
+indicated and buying it closes everything (`0x00329BBC`). In Pocky it looks like this. Ours, not in the original: if the App cannot be bought, or nothing is enabled, B works: in the game you would be stuck inside. Also ours: two lessons on
+at once, which never happens in the game, come from a game saved before the lessons existed, and they are switched off when the menu is opened (`Playthrough.Unteach`).
 
-## Burroughs parla sulla mappa
+## Burroughs talks on the map
 
-Senza fermare nessuno (`0x0019DB00`, `IdleTalk`, `Remarks`): una frase a chi sta fermo novecento passi, contati solo quando ne sono passati 3600 dall'ultima (`0x001FA840`; all'inizio il riposo è già carico, `0x001A1360`),
-e l'avviso di un'App nuova tornando sulla mappa. La striscia si apre otto passi dopo la voce, la scritta entra da destra, e dopo 90 passi se ne va (`0x001E813C`). Confrontato con Pocky passo per passo.
+Without stopping anyone (`0x0019DB00`, `IdleTalk`, `Remarks`): a line to someone standing still for nine hundred steps, counted only once 3600 have passed since the last one (`0x001FA840`; at the start the rest is already charged, `0x001A1360`),
+and the notice of a new App on returning to the map. The strip opens eight steps after the voice, the lettering enters from the right, and after 90 steps it leaves (`0x001E813C`). Compared with Pocky step by step.
 
-**Quanto manca a un incarico** (`0x001A8FFC`, `QuestLog.Count`, `Tally`): ogni nemico della caccia presa (`0x00348E68`) e ogni cosa voluta da una consegna cominciata (`0x003490E0`) si segna, e appena si è
-sulla mappa Burroughs dice quanti ne restano, quanti tipi, o che c'è tutto. Qui la striscia esce insieme alla voce, senza gli otto passi. Di una caccia finita tace: parla il suo script. Con una consegna completa
-Flynn sta fermo, e il menu non si apre, finché la striscia non se n'è andata. Il menu, negli altri casi, non la interrompe. Confrontato con Pocky per la consegna; per la caccia solo letto.
+**How far a quest is** (`0x001A8FFC`, `QuestLog.Count`, `Tally`): each enemy of the taken hunt (`0x00348E68`) and each thing wanted by a started delivery (`0x003490E0`) is recorded, and as soon as you are
+on the map Burroughs says how many are left, how many kinds, or that everything is there. Here the strip comes out together with the voice, without the eight steps. About a finished hunt Burroughs says nothing: its script speaks. With a complete delivery
+Flynn stands still, and the menu does not open, until the strip is gone. In the other cases the menu does not interrupt it. Compared with Pocky for the delivery; the hunt is only read in the code.
 
-## Demoni in scena, sagome, e che cosa resta fra uno script e l'altro
+## Demons in scenes, silhouettes, and what stays between one script and the next
 
-Trovati mettendo accanto a Pocky la scena di Lucifero e Walter (e259_02, poi e260): nessun giro li vedeva, perche' non si ferma niente, si vede solo la cosa sbagliata.
+Found by putting the scene of Lucifer and Walter (e259_02, then e260) next to Pocky: no automatic tour saw them, because nothing stops, you just see the wrong thing.
 
-- **`0A0` mette in piedi un demone** (`0x00221F28`, `0x002523D0`), con il disegno che ha in battaglia; `097` un personaggio (`0x001AB7E8`). Posto e passo sono gli stessi. Nei testi un demone e' il suo numero col meno davanti, in sedici bit
-  (`StageFigure.Name`): serve per sapere chi parla, e quindi chi resta in luce e da dove esce la coda del fumetto. I demoni 873, 874 e 875 non si scuriscono mai (`0x002B7510`).
-- **`0A8` e `09F` valgono per i primi piani** (`0x002A8AB0` casi 8 e 9, passo `0x001CE3A4`): il primo fa comparire la lastra tutta nera e la lascia nera, il secondo la porta alla luce. Cosi' entrano i demoni piu' grossi, in 18 scene.
-- **Alla fine di ogni script** il gioco porta via tutto, anche se ne segue un altro (`0x0019F608`): primi piani, figure, quadri, velo, caduta; la finestra si chiude. Resta il sipario. Da noi `EventStage.Sweep`.
-- Per guardarle: `Event.tscn -- --evento=e259_02 --bandiere=416 --premi=sempre` (`--premi` adesso vale anche senza `--passo`).
+- **`0A0` stands a demon up** (`0x00221F28`, `0x002523D0`), with the drawing it has in battle; `097` a character (`0x001AB7E8`). Position and step are the same. In texts a demon is its number with a minus sign, in sixteen bits
+  (`StageFigure.Name`): this is needed to know who is speaking, and therefore who stays lit and where the bubble's tail comes from. Demons 873, 874 and 875 are never darkened (`0x002B7510`).
+- **`0A8` and `09F` also apply to close-ups** (`0x002A8AB0` cases 8 and 9, step `0x001CE3A4`): the first makes the plate appear all black and leaves it black, the second brings it into the light. This is how the biggest demons enter, in 18 scenes.
+- **At the end of each script** the game takes everything away, even if another one follows (`0x0019F608`): close-ups, figures, pictures, veil, fall; the window closes. The curtain remains. Here `EventStage.Sweep`.
+- To look at them: `Event.tscn -- --evento=e259_02 --bandiere=416 --premi=sempre` (`--premi` also works without `--passo`).
 
-**Una frase con domanda** (`004`, `020`, `021`, `051`; stato 4 di `0x00286928`): il comando finisce appena la frase è scritta tutta, senza aspettare A; ad aspettarlo è `005`, che apre le risposte col suono `0x183` (`0x001150D4`). Si vede solo se fra i due c'è altro: in
-`e508_03` ed `e508_04` la borsa dei Macca (`208`) entra mentre la domanda è appena scritta, in `e007_06` il Guanto (`05E`) compare senza premere niente. Misurato in `e029_03`: 49 passi, da noi 48. Fino al 31/12 da noi si aspettava A prima.
+**A line with a question** (`004`, `020`, `021`, `051`; state 4 of `0x00286928`): the command ends as soon as the line is fully typed, without waiting for A; `005` is what waits, and it opens the answers with sound `0x183` (`0x001150D4`). It shows only if there is something else between the two: in
+`e508_03` and `e508_04` the Macca bag (`208`) enters while the question has just been typed, in `e007_06` the Gauntlet (`05E`) appears without pressing anything. Measured in `e029_03`: 49 steps, 48 here.
 
-## Le scene a tappeto accanto a Pocky (31/12)
+## All the scenes side by side with Pocky
 
-Tutte le 1083 scene degli eventi sono partite in Pocky (`scene_pocky.py`, senza disegnare) e i loro comandi sono stati confrontati coi nostri: stesso ordine, stessi argomenti, stesse attese entro un passo, stesse voci, stessi suoni.
-**1037 arrivate in fondo, 1023 uguali in tutto; 46 chiuse prima della fine, 45 uguali fin lì. Comandi uguali 30539 su 30658.** Le 15 che restano:
+All 1083 event scenes were started in Pocky (`scene_pocky.py`, without drawing) and their commands compared with ours: same order, same arguments, same waits within one step, same voices, same sounds.
+**1037 reached the end, 1023 equal in everything; 46 closed before the end, 45 equal up to there. Equal commands 30539 out of 30658.** The 15 that remain:
 
-- otto (`e172_01`, `e173`, `e175`, `e176`, `e179_01`) dimenticano un argomento, e nel gioco da lì in poi ogni numero è 0; da noi valgono quelli scritti. Nessuna riga le fa partire: `e18x` le ha sostituite;
-- `e508_03` ed `e508_04`: in Pocky i Macca in tasca erano altri, e la strada cambia; `e514_03`, `e269_01`, `e064_01`: lì chi giocava è rimasto fermo sulla tastiera del nome o sul tempo; `e185_02`: una voce ascoltata mentre la scena si chiudeva; `e94_01`: è un copione di battaglia.
+- eight (`e172_01`, `e173`, `e175`, `e176`, `e179_01`) forget an argument, and in the game every number from there on is 0; here the written ones apply. No row makes them start: `e18x` replaced them;
+- `e508_03` and `e508_04`: in Pocky the Macca in the pocket were different, and the path changes; `e514_03`, `e269_01`, `e064_01`: there the player stayed still on the name keyboard or on the time; `e185_02`: a voice heard while the scene was closing; `e94_01`: a battle script.
 
-Che cosa ha corretto il confronto: le frasi che portano una domanda (`005` non aspetta la frase), `209`, e la scena che ne chiede un'altra. **Chi chiama `057` o `0C6` ha ancora tre passi**, poi è tagliato anche a metà di
-un comando (misurato in `e159_01` ed `e169_02`, funzione non trovata; `Director.Yields`): il resto del suo script non si vede mai.
+What the comparison fixed: lines that carry a question (`005` does not wait for the line), `209`, and the scene that asks for another one. **A scene that calls `057` or `0C6` still has three steps**, then it is cut, even in the middle of
+a command (measured in `e159_01` and `e169_02`, function not found; `Director.Yields`): the rest of its script is never seen.
 
-**Le immagini.** Una foto al penultimo passo di ogni attesa (`00C`), da noi e in Pocky, solo lo schermo di sopra: **3352 confrontate, 3168 valide in 906 scene, piu' due filmate a mano (`e115_01`, `e167_01`)** (184 stanno sopra la mappa, che nel nostro giro non c'è; al 31/12 notte ci sono anche i quattro finali e le scene dopo un filmato). Scarto medio
-sotto 2 su 255 in 2609, sotto 4 in 2815. Le 149 scene aggiunte per ultime sono state guardate a occhio dalle foto piu' lontane in giu', perche' Pocky dopo un filmato mescola le due viste a strisce e lo scarto sale da solo. Le cause di chi sta sopra 4 sono queste:
+**The pictures.** A screenshot at the second-to-last step of each wait (`00C`), here and in Pocky, top screen only: **3352 compared, 3168 valid in 906 scenes, plus two recorded by hand (`e115_01`, `e167_01`)** (184 are over the map, which our tour does not have; the four endings and the scenes after a movie are included). Mean difference
+below 2 out of 255 in 2609, below 4 in 2815. The 149 scenes added last were checked by eye from the most distant screenshots downward, because after a movie Pocky mixes the two views in stripes and the difference rises on its own. The causes for those above 4 are these:
 
-- la mappa dietro, che nel giro delle foto manca: 41, più una quindicina col Guanto davanti (`e711_02`, `e230_01`, `e128_01`);
-- la **fase** di ciò che si muove da solo, busti che galleggiano e demoni a riposo: conta i passi da quando compaiono, e fra il comparire e la foto ci sono frasi che chi preme fa durare in modo diverso. Una quarantina. Il moto in sé è uguale passo per passo;
-- `e271_01`, `e270_02`, `e022_02`: in Pocky resta lo schermo sporco dello stato da cui partono; `e250_05`: il gioco aspetta il disco due passi; `e684_00`: il tremito colto in un altro istante;
-- `e711_11` ed `e711_12`: in Pocky è già cominciata la battaglia.
+- the map behind, missing in the screenshot tour: 41, plus about fifteen with the Gauntlet in front (`e711_02`, `e230_01`, `e128_01`);
+- the **phase** of things that move on their own, floating busts and demons at rest: it counts steps from when they appear, and between appearing and the screenshot there are lines that the one pressing makes last differently. About forty. The motion itself is equal step by step;
+- `e271_01`, `e270_02`, `e022_02`: in Pocky the dirty screen of the save state they start from remains; `e250_05`: the game waits for the disc two steps; `e684_00`: the shake caught at a different instant;
+- `e711_11` and `e711_12`: in Pocky the battle has already begun.
 
-Che cosa hanno corretto: 165 demoni senza ritratto né busto, l'immagine che si ferma prima di una battaglia (`030` e `275`), "Searching…" troppo piccolo, **chi sta dietro a un busto che parla e deve spegnersi** (`0x00118E3C`, `e695_03`), il busto che
-compare in otto passi e non in sette, il Guanto davanti ai busti, i busti che si spostano di punti interi (`0x002BEF70`). Lo schermo di Pocky è due passi indietro rispetto al registro: `foto_pocky.py` ne tiene conto.
+What they fixed: 165 demons without portrait or bust, the picture that freezes before a battle (`030` and `275`), "Searching…" too small, **who is behind a talking bust and must go dark** (`0x00118E3C`, `e695_03`), the bust that
+appears in eight steps and not seven, the Gauntlet in front of the busts, busts that move by whole pixels (`0x002BEF70`). Pocky's screen is two steps behind the log: `foto_pocky.py` takes this into account.
 
-Le attese di `0BF`, `063`, `085`, `0B6`, `044`, `033`, `0E7`, `0D9`, `249` e `24D` non si confrontano: aspettano il disco, un filmato o chi preme.
+The waits of `0BF`, `063`, `085`, `0B6`, `044`, `033`, `0E7`, `0D9`, `249` and `24D` are not compared: they wait for the disc, a movie or the one pressing.
 
-**Chi riaccende i busti.** Dopo una battuta chi tace resta scuro. Li riaccendono tutti solo i testi narrati detti con `006` e `04E` (`0x00201040`, `0x00220458`: non li chiama nessun altro), non `021`, `026` e `051` (visto in Pocky su `e185_02`). Un livello
-preso con la ricompensa di un incarico (`063`) dice le sue frasi con un `006` di `Result.bf`, quindi al ritorno sono accesi (`e203_01`).
+**Who relights the busts.** After a line, those who are silent stay dark. Only the narrated texts said with `006` and `04E` relight them all (`0x00201040`, `0x00220458`: nobody else calls them), not `021`, `026` and `051` (seen in Pocky on `e185_02`). A level
+gained with a quest reward (`063`) says its lines with a `006` of `Result.bf`, so on return they are lit (`e203_01`).
 
-**Aperto: `e202_01`.** E' l'unica delle 50 scene fotografate con `275` in cui Pocky ferma un'immagine nera e noi il demone (in 3D, `0BD`). La copia (`0x0010B1B4`) non ha condizioni diverse: non si sa se sia il gioco o Pocky.
+**Open: `e202_01`.** It is the only one of the 50 scenes screenshotted with `275` in which Pocky freezes a black picture and we freeze the demon (in 3D, `0BD`). The copy (`0x0010B1B4`) has no different conditions: it is not known whether it is the game or Pocky.
 
-### L'elenco della città che entra
+### The town list sliding in
 
-Misurato in Pocky ad Aquila Statue Plaza, caricando una partita (`attrezzi/titolo_pocky.py`, due fotogrammi per passo); funzione non cercata. In codice `Town.Row`, `Town.Aside`, `Town.Tall`, `Town.Strip`.
+Measured in Pocky at Aquila Statue Plaza, loading a game (`attrezzi/titolo_pocky.py`, two frames per step); function not looked for. In code `Town.Row`, `Town.Aside`, `Town.Tall`, `Town.Strip`.
 
-| Che cosa | Passi da quando torna la luce |
+| What | Steps from when the light comes back |
 |---|---|
-| righe | una per passo, ognuna in quattro passi |
-| foto | dal passo 4, parte a 40 punti per passo e frena di 5; ferma al 10 |
-| riquadro delle parole | si apre dal mezzo in tre passi, vuoto |
-| riga scelta | all'11; il testo un passo dopo |
-| domanda | la striscia "info" (`InfoStrip`, la stessa delle battaglie) si apre al 12, la scritta e' ferma al 31 |
+| rows | one per step, each in four steps |
+| photo | from step 4, starts at 40 pixels per step and brakes by 5; still at 10 |
+| text panel | opens from the middle in three steps, empty |
+| selected row | at 11; the text one step later |
+| question | the "info" strip (`InfoStrip`, the same as in battles) opens at 12, the lettering is still at 31 |
 
-La voce scelta e' **bianca**; diventa verde solo dopo aver premuto. La striscia comincia a scendere tre passi dopo la scelta. Da noi la foto entra da sinistra, perche' l'elenco sta a sinistra sullo stesso schermo, e l'elenco
-sparisce quando parte la ripresa (nel gioco resta, ma sull'altro schermo): nostre tutte e due. La striscia e' una sola: se Burroughs parla, la domanda le lascia il posto. **Non misurato**: come se ne va la frase di Burroughs quando si sceglie
-(da noi di colpo).
+The selected entry is **white**; it turns green only after pressing. The strip starts to go down three steps after the choice. Here the photo enters from the left, because the list is on the left of the same screen, and the list
+disappears when the camera shot starts (in the game it stays, but on the other screen): both ours, not in the original. There is only one strip: if Burroughs is talking, the question takes its place. **Not measured**: how Burroughs's line goes away when you choose
+(here instantly).
 
-### La luce di una stanza
+### The light of a room
 
-Una stanza della citta' non si accende in dieci passi: appena e' caricata il gioco chiede una dissolvenza lunga **un passo** (`0x001941D4`, `0x001941E0`), che scavalca quella gia' partita. In Pocky, castello di Mikado: 0,18 e poi
-piena; dal passo dopo entrano figure ed elenco, insieme. In codice `Town.Lights`. La camerata (Barracks) non e' una stanza ma uno script, `onesRoom_00`: li' la luce fa i dieci passi del suo `008`, e Burroughs entra insieme (`09B` appena prima).
-Confrontate tutte e due; copioni `stanza` e `stanza-due`. Quanto dura il nero prima dipende dal caricamento: non si confronta.
+A town room does not light up in ten steps: as soon as it is loaded the game asks for a fade lasting **one step** (`0x001941D4`, `0x001941E0`), which overrides the one already started. In Pocky, Mikado castle: 0.18 and then
+full; from the next step figures and list enter, together. In code `Town.Lights`. The Barracks are not a room but a script, `onesRoom_00`: there the light takes the ten steps of its `008`, and Burroughs enters with it (`09B` just before).
+Both compared; pilot scripts `stanza` and `stanza-due`. How long the black lasts before depends on loading: it is not compared.
 
-**Uscire dalla stanza con B**: l'elenco scivola via (80 a passo), poi fascia e luce si spengono **insieme**, la fascia in quattro passi e la luce in dieci. Scegliendo una persona, invece, prima si spegne la fascia e poi si parla. Misurati in Pocky
-tutti e due al castello di Mikado (`Town.Answer`).
+**Leaving a room with B**: the list slides away (80 per step), then the band and the light go out **together**, the band in four steps and the light in ten. When choosing a person, instead, first the band goes out and then the talk starts. Both measured in Pocky
+at Mikado castle (`Town.Answer`).
 
-## Il bagliore su chi si sceglie, nei locali
+## The glow on the one you select, in bars
 
-E' ambra, non bianco. Il modello `_add1` ha un'emissione (1; 0,74; 0,28) e sta nel primo gruppo di luci, quello delle figure: nei `.bcenv` dei locali li' e' accesa solo `Light_Player2`, un faretto con la sua tabella. Noi gli davamo la luce
-piena del secondo gruppo, che lo portava a bianco. Misurato in Pocky nella taverna di K: si somma (1; 0,95; 0,72); da noi adesso (1; 1,01; 0,77), prima (1; 1,01; 0,99). La scena attorno torna (scarto medio 2,3 su 255). Sta nella sonda
-(`CityProbe`): con una `uscita` di prima del 01/01 va rilanciata, `--solo "10. CITT"`, mezzo minuto. Senza, resta bianco e basta.
+It is amber, not white. The `_add1` model has an emission (1; 0.74; 0.28) and is in the first light group, that of the figures: in the `.bcenv` of the bars only `Light_Player2` is on there, a spotlight with its own table. Giving it the full light
+of the second group turns it white, to (1; 1.01; 0.99). Measured in Pocky in K's tavern: (1; 0.95; 0.72) is added; here (1; 1.01; 0.77). The surrounding scene is back to matching (mean difference 2.3 out of 255). It lives in the converter
+(`CityProbe`): an `uscita` made before January 1, 2027 needs that step run again, `--solo "10. CITT"`, half a minute. Without it, the glow just stays white.
 
-**`e514_03` non la chiama nessuno** (01/01): non sta in `MapHaichiTable`, nessun copione la chiama e il codice la nomina solo nell'elenco che da' a ogni scena il numero del suo file (`0x0043E3D8`, 1052 righe da 16 byte). Fatta partire da
-sola resta nera in Pocky, perche' non apre il sipario ne' sceglie uno sfondo. Era l'unica delle 909 senza confronto: non c'e' niente da confrontare.
+**Nobody calls `e514_03`**: it is not in `MapHaichiTable`, no script calls it, and the code names it only in the list that gives each scene the number of its file (`0x0043E3D8`, 1052 rows of 16 bytes). Started on its own
+it stays black in Pocky, because it neither opens the curtain nor chooses a backdrop. It was the only one of the 909 without a comparison: there is nothing to compare.
 
-Nello stesso elenco ci sono otto nomi senza copione fra gli eventi, da `e507_04` a `e507_11`. Due stanno nello script della mappa (`m004.bf`: `e507_08` ed `e507_10`, voci di due passanti) e da noi girano; gli altri sei non ci sono in nessun file `.bf`.
+In the same list there are eight names with no script among the events, from `e507_04` to `e507_11`. Two are in the map script (`m004.bf`: `e507_08` and `e507_10`, voices of two passers-by) and run here; the other six are not in any `.bf` file.

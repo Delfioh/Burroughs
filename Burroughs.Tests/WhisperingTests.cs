@@ -13,7 +13,7 @@ public class WhisperingTests
     {
         var w = Flynn(new[] { 10 }, 4, 10, 81, 95);
         Assert.True(w.Grows(0) && w.Given(10) && !w.Offers(10));
-        Assert.True(w.Offers(81) && !w.Offers(95)); // la 95 non si insegna
+        Assert.True(w.Offers(81) && !w.Offers(95)); // 95 cannot be taught
         Assert.False(w.Undoes);
         Assert.Equal(new[] { (10, 2) }, w.Outcome(_ => 1, _ => 9));
         Assert.Equal(new[] { (10, 9) }, w.Outcome(_ => 9, _ => 9));
@@ -38,7 +38,7 @@ public class WhisperingTests
     public void UnaNuovaSopraUnAltraNuovaTornaAQuellaDiFlynn()
     {
         var w = Flynn(new[] { 1, 2, 3, 4 }, 4, 81, 28);
-        Assert.Equal(2, w.StartAt(2)); // tutte piene: resta dov'era
+        Assert.Equal(2, w.StartAt(2)); // all full: it stays where it was
         w.Place(81, 2);
         w.Place(28, 2);
         Assert.True(w.Offers(81));
@@ -51,7 +51,7 @@ public class WhisperingTests
     public void ChiSpostaUnAbilitaCheSaLaRitrovaPiuForte()
     {
         var w = Flynn(new[] { 10, 2 }, 2, 10, 81);
-        w.Place(81, 0); // via la 10, che il demone può ridare
+        w.Place(81, 0); // 10 goes away, since the demon can give it again
         Assert.True(w.Offers(10));
         w.Place(10, 1);
         Assert.True(w.Grows(1));
@@ -68,8 +68,8 @@ public class WhisperingTests
         var w = Flynn(new[] { 10, 2, 3 }, 3, 10, 81, 28);
         w.Place(81, 0);
         w.Place(10, 1);
-        w.Place(28, 0); // la 28 al posto della 81: l'ultima è la casella 0
-        Assert.Equal(0, w.Undo()); // torna la 10 nella 0, e la 1 torna alla 2
+        w.Place(28, 0); // 28 in place of 81: the last one is slot 0
+        Assert.Equal(0, w.Undo()); // 10 returns to slot 0, and 1 goes back to slot 2
         Assert.Equal(new[] { 10, 2, 3 }, w.Shown);
         Assert.False(w.Undoes);
     }

@@ -11,7 +11,7 @@ public class BeaconTests
     private static Vector3 At(float away, float up = 0) => Here + new Vector3(0, up, away);
     private static Beacon New(DoorwayKind kind, bool known = false) => new(BeaconLook.Of(kind, 10)!, Here, known);
 
-    /// <summary>I tempi visti in Pocky sulla stanza di Naraku: a 300 lo si esamina, 31 passi, 9 di scoppio, e poi si sa che cos'è.</summary>
+    /// <summary>The timings seen in the original on the Naraku room: at 300 it is examined, 31 steps, 9 of burst, and then one knows what it is.</summary>
     [Fact]
     public void ANewSignIsStudiedOnceAndThenKnown()
     {
@@ -35,7 +35,7 @@ public class BeaconTests
         Assert.Equal(Beacon.Phase.Shown, sign.Now);
     }
 
-    /// <summary>Le frecce larghe e gli ingressi spariscono sotto 210 dalla telecamera, gli altri sotto 165 (0x001E85E4).</summary>
+    /// <summary>Wide arrows and entrances disappear below 210 from the camera, the others below 165 (0x001E85E4).</summary>
     [Theory]
     [InlineData(0x01, 210)]
     [InlineData(0x03, 210)]
@@ -107,13 +107,13 @@ public class BeaconTests
         Assert.Equal(("treasure_chest", 110f), (BeaconLook.Of(TreasureKind.Chest).Icon, BeaconLook.Of(TreasureKind.Body).Up));
         Assert.Equal(140f, BeaconLook.Of(TreasureKind.Locker).Up);
         var chest = new Treasure(3, 10, 2, default, 0, TreasureKind.Chest, 0, 0, 0, 0, 0, "");
-        Assert.Equal(-1, chest.Spot.Row); // non è una porta: niente da segnare fra i segni visti
+        Assert.Equal(-1, chest.Spot.Row); // it is not a door: nothing to record among the seen marks
         var sign = new Beacon(BeaconLook.Of(chest.Kind), chest.At, known: true);
         sign.Step(new(2400, 0, 0), false);
         Assert.Equal(Beacon.Phase.Shown, sign.Now);
     }
 
-    /// <summary>0x0027D67C: un ascensore, una scena o la porta gemella lo fanno conoscere da lontano, e il punto di domanda non torna.</summary>
+    /// <summary>0x0027D67C: an elevator, a scene or the twin door make it known from afar, and the question mark does not come back.</summary>
     [Fact]
     public void A_way_learned_elsewhere_loses_its_question_mark()
     {

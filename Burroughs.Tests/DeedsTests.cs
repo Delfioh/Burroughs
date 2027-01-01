@@ -22,7 +22,7 @@ public class DeedsTests
         var again = new Playthrough { Roster = PlaythroughTests.Tables() };
         again.Resume(kept);
         Assert.Equal((250, 350), (again.Macca, again.Deeds[(int)Deed.Earned]));
-        again.Resume(kept with { Deeds = null }); // le partite di prima non li avevano
+        again.Resume(kept with { Deeds = null }); // older playthroughs did not have them
         Assert.Equal(0, again.Deeds[(int)Deed.Earned]);
     }
 
@@ -65,7 +65,7 @@ public class DeedsTests
         Assert.Equal(new[] { "2H 5M", "40 Macca", "12", "1" }, PlayLogLine.Shown(lines, deeds, 7530).Select(l => l.Value));
     }
 
-    /// <summary>0x002CE020: le sfide pagate contano con soldi e oggetti, quelle della storia no.</summary>
+    /// <summary>0x002CE020: paid Challenge Quests count with money and items, story ones do not.</summary>
     [Fact]
     public void Only_challenge_quests_are_counted()
     {

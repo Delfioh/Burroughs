@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Quello che serve all'avvio del gioco, con dati inventati.</summary>
+/// <summary>What is needed to start the game, with made-up data.</summary>
 public class TitleTests
 {
     private static byte[] FogFile(int kind)
@@ -75,13 +75,13 @@ public class TitleTests
         scene.Lights.Add(new H3DLight { Name = "Light_Bg3", IsEnabled = true, Content = new H3DAmbientLight { Color = new RGBA(51, 51, 51, 255) } });
         scene.Lights["Light_Player1"].IsEnabled = false;
         var together = StageLight.Read(scene, figures: true)!;
-        Assert.Equal(0.6f, together.Ambient.X, 4); // due luci accese e la sua
+        Assert.Equal(0.6f, together.Ambient.X, 4); // two lights on, plus its own
         Assert.Null(together.Around);
-        Assert.Equal(Vector3.Zero, together.Lamps![0].Diffuse); // quella spenta resta nera al suo posto
+        Assert.Equal(Vector3.Zero, together.Lamps![0].Diffuse); // the one that is off stays black in its place
         Assert.Equal(new Vector4(2, 0, 0, 1), together.Lamps[1].At);
         var apart = StageLight.Read(scene, figures: true, split: true)!;
         Assert.Equal(0.6f, apart.Ambient.X, 4);
-        Assert.Equal(Vector3.Zero, apart.Around); // misurato nel rito della fusione
+        Assert.Equal(Vector3.Zero, apart.Around); // measured in the fusion ritual
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class TitleTests
         var scene = Lights(false);
         Assert.False(StageLight.Read(scene)!.Lent);
         scene.Lights.Remove(scene.Lights["Light_Player3"]);
-        Assert.False(StageLight.Read(scene)!.Lent); // manca anche la luce da sostituire
+        Assert.False(StageLight.Read(scene)!.Lent); // the light to be replaced is missing too
         scene.Lights.Add(new H3DLight { Name = "Light_Bg2", IsEnabled = true, Content = new H3DFragmentLight { AmbientColor = new RGBA(0, 51, 0, 255), Direction = new Vector3(0, 1, 0) } });
         var light = StageLight.Read(scene)!;
         Assert.True(light.Lent);

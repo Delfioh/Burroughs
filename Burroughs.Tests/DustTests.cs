@@ -7,7 +7,7 @@ namespace Burroughs.Tests;
 
 public class DustTests
 {
-    /// <summary>Lo stesso sbuffo visto in Pocky: con sei passi da vivere è mezzo metro più su, largo 32 e opaco 0x80.</summary>
+    /// <summary>The same puff as seen in the original: with six steps to live it is half a meter higher, 32 wide and 0x80 opaque.</summary>
     [Fact]
     public void A_footfall_raises_one_puff_that_grows_and_fades()
     {

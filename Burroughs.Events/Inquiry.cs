@@ -5,8 +5,8 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Una domanda o un avviso di un menu, nella finestra dei messaggi di sempre: nell'originale anche questi sono script. Nel salvare, negli incarichi e nelle
-/// opzioni la frase aspetta A prima delle risposte; in altri menu si aprono da sole (misurato in Pocky).
+/// A question or a notice of a menu, in the usual message window: in the original these are scripts too. In saving, in quests and in the
+/// options the sentence waits for A before the answers; in other menus they open by themselves (measured in the original).
 /// </summary>
 public sealed class Inquiry
 {
@@ -18,24 +18,24 @@ public sealed class Inquiry
 
     public EventStage Stage { get; } = new();
     public bool Busy { get; private set; }
-    /// <summary>Se un tasto adesso conta: la frase è finita, o le risposte sono ferme al loro posto.</summary>
+    /// <summary>Whether a button counts now: the sentence is over, or the answers are at rest in their place.</summary>
     public bool Listens => !Passing && (Stage.Choice is { } choice ? choice.Ready : Stage.Message is { Waits: true });
 
-    /// <param name="pages">Che cosa si dice; niente se si sceglie e basta.</param>
-    /// <param name="answers">Le risposte; nessuna se è un avviso.</param>
-    /// <param name="then">Che cosa fare a finestra chiusa, con la risposta; -1 se si è andati via senza.</param>
-    /// <param name="waits">Se finita la frase serve A per vedere le risposte.</param>
-    /// <param name="last">Se B vale l'ultima risposta.</param>
+    /// <param name="pages">What is said; nothing if there is only a choice.</param>
+    /// <param name="answers">The answers; none if it is a notice.</param>
+    /// <param name="then">What to do once the window is closed, with the answer; -1 if the player left without one.</param>
+    /// <param name="waits">Whether, once the sentence is over, A is needed to see the answers.</param>
+    /// <param name="last">Whether B counts as the last answer.</param>
     public void Ask(DialoguePage[] pages, string[] answers, int first, Action<int> then, bool waits = false, bool last = true)
     {
         (_answers, _first, _then, _waits, _last, _put, _over, _answer, Busy) = (answers, first, then, waits, last, false, false, 0, true);
         Stage.Put(pages.Length > 0 ? new StageMessage(pages, narrates: pages[0].Speaker == "", stays: answers.Length > 0) : null, null);
     }
 
-    /// <summary>C'è una cosa in corso, e i tasti non valgono: si carica, si salva.</summary>
+    /// <summary>Something is in progress, and the buttons do not count: loading, saving.</summary>
     public bool Passing { get; private set; }
 
-    /// <summary>Per tanti passi si aspetta e basta, con una frase già tutta scritta o senza niente; poi la frase si chiude e si va avanti.</summary>
+    /// <summary>For that many steps it just waits, with a sentence already fully written or with nothing; then the sentence closes and it moves on.</summary>
     public void Pass(DialoguePage? page, int steps, Action then)
     {
         Ask(page == null ? Array.Empty<DialoguePage>() : new[] { page }, Array.Empty<string>(), 0, _ => then());
@@ -43,7 +43,7 @@ public sealed class Inquiry
         (_lasts, Passing) = (steps, true);
     }
 
-    /// <summary>La frase se ne va senza aspettare nessuno.</summary>
+    /// <summary>The sentence leaves without waiting for anyone.</summary>
     public void Hush()
     {
         Stage.Put(null, null);
@@ -60,7 +60,7 @@ public sealed class Inquiry
         else if (choice.Quit()) _answer = -1;
     }
 
-    /// <summary>Un trentesimo di secondo.</summary>
+    /// <summary>One thirtieth of a second.</summary>
     public void Step()
     {
         if (!Busy) return;
@@ -90,7 +90,7 @@ public sealed class Inquiry
 }
 
 /// <summary>
-/// La fascia ABANDONED (0x001964C0): entra da destra come le finestre, la scritta si scuote, al passo 43 l'incarico non c'è più; poi aspetta A ed esce a sinistra.
+/// The ABANDONED band (0x001964C0): it comes in from the right like the windows, the text shakes, at step 43 the quest is gone; then it waits for A and leaves to the left.
 /// </summary>
 public sealed class QuestDrop
 {
@@ -100,13 +100,13 @@ public sealed class QuestDrop
 
     public QuestDrop(Quest quest) => Quest = quest;
     public Quest Quest { get; }
-    /// <summary>Quanto manca al suo posto, sullo schermo di sopra, largo 400.</summary>
+    /// <summary>How far it is from its place, on the top screen, 400 wide.</summary>
     public int Slide => _away >= 0 ? -Leaves * _away : _steps == 0 ? 400 : StageChoice.Comes[Math.Min(_steps, StageChoice.Opens)];
-    /// <summary>Di quanto è girata la scritta, in radianti e in senso orario: sul foglio è storta, e così arriva dritta.</summary>
+    /// <summary>How far the text is rotated, in radians and clockwise: on the sheet it is crooked, and this way it arrives straight.</summary>
     public float Turn { get; private set; } = 0.2088f;
-    /// <summary>Quanto scurisce il resto (misurato).</summary>
+    /// <summary>How much it darkens the rest (measured).</summary>
     public float Shade => 0.5f * (_away >= 0 ? Math.Max(0, 1 - _away / 5f) : Math.Clamp((_steps - 1) / 8f, 0, 1));
-    /// <summary>È questo il passo in cui l'incarico si lascia.</summary>
+    /// <summary>This is the step in which the quest is dropped.</summary>
     public bool Lands => _steps == Lets && _away < 0;
     public bool Listens => _steps > Lets && _away < 0;
     public bool Gone => _away > 5;

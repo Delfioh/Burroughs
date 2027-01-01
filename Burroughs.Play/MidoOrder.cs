@@ -7,16 +7,16 @@ using Burroughs.Formats;
 namespace Burroughs.Play;
 
 /// <summary>
-/// L'ordine in cui Mido mette le abilità che un figlio può prendere (0x0029B3CC): decide l'elenco, che cosa prende "Recs." e che cosa passa nelle fusioni in battaglia.
-/// Davanti il genere di cui la squadra ha meno, poi il valore; un punto in più al genere più comune fra le abilità di nascita e agli attacchi che una passiva dell'elenco
-/// potenzia, uno in meno per ogni abilità già in fila dello stesso genere e dello stesso tipo. In fondo ciò che il figlio imparerà da solo, e le resistenze che non gli servono.
-/// Provato contro Pocky il 30/12 su due coppie, uguale voce per voce.
+/// The order in which Mido puts the skills a child can take (0x0029B3CC): it decides the list, what "Recs." takes and what passes on in mid-battle fusions.
+/// First the genre the party has least of, then the value; one point more for the most common genre among the innate skills and for attacks that a passive in the list
+/// boosts, one less for each skill already in line of the same genre and the same type. At the end what the child will learn by itself, and the resistances it does not need.
+/// Tested against the original on two pairs, identical entry by entry.
 /// </summary>
 internal sealed class MidoOrder
 {
-    /// <summary>Il genere di ogni tipo di abilità (0x0040442E): sotto il 6 si ordinano prima di tutte le altre.</summary>
+    /// <summary>The genre of each skill type (0x0040442E): those below 6 are sorted before all the others.</summary>
     private static readonly int[] Genres = { 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 4, 5, 5 };
-    private const int Others = 6, Guards = 5, Everything = 4000; // una cura completa non si potenzia
+    private const int Others = 6, Guards = 5, Everything = 4000; // a full heal cannot be boosted
 
     private readonly IReadOnlyDictionary<int, Heirloom> _heirlooms;
     private readonly IReadOnlyDictionary<int, Passive> _passives;
@@ -29,8 +29,8 @@ internal sealed class MidoOrder
         _skills = skills == null ? Array.Empty<Skill>() : GameTables.Skills(skills);
     }
 
-    /// <param name="child">Chi nasce; niente nella fusione in battaglia, dove il gioco non lo dice.</param>
-    /// <param name="around">Le abilità di Flynn e di chi resta con lui, per sapere di che cosa c'è meno.</param>
+    /// <param name="child">Who is born; nothing in a mid-battle fusion, where the game does not say.</param>
+    /// <param name="around">The skills of Flynn and of those who stay with him, to know what there is less of.</param>
     public int[] Sort(IEnumerable<int> pool, Demon? child, IEnumerable<int> around)
     {
         var born = child?.Skills.Where(s => s != 0).ToArray() ?? Array.Empty<int>();
@@ -62,7 +62,7 @@ internal sealed class MidoOrder
 
         void Take(List<int> from, int at) { done.Add(from[at]); from.RemoveAt(at); }
 
-        // 0x001DF7D0, 0x001CFED0, 0x001D00F8: la migliore, e insieme la passiva che la potenzia.
+        // 0x001DF7D0, 0x001CFED0, 0x001D00F8: the best one, and with it the passive that boosts it.
         bool Pick(Func<int, bool> fits, bool scarce, bool together)
         {
             int best = -1, few = 0;
@@ -95,7 +95,7 @@ internal sealed class MidoOrder
     private int RankOf(int skill) => _heirlooms.GetValueOrDefault(skill)?.Rank ?? 0;
     private int GenreOf(int skill) => KindOf(skill) is var kind && kind < Genres.Length ? Genres[kind] : Others;
 
-    /// <summary>Se una passiva potenzia un'abilità (0x0026A86C): stesso elemento, o le cure.</summary>
+    /// <summary>Whether a passive boosts a skill (0x0026A86C): same element, or the heals.</summary>
     private bool Lifts(int passive, int skill)
     {
         if (skill < 1 || skill >= _skills.Length || _passives.GetValueOrDefault(passive) is not { Effect: 5 or 6 } p) return false;

@@ -5,16 +5,16 @@ using System.Numerics;
 namespace Burroughs.Field;
 
 /// <summary>
-/// La polvere sotto i piedi: fino a 64 sbuffi (0x002568F4) che ogni passo crescono di 3, salgono di 1,5 e si sciolgono secondo una tabella
-/// (0x00208B58, 0x004044A8). Il disegno è test/kemuri.tmx, in piedi, girato verso la telecamera attorno al suo asse (0x001B3DAC).
+/// The dust underfoot: up to 64 puffs (0x002568F4) that at each step grow by 3, rise by 1.5 and dissolve according to a table
+/// (0x00208B58, 0x004044A8). The picture is test/kemuri.tmx, upright, turned toward the camera about its own axis (0x001B3DAC).
 /// </summary>
 public sealed class Dust
 {
     public const int Most = 64;
-    /// <summary>Quanto si vede con tanti passi ancora da vivere, su 255. Chi ne ha più di dieci per ora non si vede: arriva dopo.</summary>
+    /// <summary>How visible it is with so many steps still to live, out of 255. One with more than ten is not visible yet: it arrives later.</summary>
     private static readonly int[] Shows = { 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x60, 0x40, 0x20 };
 
-    /// <summary>Uno sbuffo. <paramref name="Half"/> è metà del lato, <paramref name="Flip"/> dice come è rovesciato: 1 di lato, 2 in alto.</summary>
+    /// <summary>A puff. <paramref name="Half"/> is half the side, <paramref name="Flip"/> says how it is mirrored: 1 sideways, 2 upside down.</summary>
     public readonly record struct Puff(Vector3 At, float Half, int Left, float Alpha, int Flip);
 
     private readonly List<Puff> _puffs = new();
@@ -22,17 +22,17 @@ public sealed class Dust
 
     public IReadOnlyList<Puff> Puffs => _puffs;
 
-    /// <summary>Uno di questi numeri è la vita dello sbuffo.</summary>
+    /// <summary>The puff's life is one of these numbers.</summary>
     private void Add(int life, Vector3 at, float half)
     {
         if (_puffs.Count >= Most) return;
         _puffs.Add(new Puff(at + new Vector3(0, 5, 0), half, life, 0, _made++ & 3));
     }
 
-    /// <summary>Un piede che si posa correndo (0x0025BFFC, 0x001F9008): <paramref name="aside"/> gradi di lato, <paramref name="ahead"/> avanti.</summary>
+    /// <summary>A foot landing while running (0x0025BFFC, 0x001F9008): <paramref name="aside"/> degrees to the side, <paramref name="ahead"/> forward.</summary>
     public void Foot(Vector3 at, float facing, float aside, float ahead) => Add(10, at + Turn.Forward(facing + aside) * ahead, 20);
 
-    /// <summary>Chi stacca un salto o atterra (0x0027FD54): uno in mezzo e otto attorno, che non partono tutti insieme.</summary>
+    /// <summary>Someone taking off in a jump or landing (0x0027FD54): one in the middle and eight around, which do not all start together.</summary>
     public void Burst(Vector3 at)
     {
         Add(12, at, 30);

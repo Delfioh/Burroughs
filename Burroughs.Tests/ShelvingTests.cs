@@ -56,7 +56,7 @@ public class ShelvingTests
         Assert.Equal(new[] { 118, 12, 46, 47, 24 }, Rows(33));
         Assert.Equal(new[] { 24, 47, 46, 12, 118 }, Rows(33 | 0x80));
         Assert.Equal(new[] { 46, 24, 12, 47, 118 }, Rows(21));
-        Assert.Equal(new[] { 47, 12, 24, 46, 118 }, Rows(21 | 0x80)); // le nascoste restano in fondo
+        Assert.Equal(new[] { 47, 12, 24, 46, 118 }, Rows(21 | 0x80)); // the hidden ones stay at the bottom
         Assert.Equal(new[] { 46, 118, 12, 47, 24 }, Rows(22));
         Assert.Equal(new[] { 24, 118, 47, 46, 12 }, Rows(3));
         Assert.Equal(4, Shelving.KeysOf(Shelving.Apps).Length);
@@ -79,7 +79,7 @@ public class ShelvingTests
         var hats = new[] { Piece(71, GearKind.Head, hp: 5), Piece(72, GearKind.Head, hp: 9), Piece(73, GearKind.Head, hp: 9, luck: 1) };
         Assert.Equal(new[] { 73, 72, 71 }, Rack(4, hats));
         Assert.Equal(new[] { 73, 71, 72 }, Rack(40, hats));
-        // Il busto: la casella dove resiste meglio, e fra due uguali chi resiste di più. Chi non resiste a niente sta in fondo, anche se è debole.
+        // The bust: the slot where it resists best, and between two equal ones whoever resists more. Whoever resists nothing is at the bottom, even if weak.
         var mail = new[] { Piece(81, GearKind.Body, shields: (3, 2)), Piece(82, GearKind.Body, shields: new[] { (2, 5), (4, 1) }), Piece(83, GearKind.Body, shields: (2, 5)), Piece(84, GearKind.Body, shields: (2, 4)) };
         Assert.Equal(new[] { 84, 83, 82, 81 }, Rack(50, mail));
         Assert.Equal(7, Shelving.KeysOf(Shelving.SlotOf(GearKind.Legs)).Length);

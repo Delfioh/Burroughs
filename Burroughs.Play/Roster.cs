@@ -7,7 +7,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Play;
 
-/// <summary>Le tabelle che servono a far nascere e crescere chi sta in squadra: demoni, crescita, equipaggiamento e abilità passive.</summary>
+/// <summary>The tables needed to create and grow the party members: demons, growth, equipment and passive skills.</summary>
 public sealed class Roster
 {
     private readonly TblTable _demons;
@@ -21,7 +21,7 @@ public sealed class Roster
     private readonly IReadOnlyDictionary<int, Skill> _skills;
 
     public Growth Growth { get; }
-    /// <summary>Mutazioni, doni, sussurri e trasformazioni; niente se la sonda non ha copiato la loro tabella.</summary>
+    /// <summary>Mutations, gifts, whispers and transformations; nothing if the probe did not copy their table.</summary>
     public Maturing? Maturing { get; init; }
 
     public Roster(TbcrFile demons, TbcrFile names, TbcrFile growth, TbcrFile things, TbcrFile skills)
@@ -34,7 +34,7 @@ public sealed class Roster
         _skills = Enumerable.Range(0, active.RowCount).ToDictionary(i => i + 1, i => Skill.Read(i + 1, active.Row(i)));
     }
 
-    /// <summary>Le tabelle che la sonda ha messo in una cartella; niente se ne manca una.</summary>
+    /// <summary>The tables the probe put in a folder; nothing if one is missing.</summary>
     public static Roster? Open(string folder)
     {
         var read = new[] { "NKMBaseTable", "NKMSortIndex", "PlayerGrow", "ItemTable", "SkillData" }.Select(n => Path.Combine(folder, n + ".tbb")).ToArray();
@@ -47,32 +47,32 @@ public sealed class Roster
         };
     }
 
-    /// <summary>Il numero del disegno di un demone.</summary>
+    /// <summary>The number of a demon's picture.</summary>
     public int PictureOf(int demon) => demon >= 0 && demon < _looks.Length ? _looks[demon] : 0;
 
-    /// <summary>Come si muove il suo disegno grande.</summary>
+    /// <summary>How its big picture moves.</summary>
     public int PoseOf(int demon) => demon >= 0 && demon < _poses.Length ? _poses[demon] : 0;
     private readonly int[] _poses;
 
     private readonly Figurine[] _figurines;
-    /// <summary>La figurina della sua scheda; quella di Flynn non è fra i demoni.</summary>
+    /// <summary>The figurine of its sheet; Flynn's is not among the demons.</summary>
     public Figurine FigurineOf(Fighter who) => !who.Hero && who.Demon > 0 && who.Demon < _figurines.Length ? _figurines[who.Demon] : default;
 
     public string NameOf(int demon) => demon >= 0 && demon < _names.Length ? _names[demon].Name : "";
 
-    /// <summary>Il numero della razza, 0 se il demone non c'è.</summary>
+    /// <summary>The number of the race, 0 if there is no such demon.</summary>
     public int KinOf(int demon) => demon > 0 && demon < _names.Length ? Demon.Read(demon, _demons.Row(demon)).Race : 0;
 
     public string RaceOf(int demon) => demon >= 0 && demon < _names.Length && Demon.Read(demon, _demons.Row(demon)).Race is var race && race >= 0 && race < _races.Length ? _races[race] : "";
 
-    /// <summary>Se un demone può insegnare quell'abilità a Flynn (0x0026A9FC), e fino a che livello lui la porta: una passiva resta al primo.</summary>
+    /// <summary>Whether a demon can teach that skill to Flynn (0x0026A9FC), and up to which level he holds it: a passive stays at the first.</summary>
     public bool Whispers(int skill) => _skills.GetValueOrDefault(skill)?.Whispers ?? _passives.GetValueOrDefault(skill)?.Whispers ?? false;
     public int Highest(int skill) => _skills.GetValueOrDefault(skill)?.Highest ?? 0;
     public Skill? SkillOf(int skill) => _skills.GetValueOrDefault(skill);
     public Gear? GearOf(int item) => _gear.GetValueOrDefault(item);
 
-    /// <summary>Cambia un pezzo: quello di prima si toglie. PV e PM restano quelli che erano, entro i massimi nuovi.</summary>
-    /// <returns>Il numero di ciò che si è tolto, 0 se quel posto era vuoto, -1 se non è roba da mettersi.</returns>
+    /// <summary>Changes a piece: the previous one is taken off. HP and MP stay as they were, within the new maximums.</summary>
+    /// <returns>The number of what was taken off, 0 if that slot was empty, -1 if it is not something to wear.</returns>
     public int Dress(Fighter hero, int item)
     {
         if (!_gear.TryGetValue(item, out var piece)) return -1;
@@ -82,15 +82,15 @@ public sealed class Roster
         return old?.Id ?? 0;
     }
 
-    /// <summary>Le schede dei demoni da nemici, per numero.</summary>
+    /// <summary>The sheets of the demons as enemies, by number.</summary>
     public IReadOnlyList<EnemySheet> Foes => _foes;
-    /// <summary>Un demone com'è quando ci si batte contro.</summary>
+    /// <summary>A demon as it is when you fight against it.</summary>
     public Fighter Foe(int demon) => Fighter.From(_foes[demon], NameOf(demon));
 
     public Fighter Follower(int demon) => Fighter.From(Demon.Read(demon, _demons.Row(demon)), _names[demon].Name).Knowing(_passives);
 
-    /// <summary>La storia comincia così: Flynn da solo, di livello 1, senza abilità. Letto nella memoria di Pocky alla prima battaglia.</summary>
-    /// <param name="clothes">Che cosa ha addosso, per numero d'oggetto.</param>
+    /// <summary>The story begins like this: Flynn alone, level 1, without skills. Read in the memory of the original at the first battle.</summary>
+    /// <param name="clothes">What he is wearing, by item number.</param>
     public Fighter Hero(string name, IEnumerable<int> clothes)
     {
         var hero = Fighter.Novice(name, 1, Growth.Hero(1), new[] { 7, 7, 7, 7, 7 }, Array.Empty<int>());
@@ -98,7 +98,7 @@ public sealed class Roster
         return hero;
     }
 
-    /// <summary>Flynn come lo vuole una battaglia d'allenamento.</summary>
+    /// <summary>Flynn as a training battle wants him.</summary>
     public Fighter Hero(string name, DrillSheet sheet)
     {
         var hero = Fighter.Novice(name, sheet.Level, Growth.Hero(sheet.Level), sheet.Stats, sheet.Skills);

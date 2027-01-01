@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I giri misurati in Pocky, con ventidue posti nello Stock: 4 è il primo, 16 il primo della seconda pagina.</summary>
+/// <summary>The tours measured in the original, with twenty-two seats in the Stock: 4 is the first, 16 the first of the second page.</summary>
 public class SquadGridTests
 {
     private static string Play(SquadGrid grid, int seat, string keys, Func<int, bool>? reach = null)
@@ -41,7 +41,7 @@ public class SquadGridTests
     public void Places_out_of_reach_are_skipped()
     {
         Assert.Equal("1 2 3 1", Play(new(8, false), 3, "RRRR", s => s is > 0 and < 4));
-        Assert.Equal("1", Play(new(8, false), 1, "D", s => s < 4)); // sotto non c'è dove andare: resta
+        Assert.Equal("1", Play(new(8, false), 1, "D", s => s < 4)); // there is nowhere to go below: it stays
         try { Rolling.Held = true; Assert.Equal("3 3", Play(new(22, false), 2, "RR")); Assert.Equal("4", Play(new(22, false), 4, "L")); }
         finally { Rolling.Held = false; }
     }

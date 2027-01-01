@@ -25,7 +25,7 @@ public class SoundTests
         return to.ToArray();
     }
 
-    /// <summary>Un canale ADPCM: seconda coppia di coefficienti 1 e 0 (ogni campione parte da quello di prima), scala 1.</summary>
+    /// <summary>One ADPCM channel: second pair of coefficients 1 and 0 (each sample starts from the one before), scale 1.</summary>
     private static byte[] Wave(int frames, params byte[] data) => Words(
         "CWAV", (short)-2, (short)64, 0, 0, (short)2, (short)0, 0x7000, 64, 108, 0x7001, 172, 8 + data.Length, new byte[20],
         "INFO", 108, (byte)2, (byte)1, (short)0, 22050, 3, frames, 0, 1, 0x7100, 12, 0x1F00, 0, 0x0300, 20, 0,
@@ -47,7 +47,7 @@ public class SoundTests
         Assert.Equal(new short[] { 13, 14, 18, 26 }, wave.Channels[0][12..]);
     }
 
-    /// <summary>Due canali PCM a 16 bit, blocchi da due campioni e l'ultimo da uno, con in coda un vuoto che non si legge.</summary>
+    /// <summary>Two 16-bit PCM channels, blocks of two samples and the last of one, with a trailing gap that is not read.</summary>
     [Fact]
     public void A_track_puts_its_interleaved_blocks_back_in_line()
     {

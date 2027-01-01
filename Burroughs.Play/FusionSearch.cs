@@ -6,36 +6,36 @@ using Burroughs.Battle;
 namespace Burroughs.Play;
 
 /// <summary>
-/// Che cosa si vuole da una fusione. Vuota va bene tutto. Le prove sono quelle del gioco: su demone, razza e ingredienti 0x003C8FDC, su abilità e resistenze
-/// 0x003C997C, che guarda insieme quelle di nascita e quelle che i genitori possono lasciare.
+/// What is wanted from a fusion. Empty, anything goes. The tests are those of the game: on demon, race and ingredients 0x003C8FDC, on skills and resistances
+/// 0x003C997C, which looks together at the innate ones and those the parents can leave.
 /// </summary>
 public sealed record FusionSearch
 {
-    /// <summary>Oltre, il gioco dice che sono troppi (0x001DE310, 0x001DE9D0).</summary>
+    /// <summary>Beyond this, the game says there are too many (0x001DE310, 0x001DE9D0).</summary>
     public const int Most = 300, MostWithRecords = 2000;
-    /// <summary>La razza degli Element.</summary>
+    /// <summary>The race of the Elements.</summary>
     public const int Elements = 0x26;
     public const int Affinities = 8;
 
-    /// <summary>Gli ingredienti che ci devono essere tutti, e quelli che non ci devono essere: due al massimo.</summary>
+    /// <summary>The ingredients that must all be there, and those that must not be: two at most.</summary>
     public int[] With { get; init; } = Array.Empty<int>();
     public int[] Without { get; init; } = Array.Empty<int>();
     public int? Race { get; init; }
     public int? Demon { get; init; }
-    /// <summary>Il gruppo dell'abilità (<see cref="Formats.Heirloom.Kind"/>).</summary>
+    /// <summary>The skill's group (<see cref="Formats.Heirloom.Kind"/>).</summary>
     public int? SkillType { get; init; }
     public int? Skill { get; init; }
-    /// <summary>A che cosa deve resistere, da 0 (fisico) a 7 (buio).</summary>
+    /// <summary>What it must resist, from 0 (physical) to 7 (dark).</summary>
     public int? Affinity { get; init; }
     public bool TopTen { get; init; }
     public bool NewOnly { get; init; }
     public bool Records { get; init; }
     public bool NoElements { get; init; }
 
-    /// <summary>Le abilità passive che danno la resistenza anche a chi non l'ha di nascita (0x003C9A50).</summary>
+    /// <summary>The passive skills that give the resistance even to those who do not have it innately (0x003C9A50).</summary>
     public static (int From, int To) Guards(int element) => element switch { < 6 => (401 + 4 * element, 404 + 4 * element), 6 => (427, 428), _ => (425, 426) };
 
-    /// <param name="known">Chi è già stato con noi.</param>
+    /// <param name="known">Who has already been with us.</param>
     public bool Fits(Union union, Cathedral rules, Func<int, bool> known)
     {
         var child = rules.Sheet(union.Child)!;
@@ -52,7 +52,7 @@ public sealed record FusionSearch
         return child.Resistances[element].Kind is not (0 or 2) || pool.Any(s => s >= from && s <= to);
     }
 
-    /// <summary>I dieci demoni diversi che Mido consiglierebbe fra quelli trovati.</summary>
+    /// <summary>The ten different demons Mido would recommend among those found.</summary>
     public static IEnumerable<Union> Best(IEnumerable<Union> found, Cathedral rules)
     {
         var all = found.ToArray();

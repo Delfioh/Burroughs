@@ -6,32 +6,32 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>Un angolo di un triangolo: dov'è, che punto dell'immagine ci va, e il suo colore, trasparenza compresa.</summary>
+/// <summary>A corner of a triangle: where it is, which point of the picture goes there, and its color, transparency included.</summary>
 public readonly record struct FlashPoint(Vector3 At, Vector2 Uv, Vector4 Colour);
 
-/// <summary>Triangoli da disegnare insieme, tre punti per volta.</summary>
-/// <param name="Picture">Quale immagine `be_NNNN`, contando da zero; -1 nessuna.</param>
-/// <param name="Turn">Il posto nel file: chi viene dopo si disegna sopra.</param>
-/// <param name="Deep">Chi gli sta davanti lo copre. Le altre figure coprono tutto, anche ciò che è più vicino (0x002C5F7C).</param>
+/// <summary>Triangles to draw together, three points at a time.</summary>
+/// <param name="Picture">Which `be_NNNN` picture, counting from zero; -1 none.</param>
+/// <param name="Turn">The position in the file: whoever comes later is drawn on top.</param>
+/// <param name="Deep">Whatever is in front covers it. The other figures cover everything, even what is closer (0x002C5F7C).</param>
 public sealed record FlashPatch(int Picture, bool Glows, List<FlashPoint> Points, int Turn = 0, bool Deep = false);
 
-/// <summary>Un disco al centro dello schermo: pieno nel mezzo, svanisce fino all'orlo (0x001F6704).</summary>
-/// <param name="Radius">In punti dello schermo del gioco, alto 240.</param>
+/// <summary>A disc at the center of the screen: solid in the middle, fading out to the rim (0x001F6704).</summary>
+/// <param name="Radius">In points of the game's screen, 240 high.</param>
 public readonly record struct FlashDisc(Vector4 Colour, float Radius, int Turn = 0)
 {
-    /// <summary>In quanti spicchi è fatto.</summary>
+    /// <summary>How many slices it is made of.</summary>
     public const int Slices = 18;
 }
 
 /// <summary>
-/// Un effetto dell'editor di Atlus fatto di più figure, un passo per volta: i lampi dei terminali. Ogni figura comincia al suo passo e finisce da sé. Le regole vengono da
-/// 0x001F72D0 (tavole), 0x002C7090 (schermo), 0x00303AC8 (anelli), 0x00313AAC, 0x0031FAB0 e 0x00319BBC (raggi), 0x00304164 (scosse) e 0x00305AD8 (fasce).
-/// Le scie di K-SPHRE stanno in <see cref="Wake"/>.
+/// An effect of the Atlus editor made of several figures, one step at a time: the flashes of the terminals. Each figure starts at its own step and ends by itself. The rules come from
+/// 0x001F72D0 (boards), 0x002C7090 (screen), 0x00303AC8 (rings), 0x00313AAC, 0x0031FAB0 and 0x00319BBC (rays), 0x00304164 (arcs) and 0x00305AD8 (bands).
+/// The trails of K-SPHRE are in <see cref="Wake"/>.
 /// </summary>
 public sealed class Flash
 {
     private readonly List<(FlashNode Node, Shape? Shape, Plume? Plume, Wake? Wake)> _parts = new();
-    /// <summary>Quanti punti è larga l'immagine che lascia tavole e particelle come sono: il doppio le raddoppia (0x001F7768, 0x002DE554, 0x002DE608).</summary>
+    /// <summary>The picture width, in points, that leaves boards and particles as they are: twice that doubles them (0x001F7768, 0x002DE554, 0x002DE608).</summary>
     public const float Unit = 32;
 
     private readonly Func<float> _dice;
@@ -41,9 +41,9 @@ public sealed class Flash
     private readonly List<FlashDisc> _discs = new();
     private int _time;
 
-    /// <param name="at">Dove sta l'effetto.</param>
-    /// <param name="dice">Un numero a caso, da 0 a 1 escluso.</param>
-    /// <param name="size">Quanti punti è larga e alta un'immagine: le tavole sono grandi in proporzione. Senza, valgono tutte <see cref="Unit"/>.</param>
+    /// <param name="at">Where the effect is.</param>
+    /// <param name="dice">A random number, from 0 to 1 excluded.</param>
+    /// <param name="size">How many points wide and high a picture is: boards are sized in proportion. Without it, they all count as <see cref="Unit"/>.</param>
     public Flash(IReadOnlyList<FlashNode> nodes, Vector3 at, Func<float> dice, Func<int, Vector2>? size = null)
     {
         (_dice, _at, _size) = (dice, at, size);
@@ -57,16 +57,16 @@ public sealed class Flash
     }
 
     public IReadOnlyList<FlashPatch> Patches => _patches;
-    /// <summary>Le particelle, che si voltano sempre verso chi guarda.</summary>
+    /// <summary>The particles, which always turn toward the viewer.</summary>
     public IEnumerable<(FlashNode Node, Plume Plume, int Turn)> Plumes => _parts.SelectMany((p, i) => _time <= p.Node.Start ? Array.Empty<(FlashNode, Plume, int)>()
         : p.Plume != null ? new[] { (p.Node, p.Plume, i) } : p.Wake is { Over: false } ? p.Wake.Heads.Select(h => (h.Node, h.Plume, i)) : Array.Empty<(FlashNode, Plume, int)>());
-    /// <summary>I dischi di colore stesi sullo schermo, che si sommano a ciò che c'è sotto.</summary>
+    /// <summary>The discs of color laid over the screen, added to what is underneath.</summary>
     public IReadOnlyList<FlashDisc> Discs => _discs;
-    /// <summary>Quante figure ha, nell'ordine del file.</summary>
+    /// <summary>How many figures it has, in file order.</summary>
     public int Parts => _parts.Count;
     public bool Over { get; private set; }
 
-    /// <param name="eye">Da dove si guarda.</param>
+    /// <param name="eye">Where you look from.</param>
     public void Step(Vector3 eye = default)
     {
         var toEye = Facing(eye - _at);
@@ -102,7 +102,7 @@ public sealed class Flash
         Over = over;
     }
 
-    /// <summary>Le figure stanno distese: chi si volta porta il suo alto verso chi guarda, tenendo la sua destra in piano (0x0025CB28).</summary>
+    /// <summary>The figures lie flat: the ones that turn bring their top toward the viewer, keeping their right side level (0x0025CB28).</summary>
     private static Quaternion Facing(Vector3 toEye)
     {
         if (toEye == default) return Quaternion.Identity;
@@ -110,7 +110,7 @@ public sealed class Flash
         return Quaternion.CreateFromYawPitchRoll(MathF.Atan2(up.X, up.Z), MathF.Acos(up.Y), 0);
     }
 
-    /// <summary>Quanto si vede: al massimo quello scritto, e compare e svanisce nelle parti di vita dette.</summary>
+    /// <summary>How visible it is: at most what is written, and it appears and fades in the stated parts of its life.</summary>
     private static float Shown(FlashNode n, int at, int step, int life) => n.Whole(at) / 255f * Swell(step, life, n.Real(at + 8), n.Real(at + 0xC));
 
     private static float Swell(int age, int life, float comes, float goes)
@@ -119,7 +119,7 @@ public sealed class Flash
         return age < up ? age / (float)up : age > down ? (life - age) / (float)(life - down) : 1;
     }
 
-    /// <summary>Ogni figura lo dice in un punto suo dei dati (0x001F7B50, 0x00319B48, 0x002F9E54, 0x003052A0, 0x00306A2C).</summary>
+    /// <summary>Each figure says it at its own spot in the data (0x001F7B50, 0x00319B48, 0x002F9E54, 0x003052A0, 0x00306A2C).</summary>
     private static bool Deep(FlashNode n) => n.Kind switch
     {
         FlashKind.Board => n.Yes(0x94),
@@ -152,14 +152,14 @@ public sealed class Flash
         public Shape(FlashNode node, Func<float> dice) => (N, Dice) = (node, dice);
         public int Life { get; init; }
         public bool Pictured { get; init; }
-        /// <summary>Dove comincia il suo colore.</summary>
+        /// <summary>Where its color starts.</summary>
         public int Paint { get; init; }
         public virtual void Step(int step, Corner put) { }
 
         protected float Some(int at, int spread) => N.Real(at) * (1 - N.Real(spread) + Dice() * N.Real(spread));
         protected float Either() => (Dice() - 0.5f) * 2;
         protected bool Heads => Dice() < 0.5f;
-        /// <summary>Quanto si è girato in tanti passi: la velocità si allontana da zero, dalla parte in cui va già.</summary>
+        /// <summary>How much it has turned in so many steps: the speed moves away from zero, in the direction it is already going.</summary>
         protected static float Turned(float speed, float gains, int age) => (speed + (speed > 0 ? gains : -gains) * age / 2) * age;
         protected static Vector3 Way(float angle) => new(MathF.Cos(angle), 0, MathF.Sin(angle));
         protected static void Quad(Corner put, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Vector4 ca, Vector4 cb, Vector4 cc, Vector4 cd)
@@ -169,7 +169,7 @@ public sealed class Flash
         }
     }
 
-    /// <summary>T-BOARD: un'immagine distesa, che cresce e gira.</summary>
+    /// <summary>T-BOARD: a flat picture, which grows and turns.</summary>
     private sealed class Board : Shape
     {
         private readonly Vector2 _wide;
@@ -185,8 +185,8 @@ public sealed class Flash
     }
 
     /// <summary>
-    /// R-NOMAL e R-TRACK: tre fasce una dentro l'altra, che si allargano rallentando; al contrario se il tipo non è zero. R-TRACK, se si allarga, ha in più una punta per spicchio, che dal bordo
-    /// della prima fascia va verso il centro e si allunga fino alla fine (0x002F9914, 0x0030EFB0).
+    /// R-NOMAL and R-TRACK: three bands one inside the other, which widen while slowing down; the other way round if the type is not zero. R-TRACK, if it widens, also has one point per slice, which from the edge
+    /// of the first band goes toward the center and lengthens until the end (0x002F9914, 0x0030EFB0).
     /// </summary>
     private sealed class Ring : Shape
     {
@@ -224,7 +224,7 @@ public sealed class Flash
         }
     }
 
-    /// <summary>S-RADI, S-RAD_T e S-SPK_T: raggi attorno a un centro, su un piano. Ognuno nasce quando tocca a lui, gira per conto suo e svanisce.</summary>
+    /// <summary>S-RADI, S-RAD_T and S-SPK_T: rays around a center, on a plane. Each is born when its turn comes, turns on its own and fades.</summary>
     private sealed class Rays : Shape
     {
         private struct Ray { public int Age; public float Speed, Angle, Long, Grows, Wide, Outer, Away; }
@@ -299,7 +299,7 @@ public sealed class Flash
                 Quad(put, way * r.Long + side * r.Wide, way * r.Long - side * r.Wide, side * r.Wide, side * -r.Wide, a, b, c, d, far * seen, far * seen, near * seen, near * seen);
             else
             {
-                // Senza immagine: nel mezzo il colore, ai due lati nero che svanisce. Uno sì e uno no è più tenue.
+                // No picture: the color in the middle, black fading out on both sides. Every other one is fainter.
                 Vector3 tipA = way * r.Long + side * r.Outer, tipB = way * r.Long - side * r.Outer;
                 var (heart, edge, tip) = (near * seen, new Vector4(0, 0, 0, seen * (number % 2 == 1 ? 0.5f : 1)), far * seen);
                 heart.W = number % 2 == 1 ? 1 : MathF.Max(heart.W, 0.25f);
@@ -310,7 +310,7 @@ public sealed class Flash
         }
     }
 
-    /// <summary>D-BUG: scosse che serpeggiano lungo cerchi messi a caso attorno al centro. A ogni passo ognuna è un'altra.</summary>
+    /// <summary>D-BUG: arcs that snake along circles placed at random around the center. At every step each one is different.</summary>
     private sealed class Arcs : Shape
     {
         private const float Yaw = 0.349066f;
@@ -371,7 +371,7 @@ public sealed class Flash
         }
     }
 
-    /// <summary>N-SPHRE: fasce con un'immagine che scorre, stese su una sfera che si allarga e girate ognuna a caso.</summary>
+    /// <summary>N-SPHRE: bands with a scrolling picture, laid over a widening sphere and each turned at random.</summary>
     private sealed class Bands : Shape
     {
         private static readonly Vector4 Rim = new(1, 1, 1, 0);
@@ -418,7 +418,7 @@ public sealed class Flash
                 for (int k = 0; k < split; k++)
                 {
                     Vector3 On(int n) => Vector3.Transform(Way(angle + arc * n), frame) * radius;
-                    // Quattro file di punti per il largo: i due bordi non si vedono, e nemmeno i due capi (0x00326BCC).
+                    // Four rows of points across: the two edges are not visible, nor are the two ends (0x00326BCC).
                     float Share(int n) => n < comes ? n / (float)comes : n > goes ? (split - n) / (float)(split - goes) : 1;
                     Vector3 a = On(k), c = On(k + 1), across = up * (b.Wide / 4);
                     float va = b.Slide + rows * k / split, vc = b.Slide + rows * (k + 1) / split;

@@ -7,8 +7,8 @@ using Burroughs.Formats;
 namespace Burroughs.Field;
 
 /// <summary>
-/// I nomi dei quartieri sulla mappa del mondo (map/all/MapYukaTable.tbb: tabella 0, tipo 6, e nomi nella tabella 2). Vale il primo rettangolo della zona che
-/// contiene Flynn; fuori da tutti resta l'ultimo nome (0x002E0328).
+/// The names of the districts on the world map (map/all/MapYukaTable.tbb: table 0, type 6, and names in table 2). The first rectangle of the area that
+/// contains Flynn counts; outside all of them the last name stays (0x002E0328).
 /// </summary>
 public sealed class Quarters
 {

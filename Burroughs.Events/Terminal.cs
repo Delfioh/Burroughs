@@ -6,18 +6,18 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Un terminale: si sceglie dove andare fra quelli già visti e ci si arriva con una scena di viaggio, poi si può ripartire o scendere (0x001D98C4).
-/// Come in <see cref="Tavern"/> c'è solo lo stato, un passo per volta; le frasi le dicono gli script del gioco (terminal/tmnl_scr.bf).
+/// A terminal: you choose where to go among those already seen and get there with a travel scene, then you can set off again or get off (0x001D98C4).
+/// As in <see cref="Tavern"/> there is only the state, one step at a time; the sentences are said by the game's scripts (terminal/tmnl_scr.bf).
 /// </summary>
 public sealed class Terminal
 {
     public enum Phases { Greeting, Choosing, Refusing, Activating, Travelling, Dimming, Arriving, Stranded, Darkening, Gone }
 
-    /// <summary>Le procedure di tmnl_scr.bf, per posto: si parte, si è arrivati, non si può, non c'è dove andare.</summary>
+    /// <summary>The procedures of tmnl_scr.bf, by position: leaving, arrived, not allowed, nowhere to go.</summary>
     public const int Departs = 23, Arrived = 24, Fails = 25, Alone = 26;
-    /// <summary>Passi: dal nero e verso il nero; il viaggio (0x17F) e la vista di chi arriva (0x87), poi il buio lungo fra l'uno e l'altra.</summary>
+    /// <summary>Steps: from black and toward black; the journey (0x17F) and the view of the one arriving (0x87), then the long darkness between the one and the other.</summary>
     public const int Fades = 10, Journey = 383, Landing = 135, LongFade = 20;
-    /// <summary>Il viaggio: per 6 passi è buio e non si può saltare, poi si schiarisce in 8. Chi salta trova l'arrivo già a 120.</summary>
+    /// <summary>The journey: for 6 steps it is dark and it cannot be skipped, then it brightens in 8. Whoever skips finds the arrival already at 120.</summary>
     private const int Blind = 6, Dawn = 8, Late = 120;
 
     private readonly IReadOnlyList<TerminalSpot> _all;
@@ -27,71 +27,71 @@ public sealed class Terminal
     private bool _begun, _hurried;
     private int _act, _acted;
 
-    /// <summary>Quello in cui si è.</summary>
+    /// <summary>The one you are in.</summary>
     public TerminalSpot Here { get; private set; }
     public Phases Phase { get; private set; } = Phases.Greeting;
-    /// <summary>Dove si può andare, nell'ordine del gioco.</summary>
+    /// <summary>Where you can go, in the game's order.</summary>
     public IReadOnlyList<TerminalSpot> Ways { get; private set; }
     public int Chosen { get; private set; }
-    /// <summary>L'elenco c'è da quando ci si può scegliere fino al buio in fondo al viaggio (si apre a 0x001DA268, si chiude a 0x001DA7C0); dopo un rifiuto è ancora quello.</summary>
+    /// <summary>The list is there from when you can choose in it until the darkness at the end of the journey (it opens at 0x001DA268, closes at 0x001DA7C0); after a refusal it is still the same.</summary>
     public bool Listed => Phase is Phases.Choosing or Phases.Refusing or Phases.Activating or Phases.Travelling or Phases.Dimming;
-    /// <summary>Scelto dove andare, la voce resta verde finché l'elenco c'è (0x001A2CB0).</summary>
+    /// <summary>Once where to go is chosen, the entry stays green as long as the list is there (0x001A2CB0).</summary>
     public bool Picked => Listed && Phase != Phases.Choosing;
-    /// <summary>Da quanti passi l'elenco si sta aprendo. È la finestra di <see cref="SortMenu"/>: una riga per passo, piena in quattro, e fino ad allora non risponde.</summary>
+    /// <summary>For how many steps the list has been opening. It is the window of <see cref="SortMenu"/>: one row per step, solid in four, and until then it does not respond.</summary>
     public int Opened => Listed ? _open : 0;
     private int _open;
     public bool Ready => Phase == Phases.Choosing && _open > Math.Min(Ways.Count, 10) - 1 + SortMenu.Fades;
-    /// <summary>Si può saltare il viaggio, e il tasto lo dice.</summary>
+    /// <summary>The journey can be skipped, and the button says so.</summary>
     public bool Skippable => Phase == Phases.Travelling && _steps > Blind;
     public float Alpha(int row) => Math.Clamp((Opened - row) / (float)SortMenu.Fades, 0, 1);
-    /// <summary>Quanto è scuro lo schermo, da zero a uno.</summary>
+    /// <summary>How dark the screen is, from zero to one.</summary>
     public float Dark { get; private set; } = 1;
-    /// <summary>Il nome del luogo: entra quando Burroughs saluta, se ne va quando si parte.</summary>
+    /// <summary>The name of the place: it comes in when Burroughs greets, leaves when you set off.</summary>
     public TitleBar Title { get; } = new();
-    /// <summary>I passi della ripresa in corso: il viaggio, o l'arrivo.</summary>
+    /// <summary>The steps of the shot in progress: the journey, or the arrival.</summary>
     public int Reel { get; private set; }
 
-    /// <summary>Le riprese: chi parte, chi arriva, e la sala ferma.</summary>
+    /// <summary>The shots: the one leaving, the one arriving, and the still room.</summary>
     public const int Leaving = 0, Coming = 1, Still = 2;
-    /// <summary>La ripresa a schermo (0x00263BB4). Chi salta il viaggio vede l'arrivo da fermo; chi no resta su quella dell'arrivo finché Flynn non si è posato, anche se Burroughs già parla.</summary>
+    /// <summary>The shot on screen (0x00263BB4). Whoever skips the journey sees the arrival standing still; whoever does not stays on that of the arrival until Flynn has settled, even if Burroughs is already talking.</summary>
     public int Shot { get; private set; } = Still;
-    /// <summary>Se Flynn si vede: sparisce verso la fine del viaggio e torna alla fine dell'arrivo.</summary>
+    /// <summary>Whether Flynn is visible: Flynn disappears toward the end of the journey and comes back at the end of the arrival.</summary>
     public bool Seen { get; private set; } = true;
-    /// <summary>Un'animazione di Flynn: quale, da che passo, e in quanti passi ci si arriva.</summary>
+    /// <summary>An animation of Flynn: which one, from which step, and in how many steps it is reached.</summary>
     public Action<int, int, int>? Act { get; set; }
-    /// <summary>Quanto dura un'animazione di Flynn, in passi.</summary>
+    /// <summary>How long an animation of Flynn lasts, in steps.</summary>
     public Func<int, int>? Lasts { get; set; }
-    /// <summary>Le animazioni di Flynn: in piedi, chi parte (dal passo 20, 0x001DAB98), chi arriva.</summary>
+    /// <summary>Flynn's animations: standing, leaving (from step 20, 0x001DAB98), arriving.</summary>
     public const int Rests = 0, Leaps = 0x13, Lands = 0x1A;
-    /// <summary>I passi del viaggio in cui scoppiano i primi due lampi; gli altri due vanno coi suoni dell'arrivo.</summary>
+    /// <summary>The steps of the journey at which the first two flashes burst; the other two go with the arrival sounds.</summary>
     private const int Sparks = 180, Bursts = 319;
     private const int Braced = 20, Settles = 4, Vanishes = 324, Glow = 90, Lit = 123;
-    /// <summary>L'arrivo: la luce che scende, e chi compare.</summary>
+    /// <summary>The arrival: the light coming down, and who appears.</summary>
     public const int Descent = 0x10001FC, Landed = 0x10000A9;
     private bool _landing;
-    /// <summary>La luce della sala mentre si arriva: bassa, e fra il passo 60 e il 100 sale (0x001DABE4, 0x0026389C). Quella di fondo il gioco la alza insieme, da 0,1 a 0,3 (0x0026385C), ma la prende solo Flynn, che non c'è ancora.</summary>
+    /// <summary>The room's light during the arrival: low, and between step 60 and 100 it rises (0x001DABE4, 0x0026389C). The game raises the ambient one together with it, from 0.1 to 0.3 (0x0026385C), but only Flynn takes it, and Flynn is not there yet.</summary>
     public float Light => !_landing || _hurried ? 1 : 0.6f + 0.4f * Math.Clamp((Reel - 60) / 40f, 0, 1);
 
     private void Take(int act, int from, int blend) { (_act, _acted) = (act, from); Act?.Invoke(act, from, blend); }
     private bool Acted => _acted >= (Lasts?.Invoke(_act) ?? 0);
 
-    /// <summary>Esegue una procedura di tmnl_scr.bf, dato il suo posto. Finché <see cref="Talks"/> dice di sì, si aspetta.</summary>
+    /// <summary>Runs a procedure of tmnl_scr.bf, given its position. As long as <see cref="Talks"/> says yes, it waits.</summary>
     public Action<int>? Play { get; set; }
     public Func<bool>? Talks { get; set; }
     public Action<int>? Sound { get; set; }
-    /// <summary>Scoppia un lampo, da 1 a 4 (`effect_editor/FLASH01`-`04`).</summary>
+    /// <summary>A flash bursts, from 1 to 4 (`effect_editor/FLASH01`-`04`).</summary>
     public Action<int>? Strikes { get; set; }
-    /// <summary>I luoghi che da noi non ci sono ancora: per ora si trattano come chiusi. Nostro, non del gioco.</summary>
+    /// <summary>The places that we do not have yet: for now they are treated as closed. Ours, not in the original.</summary>
     public Func<TerminalSpot, bool>? Missing { get; set; }
 
-    /// <summary>Il viaggio che parte.</summary>
+    /// <summary>The journey that starts.</summary>
     public const int Launch = 0x10000A8;
 
-    /// <param name="reached">I terminali già visti: ci finisce anche questo (0x00263734).</param>
+    /// <param name="reached">The terminals already seen: this one ends up there too (0x00263734).</param>
     public Terminal(int number, IReadOnlyList<TerminalSpot> all, ISet<int> reached, Func<int, bool> flag)
     {
         (_all, _reached, _flag, Here) = (all, reached, flag, all[number]);
-        // 0x001DAFFC: uno per ciascuna delle altre due Tokyo è sempre aperto, e un terzo da un certo punto della storia.
+        // 0x001DAFFC: one for each of the other two Tokyos is always open, and a third from a certain point of the story.
         reached.Add(10);
         reached.Add(12);
         if (flag(631)) reached.Add(11);
@@ -99,10 +99,10 @@ public sealed class Terminal
         Ways = Open();
     }
 
-    /// <summary>0x002FBFCC: stesso mondo, già visto, e non quello in cui si è. Mikado è sempre aperto.</summary>
+    /// <summary>0x002FBFCC: same world, already seen, and not the one you are in. Mikado is always open.</summary>
     private TerminalSpot[] Open() => _all.Where(t => t.Number != Here.Number && t.World == Here.World && (t.Number == 0 || _reached.Contains(t.Number))).ToArray();
 
-    /// <summary>0x001D9D9C: in certi momenti della storia non si torna a Mikado, o non si entra nei due luoghi della fine. La voce resta, in grigio.</summary>
+    /// <summary>0x001D9D9C: at certain moments of the story you cannot go back to Mikado, or cannot enter the two places of the end. The entry stays, greyed out.</summary>
     public bool Blocked(TerminalSpot to)
     {
         if (Missing?.Invoke(to) == true) return true;
@@ -120,7 +120,7 @@ public sealed class Terminal
         if (Ready) Chosen = Rolling.Turn(Chosen, by, Ways.Count);
     }
 
-    /// <summary>Salta il viaggio: X, B o Giù (0x001DA5E4). Con A non succede niente.</summary>
+    /// <summary>Skips the journey: X, B or Down (0x001DA5E4). With A nothing happens.</summary>
     public void Hurry()
     {
         if (Skippable) { _hurried = true; Turn(Phases.Dimming); }
@@ -198,7 +198,7 @@ public sealed class Terminal
         if (_landing) Land();
     }
 
-    /// <summary>0x001DABE4: l'arrivo va avanti per conto suo, anche mentre Burroughs parla.</summary>
+    /// <summary>0x001DABE4: the arrival goes on by itself, even while Burroughs is talking.</summary>
     private void Land()
     {
         Reel++;

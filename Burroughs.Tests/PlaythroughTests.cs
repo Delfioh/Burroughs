@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Una partita intera in un oggetto: che cosa resta da una scena all'altra, su disco, dopo una sconfitta e con New Game. Dati inventati.</summary>
+/// <summary>A whole playthrough in one object: what remains from one scene to the next, on disk, after a defeat and with New Game. Made-up data.</summary>
 public class PlaythroughTests
 {
     private const int Imp = 1;
@@ -20,7 +20,7 @@ public class PlaythroughTests
     private static byte[] Join(IEnumerable<byte[]> rows) => rows.SelectMany(r => r).ToArray();
     private static TbcrFile Table(params (int, byte[])[] tables) => TbcrFile.Parse(Fake.Tbcr(tables));
 
-    /// <summary>Due schede, novantotto livelli da cento punti l'uno, nessun oggetto e nessuna passiva.</summary>
+    /// <summary>Two cards, ninety-eight levels of a hundred points each, no items and no passives.</summary>
     internal static Roster Tables()
     {
         var imp = new byte[Demon.MinRow];
@@ -30,7 +30,7 @@ public class PlaythroughTests
         return Tables(Table((Demon.MinRow, Join(new[] { new byte[Demon.MinRow], imp })), (168, new byte[336])));
     }
 
-    /// <summary>Le stesse tabelle con altri demoni, che si chiamano tutti Imp.</summary>
+    /// <summary>The same tables with other demons, which are all called Imp.</summary>
     internal static Roster Tables(TbcrFile demons)
     {
         var name = new byte[32];
@@ -44,7 +44,7 @@ public class PlaythroughTests
     private const int GearRow = 128, SkillRow = 128;
     private static Playthrough New() => new() { Roster = Tables() };
 
-    /// <summary>Il demone 1 diventa il 2 al quinto livello, e il 2 nasce sapendo la 9.</summary>
+    /// <summary>Demon 1 becomes 2 at the fifth level, and 2 is born knowing 9.</summary>
     private static Playthrough Changing()
     {
         byte[] Row(int id, int level)
@@ -65,7 +65,7 @@ public class PlaythroughTests
     [Fact]
     public void A_new_game_starts_with_every_list_already_sorted()
     {
-        // 0x002CF308, uguale in tutti gli stati di Pocky (P+0x1EC18): la riserva dal più forte, gli incarichi dal più recente.
+        // 0x002CF308, the same in all the save states of the original (P+0x1EC18): the stock from the strongest, the quests from the most recent.
         var game = new Playthrough();
         Assert.Equal(((int)SortKey.Level, (int)SortKey.Time, (int)SortKey.Race), (game.Sorts[Playthrough.StockSlot], game.Sorts[QuestLog.SortSlot], game.Sorts[Playthrough.LineageSlot]));
         foreach (int slot in new[] { Shelving.Skills, Shelving.Expendables, Shelving.Valuables, Shelving.Apps }.Concat(Enumerable.Range(5, 7)))
@@ -90,7 +90,7 @@ public class PlaythroughTests
     }
 
     [Fact]
-    public void Un_demone_che_si_trasforma_tiene_il_posto_e_cio_che_sapeva()
+    public void A_demon_that_transforms_keeps_its_place_and_what_it_knew()
     {
         var game = Changing();
         game.Gather();
@@ -100,21 +100,21 @@ public class PlaythroughTests
         game.Post(young, 0);
         game.Post(young, 2);
         young.Skills = new[] { 3, 4, 5, 6 };
-        Assert.Null(game.Evolve(young)); // al livello 2 è presto
+        Assert.Null(game.Evolve(young)); // at level 2 it is early
         young.Level = 5;
         var born = game.Evolve(young)!;
         Assert.Equal((2, 6), (born.Demon, born.Level));
-        Assert.Equal(1, Assert.Single(born.Lineage).Value); // chi era prima, una volta (0x001EC0CC)
+        Assert.Equal(1, Assert.Single(born.Lineage).Value); // who was there before, once (0x001EC0CC)
         Assert.Equal(new[] { 9, 3, 4, 5 }, born.Skills);
-        Assert.Equal(new[] { 6 }, born.Waiting); // non c'è posto: decide chi gioca
+        Assert.Equal(new[] { 6 }, born.Waiting); // there is no room: the player decides
         Assert.Equal(born, game.Posts[2]);
         Assert.Equal(1, Array.IndexOf(game.Squad, born));
         Assert.True(game.Ledger.ContainsKey(2));
         other.Level = 5;
-        Assert.Null(game.Evolve(other)); // ce n'è già uno
+        Assert.Null(game.Evolve(other)); // there is already one
     }
 
-    /// <summary>I tre posti accanto a Flynn: chi arriva prende il primo vuoto, lo Stock li cambia, un posto può restare vuoto e il salvataggio se ne ricorda.</summary>
+    /// <summary>The three seats next to Flynn: whoever arrives takes the first empty one, the Stock swaps them, a seat can stay empty and the save remembers it.</summary>
     [Fact]
     public void The_three_seats_beside_the_hero_are_chosen_by_who_plays()
     {
@@ -123,31 +123,31 @@ public class PlaythroughTests
         var imps = Enumerable.Range(0, 5).Select(_ => game.Roster!.Follower(Imp)).ToArray();
         game.Squad = game.Squad.Concat(imps.Take(4)).ToArray();
         Assert.Equal(imps.Take(3), game.Posts);
-        Assert.True(game.Post(imps[3], 1)); // scambio: chi c'era torna in riserva
+        Assert.True(game.Post(imps[3], 1)); // swap: whoever was there goes back to the stock
         Assert.Equal(new[] { imps[0], imps[3], imps[2] }, game.Posts);
-        Assert.False(game.Post(imps[0], 2)); // è già in campo, altrove
+        Assert.False(game.Post(imps[0], 2)); // it is already on the field, elsewhere
         Assert.False(game.Post(game.Hero!, 0));
-        Assert.True(game.Post(imps[0], 0)); // lo stesso demone nel suo posto se ne torna in riserva
+        Assert.True(game.Post(imps[0], 0)); // the same demon in its own seat goes back to the stock
         Assert.Equal(new Burroughs.Battle.Fighter?[] { null, imps[3], imps[2] }, game.Posts);
-        Assert.Equal(new[] { game.Hero, imps[3], imps[2] }, game.Afield); // e il vuoto resta vuoto anche in battaglia
+        Assert.Equal(new[] { game.Hero, imps[3], imps[2] }, game.Afield); // and the empty one stays empty in battle too
 
         var again = New();
         again.Resume(game.Record(new(1)));
         Assert.Equal(new[] { -1, 4, 3 }, again.Posts.Select(p => Array.IndexOf(again.Squad, p)));
 
-        imps[3].Hp = 0; // chi è caduto torna in riserva, il posto resta vuoto e nessuno lo prende da solo
+        imps[3].Hp = 0; // whoever has fallen goes back to the stock, the seat stays empty and nobody takes it by itself
         game.Bury();
         Assert.Equal(new[] { game.Hero, imps[2] }, game.Afield);
-        Assert.False(game.Post(imps[3], 1)); // e finché è a terra non si schiera
+        Assert.False(game.Post(imps[3], 1)); // and as long as it is down it is not fielded
         imps[3].Hp = 1;
         Assert.True(game.Post(imps[3], 1));
         game.Squad = game.Squad.Append(imps[4]).ToArray();
-        Assert.Equal(new[] { imps[4], imps[3], imps[2] }, game.Posts); // il nuovo riempie il vuoto
+        Assert.Equal(new[] { imps[4], imps[3], imps[2] }, game.Posts); // the new one fills the gap
         game.Squad = game.Squad.Where(f => f != imps[2]).ToArray();
         Assert.Equal(new[] { imps[4], imps[3], null }, game.Posts);
     }
 
-    /// <summary>D22, 0x00333F9C: da 99 in su la misura è quella del 98, e chi sta sotto impara ancora.</summary>
+    /// <summary>0x00333F9C: from 99 up the measure is that of 98, and whoever is below still learns.</summary>
     [Fact]
     public void At_ninety_nine_a_quest_still_teaches_the_demons()
     {
@@ -161,7 +161,7 @@ public class PlaythroughTests
         Assert.Equal((99, 5L), (game.Hero.Level, game.Squad[1].Experience));
     }
 
-    /// <summary>D1: battaglia, un livello, un demone, PV non pieni; poi città e ritorno, che per la partita vogliono dire scriverla e riaprirla.</summary>
+    /// <summary>A battle, a level, a demon, HP not full; then the town and back, which for the playthrough means writing it and reopening it.</summary>
     [Fact]
     public void The_party_survives_the_town()
     {
@@ -181,7 +181,7 @@ public class PlaythroughTests
             again.Resume(SavedGame.Read(file));
             Assert.Equal((3, true, 300, 2), (again.Town!.Value, again.Playing, again.Macca, again.Bag[1]));
             Assert.Equal(new[] { ("Flynn", 3, 7), ("Imp", 3, 0) }, again.Squad.Select(f => (f.Name, f.Level, f.Hp)));
-            Assert.Equal((42, 1), (again.Hero!.Experience, again.Followers)); // il caduto è sempre con noi
+            Assert.Equal((42, 1), (again.Hero!.Experience, again.Followers)); // the fallen one is always with us
             again.Rest();
             Assert.All(again.Squad, f => Assert.Equal(f.MaxHp, f.Hp));
         }
@@ -191,8 +191,8 @@ public class PlaythroughTests
     [Theory]
     [InlineData(1.0, true, true)]
     [InlineData(0.5, true, true)]
-    [InlineData(0.4, true, false)] // il protagonista è sotto la metà
-    [InlineData(1.0, false, true)] // un caduto su due: si può
+    [InlineData(0.4, true, false)] // the protagonist is below half
+    [InlineData(1.0, false, true)] // one fallen out of two: it can be done
     public void The_automatic_save_wants_a_squad_on_its_feet(double hero, bool companion, bool fit)
     {
         var game = New().Begin();
@@ -201,13 +201,13 @@ public class PlaythroughTests
         Assert.Equal(fit, game.Fit);
     }
 
-    /// <summary>D15: F5, poi si va avanti e l'automatico è più nuovo: tutti e due si possono riaprire. Con la squadra a pezzi l'automatico resta quello di prima.</summary>
+    /// <summary>F5, then one goes on and the automatic save is newer: both can be reopened. With the party in pieces the automatic one stays the earlier one.</summary>
     [Fact]
     public void The_automatic_save_never_hides_the_one_asked_for() => OnShelf((shelf, folder, warned) =>
     {
         var game = New().Begin();
         Fill(game);
-        Assert.True(shelf.Store(SaveShelf.Auto, game.Record(new(1)), fit: false)); // la prima volta si fa comunque
+        Assert.True(shelf.Store(SaveShelf.Auto, game.Record(new(1)), fit: false)); // the first time it is made anyway
         Assert.True(shelf.Store(SaveShelf.Kept, game.Record(new(2)), fit: false));
         File.SetLastWriteTimeUtc(Path.Combine(folder, "salvataggio.json"), DateTime.UtcNow.AddMinutes(-5));
         game.Macca = 777;
@@ -218,12 +218,12 @@ public class PlaythroughTests
         Assert.Empty(warned);
     });
 
-    /// <summary>D16: un file rovinato, incompleto o di un'altra versione dà un messaggio, e l'altro si apre lo stesso.</summary>
+    /// <summary>A file that is damaged, incomplete or of another version gives a message, and the other opens all the same.</summary>
     [Theory]
-    [InlineData("{}", "incompleto")]
-    [InlineData("null", "vuoto")]
+    [InlineData("{}", "incomplete")]
+    [InlineData("null", "empty")]
     [InlineData("{", "")]
-    [InlineData("{\"Version\":2}", "versione 2")]
+    [InlineData("{\"Version\":2}", "version 2")]
     public void A_save_that_cannot_be_resumed_says_so(string text, string why) => OnShelf((shelf, folder, warned) =>
     {
         shelf.Store(SaveShelf.Kept, New().Begin().Record(new(2)), fit: true);
@@ -239,12 +239,12 @@ public class PlaythroughTests
         string first = SaveShelf.Slots[0], second = SaveShelf.Slots[1];
         Assert.Null(shelf.Find(second));
         Assert.True(shelf.Store(SaveShelf.Kept, game.Record(new(1)), fit: true));
-        Assert.True(shelf.Store(second, game.Record(new(2)), fit: false)); // la squadra a pezzi ferma solo quello automatico
+        Assert.True(shelf.Store(second, game.Record(new(2)), fit: false)); // the party in pieces stops only the automatic one
         Assert.Equal((false, true), (shelf.Taken(first), shelf.Taken(second)));
         Assert.Equal((1, 2), (shelf.Find(SaveShelf.Kept)!.Game.Place!.Town, shelf.Find(second)!.Game.Place!.Town));
         Assert.Equal(new[] { second, SaveShelf.Kept }.OrderBy(n => n), shelf.All().Select(s => s.Name).OrderBy(n => n));
 
-        // Un file rovinato non si riapre, ma il posto risulta occupato: chi salva lì deve saperlo.
+        // A damaged file cannot be reopened, but the slot shows as taken: whoever saves there must know.
         File.WriteAllText(Path.Combine(folder, first + ".json"), "{");
         Assert.Null(shelf.Find(first));
         Assert.True(shelf.Taken(first));
@@ -259,7 +259,7 @@ public class PlaythroughTests
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
 
-    /// <summary>D3: la partita dopo non eredita niente, perché è un altro oggetto.</summary>
+    /// <summary>The next playthrough inherits nothing, because it is another object.</summary>
     [Fact]
     public void A_new_game_starts_from_nothing()
     {
@@ -272,7 +272,7 @@ public class PlaythroughTests
         Assert.Equal((0, null, null, 0), (next.Duel, next.AfterBattle, next.Travel, next.Fallen.Count));
     }
 
-    [Theory] // 0x00299874: legge da 9 in su, caos da -9 in giù
+    [Theory] // 0x00299874: law from 9 up, chaos from -9 down
     [InlineData(1, true, false, false)]
     [InlineData(2, false, true, false)]
     [InlineData(4, false, false, true)]
@@ -299,7 +299,7 @@ public class PlaythroughTests
         p.Beaten.Add(70);
         Assert.True(p.Knows(Foe(70, 1, 0)));
         Assert.True(p.Knows(Foe(71, 1, 70)));
-        Assert.False(p.Knows(Foe(70, 0, 0))); // chi non è in elenco non si conosce mai
+        Assert.False(p.Knows(Foe(70, 0, 0))); // whoever is not in the list is never known
         p.Registered.Add(90);
         Assert.True(p.Knows(Foe(90, 1, 0)));
         Assert.True(p.Knows(Foe(335, 1, 801)));
@@ -316,7 +316,7 @@ public class PlaythroughTests
 
         var same = play.Reborn(Rebirth.Reincarnation);
         Assert.Equal((5000, 30, true, 0), (same.Macca, same.AppPoints, same.Cleared, same.Cycle));
-        Assert.Equal(new[] { 3, 7 }, Assert.Single(same.Bag)); // le reliquie e gli oggetti importanti no
+        Assert.Equal(new[] { 3, 7 }, Assert.Single(same.Bag)); // relics and key items are not
         Assert.Equal(new[] { 0x77, 0x7E }, same.Apps);
         Assert.Equal(new[] { 0x410, 0x426, 0x466, 0x555, 0x556, 0x565, 0x678, 0x800 }, same.Flags.Order());
         Assert.Null(same.Place);
@@ -334,7 +334,7 @@ public class PlaythroughTests
         again.Resume(bare);
         Assert.Equal((1, true), (again.Cycle, again.Playing));
         Assert.Equal(1, again.Record(null).Cycle);
-        Assert.False(again.Record(null).Cleared); // da qui è una partita come le altre
+        Assert.False(again.Record(null).Cleared); // from here on it is a playthrough like the others
     }
 
     [Fact]
@@ -351,11 +351,11 @@ public class PlaythroughTests
         Assert.Equal(2, play.Difficulty);
         Assert.Equal(0, play.Deeds[(int)Deed.GivenUp]);
         Assert.True(play.Grade(1));
-        Assert.False(play.Grade(1)); // è già quello: non ci si arrende due volte
+        Assert.False(play.Grade(1)); // it is already that one: one does not give up twice
         Assert.Equal(1, play.Deeds[(int)Deed.GivenUp]);
     }
 
-    /// <summary>Un file che si legge ma non si riapre non viene offerto, e lo si dice; gli altri restano.</summary>
+    /// <summary>A file that can be read but not reopened is not offered, and this is said; the others stay.</summary>
     [Fact]
     public void A_save_that_reads_but_does_not_open_is_not_offered()
     {
@@ -366,10 +366,10 @@ public class PlaythroughTests
             var shelf = new SaveShelf(folder, said.Add, g => New().Resume(g));
             var good = New().Begin().Record(new(1));
             Assert.True(shelf.Store(SaveShelf.Auto, good, fit: true));
-            Assert.True(shelf.Store(SaveShelf.Kept, good with { Bag = new[] { new[] { 20 } } }, fit: true)); // una coppia monca
+            Assert.True(shelf.Store(SaveShelf.Kept, good with { Bag = new[] { new[] { 20 } } }, fit: true)); // an incomplete pair
             Assert.Equal(SaveShelf.Auto, Assert.Single(shelf.All()).Name);
-            Assert.Contains("rovinato", Assert.Single(said));
-            Assert.True(shelf.Taken(SaveShelf.Kept)); // resta lì: scriverci sopra si chiede
+            Assert.Contains("damaged", Assert.Single(said));
+            Assert.True(shelf.Taken(SaveShelf.Kept)); // it stays there: writing over it is asked first
         }
         finally { Directory.Delete(folder, true); }
     }
@@ -393,7 +393,7 @@ public class PlaythroughTests
         (p.AfterBattle, p.Travel, p.OnArrival, p.Town) = ("e027_03", (10, 4, 1), "e001_01", 3);
     }
 
-    /// <summary>Perdendo uno scontro voluto da un evento si torna a prima dell'evento: la bandiera che aveva alzato è di nuovo giù.</summary>
+    /// <summary>Losing an encounter wanted by an event goes back to before the event: the flag it had raised is down again.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -423,7 +423,7 @@ public class PlaythroughTests
         (game.Hero!.Hp, game.Macca, game.Debt, game.Defeats) = (0, 1, 165, 3);
         game.Quests.End(101);
         game.Rewind(before);
-        Assert.Same(flags, game.Flags); // le scene aperte guardano sempre le stesse
+        Assert.Same(flags, game.Flags); // the opened scenes always look at the same ones
         Assert.Equal((true, false), (game.Flags.Contains(40), game.Flags.Contains(41)));
         Assert.Equal((500, 165, 3, 90, 1), (game.Macca, game.Debt, game.Defeats, game.Seconds, game.Difficulty));
         Assert.Equal(game.Hero!.MaxHp, game.Hero.Hp);
@@ -431,7 +431,7 @@ public class PlaythroughTests
         Assert.Null(game.Place);
     }
 
-    /// <summary>0x003A68E0, 0x003A6BA4: ogni quindici metri, secondo le App.</summary>
+    /// <summary>0x003A68E0, 0x003A6BA4: every fifteen meters, depending on the Apps.</summary>
     [Fact]
     public void Walking_heals_who_has_the_app()
     {
@@ -442,7 +442,7 @@ public class PlaythroughTests
         var hero = game.Hero!;
         (hero.MaxHp, hero.MaxMp, hero.Hp, hero.Mp, imp.MaxHp, imp.MaxMp, imp.Hp, imp.Mp) = (200, 100, 50, 10, 100, 100, 10, 10);
         bool Fifteen() { for (int i = 0; i < 75; i++) if (game.Stroll(20)) return true; return game.Stroll(1) | game.Stroll(-1); }
-        Assert.False(Fifteen()); // senza App non succede niente
+        Assert.False(Fifteen()); // without the App nothing happens
         game.Apps.Add(104);
         Assert.True(Fifteen());
         Assert.Equal((54, 10, 10), (hero.Hp, hero.Mp, imp.Hp));
@@ -452,7 +452,7 @@ public class PlaythroughTests
         game.Apps.UnionWith(new[] { 107, 100 });
         Assert.True(Fifteen());
         Assert.Equal((74, 12, 15, 10), (hero.Hp, hero.Mp, imp.Hp, imp.Mp));
-        (hero.Hp, imp.Hp) = (199, 0); // mai oltre il massimo, e un caduto resta a terra
+        (hero.Hp, imp.Hp) = (199, 0); // never beyond the maximum, and a fallen one stays down
         Assert.True(Fifteen());
         Assert.Equal((200, 0), (hero.Hp, imp.Hp));
         imp.Hp = 1;
@@ -463,7 +463,7 @@ public class PlaythroughTests
         Assert.False(Fifteen());
     }
 
-    /// <summary>D2: la stessa mappa aperta due volte, com'è passando dalla città.</summary>
+    /// <summary>The same map opened twice, as it is when going through the town.</summary>
     [Fact]
     public void An_open_chest_stays_open_coming_back()
     {
@@ -473,10 +473,10 @@ public class PlaythroughTests
         Assert.Equal(7, Enter().Take(chest));
         Assert.True(Enter().Opened(chest));
         Assert.Null(Enter().At(2, Vector3.Zero, 180));
-        Assert.Equal(new[] { 5 }, game.Record(null).Hoarded!.Skip(2)); // e finisce nel salvataggio
+        Assert.Equal(new[] { 5 }, game.Record(null).Hoarded!.Skip(2)); // and it ends up in the save
     }
 
-    /// <summary>D4: una alzata e una abbassata nello stesso passo lasciano il conto uguale, ma non la versione.</summary>
+    /// <summary>One raised and one lowered in the same step leave the count the same, but not the version.</summary>
     [Fact]
     public void Flags_know_when_they_change()
     {
@@ -486,7 +486,7 @@ public class PlaythroughTests
         flags.Remove(9);
         flags.UnionWith(new[] { 1, 2 });
         flags.Restore(new[] { 2, 1 });
-        Assert.Equal(was, flags.Version); // niente è cambiato
+        Assert.Equal(was, flags.Version); // nothing has changed
         flags.Add(3);
         flags.Remove(1);
         Assert.Equal(2, flags.Count);
@@ -500,7 +500,7 @@ public class PlaythroughTests
         Assert.Equal((was + 3, 0), (flags.Version, flags.Count));
     }
 
-    /// <summary>Flynn cade nella prima ondata: nella seconda ci sono gli stessi, e lui a terra. Una battaglia nuova invece la fa chi sta in piedi.</summary>
+    /// <summary>Flynn falls in the first wave: in the second there are the same ones, and he is down. A new battle instead is fought by whoever is standing.</summary>
     [Fact]
     public void A_second_wave_keeps_the_hero_who_fell()
     {
@@ -510,7 +510,7 @@ public class PlaythroughTests
         game.Hero!.Hp = 0;
         Assert.Same(first, game.Into(true, first));
         Assert.Contains(game.Into(true, first), f => f.Hero);
-        Assert.Contains(game.Into(false, first), f => f.Hero); // anche in una battaglia nuova: a terra, ma c'è
+        Assert.Contains(game.Into(false, first), f => f.Hero); // in a new battle too: down, but there
     }
 
     [Fact]
@@ -551,7 +551,7 @@ public class PlaythroughTests
         var again = new Playthrough(clock: () => now);
         again.Resume(play.Record(null));
         Assert.Equal((true, false, false), (again.Dozes(3), again.Spent(3), again.Dozes(5)));
-        Assert.Equal((false, true), (again.Dozes(4), again.Spent(4))); // questo c'è ancora, ma dentro non c'è più niente
+        Assert.Equal((false, true), (again.Dozes(4), again.Spent(4))); // this one is still there, but there is nothing left inside
         now = 120;
         Assert.False(again.Dozes(3));
         Assert.Null(play.Reborn(Rebirth.Reincarnation).Dens);

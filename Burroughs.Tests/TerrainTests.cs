@@ -33,7 +33,7 @@ public class TerrainTests
         Assert.False(land.Hurts(4, new(60, 0, 50)));
     }
 
-    /// <summary>Quindici passi di tremito sempre più debole, poi si torna a camminare, al proprio posto.</summary>
+    /// <summary>Fifteen steps of ever weaker shaking, then walking resumes, in one's own place.</summary>
     [Fact]
     public void The_token_trembles_and_settles()
     {

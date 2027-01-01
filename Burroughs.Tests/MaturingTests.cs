@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Numeri inventati: quelli veri stanno nel dump di chi gioca.</summary>
+/// <summary>Made-up numbers: the real ones are in the player's own dump.</summary>
 public class MaturingTests
 {
     private static readonly Func<int, bool> No = _ => false, Yes = _ => true;
@@ -44,7 +44,7 @@ public class MaturingTests
         int Hits(int fondness, Func<int, bool> bought) => Enumerable.Range(0, 400).Count(i =>
             Rules(Same, Old(1)).Read(Demon(10, 10), 4, Array.Empty<int>(), fondness, bought, No, new GameRandom((uint)i * 7919 + 1)) is { Gives: true });
         Assert.InRange(Hits(0, No), 15, 75);
-        Assert.InRange(Hits(8000, No), 80, 160); // 8000 / 400 sono venti in più
+        Assert.InRange(Hits(8000, No), 80, 160); // 8000 / 400 are twenty more
         Assert.InRange(Hits(0, Yes), 160, 240);
     }
 
@@ -56,7 +56,7 @@ public class MaturingTests
     {
         var f = Demon(evolves: 9, at: 5, level: level);
         Assert.Equal(expected, Maturing.Turns(f, No));
-        Assert.Equal(Change.None, Maturing.Turns(f, d => d == 9)); // ce n'è già uno
+        Assert.Equal(Change.None, Maturing.Turns(f, d => d == 9)); // there is already one
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class MaturingTests
         Assert.False(Whispers(5, new[] { 1, 28 }));
         Assert.True(Whispers(6, new[] { 1, 28 }));
         Assert.False(Whispers(6, new[] { 1, 28 }, before: true));
-        Assert.True(Whispers(4, new[] { 1, 29 })); // la 29 la sa già, e la 28 arriva adesso
+        Assert.True(Whispers(4, new[] { 1, 29 })); // it already knows 29, and 28 arrives now
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class MaturingTests
         f.Skills = new[] { 1, 2 };
         var got = Enumerable.Range(1, 200).Select(i => rules.Mutation(f, No, new GameRandom((uint)i * 7919))).ToArray();
         Assert.All(got, g => Assert.Equal(0, g.Slot));
-        // restano 5, 6 e 7: lo zero del dado non trova niente e l'ultima non esce mai
+        // 5, 6 and 7 remain: the zero of the die finds nothing and the last one never comes out
         Assert.Equal(new[] { 0, 5, 6 }, got.Select(g => g.Skill).Distinct().Order());
     }
 
@@ -103,7 +103,7 @@ public class MaturingTests
         Assert.InRange(got.Count(g => g >= 112), 50, 160);
     }
 
-    // ---- le abilità di Flynn
+    // ---- Flynn's skills
 
     private static readonly Skill Agi = new(3, "agi", 10, 1, Reach.OneFoe, 2, 50, 100, 0, 0) { Whispers = true, Steps = new[] { (Upgrade.Power, 8), (Upgrade.Mp, 3), (Upgrade.Power, 4) } };
 
@@ -127,7 +127,7 @@ public class MaturingTests
     {
         var f = Flynn(3, 4, 5, 6);
         f.Hear(3, 4);
-        Assert.False(f.Hear(9, 4)); // quattro posti, tutti presi
+        Assert.False(f.Hear(9, 4)); // four slots, all taken
         Assert.True(f.Hear(9, 4, 0));
         Assert.Equal(new[] { 9, 4, 5, 6 }, f.Skills);
         Assert.True(f.Hear(3, 4, 1));
@@ -141,13 +141,13 @@ public class MaturingTests
         f.Hear(3, 4);
         var back = Fighter.From(f.Record(), null, _ => null, new Dictionary<int, Passive>());
         Assert.Equal(2, back.RankOf(3));
-        Assert.Equal(1, Fighter.From(f.Record() with { Ranks = null }, null, _ => null, new Dictionary<int, Passive>()).RankOf(3)); // salvataggi di prima
+        Assert.Equal(1, Fighter.From(f.Record() with { Ranks = null }, null, _ => null, new Dictionary<int, Passive>()).RankOf(3)); // older saves
     }
 
     [Fact]
     public void UnDemoneNonHaLivelli() => Assert.Equal(0, Demon(skills: new[] { 3 }).Bonus(Agi, Upgrade.Power));
 
-    /// <summary>0x0033BB94: dal grado migliore in giù, mai ciò che sa o che imparerà da sé; senza caselle vuote, niente.</summary>
+    /// <summary>0x0033BB94: from the best grade down, never what it knows or will learn by itself; without empty slots, nothing.</summary>
     [Fact]
     public void A_new_recruit_may_learn_something_as_good_as_its_best()
     {

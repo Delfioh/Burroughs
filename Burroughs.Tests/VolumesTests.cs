@@ -23,7 +23,7 @@ public class VolumesTests
         Assert.Equal(low with { Effects = 80, Near = 48 }, low.Reset(1));
     }
 
-    /// <summary>Il gioco non lascia uscire dai capi.</summary>
+    /// <summary>The game does not let it go past the ends.</summary>
     [Fact]
     public void ItStopsAtTheEnds()
     {

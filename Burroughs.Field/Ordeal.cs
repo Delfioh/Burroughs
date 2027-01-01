@@ -3,23 +3,23 @@ using System.Numerics;
 
 namespace Burroughs.Field;
 
-/// <summary>Che cosa può fare un pavimento a chi ci cammina: bruciarlo o prenderlo in un laccio.</summary>
+/// <summary>What a floor can do to whoever walks on it: burn them or catch them in a snare.</summary>
 public enum Harm { None, Burn, Snare }
 
 /// <summary>
-/// Quanto manca alla prossima scottatura (0x001FB03C, `+0x15C`). Si paga la prima appena ci si mette piede, poi una ogni 500 unità percorse; fuori dal pavimento
-/// cattivo quel che resta si consuma camminando, quindi chi esce e rientra subito non paga due volte.
+/// How long until the next burn (0x001FB03C, `+0x15C`). The first is paid as soon as you set foot on it, then one every 500 units walked; off the
+/// bad floor what is left is used up by walking, so whoever leaves and comes straight back does not pay twice.
 /// </summary>
 public sealed class Scorch
 {
     private const float Every = 500, EverySlow = 1500, Spared = 100;
-    /// <summary>I primi cento passati a piedi sono gratis: così comincia ogni volta che si apre la mappa (0x001D2B14).</summary>
+    /// <summary>The first hundred walked are free: it starts like this every time the map is opened (0x001D2B14).</summary>
     private float _left = Spared;
 
-    /// <summary>In 5/9 si paga più di rado, ma il 5% invece del 3 (0x001FB088, 0x00272B34).</summary>
+    /// <summary>In 5/9 you pay less often, but 5% instead of 3 (0x001FB088, 0x00272B34).</summary>
     public static bool Slow(int map, int part) => (map, part) == (5, 9);
     public static int Percent(int map, int part) => Slow(map, part) ? 5 : 3;
-    /// <summary>Con che probabilità, su cento, avvelena anche.</summary>
+    /// <summary>With what chance, out of a hundred, it also poisons.</summary>
     public static int Poisons(int map, int part) => Slow(map, part) ? 5 : 15;
 
     public bool Step(bool burning, float moved, bool slow)
@@ -37,21 +37,21 @@ public sealed class Scorch
 }
 
 /// <summary>
-/// Flynn che si scotta (stato 0x20, 0x00272A4C) o che finisce in un laccio (stato 0x1F, 0x00272754), un passo alla volta. Dal laccio ci si libera da soli in 120
-/// passi; con la leva e coi tasti ci si mette meno. Intanto i nemici si muovono e possono raggiungerlo.
+/// Flynn getting burned (state 0x20, 0x00272A4C) or ending up in a snare (state 0x1F, 0x00272754), one step at a time. You get free of the snare on your own in 120
+/// steps; with the stick and the buttons it takes less. Meanwhile the enemies move and can reach you.
 /// </summary>
 public sealed class Ordeal
 {
     private const int Stings = 10, Springs = 20, Holds = 120, Frees = 10;
 
     public Harm Kind { get; }
-    /// <summary>L'animazione di Flynn, e in quanti passi ci si arriva.</summary>
+    /// <summary>Flynn's animation, and in how many steps it is reached.</summary>
     public (int Clip, float Blend) Pose { get; private set; }
-    /// <summary>Il primo passo: si sente, trema la terra, si perdono i PV.</summary>
+    /// <summary>The first step: a sound, the ground shakes, HP is lost.</summary>
     public bool Strikes { get; private set; }
-    /// <summary>I panni, in questo passo.</summary>
+    /// <summary>The clothes, in this step.</summary>
     public bool Rustles { get; private set; }
-    /// <summary>Il laccio si apre adesso.</summary>
+    /// <summary>The snare opens now.</summary>
     public bool Loosens { get; private set; }
     public bool Over { get; private set; }
 
@@ -59,8 +59,8 @@ public sealed class Ordeal
 
     public Ordeal(Harm kind) => Kind = kind;
 
-    /// <param name="stick">La leva.</param>
-    /// <param name="mashed">Uno dei tasti premuto adesso.</param>
+    /// <param name="stick">The stick.</param>
+    /// <param name="mashed">One of the buttons pressed now.</param>
     public void Step(Vector2 stick, bool mashed)
     {
         (Strikes, Rustles, Loosens) = (false, false, false);
@@ -92,8 +92,8 @@ public sealed class Ordeal
     }
 
     /// <summary>
-    /// La leva conta a ogni passo in cui è inclinata di più di mezzo, da qualunque parte tranne dritta in su. Il gioco confronta la direzione con l'ultima, ma l'ultima non
-    /// la scrive mai: resta zero, cioè su (0x002728E4). L'abbiamo lasciato così.
+    /// The stick counts at every step in which it is tilted more than halfway, in any direction except straight up. The game compares the direction with the last one, but never
+    /// writes the last one: it stays zero, that is up (0x002728E4). We left it that way.
     /// </summary>
     private static bool Pulls(Vector2 stick)
     {

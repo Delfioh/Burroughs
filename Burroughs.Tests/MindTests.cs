@@ -24,7 +24,7 @@ public class MindTests
     [Fact]
     public void NumeriCasualiDelGioco()
     {
-        // seme 1: lo stato diventa 0x41C67EA6, i 16 bit alti sono 16838
+        // seed 1: the state becomes 0x41C67EA6, the high 16 bits are 16838
         Assert.Equal(25, new GameRandom(1).UpTo(99));
         Assert.Equal(38, new GameRandom(1).Between(0, 99));
         var r = new GameRandom(7);
@@ -34,7 +34,7 @@ public class MindTests
     [Fact]
     public void LoScriptSaltaEConfronta()
     {
-        // se 40 > 30 dì 1, altrimenti 2: come nel gioco, il primo valore è quello in cima
+        // if 40 > 30 say 1, otherwise 2: as in the game, the first value is the one on top
         var said = new List<int>();
         var commands = new Dictionary<int, NativeCommand> { [5] = new(1, a => { said.Add(a[0]); return a[0] * 10; }) };
         foreach (ushort dice in new ushort[] { 30, 50 })
@@ -45,7 +45,7 @@ public class MindTests
         Assert.Throws<InvalidDataException>(() => new ScriptRunner(Flw0File.Parse(Fake.Flw0("p", new[] { 0 }, (Op.Goto, 0, 0))), commands).Run());
     }
 
-    /// <summary>I rinforzi: lo script dice chi, poi usa l'abilità 141 (GAKI.bf, 0x002F0204).</summary>
+    /// <summary>Reinforcements: the script says who, then uses skill 141 (GAKI.bf, 0x002F0204).</summary>
     [Fact]
     public void ChiamaUnAltro()
     {
@@ -92,15 +92,15 @@ public class MindTests
         field.Turn = 3;
         var ask = new EnemyMind(field, self, _ => null).Commands;
         int Q(int id, params int[] a) => ask[id].Run(a);
-        Assert.Equal((1, 0), (Q(0x152, 40), Q(0x152, 39)));       // ho al massimo il 40% dei PV
+        Assert.Equal((1, 0), (Q(0x152, 40), Q(0x152, 39)));       // I have at most 40% of HP
         Assert.Equal((1, 0, 1), (Q(0x194, 3), Q(0x194, 2), Q(0x195, 3)));
-        Assert.Equal((1, 0), (Q(0x162, 5), Q(0x162, 6)));         // sono avvelenato
+        Assert.Equal((1, 0), (Q(0x162, 5), Q(0x162, 6)));         // I am poisoned
         Assert.Equal((1, 1, 0), (Q(0x23D, 5, 0), Q(0x1B8, 249), Q(0x1B8, 248)));
-        Assert.Equal((1, 0), (Q(0x189, 0, 0), Q(0x189, 0, -1)));  // il debole è il protagonista, che −1 esclude
-        Assert.Equal((1, 0), (Q(0x15B, 5, 0), Q(0x15B, 6, 0)));   // livello medio degli avversari
+        Assert.Equal((1, 0), (Q(0x189, 0, 0), Q(0x189, 0, -1)));  // the weak one is the protagonist, which −1 excludes
+        Assert.Equal((1, 0), (Q(0x15B, 5, 0), Q(0x15B, 6, 0)));   // average level of the opponents
         Q(0x1F9, 3);
         field.Fighters[1].LastSkill = 4;
-        var after = new EnemyMind(field, self, id => id == 4 ? Spell(4, Reach.OneFoe) : null).Commands; // fuoco, elemento 2
+        var after = new EnemyMind(field, self, id => id == 4 ? Spell(4, Reach.OneFoe) : null).Commands; // fire, element 2
         Assert.Equal((1, 0), (after[0x18C].Run(new[] { 2, 0 }), after[0x18C].Run(new[] { 3, 0 })));
         Assert.Equal((1, 0), (Q(0x1F8, 3), Q(0x1F8, 4)));
     }

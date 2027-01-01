@@ -13,7 +13,7 @@ namespace Burroughs.Tests;
 
 public class MazeTests
 {
-    /// <summary>Un ferro di cavallo: si entra in fondo a sinistra, si esce in fondo a destra. Pianta nostra.</summary>
+    /// <summary>A horseshoe: one enters at the far left, leaves at the far right. A layout of ours.</summary>
     private static Maze Horseshoe(string? shapes = null)
     {
         string[] rows = { "#####", "#...#", "#.#.#", "#.#.#", "#####" };
@@ -44,7 +44,7 @@ public class MazeTests
     [Fact]
     public void Every_open_cell_gets_the_piece_its_walls_ask_for()
     {
-        // Il lato 11 (chiuso in fondo) vuole il secondo pezzo girato di tre quarti; tutti gli altri il primo.
+        // Side 11 (closed at the far end) wants the second piece rotated by three quarters; all the others the first.
         var maze = Horseshoe(string.Concat(Enumerable.Range(0, 32).Select(i => i == 11 ? "13" : "00")));
         var pieces = maze.Pieces().ToArray();
         Assert.Equal(7, pieces.Length);
@@ -62,7 +62,7 @@ public class MazeTests
     }
 
     [Theory]
-    [InlineData(500 + 100, 1)] // il muro sta a 40 dal bordo, e Flynn è largo 60
+    [InlineData(500 + 100, 1)] // the wall is 40 from the edge, and Flynn is 60 wide
     [InlineData(1000 - 100, -1)]
     public void A_corridor_stops_Flynn_a_hundred_from_its_edge(float x, float stick)
     {
@@ -122,7 +122,7 @@ public class MazeTests
         Assert.True(fixture.Holds(_ => true));
     }
 
-    /// <summary>Una cosa posata ferma finché c'è; il secondo file di collisioni si aggiunge e si toglie con lei.</summary>
+    /// <summary>A thing placed and still for as long as it is there; the second collision file is added and removed with it.</summary>
     [Fact]
     public void What_the_story_lays_down_stops_Flynn_until_it_is_taken_away()
     {
@@ -147,7 +147,7 @@ public class MazeTests
         Assert.Null((barrier with { Unit = 18 }).Wall);
     }
 
-    /// <summary>Il 5 e l'11 li apre la storia: in fondo c'è una scena, che parte da sola o con A, e non la domanda di sempre.</summary>
+    /// <summary>5 and 11 are opened by the story: at the far end there is a scene, which starts by itself or with A, and not the usual question.</summary>
     [Fact]
     public void Two_mazes_end_in_a_scene()
     {
@@ -178,7 +178,7 @@ public class MazeTests
         }
     }
 
-    /// <summary>Scavati in Pocky col dado messo a mano (0x004651C0): stessa pianta e stessi tre posti.</summary>
+    /// <summary>Dug in the original with the random roll set by hand (0x004651C0): same layout and same three places.</summary>
     [Theory]
     [InlineData(11, 0x1234567u, 9, 7, 9, 1, 7, 5, "0DCA89A8785F0B53")]
     [InlineData(13, 0x2345u, 3, 1, 11, 7, 11, 9, "19581F327D0BE241")]
@@ -187,7 +187,7 @@ public class MazeTests
     [InlineData(9, 0x99u, 1, 7, 1, 1, 3, 7, "81E961500792FC7F")]
     public void The_same_dice_dig_the_same_domain(int size, uint seed, int bx, int bz, int ox, int oz, int cx, int cz, string plan)
     {
-        // Prima viene la direzione, poi una preparazione a vuoto da undici celle (0x001ABAB0, 0x001ABAF0): sei numeri che da noi non si chiedono in quell'ordine.
+        // The direction comes first, then a dry preparation of eleven cells (0x001ABAB0, 0x001ABAF0): six numbers that we do not ask for in that order.
         var dice = new GameRandom(seed);
         int way = dice.UpTo(4), asked = 0;
         for (int i = 0; i < 5; i++) dice.UpTo(1);

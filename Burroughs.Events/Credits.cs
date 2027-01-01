@@ -1,13 +1,13 @@
 namespace Burroughs.Events;
 
 /// <summary>
-/// I titoli di coda: dodici tavole una sotto l'altra che salgono di un punto a passo (0x002CABCC, 0x0030947C). Sulla 3DS passano dallo schermo basso a quello
-/// alto; qui lo schermo è uno, e l'altezza la decide chi disegna.
+/// The end credits: twelve plates one below the other, rising one point per step (0x002CABCC, 0x0030947C). On the 3DS they move from the bottom screen to the
+/// top one; here there is one screen, and whoever draws decides the height.
 /// </summary>
 public sealed class Credits
 {
     public const int Tables = 12;
-    /// <summary>Quanto dura un velo, e quanto si resta sull'ultima riga.</summary>
+    /// <summary>How long a fade lasts, and how long it stays on the last line.</summary>
     public const int Fade = 60, Holds = 165;
 
     public enum Phases { Lighting, Rolling, Holding, Dimming, Gone }
@@ -16,15 +16,15 @@ public sealed class Credits
     private readonly bool _seen;
     private int _since;
 
-    /// <param name="travel">Quanta strada fa la prima tavola prima che l'ultima sia uscita.</param>
-    /// <param name="seen">Se si sono già visti una volta: solo allora un tasto li chiude (bandiera 0x565).</param>
+    /// <param name="travel">How far the first plate goes before the last one has left.</param>
+    /// <param name="seen">Whether they have already been seen once: only then does a button close them (flag 0x565).</param>
     public Credits(float travel, bool seen) => (_travel, _seen) = (travel, seen);
 
     public Phases Phase { get; private set; }
-    /// <summary>Di quanto sono salite.</summary>
+    /// <summary>How far they have risen.</summary>
     public float Risen { get; private set; }
 
-    /// <summary>Da 0, si vede tutto, a 1, buio.</summary>
+    /// <summary>From 0, fully visible, to 1, dark.</summary>
     public float Dark => Phase switch
     {
         Phases.Lighting => 1 - _since / (float)Fade,

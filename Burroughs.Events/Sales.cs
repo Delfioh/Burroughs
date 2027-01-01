@@ -6,8 +6,8 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Le offerte dei negozi (0x00107208, e 0x003C2818 a partita nuova). La giornata ha 24 fasi da un quarto d'ora di gioco (0x001074DC conta i secondi, come il
-/// tempo della partita); a ogni fase ogni reparto tira la sua.
+/// The shops' sales (0x00107208, and 0x003C2818 on a new game). The day has 24 phases of a quarter of an hour of play (0x001074DC counts the seconds, like the
+/// play time); at every phase every department rolls for its own.
 /// </summary>
 public sealed class Sales
 {
@@ -17,13 +17,13 @@ public sealed class Sales
     private struct Slot { public int Percent, Done, Left; }
 
     private readonly Dictionary<(int Shop, bool Goods, int Shelf), Slot> _slots = new();
-    private int _phases = -1; // quante ne sono cominciate, meno una
+    private int _phases = -1; // how many have started, minus one
 
-    /// <summary>Quanto si paga di quel reparto, su cento.</summary>
+    /// <summary>How much is paid in that department, out of a hundred.</summary>
     public int Percent(int shop, bool goods, int shelf) => _slots.TryGetValue((shop, goods, shelf), out var s) && s.Percent != 0 ? s.Percent : 100;
 
-    /// <summary>Porta le offerte a quel secondo di gioco, una fase alla volta.</summary>
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
+    /// <summary>Brings the sales to that second of play, one phase at a time.</summary>
+    /// <param name="upTo">A random number from 0 to the given one, inclusive.</param>
     public void Reach(int seconds, IReadOnlyList<SaleRow> rows, Func<int, bool> flag, Func<int, int> upTo)
     {
         int now = seconds / PhaseSeconds;
@@ -47,7 +47,7 @@ public sealed class Sales
         else if (chance < Grouped) { if (upTo(99) < chance && percent != 0) then = percent; }
         else
         {
-            // Una volta al giorno per gruppo: le probabilità delle fasi già passate si sommano, così all'ultima capita di sicuro.
+            // Once a day per group: the probabilities of the phases already passed add up, so at the last one it happens for sure.
             int group = chance / Grouped, bit = 1 << group - 1;
             if ((slot.Done & bit) == 0)
             {
@@ -55,16 +55,16 @@ public sealed class Sales
                 if (upTo(99) < sum) (then, slot.Done) = (percent, slot.Done | bit);
             }
         }
-        // Finché i negozi di Mikado sono fuori gioco non fanno offerte.
+        // As long as Mikado's shops are out of action they have no sales.
         if (flag(Closed) && !flag(Reopened) && (row.Goods ? row.Shop == Apothecary : row.Shop == Smith)) slot = default;
         else if (slot.Percent == 0 != (then == 0)) (slot.Percent, slot.Left) = (then, lasts);
         _slots[key] = slot;
     }
 
-    /// <summary>Per il salvataggio: le fasi, poi sei numeri per reparto.</summary>
+    /// <summary>For the save: the phases, then six numbers per department.</summary>
     public int[] Record() => _slots.SelectMany(s => new[] { s.Key.Shop, s.Key.Goods ? 1 : 0, s.Key.Shelf, s.Value.Percent, s.Value.Done, s.Value.Left }).Prepend(_phases).ToArray();
 
-    /// <summary>Un salvataggio di prima delle offerte comincia adesso, dalla fase in cui è.</summary>
+    /// <summary>A save from before the sales existed starts now, from the phase it is in.</summary>
     public void Restore(int[]? from, int seconds)
     {
         _slots.Clear();

@@ -11,7 +11,7 @@ public class PictureTests
     {
         var rows = new byte[2 * 168];
         BitConverter.GetBytes((ushort)300).CopyTo(rows, 168 + 0x88);
-        BitConverter.GetBytes((ushort)77).CopyTo(rows, 168 + 0xA6); // la figura piccola: in battaglia non conta
+        BitConverter.GetBytes((ushort)77).CopyTo(rows, 168 + 0xA6); // the small figure: it does not count in battle
         Assert.Equal(new[] { 0, 300 }, GameTables.Pictures(TbcrFile.Parse(Fake.Tbcr((4, new byte[4]), (168, rows)))));
     }
 

@@ -4,10 +4,10 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I battiti, contro ciò che si legge sullo schermo di Pocky passo per passo.</summary>
+/// <summary>The beats, against what is read on the screen of the original step by step.</summary>
 public class BeatsTests
 {
-    /// <summary>Il turno di Walter e la candela, in Pocky: la luce di sotto passo per passo, e dove sta il ritratto.</summary>
+    /// <summary>Walter's turn and the candle, in the original: the light below step by step, and where the portrait is.</summary>
     [Fact]
     public void MentreToccaAllOspiteLoSchermoDiSottoSiSpegne()
     {
@@ -21,7 +21,7 @@ public class BeatsTests
     [Fact]
     public void The_chosen_button_rises_like_on_screen()
     {
-        // Menu del campo in Pocky, dal passo in cui è in basso: di quanti pixel è salito.
+        // Camp menu in the original, from the step where it is at the bottom: by how many pixels it has risen.
         Assert.Equal(new[] { 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1 }, Enumerable.Range(0, 17).Select(Beats.Lift));
         Assert.Equal(Beats.Lift(3), Beats.Lift(3 + 17 * 5));
     }
@@ -60,7 +60,7 @@ public class BeatsTests
     }
 
     [Fact]
-    public void I_tasti_in_fondo_rientrano_dal_basso_e_passano_di_tre()
+    public void The_bottom_buttons_come_back_from_below_and_overshoot_by_three()
     {
         Assert.Equal(new[] { 18, 11, 4, -3, 0, 0 }, Enumerable.Range(0, 6).Select(i => Beats.Keyed(i).Low));
         Assert.Equal(new[] { 0, 0.25f, 0.5f, 0.75f, 1, 1 }, Enumerable.Range(0, 6).Select(i => Beats.Keyed(i).Seen));
@@ -74,7 +74,7 @@ public class BeatsTests
         Assert.Equal((122, null), Beats.Aim(true, 2, false, true, false, 0));
         Assert.Equal((117, 119), Beats.Aim(true, 1, false, false, false, 0));
         Assert.Equal((124, 121), Beats.Aim(true, 4, true, false, false, 0));
-        Assert.Equal((117, 120), Beats.Aim(true, 3, true, false, false, 0)); // chi riflette ferma anche chi perfora
+        Assert.Equal((117, 120), Beats.Aim(true, 3, true, false, false, 0)); // whoever repels also stops whoever pierces
         Assert.Equal((51, null), Beats.Aim(true, 5, false, false, false, 0));
         Assert.Equal((52, null), Beats.Aim(true, 0, false, false, true, 0));
         Assert.Equal(new[] { 0f, 0, 1.5f, 3, 1.5f, 0 }, new[] { 0, 4, 14, 24, 34, 44 }.Select(Beats.Sway));
@@ -83,7 +83,7 @@ public class BeatsTests
     [Fact]
     public void The_smirk_darkens_arrives_bursts_and_ends_up_as_a_sign()
     {
-        // Misurato in Pocky passo per passo sul primo riquadro.
+        // Measured in the original step by step on the first panel.
         Assert.Equal((0.125f, 1f), (SmirkMark.Dark(1), SmirkMark.Dark(8)));
         Assert.Equal(new[] { 0, 3.25f, 2.5f, 1.75f, 1, 1 }, new[] { 8, 9, 10, 11, 12, 40 }.Select(s => SmirkMark.Word(s, false).Scale));
         Assert.Equal((1.125f, 0.25f), (SmirkMark.Burst(17, false).Scale, SmirkMark.Burst(17, false).Light));
@@ -94,7 +94,7 @@ public class BeatsTests
         Assert.True(SmirkMark.Signed(44));
         Assert.Equal(0, SmirkMark.Glow(46));
         Assert.Equal(new[] { 0.4f, 1, 0.4f }, new[] { 47, 62, 77 }.Select(s => (float)System.Math.Round(SmirkMark.Glow(s), 3)));
-        // Un nemico comincia dalla scritta, senza il buio.
+        // An enemy starts from the words, without the dark.
         Assert.Equal(3.25f, SmirkMark.Word(1, true).Scale);
         Assert.Equal(0, SmirkMark.Word(SmirkMark.Over, true).Light);
         Assert.Equal(new[] { 0, 0, 1, 0 }, new[] { 0, 23, 24, 48 }.Select(s => SmirkMark.Shift(s, 2)));
@@ -118,7 +118,7 @@ public class BeatsTests
         Assert.Equal((0f, 80, 0f), (EffectsMotion.Aside(0), EffectsMotion.Rise(0), EffectsMotion.In(0)));
         Assert.Equal((1f, 60), (EffectsMotion.Aside(5), EffectsMotion.Rise(6)));
         Assert.Equal((1f, 0, 1f), (EffectsMotion.Dark(9), EffectsMotion.Rise(9), EffectsMotion.In(13)));
-        Assert.Equal(new[] { 30, 24, 0 }, new[] { 5, 6, 13 }.Select(s => (int)EffectsMotion.Slide(s))); // in Pocky il primo passo in cui si vede è 24 pixel a destra
+        Assert.Equal(new[] { 30, 24, 0 }, new[] { 5, 6, 13 }.Select(s => (int)EffectsMotion.Slide(s))); // in the original the first step where it is visible is 24 pixels to the right
         Assert.Equal((1f, 0f), (EffectsMotion.Out(0), EffectsMotion.Out(EffectsMotion.Goes)));
     }
 
@@ -144,7 +144,7 @@ public class BeatsTests
     [Fact]
     public void The_battle_strip_comes_in_from_the_right_one_button_at_a_time()
     {
-        // Misurato in Pocky passo per passo: quando il primo pulsante e' a 130, il secondo e' a 170 e il quarto non si vede.
+        // Measured in the original step by step: when the first button is at 130, the second is at 170 and the fourth is not visible.
         Assert.Equal(new[] { 130, 170, 215, 265, 320 }, Enumerable.Range(0, 5).Select(i => Beats.Enters(5, i)));
         Assert.Equal(16, Beats.Entered(6));
         Assert.All(Enumerable.Range(0, 6), i => Assert.Equal(0, Beats.Enters(Beats.Entered(6), i)));
@@ -154,7 +154,7 @@ public class BeatsTests
     [Fact]
     public void A_turn_icon_grows_flashes_and_then_shows_its_figure()
     {
-        // Misurato in Pocky e letto nelle tabelle di 0x00206204: rombo in quattro passi, bagliore dal terzo, figurina dal quinto, ferma finché c'è l'alone.
+        // Measured in the original and read in the tables of 0x00206204: diamond in four steps, glow from the third, small figure from the fifth, still while the halo lasts.
         Assert.Equal(new[] { 0, 0.25f, 0.5f, 0.75f, 1, 1 }, Enumerable.Range(0, 6).Select(a => Beats.IconEnters(a).Rhomb));
         Assert.Equal(new[] { 0, 0.5f, 1, 1 }, Enumerable.Range(2, 4).Select(a => Beats.IconEnters(a).Glow));
         Assert.Equal((false, true), (Beats.IconEnters(4).Figure, Beats.IconEnters(5).Figure));
@@ -168,7 +168,7 @@ public class BeatsTests
     [Fact]
     public void A_fallen_demon_fades_and_leaves_an_empty_seat()
     {
-        // Misurato in Pocky: dalla croce il riquadro svanisce in venti passi, poi compare EMPTY.
+        // Measured in the original: from the d-pad the panel fades in twenty steps, then EMPTY appears.
         Assert.Equal(new[] { 1, 0.5f, 0 }, new[] { 0, 10, 20 }.Select(Beats.Fallen));
         Assert.Equal(new[] { 0f, 0, 1 }, new[] { 0, 20, 25 }.Select(Beats.Emptied));
     }
@@ -176,7 +176,7 @@ public class BeatsTests
     [Fact]
     public void Who_leaves_a_seat_goes_down_and_who_comes_climbs_up()
     {
-        // Misurato in Pocky con Swap: sei passi, un settimo del riquadro l'uno.
+        // Measured in the original with Swap: six steps, one seventh of the panel each.
         Assert.Equal((0f, 1f), Beats.SeatDown(-1));
         Assert.Equal((1 / 7f, 1f), Beats.SeatDown(0));
         Assert.Equal((6 / 7f, 0.1f), Beats.SeatDown(5));

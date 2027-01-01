@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Oggetti ed equipaggiamento. Righe e pezzi sono inventati; le regole sono quelle misurate nel gioco.</summary>
+/// <summary>Items and equipment. Rows and pieces are made up; the rules are those measured in the game.</summary>
 public class ItemsTests
 {
     private static readonly Item Plain = new(1, "prova", 0, 0, 0, 0, 0, 0, false, true, false, 50, 100);
@@ -25,10 +25,10 @@ public class ItemsTests
 
     [Theory]
     [InlineData(50, 0, 50, 0)]
-    [InlineData(500, 0, 500, 0)] // mai oltre il massimo, ma il numero lo dice intero (misurato in Pocky)
-    [InlineData(50, 25, 50, 0)] // con la percentuale la quantità fissa non conta
+    [InlineData(500, 0, 500, 0)] // never beyond the maximum, but the number states it whole (measured in the original)
+    [InlineData(50, 25, 50, 0)] // with the percentage the fixed amount does not count
     [InlineData(0, 100, 200, 0)]
-    [InlineData(50, 0, 1, 1 << 3)] // con lo stato 3 un punto solo
+    [InlineData(50, 0, 1, 1 << 3)] // with ailment 3 a single point
     public void QuantoCura(int hp, int percent, int told, int ailments)
     {
         var f = One();
@@ -41,7 +41,7 @@ public class ItemsTests
     public void ITuoiPmTornano()
     {
         var f = One();
-        Assert.Equal(24, Rules().Use(f, Plain with { MpPercent = 25 }, null, new[] { f }).Hits[0].Mp); // 24,75
+        Assert.Equal(24, Rules().Use(f, Plain with { MpPercent = 25 }, null, new[] { f }).Hits[0].Mp); // 24.75
         Assert.Equal(29, f.Mp);
     }
 
@@ -89,7 +89,7 @@ public class ItemsTests
         Assert.Equal(5, who.Mp);
     }
 
-    /// <summary>51 + 31 = 82, più il 10% = 90,2. Un aumento non va mai perso del tutto.</summary>
+    /// <summary>51 + 31 = 82, plus 10% = 90.2. An increase is never completely lost.</summary>
     [Theory]
     [InlineData(51, 31, 10, 90)]
     [InlineData(5, 0, 10, 6)]
@@ -109,11 +109,11 @@ public class ItemsTests
         var body = Piece(GearKind.Body, 0, 0, 0, (2, 2, 50), (3, 2, 25), (4, 5, 0), (5, 1, 0));
         var ring = Piece(GearKind.Accessory, 0, 0, 0, (2, 5, -50), (4, 2, 50), (5, 5, 0));
         var both = Worn(body, ring);
-        Assert.Equal(new Resistance(5, 50), both[2]);  // la debolezza cede
-        Assert.Equal(new Resistance(2, 125), both[3]); // ma non a chi non dice niente
-        Assert.Equal(new Resistance(5, 100), both[4]); // e non scaccia una resistenza
+        Assert.Equal(new Resistance(5, 50), both[2]);  // the weakness gives way
+        Assert.Equal(new Resistance(2, 125), both[3]); // but not to one that says nothing
+        Assert.Equal(new Resistance(5, 100), both[4]); // and it does not drive out a resistance
         Assert.Equal(new Resistance(1, 100), both[5]);
-        Assert.Equal(new Resistance(1, 100), both[6]); // la Luce al protagonista non fa niente
+        Assert.Equal(new Resistance(1, 100), both[6]); // Light does nothing to the protagonist
         Assert.Equal(2, Worn(Piece(GearKind.Body, 0, 0, 0, (6, 2, 0)))[6].Kind);
     }
 
@@ -125,7 +125,7 @@ public class ItemsTests
         Fighter Learn(bool enemy) => new Fighter { Enemy = enemy, Skills = new[] { 5 }, Resistances = table }.Knowing(known);
         Assert.Equal(new Resistance(5, 150), Learn(false).Resistances[3]);
         Assert.Equal(new Resistance(1, 150), Learn(false).Resistances[12]);
-        Assert.Equal(new Resistance(2, 150), Learn(false).Resistances[9]); // questa protezione il gioco non la scrive
+        Assert.Equal(new Resistance(2, 150), Learn(false).Resistances[9]); // the game does not write this protection
         Assert.Equal(new Resistance(2, 150), Learn(true).Resistances[3]);
         Assert.Equal(new Resistance(2, 150), table[3]);
     }
@@ -137,7 +137,7 @@ public class ItemsTests
         var bullets = Piece(GearKind.Bullets) with { Strike = new Strike(2, 1, 1, 90, 100, 12) { Ailment = 7, AilmentChance = 20, Critical = 4 } };
         Assert.Equal(new Strike(2, 2, 3, 90, 100, 42) { Ailment = 7, AilmentChance = 20, Critical = 4, Gun = true }, gun.With(bullets));
         Assert.Equal(gun.Strike, gun.With(null));
-        // la Destrezza conta anche se il colpo è di fuoco: (30 + 60) / 3 = 30
+        // Dexterity counts even if the hit is fire: (30 + 60) / 3 = 30
         var who = new Fighter { Hp = 1, MaxHp = 1, Stats = new[] { 1, 60, 1, 99, 1 }, Strike = new Strike(0, 1, 1, 200, 100, 0), Gun = new Strike(2, 1, 1, 200, 100, 30) { Gun = true } };
         var target = One(true);
         target.Hp = target.MaxHp;
@@ -193,7 +193,7 @@ public class ItemsTests
         var hit = new Skill(2, "colpo", 0, kind, Reach.OneFoe, element, 10, 200, 0, 0);
         var got = Rules(5).Perform(One(), hit, new[] { target }).Hits[0].Outcome;
         Assert.True(got == outcome || outcome == Outcome.Normal && got is Outcome.Critical, got.ToString());
-        Assert.Equal(ward == Ward.Tetraja && element == 2, target.Tetraja); // si consuma quando serve
+        Assert.Equal(ward == Ward.Tetraja && element == 2, target.Tetraja); // it is used up when needed
     }
 
     [Fact]

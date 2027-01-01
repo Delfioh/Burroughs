@@ -21,11 +21,11 @@ public class StagingTests
             BitConverter.GetBytes(place).CopyTo(row, slot * 0x16 + 18);
         }
         BitConverter.GetBytes((short)hit).CopyTo(row, 0x190);
-        new byte[] { 9, 0, 2, 2, 7, 0, 0, 0, 0x13, 21, 1, 2 }.CopyTo(row, 0x160); // si avvicina di 7 in due passi; il 0x13 non si sa
+        new byte[] { 9, 0, 2, 2, 7, 0, 0, 0, 0x13, 21, 1, 2 }.CopyTo(row, 0x160); // it gets 7 closer in two steps; what 0x13 does is not known
         return row;
     }
 
-    /// <summary>39 pezzi, come nel gioco: nel primo l'abilità, nell'ultimo gli attacchi semplici.</summary>
+    /// <summary>39 pieces, as in the game: the skill in the first, the plain attacks in the last.</summary>
     private static byte[] Data()
     {
         byte[] spell = Fake.Tbcr((0x19C, Row(24, (1, "cam_zoom", 2, 11), (4, "fuoco_c", 20, 3), (5, "NOT_EFT", 24, 0)).Concat(Row(25, (4, "fuoco", 21, 5), (5, "PANEL", 23, 1))).ToArray()));
@@ -42,14 +42,14 @@ public class StagingTests
     private static byte[] Program()
     {
         var code = new byte[0x33DC0C];
-        new byte[] { 70, 0, 7, 0, 140, 7, 210, 0, 0 }.CopyTo(code, 0x33DB58); // i primi tre colori
-        BitConverter.GetBytes((short)3).CopyTo(code, 0x335EA0 + 28 * 2); // il terzo suono di caduta, quello del ghiaccio
+        new byte[] { 70, 0, 7, 0, 140, 7, 210, 0, 0 }.CopyTo(code, 0x33DB58); // the first three colors
+        BitConverter.GetBytes((short)3).CopyTo(code, 0x335EA0 + 28 * 2); // the third falling sound, the ice one
         BitConverter.GetBytes(0x100018A).CopyTo(code, 0x335EA0 + 28 * 2 + 4);
         BitConverter.GetBytes(0.6f).CopyTo(code, 0x339960 + 12 * 3);
         BitConverter.GetBytes(0.9f).CopyTo(code, 0x339960 + 12 * 3 + 4);
         new byte[] { 12, 0, 17, 0 }.CopyTo(code, 0x339960 + 12 * 3 + 8);
         void Text(int at, string s) => Encoding.ASCII.GetBytes(s).CopyTo(code, at - 0x100000);
-        Text(0x439D22, "fiamma"); // tabella 0, riga 0
+        Text(0x439D22, "fiamma"); // table 0, row 0
         Text(0x436028, "fuoco_c");
         int[] sounds = { 0x1000111, 5, 0x1000222, 10, 0 };
         for (int i = 0; i < 5; i++) BitConverter.GetBytes(sounds[i]).CopyTo(code, 0x336028 + 16 + i * 4);
@@ -93,12 +93,12 @@ public class StagingTests
         var book = StagingBook.Load(new StringReader(text.ToString()));
         var s = book.Of("fiamma", false)!;
         Assert.Equal(new StagedFall(31, 0, 0), s.Falls);
-        Assert.Equal(new StagedFall(20, 1, 6), s.Crumbles); // non lo dice: con l'ultimo effetto
+        Assert.Equal(new StagedFall(20, 1, 6), s.Crumbles); // it does not say: with the last effect
         Assert.Equal(new[] { new StagedFilter(4, 9, true), new StagedFilter(0, 38, false) }, s.Filters);
         Assert.Equal((8, "fuoco_c", 20), (s.Every, s.Effects.Single().File, s.Lights));
         Assert.Equal((24, 21), (s.Hit, s.Words));
-        Assert.Equal((0, 16), (s.NumberWaits(false, 6, 0), s.NumberWaits(false, 6, 2))); // uno alla volta: conta solo quanti ne ha già presi
-        Assert.Equal((8, 14), (s.NumberWaits(true, 0, 2), s.NumberWaits(true, 6, 0))); // con le attese del modo 1 si aspetta il proprio turno
+        Assert.Equal((0, 16), (s.NumberWaits(false, 6, 0), s.NumberWaits(false, 6, 2))); // one at a time: only how many it has already taken counts
+        Assert.Equal((8, 14), (s.NumberWaits(true, 0, 2), s.NumberWaits(true, 6, 0))); // with the waits of mode 1 one waits for one's turn
         Assert.Equal(new StagedEffect("schizzi", 37, EffectPlace.Camera), s.Spills.Single());
         Assert.Equal(new DeathLook(0.6f, 0.9f, 12, 17, 0x18A), book.DeathOf(3));
         Assert.Equal(book.DeathOf(0), book.DeathOf(99));
@@ -112,7 +112,7 @@ public class StagingTests
         while (!ice.Over) { ice.Step(); seen.Add(ice.Alpha); }
         Assert.Equal(2 + 13 + 4, seen.Count);
         Assert.Equal(new[] { 0.5f, 0.5f }, seen.Take(2));
-        Assert.Equal(new[] { 0.5f, 0.25f, 0, 0, 0, 0 }, seen.TakeLast(6)); // esce a quarti, ma pieno non era: gli ultimi passi sono già a zero
+        Assert.Equal(new[] { 0.5f, 0.25f, 0, 0, 0, 0 }, seen.TakeLast(6)); // it goes out in quarters, but it was not full: the last steps are already at zero
         Assert.Equal((24, true), (ice.Sheets().Single().Triangles.Length, ice.Sheets().Single().Mirrored));
 
         var cut = new ScreenFilter(8, new Random(1));
@@ -125,7 +125,7 @@ public class StagingTests
         var first = bolts.Sheets().Single().Triangles.Select(p => p.At).ToArray();
         for (int i = 0; i < 5; i++) bolts.Step();
         var then = bolts.Sheets().Single().Triangles.Select(p => p.At).ToArray();
-        Assert.Equal(first[..6], then[..6]); // il secondo salta al quinto passo, il primo solo al ventunesimo
+        Assert.Equal(first[..6], then[..6]); // the second jumps at the fifth step, the first only at the twenty-first
         Assert.NotEqual(first[6..], then[6..]);
         for (int i = 0; i < ScreenFilter.Count; i++) Assert.NotEmpty(new ScreenFilter(i, new Random(1)).Sheets());
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScreenFilter(11, new Random(1)));
@@ -152,7 +152,7 @@ public class StagingTests
         var random = By(5, 0);
         Assert.Equal((0, 33), (random[0], random[5]));
         Assert.Equal(new[] { 0, 6, 13, 20, 26, 33 }, random.Order());
-        Assert.Equal(new[] { 0 }, By(1, 6, false, 4)); // da solo non aspetta nessuno
+        Assert.Equal(new[] { 0 }, By(1, 6, false, 4)); // alone it waits for nobody
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class StagingTests
     {
         var move = Kept().Of("fiamma", false)!.Camera.Single();
         Assert.Equal(new CameraMove(CameraMoveKind.Closer, 0, 2, 2, 7), move);
-        Assert.Equal(new[] { 0, 0.2929f, 1, 1 }, new[] { 0f, 1, 2, 9 }.Select(t => MathF.Round(move.PartAt(t), 4))); // 44,4497 e 39,5 in Pocky
+        Assert.Equal(new[] { 0, 0.2929f, 1, 1 }, new[] { 0f, 1, 2, 9 }.Select(t => MathF.Round(move.PartAt(t), 4))); // 44.4497 and 39.5 in the original
     }
 
     [Fact]
@@ -172,11 +172,11 @@ public class StagingTests
         var up = new CameraMove(CameraMoveKind.Gazes, 10, 5, 0, 2);
         Assert.Equal(new Vector3(0, 0, -44.5f), At(9, up).To);
         Assert.Equal(new Vector3(0, 9, -44.5f), At(12.5f, up).To);
-        Assert.Equal(new Vector3(0, 2, -44.5f), At(40, up, new CameraMove(CameraMoveKind.Gazes, 20, 5, 0, 3)).To); // da dov'era, a una riga della tabella
+        Assert.Equal(new Vector3(0, 2, -44.5f), At(40, up, new CameraMove(CameraMoveKind.Gazes, 20, 5, 0, 3)).To); // from where it was, to one row of the table
         var near = At(40, new CameraMove(CameraMoveKind.Closer, 0, 5, 0, 4), up);
-        Assert.Equal((40.5f, new Vector3(0, 18, -44.5f)), (near.At.Z, near.To)); // chi avanza si porta dietro il punto guardato
+        Assert.Equal((40.5f, new Vector3(0, 18, -44.5f)), (near.At.Z, near.To)); // whoever moves forward takes the looked-at point along
 
-        // il fiato: ci si volta a sinistra, poi si spazza verso destra
+        // the breathing: one turns to the left, then sweeps to the right
         var turn = new CameraMove(CameraMoveKind.Turns, 6, 3, 2, 0, 60);
         var left = At(9, turn);
         Assert.Equal((eye.Position, -5.52f, -44.16f), (left.At, MathF.Round(left.To.X, 2), MathF.Round(left.To.Z, 2)));
@@ -194,11 +194,11 @@ public class StagingTests
             var at = eye.During(new[] { near, centre }, step, new CameraAim(chest, row, horde), 1, drift).At;
             return (MathF.Round(at.X, 2), MathF.Round(at.Y, 2), MathF.Round(at.Z, 2));
         }
-        Assert.Equal((0, 10.76f, 46.5f), At(new(0, 10.76f, 2), default, step: 0)); // misurato in Pocky sul Centaur
+        Assert.Equal((0, 10.76f, 46.5f), At(new(0, 10.76f, 2), default, step: 0)); // measured in the original on the Centaur
         Assert.Equal((0, 10.76f, 39.5f), At(new(0, 10.76f, 2), default));
-        Assert.Equal((0, 43.5f, 39.5f), At(new(0, 43.5f, 2), new(0, 35, 0))); // la spinta dell'incontro c'è già: non si somma al petto
-        Assert.Equal((5, 9, 40), At(new(5, 9, 17), default, 1)); // fila davanti: si avanza di 3,5 soltanto, e la profondità è quella dello sguardo
-        Assert.Equal((5, 9, 38), At(new(5, 9, -18), default, 2)); // in fondo: si arretra, fino a 76
+        Assert.Equal((0, 43.5f, 39.5f), At(new(0, 43.5f, 2), new(0, 35, 0))); // the push of the encounter is already there: it is not added to the chest
+        Assert.Equal((5, 9, 40), At(new(5, 9, 17), default, 1)); // front row: one advances by only 3.5, and the depth is that of the gaze
+        Assert.Equal((5, 9, 38), At(new(5, 9, -18), default, 2)); // at the back: one moves back, up to 76
         Assert.Equal((0, 9, 43.5f), At(new(5, 9, 2), default, 0, true));
     }
 
@@ -213,11 +213,11 @@ public class StagingTests
             return (at.X, MathF.Round(at.Y, 2), at.Z, Math.Round(Math.Asin(to.X) * 180 / Math.PI, 1), Math.Round(Math.Asin(-to.Y) * 180 / Math.PI, 1));
         }
         Assert.Equal((0, 6.3f, 44.5f, 0, 0), From(-1, 2));
-        Assert.Equal((-12, 6.3f, 44.5f, 13.6, 0), From(0, 0)); // Flynn; i tre che seguono misurati in Pocky con Mokoi, Napaea e Centaur
+        Assert.Equal((-12, 6.3f, 44.5f, 13.6, 0), From(0, 0)); // Flynn; the three that follow were measured in the original with Mokoi, Napaea and Centaur
         Assert.Equal((-6, 6.3f, 44.5f, 6.9, 0), From(1, 0));
         Assert.Equal((6, 9.3f, 44.5f, -6.9, 3.4), From(2, 2));
         Assert.Equal((12, 9.3f, 44.5f, -13.6, 3.4), From(3, 2));
-        Assert.Equal(2.8f, From(1, 1).Item2); // un piccolo guarda da più in basso
+        Assert.Equal(2.8f, From(1, 1).Item2); // a small one looks from lower down
         Assert.Equal(0, BattleCamera.Leaves(new[] { new CameraMove(CameraMoveKind.Closer, 0, 2, 0, 7), new CameraMove(CameraMoveKind.Centers, 0, 0, 0, 0) }, 0));
         Assert.Equal(1, BattleCamera.Leaves(new[] { new CameraMove(CameraMoveKind.Closer, 0, 2, 0, 7) }, 9));
     }
@@ -229,7 +229,7 @@ public class StagingTests
         Assert.Equal(14, book.Of(Strike.Plain, false)!.Hit);
         Assert.Equal(15, book.Of(Strike.Plain with { Reach = Reach.AllFoes }, false)!.Hit);
         Assert.Equal(19, book.Of(Strike.Plain with { Reach = Reach.RandomFoes, Style = 1 }, false)!.Hit);
-        Assert.Equal(14, book.Of(Strike.Plain with { Style = 9 }, false)!.Hit); // riga che non c'è: vale la prima
+        Assert.Equal(14, book.Of(Strike.Plain with { Style = 9 }, false)!.Hit); // a row that does not exist: the first one counts
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class StagingTests
         Assert.Equal(new SeatFlash(23, 1), book.Of("fiamma", true)!.Flash);
         Assert.Null(book.Of("fiamma", false)!.Flash);
         Assert.Equal(new[] { (70, 0, 7), (60, 20, 7), (0, 140, 7), (30, 120, 6), (210, 0, 0), (30, 0, 0), (0, 0, 0) }, new[] { 0, 1, 7, 8, 14, 20, 21 }.Select(s => book.FlashAt(1, s)));
-        Assert.Equal((0, 0, 0), book.FlashAt(3, 5)); // riga vuota
+        Assert.Equal((0, 0, 0), book.FlashAt(3, 5)); // empty row
     }
 
     [Fact]

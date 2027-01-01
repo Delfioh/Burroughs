@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>L'ospite: chi può colpirlo, quando agisce, che cosa succede se cade.</summary>
+/// <summary>The partner: who can hit it, when it acts, what happens if it falls.</summary>
 public class GuestTests
 {
     private static Fighter One(bool enemy = false, bool guest = false) => new() { Enemy = enemy, Guest = guest, Icons = guest ? 0 : 1, Hp = 500, MaxHp = 500, Stats = new[] { 8, 8, 8, 8, 0 } };
@@ -35,7 +35,7 @@ public class GuestTests
         Assert.Equal((5, 1, 2, 90, 100, 12), (g.Strike.Element, g.Strike.MinHits, g.Strike.MaxHits, g.Strike.Accuracy, g.Strike.Percent, g.Strike.Power));
         Assert.Null(GuestSheet.Find(file, 4, 8));
         var last = TbcrFile.Parse(Fake.Tbcr((0x54, empty), (0x54, empty), (0x54, empty), (0x54, row), (0x54, row)));
-        Assert.Equal((124, 124), (GuestSheet.Find(last, GuestSheet.Lucifer, 80)!.Hp, GuestSheet.Find(last, GuestSheet.Merkabah, 12)!.Hp)); // una riga sola, a ogni livello
+        Assert.Equal((124, 124), (GuestSheet.Find(last, GuestSheet.Lucifer, 80)!.Hp, GuestSheet.Find(last, GuestSheet.Merkabah, 12)!.Hp)); // a single row, at every level
         Assert.True(Fighter.From(g, "Prova") is { Guest: true, Icons: 0, Enemy: false });
     }
 

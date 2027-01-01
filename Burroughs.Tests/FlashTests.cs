@@ -28,7 +28,7 @@ public class FlashTests
         void I(int at, int v) => BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(at), v);
         void F(int at, float v) => BinaryPrimitives.WriteSingleLittleEndian(file.AsSpan(at), v);
         I(0x80, 2); I(0x88, 0x90);
-        F(0, 5); F(8, -15); // lo spostamento di tutto il lampo
+        F(0, 5); F(8, -15); // the offset of the whole flash
         for (int n = 0; n < 2; n++)
         {
             int o = 0x90 + 192 * n, p = 0x90 + 2 * 192 + 0x60 * n;
@@ -37,13 +37,13 @@ public class FlashTests
         }
         int first = 0x90 + 2 * 192;
         I(first + 0x20, 0x50); I(first + 0x24, 4); I(first + 0x50, 3);
-        I(0x90 + 192 + 0x98, 2); // il secondo usa l'immagine del primo
+        I(0x90 + 192 + 0x98, 2); // the second uses the image of the first
         var all = FlashFile.Read(file);
         Assert.Equal(new[] { (FlashKind.Board, "T-BOARD", 7, 3), (FlashKind.Board, "T-BOARD", 8, 3) }, all.Select(n => (n.Kind, n.Name, n.Start, n.Picture)));
         Assert.Equal(new Vector3(7, 20, -15), all[0].Place(Vector3.UnitX));
     }
 
-    /// <summary>0x00269768: fino alla tappa va verso quella, poi verso la fine.</summary>
+    /// <summary>0x00269768: up to the stage it goes toward that, then toward the end.</summary>
     [Fact]
     public void Values_walk_through_their_stops()
     {
@@ -52,7 +52,7 @@ public class FlashTests
         Assert.Equal(3f, new FlashSpan(1, 5, Array.Empty<(float, float)>()).Now(10, 20));
     }
 
-    /// <summary>0x00303AC8: si allarga rallentando, fermo quando la spinta è finita; al contrario col tipo 1.</summary>
+    /// <summary>0x00303AC8: it widens while slowing down, still once the push is over; the other way round with type 1.</summary>
     [Theory]
     [InlineData(0, 0, 10f)]
     [InlineData(1, 90, 10f)]
@@ -64,7 +64,7 @@ public class FlashTests
         var far = flash.Patches[0].Points.Select(p => p.At.Length()).ToArray();
         Assert.Equal((inner, inner + 86), (MathF.Round(far.Min(), 2), MathF.Round(far.Max(), 2)));
         Assert.Equal(8 * 3 * 6, far.Length);
-        // A metà la spinta è finita: 3 * 30 - 0,1 * 30² / 2.
+        // Halfway the push is over: 3 * 30 - 0.1 * 30² / 2.
         flash = new Flash(new[] { ring }, Vector3.Zero, () => 0);
         for (int i = 0; i <= 45; i++) flash.Step();
         Assert.Equal(55, flash.Patches[0].Points.Min(p => p.At.Length()), 2);
@@ -77,14 +77,14 @@ public class FlashTests
         var flash = new Flash(new[] { screen }, Vector3.Zero, () => 0);
         var seen = Enumerable.Range(0, 11).Select(_ => { flash.Step(); return flash.Discs[0]; }).ToArray();
         Assert.Equal(new[] { 0, 0.2f, 0.4f, 0.6f, 0.8f, 1, 0.8f, 0.6f, 0.4f, 0.2f, 0 }, seen.Select(d => MathF.Round(d.Colour.W, 1)));
-        // Un disco che si allarga, non un velo (0x001F6704).
+        // A disc that widens, not a veil (0x001F6704).
         Assert.Equal((200f, 300f, 400f), (seen[0].Radius, seen[5].Radius, seen[10].Radius));
         Assert.False(flash.Over);
         flash.Step();
         Assert.True(flash.Over);
     }
 
-    /// <summary>0x0025CB28: chi si volta mostra la faccia, qualunque verso abbia nel file; la sua destra resta in piano.</summary>
+    /// <summary>0x0025CB28: whoever turns shows its face, whatever direction it has in the file; its right stays level.</summary>
     [Theory]
     [InlineData(0, 0, 100)]
     [InlineData(60, 80, -30)]
@@ -110,7 +110,7 @@ public class FlashTests
         Assert.All(points.Where(p => p.Uv.X is 0 or 1), p => Assert.Equal(0, p.Colour.W));
         float Seen(float v) => points.Where(p => MathF.Abs(p.Uv.Y - points.Min(q => q.Uv.Y) - v) < 0.01f).Max(p => p.Colour.W);
         Assert.Equal(new[] { 0, 0.5f, 1, 1, 0.5f, 0 }, new[] { 0, 0.25f, 0.5f, 1.5f, 1.75f, 2 }.Select(Seen));
-        // Larghi 40 in tutto, a cento dal centro.
+        // 40 wide in all, a hundred from the center.
         Assert.Equal(MathF.Sqrt(100 * 100 + 20 * 20), points.Max(p => p.At.Length()), 1);
     }
 
@@ -131,13 +131,13 @@ public class FlashTests
         (0x1C + 0x20, 1), (0x1C + 0x24, 1), (0x1C + 0x30, 0xFFFFFF), (0x1C + 0x34, 0xFFFFFF), (0x1C + 0x50, 255), (0x1C + 0x54, 1), (0x1C + 0x5C, 1f), (0x1C + 0x64, 2f), (0x1C + 0x68, 2f),
         (0x1C + 0xB8, 20), (0x1C + 0xC0, deep), (0x1C + 0xC8, 10f), (0x1C + 0xD0, 50f));
 
-    /// <summary>Misurato in Pocky: la testa è larga misura per posti diviso 7, fino a otto posti, e la punta arriva a 1,7 larghezze.</summary>
+    /// <summary>Measured in the original: the head is as wide as size times seats divided by 7, up to eight seats, and the tip reaches 1.7 widths.</summary>
     [Fact]
     public void A_wake_grows_to_eight_steps_and_ends_in_a_drop()
     {
         var wake = new Wake(Wake(), new Random(3).NextSingle);
         FlashPoint[] Now() { var all = new System.Collections.Generic.List<FlashPoint>(); wake.Step(all); return all.ToArray(); }
-        Assert.Empty(Now()); // appena nata non conta
+        Assert.Empty(Now()); // just born, it does not count
         Assert.Empty(Now());
         Assert.Equal((2 - 1) * 12 + 18, Now().Length);
         FlashPoint[] last = Array.Empty<FlashPoint>();
@@ -150,7 +150,7 @@ public class FlashTests
         Assert.Equal(0, last[1].Colour.W);
     }
 
-    /// <summary>P-SPHRE (0x002E5C18): il raggio cresce per tutta la vita, su un cerchio di una sfera.</summary>
+    /// <summary>P-SPHRE (0x002E5C18): the radius grows for the whole life, on a circle of a sphere.</summary>
     [Fact]
     public void Orbiting_grains_stay_on_a_growing_sphere()
     {
@@ -159,7 +159,7 @@ public class FlashTests
         for (int i = 0; i <= 10; i++) { plume.Step(); Assert.Equal(10 + 2 * i, (plume.Seen[0].At - new Vector3(1, 2, 3)).Length(), 2); }
     }
 
-    /// <summary>Le parti si coprono nell'ordine del file, e guardano la profondità solo se il loro Z TEST lo dice.</summary>
+    /// <summary>The parts cover each other in the order of the file, and look at depth only if their Z TEST says so.</summary>
     [Fact]
     public void Parts_keep_their_place_and_their_depth()
     {
@@ -170,7 +170,7 @@ public class FlashTests
         Assert.Equal(2, flash.Parts);
     }
 
-    /// <summary>0x002F9914: una punta per spicchio, dal bordo della prima fascia verso il centro, lunga in proporzione a quanto è passato.</summary>
+    /// <summary>0x002F9914: one tip per wedge, from the edge of the first band toward the center, long in proportion to how much has passed.</summary>
     [Fact]
     public void A_crown_points_inwards_and_grows()
     {
@@ -184,7 +184,7 @@ public class FlashTests
         Assert.Equal(12, flash.Patches[0].Points[6 * 18 + 1].At.Length(), 3);
     }
 
-    /// <summary>0x001F7768: una tavola è grande quanto dice il file per il lato dell'immagine diviso 32.</summary>
+    /// <summary>0x001F7768: a board is as large as the file says times the side of the image divided by 32.</summary>
     [Fact]
     public void Boards_grow_with_their_picture()
     {

@@ -9,10 +9,10 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Quello che gli script comandano sullo schermo, con programmi e battute inventati.</summary>
+/// <summary>What the scripts command on the screen, with made-up programs and lines.</summary>
 public class EventStageTests
 {
-    /// <summary>Un comando che il gioco non ha: per vedere che cosa si fa di uno sconosciuto.</summary>
+    /// <summary>A command the game does not have: to see what is done with an unknown one.</summary>
     private const int Nobody = 0xFFF;
     private static readonly Dictionary<int, int> Takes = new()
     {
@@ -30,13 +30,13 @@ public class EventStageTests
 
     private static (Op, ushort, uint) I(Op op, int operand = 0) => (op, (ushort)operand, 0);
 
-    /// <summary>Un comando con i suoi argomenti nell'ordine in cui li legge.</summary>
+    /// <summary>A command with its arguments in the order in which it reads them.</summary>
     private static IEnumerable<(Op, ushort, uint)> Call(int command, params int[] with) => with.Reverse().Select(v => v > ushort.MaxValue ? (Op.PushI, (ushort)0, (uint)v) : I(Op.PushIS, v)).Append(I(Op.Comm, command));
 
     private static Script Begin(EventStage stage, params IEnumerable<(Op, ushort, uint)>[] calls) =>
         new(Flw0File.Parse(Fake.Flw0("prova", Array.Empty<int>(), calls.SelectMany(c => c).Append(I(Op.End)).ToArray())), "prova", stage, new Shared(), Takes);
 
-    /// <summary>Quanti passi servono perché lo script finisca.</summary>
+    /// <summary>How many steps it takes for the script to end.</summary>
     private static int Steps(EventStage stage, Script script, Action<int>? each = null)
     {
         for (int i = 1; i < 1000; i++)
@@ -46,7 +46,7 @@ public class EventStageTests
             if (!more) return i;
             each?.Invoke(i);
         }
-        throw new InvalidOperationException("Non finisce.");
+        throw new InvalidOperationException("It does not end.");
     }
 
     private static Dictionary<int, DialoguePage[]> Said(params DialoguePage[] pages) => new() { [4] = pages };
@@ -76,7 +76,7 @@ public class EventStageTests
         Assert.Equal(new[] { 0.25f, 0.5f, 0.75f, 1, 1 }, seen.Take(5));
     }
 
-    /// <summary>In e508 la borsa coi soldi arriva mentre la domanda è appena scritta; le risposte invece aspettano A (0x00286928, 0x001150D4).</summary>
+    /// <summary>In e508 the money pouch arrives while the question has just been written; the answers instead wait for A (0x00286928, 0x001150D4).</summary>
     [Fact]
     public void AQuestionLetsTheScriptGoOnAsSoonAsItIsWrittenButItsAnswersWaitForTheKey()
     {
@@ -139,7 +139,7 @@ public class EventStageTests
         Assert.True(stage.Choice.Taken);
 
         stage = Open(StageChoice.Opens);
-        stage.Move(1); // spostarsi toglie l'attesa
+        stage.Move(1); // moving takes the wait away
         stage.Press();
         Assert.Equal((1, true), (stage.Choice!.Chosen, stage.Choice.Taken));
 
@@ -148,7 +148,7 @@ public class EventStageTests
         Assert.Equal((backs ? 2 : 0, backs), (stage.Choice!.Chosen, stage.Choice.Taken));
     }
 
-    /// <summary>Entra vuota da destra, e risposto esce a sinistra: misurato in Pocky, uguale per script, taverna e negozi.</summary>
+    /// <summary>It comes in empty from the right, and once answered goes out to the left: measured in the original, the same for scripts, tavern and shops.</summary>
     [Fact]
     public void The_list_slides_in_empty_and_out_again()
     {
@@ -174,7 +174,7 @@ public class EventStageTests
     {
         var stage = new EventStage { Lines = new Dictionary<int, DialoguePage[]> { [5] = new DialoguePage[] { new("", "Sì\nNo", 0) } } };
         stage.Flags.Add(7);
-        // La risposta diventa la bandiera da alzare; poi si legge la 7, che c'è, e la si toglie.
+        // The answer becomes the flag to raise; then 7 is read, which is there, and it is removed.
         var script = new Script(Flw0File.Parse(Fake.Flw0("prova", Array.Empty<int>(), Call(0x005, 5).Append(I(Op.PushReg)).Append(I(Op.Comm, 0x001))
             .Concat(Call(0x000, 7)).Append(I(Op.PushReg)).Append(I(Op.Comm, 0x0FA)).Concat(Call(0x002, 7)).Append(I(Op.End)).ToArray())), "prova", stage, new Shared(), Answers);
         for (int i = 0; i < StageChoice.Opens; i++) { script.Step(); stage.Tick(); }
@@ -213,7 +213,7 @@ public class EventStageTests
         Assert.Equal(1, stage.Engage!.White, 3);
         for (int i = 0; i < 13; i++) { script.Step(); stage.Tick(); }
         Assert.Equal((true, 1f), (stage.White, stage.Curtain));
-        Assert.Equal((300, 60, 240, -1), (purse, stage.Tag!.Amount, stage.Tag.Total, mood)); // i soldi cominciano a correre dopo il tocco
+        Assert.Equal((300, 60, 240, -1), (purse, stage.Tag!.Amount, stage.Tag.Total, mood)); // the money starts running after the touch
         Steps(stage, script);
         for (int i = 0; i < 6; i++) stage.Tick();
         Assert.Null(stage.Tag);
@@ -221,7 +221,7 @@ public class EventStageTests
         Assert.Null(stage.TakeTown());
     }
 
-    /// <summary>In Pocky: dopo 01C o 017 il comando 209 aspetta cinque passi, dopo 208 nessuno, e nessuno se i soldi sono già passati di mano.</summary>
+    /// <summary>In the original: after 01C or 017 command 209 waits five steps, after 208 none, and none if the money has already changed hands.</summary>
     [Theory]
     [InlineData(0x01C, false, 5)]
     [InlineData(0x017, true, 0)]
@@ -252,7 +252,7 @@ public class EventStageTests
         Assert.Equal((31, FigureKind.InWorld, aside, tail, 1f, nearer), (one.Number, one.Kind, one.Aside, one.Tail, one.Alpha, one.Nearer));
     }
 
-    /// <summary>La barriera di un Dominio chiede, poi lo script guarda una bandiera: la mappa deve ricordare la risposta, non la bandiera.</summary>
+    /// <summary>The barrier of a Domain asks, then the script looks at a flag: the map must remember the answer, not the flag.</summary>
     [Fact]
     public void The_map_remembers_the_answer_whatever_the_script_reads_next()
     {
@@ -307,11 +307,11 @@ public class EventStageTests
             if ((call = stage.Figures.SingleOrDefault() ?? call) != null) seen.Add((stage.Figures.Any() ? call!.Alpha : 0, call!.Scale));
         }
         Assert.Equal(new[] { 0.265f, 0.469f, 0.626f }, seen.Take(3).Select(s => MathF.Round(s.Alpha, 3)));
-        Assert.Equal(seen[1].Alpha, seen[1].Scale); // cresce mentre schiarisce
+        Assert.Equal(seen[1].Alpha, seen[1].Scale); // it grows while it brightens
         Assert.Equal((1f, 1f), seen[10]);
         var leaving = seen.Where((s, i) => i > 11 && s.Alpha is > 0 and < 1).ToArray();
         Assert.InRange(leaving.Length, 9, 10);
-        Assert.All(leaving, s => Assert.Equal(1, s.Scale)); // e se ne va senza rimpicciolire
+        Assert.All(leaving, s => Assert.Equal(1, s.Scale)); // and it goes away without shrinking
         Assert.Empty(stage.Figures);
         Assert.Equal((8, 5), (call!.Number, call.Tail));
     }
@@ -377,25 +377,25 @@ public class EventStageTests
         void Go(int steps) { for (int i = 0; i < steps; i++) { Assert.True(script.Step()); stage.Tick(); } }
 
         Go(StageMessage.Opens + StageMessage.Pauses - 3);
-        Assert.Equal(new[] { 21, 22 }, ready); // pronte appena si apre
+        Assert.Equal(new[] { 21, 22 }, ready); // ready as soon as it opens
         Assert.Empty(voices);
         Go(1);
         Assert.Equal((1, 0), (voices.Count, stage.Message!.Shown));
         Go(2);
         Assert.Equal(0, stage.Message.Shown);
         Go(1);
-        Assert.Equal(2, stage.Message.Shown); // le lettere al loro tempo di sempre
+        Assert.Equal(2, stage.Message.Shown); // the letters at their usual time
         Go(5);
         stage.Press();
         Assert.Equal(new[] { 21, 22 }, voices);
         Go(3);
-        Assert.Equal(0, stage.Message.Shown); // voltando pagina sono le lettere ad aspettare
+        Assert.Equal(0, stage.Message.Shown); // on turning the page it is the letters that wait
         Go(1);
         Assert.Equal(2, stage.Message.Shown);
         Go(5);
         stage.Press();
         Go(1);
-        Assert.Equal((2, 2), (voices.Count, stage.Message.Shown)); // senza voce non si aspetta niente
+        Assert.Equal((2, 2), (voices.Count, stage.Message.Shown)); // without voice nothing is waited for
     }
 
     [Fact]
@@ -410,22 +410,22 @@ public class EventStageTests
         int cut = 0;
         stage.Hush = () => cut++;
         Go(1);
-        stage.Press(); // troppo presto: non conta
+        stage.Press(); // too early: it does not count
         Go(StageMessage.Opens + StageMessage.Pauses - 1);
         Assert.Equal((1f, 0), (stage.Message!.Alpha, stage.Message.Shown));
-        Assert.Empty(voices); // finché la finestra si apre non si parla
+        Assert.Empty(voices); // while the window is opening nobody talks
         Go(1);
         Assert.Equal(new[] { 21 }, voices);
         Go(1);
         Assert.Equal((4, false), (stage.Message.Shown, stage.Message.Written));
-        stage.Press(); // finisce di scrivere
+        stage.Press(); // it finishes writing
         Assert.True(stage.Message.Written);
-        Assert.Equal(0, cut); // e la voce va avanti
-        Go(50); // senza tasto aspetta
+        Assert.Equal(0, cut); // and the voice goes on
+        Go(50); // without a button it waits
         stage.Press();
-        Assert.Equal(1, cut); // andando avanti si taglia
+        Assert.Equal(1, cut); // going on cuts it off
         Assert.Equal(("Eh?", 0), (stage.Message.Page.Text, stage.Message.Shown));
-        Assert.Single(voices); // la seconda pagina non ha voce
+        Assert.Single(voices); // the second page has no voice
         Go(2);
         stage.Press();
         Go(StageMessage.Closes);
@@ -480,14 +480,14 @@ public class EventStageTests
         var met = new List<(int, string, bool)>();
         var stage = new EventStage { Puzzled = (command, procedure, index) => met.Add((command, procedure, index >= 0)) };
         Assert.Equal(1, Steps(stage, Begin(stage, Call(Nobody), Call(0x0C1, 36, 1, 0))));
-        Assert.Equal(Nobody, Assert.Single(met).Item1); // e lo dice, con lo script e il punto
+        Assert.Equal(Nobody, Assert.Single(met).Item1); // and it says so, with the script and the point
         Assert.True(met[0].Item2 != "" && met[0].Item3);
         Assert.Equal((36, 1, 0), stage.TakeTravel());
         Assert.Null(stage.TakeTravel());
         Assert.Equal(new[] { Nobody }, stage.Unknown);
     }
 
-    /// <summary>Che cosa si ha, chi c'è, se c'è posto; e le cose che uno script fa succedere.</summary>
+    /// <summary>What one has, who is there, whether there is room; and the things a script makes happen.</summary>
     [Fact]
     public void Tokyo_asks_what_one_has_and_changes_things()
     {
@@ -520,7 +520,7 @@ public class EventStageTests
         Assert.Equal((2, true), (log.StepOf(11), log.Fresh(11)));
         log.Look(11);
         log.Advance(11, 2);
-        Assert.False(log.Fresh(11)); // è già lì
+        Assert.False(log.Fresh(11)); // it is already there
         log.Advance(11, 10);
         var again = new QuestLog();
         again.Restore(log.Record());
@@ -540,11 +540,11 @@ public class EventStageTests
         Assert.Equal(1, SmokeFade.At(times, true, 210).Smoke);
 
         var stage = new EventStage { SmokeTimes = new[] { times } };
-        Assert.Equal(182, Steps(stage, Begin(stage, Call(0x024, 0, 0)))); // 181 attese, contate nel gioco
+        Assert.Equal(182, Steps(stage, Begin(stage, Call(0x024, 0, 0)))); // 181 waits, counted in the game
         Assert.Equal((0f, default(SmokeFade)), (stage.Curtain, stage.Smoke));
         Assert.Equal(212, Steps(stage, Begin(stage, Call(0x024, 0, 1)))); // 211
         Assert.Equal((1f, true), (stage.Curtain, stage.White));
-        Assert.Equal(1, Steps(stage, Begin(stage, Call(0x024, 9, 0)))); // una riga che non c'è non ferma niente
+        Assert.Equal(1, Steps(stage, Begin(stage, Call(0x024, 9, 0)))); // a row that does not exist does not stop anything
     }
 
     [Fact]
@@ -578,7 +578,7 @@ public class EventStageTests
         Assert.Equal(0.25f, stage.Figures.Single().Alpha, 3);
         stage.Tick();
         Assert.Empty(stage.Figures);
-        Steps(stage, Begin(stage, Call(0x0B3, first, 0))); // una maniglia vecchia non fa danni
+        Steps(stage, Begin(stage, Call(0x0B3, first, 0))); // an old handle does no harm
         Assert.Empty(stage.Figures);
     }
 
@@ -603,7 +603,7 @@ public class EventStageTests
         Assert.Null(stage.Pose);
     }
 
-    /// <summary>0x0019F608: e259_02 lascia lo schermo rosso e passa a e260_01, che non lo toglie.</summary>
+    /// <summary>0x0019F608: e259_02 leaves the screen red and moves on to e260_01, which does not remove it.</summary>
     [Fact]
     public void Nothing_but_the_curtain_outlives_its_script()
     {
@@ -665,7 +665,7 @@ public class EventStageTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    public void Uno_script_puo_far_arrivare_in_silenzio(int sings, bool quiet)
+    public void A_script_can_bring_reinforcements_in_silently(int sings, bool quiet)
     {
         var stage = new EventStage();
         Steps(stage, Begin(stage, Call(0x0E6, 0, sings)));
@@ -680,7 +680,7 @@ public class EventStageTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Movies.Name(-1));
     }
 
-    // ----- Battute -----
+    // ----- Lines -----
 
     private static byte[] Lines(params (int Id, byte[] Text)[] all)
     {
@@ -704,7 +704,7 @@ public class EventStageTests
         Assert.Equal(new[] { new DialoguePage("Voce", "Chi\nsei?", 0), new DialoguePage("Voce", "Parla.", 0) }, pages);
     }
 
-    /// <summary>F871: chi parla lo sa il gioco, e va sulla targhetta; se nessuno lo dice resta com'era.</summary>
+    /// <summary>F871: who is speaking the game knows, and it goes on the name plate; if nobody says so it stays as it was.</summary>
     [Fact]
     public void A_speaker_the_game_fills_in_goes_on_the_plate()
     {
@@ -779,7 +779,7 @@ public class EventStageTests
         Assert.Equal(176, who);
     }
 
-    /// <summary>0x00118E3C: se parla un busto, chi sta in piedi dietro si spegne lo stesso, e spento resta quando il busto se ne va (e695_03).</summary>
+    /// <summary>0x00118E3C: if a bust portrait speaks, whoever stands behind is dimmed all the same, and stays dimmed when the bust leaves (e695_03).</summary>
     [Fact]
     public void Those_behind_a_talking_bust_go_dim_and_stay_dim()
     {
@@ -790,7 +790,7 @@ public class EventStageTests
         Assert.False(stage.Figures.Single().Speaks);
     }
 
-    /// <summary>0x002523D0: 0A0 mette in piedi un demone, e nei testi il demone 8 è -8; il personaggio 8 è un altro.</summary>
+    /// <summary>0x002523D0: 0A0 stands up a demon, and in the texts demon 8 is -8; character 8 is another one.</summary>
     [Fact]
     public void A_demon_on_stage_answers_to_its_number_below_zero()
     {
@@ -802,7 +802,7 @@ public class EventStageTests
         Assert.NotNull(stage.Message!.Tail);
     }
 
-    /// <summary>0x001AA144, 0x00108018: chi non dice chi parla lascia la punta com'era, in mezzo se nessuno l'ha spostata; chi nomina uno che non si vede la toglie, lo zero la rimette in mezzo.</summary>
+    /// <summary>0x001AA144, 0x00108018: whoever does not say who speaks leaves the tail as it was, in the middle if nobody has moved it; whoever names one that is not visible removes it, zero puts it back in the middle.</summary>
     [Theory]
     [InlineData(null, null, 0, 5)]
     [InlineData(9, null, 0, null)]
@@ -858,7 +858,7 @@ public class EventStageTests
 
     [Theory]
     [InlineData(0x006, true)]
-    [InlineData(0x021, false)] // e185_02 in Pocky
+    [InlineData(0x021, false)] // e185_02 in the original
     [InlineData(0x026, false)]
     [InlineData(0x051, false)]
     public void Only_one_way_of_telling_lights_everybody(int command, bool lit)
@@ -889,7 +889,7 @@ public class EventStageTests
         Assert.Empty(stage.Figures);
     }
 
-    /// <summary>Due riprese: nella prima la figura A è a sinistra, nella seconda a destra. Il fondale è dietro.</summary>
+    /// <summary>Two shots: in the first figure A is on the left, in the second on the right. The backdrop is behind.</summary>
     private static CloseCut[] Cuts()
     {
         CloseCut One(float x) => new("prova", new[] { new CloseEye(new(x, 0, 200), new(x, 0, 0), 0, 0.4f), new CloseEye(new(x + 1, 0, 200), new(x, 0, 0), 0, 0.4f) },
@@ -897,7 +897,7 @@ public class EventStageTests
         return Enumerable.Range(0, 12).Select(i => One(i == 1 ? 30 : -30)).ToArray();
     }
 
-    /// <summary>0x001CE8A4, 0x001CE900: così entrano i demoni più grossi.</summary>
+    /// <summary>0x001CE8A4, 0x001CE900: this is how the bigger demons come in.</summary>
     [Fact]
     public void A_close_up_looms_black_and_then_takes_the_light()
     {
@@ -906,7 +906,7 @@ public class EventStageTests
         Steps(stage, Begin(stage, Call(0x08B, 7), Call(0x087, 0, 0, 0), Call(0x08D, demon, 1), Call(0x0A8, demon, 30)));
         for (int i = 0; i < 40; i++) stage.Tick();
         var card = stage.Close!.Cards.Single(c => c.Person == 7);
-        Assert.Equal((1f, 0f), (card.Alpha, card.Light)); // resta una sagoma
+        Assert.Equal((1f, 0f), (card.Alpha, card.Light)); // a silhouette remains
         Steps(stage, Begin(stage, Call(0x09F, demon, 30)));
         stage.Tick();
         Assert.Equal((1f, 1f), (card.Alpha, card.Light));
@@ -921,7 +921,7 @@ public class EventStageTests
         for (int i = 0; i < 6; i++) stage.Tick();
         Assert.Equal(new[] { 0, 7 }, stage.Close!.Cards.Select(c => c.Person));
         Assert.All(stage.Close.Cards, c => Assert.Equal(1, c.Alpha));
-        Assert.Equal(-29, stage.Close.Eye.From.X); // la ripresa finita resta sull'ultimo fotogramma
+        Assert.Equal(-29, stage.Close.Eye.From.X); // the finished shot stays on the last frame
 
         var script = Begin(stage, Call(0x087, 1, 0, 10), Call(0x003, 4));
         script.Step();
@@ -1006,7 +1006,7 @@ public class EventStageTests
         Assert.Null(cast.Backdrop(3));
     }
 
-    /// <summary>La prima visita da B finisce con 9, 1, 0F7: il numero, poi il tipo.</summary>
+    /// <summary>The first visit from B ends with 9, 1, 0F7: the number, then the type.</summary>
     [Fact]
     public void AScriptOpensAShopByNumberAndKind()
     {
@@ -1016,7 +1016,7 @@ public class EventStageTests
         Assert.Equal((9, true), stage.Market);
     }
 
-    /// <summary>Il passaggio fra due zone della mappa del mondo, com'è scritto in l001: rimpicciolisce, vola, si posa di là, ricresce.</summary>
+    /// <summary>The passage between two areas of the world map, as written in l001: it shrinks, flies, lands on the other side, grows back.</summary>
     [Fact]
     public void A_script_carries_the_token_to_another_region()
     {
@@ -1044,9 +1044,9 @@ public class EventStageTests
         Assert.Empty(file.Sent("un'altra", 0x0CA, 3));
     }
 
-    /// <summary>e531 scrive una lunghezza più corta dei suoi testi, ed e504 le parole d'ordine in caratteri larghi: "Erawan" al mercato nero.</summary>
+    /// <summary>e531 writes a length shorter than its texts, and e504 the passwords in wide characters: "Erawan" at the black market.</summary>
     [Fact]
-    public void I_testi_vanno_fino_in_fondo_e_le_parole_ordine_si_leggono()
+    public void Texts_run_to_the_end_and_command_words_are_read()
     {
         var bytes = Fake.Flw0("prova", Array.Empty<int>(), I(Op.PushStr, 0), I(Op.PushStr, 12), I(Op.End))
             .Concat("l001_04to05\0"u8.ToArray()).Concat(new byte[] { 0x82, 0x64, 0x82, 0x92, 0x82, 0x81, 0x81, 0x40, 0x82, 0x51, 0 }).ToArray();

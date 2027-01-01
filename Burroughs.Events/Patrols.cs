@@ -6,8 +6,8 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// A che tappa sono le guardie che si spostano. Il tempo passa ovunque, anche in città e in battaglia (0x0010B510, trenta volte al secondo finché la partita conta il
-/// suo tempo); la tappa cambia invece solo camminando o entrando in una zona (0x002F3BE0), una per volta, e dopo l'ultima si torna alla prima.
+/// Which stop the moving sentries are at. Time passes everywhere, in town and in battle too (0x0010B510, thirty times a second as long as the game counts its
+/// time); the stop instead changes only by walking or entering an area (0x002F3BE0), one at a time, and after the last it goes back to the first.
 /// </summary>
 public sealed class Patrols
 {
@@ -16,12 +16,12 @@ public sealed class Patrols
 
     private int StopOf(Sentry s) => s.Mission == _mission && _at.TryGetValue(s.Slot, out var at) && at.Stop < s.Stops.Count ? at.Stop : 0;
 
-    /// <summary>La guardia dov'è adesso. Per quelle che si spostano il posto scritto nella loro riga non conta.</summary>
+    /// <summary>The sentry where it is now. For those that move, the place written in their row does not count.</summary>
     public Sentry Placed(Sentry s) => s.Stops.Count == 0 ? s : s with { Map = Current(s).Map, Part = Current(s).Part, At = Current(s).At, Facing = Current(s).Facing };
 
     public Stop Current(Sentry s) => s.Stops[StopOf(s)];
 
-    /// <summary>Se è ora, passa alla tappa dopo. Un incarico nuovo fa ripartire tutte dalla prima (0x002741CC, 0x00273FA4).</summary>
+    /// <summary>If it is time, moves on to the next stop. A new quest restarts all of them from the first (0x002741CC, 0x00273FA4).</summary>
     public bool Turn(Sentry s, int seconds)
     {
         if (s.Stops.Count == 0) return false;
@@ -33,7 +33,7 @@ public sealed class Patrols
         return goes;
     }
 
-    /// <summary>Per il salvataggio: l'incarico, poi tre numeri per guardia.</summary>
+    /// <summary>For the save: the quest, then three numbers per sentry.</summary>
     public int[] Record() => _at.SelectMany(a => new[] { a.Key, a.Value.Stop, a.Value.Due }).Prepend(_mission).ToArray();
 
     public void Restore(int[]? from)

@@ -6,8 +6,8 @@ using Burroughs.Formats;
 namespace Burroughs.Field;
 
 /// <summary>
-/// Su che terreno si cammina nella mappa del mondo (map/all/MapYukaTable.tbb, tabella 0, tipo 7): rettangoli dritti, per zona, e vale il primo che contiene
-/// Flynn (0x001E446C). Dice dove si combatte e dove il suolo avvelena.
+/// What ground you walk on in the world map (map/all/MapYukaTable.tbb, table 0, type 7): straight rectangles, per area, and the first that contains
+/// Flynn counts (0x001E446C). It says where you fight and where the ground poisons.
 /// </summary>
 public sealed class Terrain
 {
@@ -35,10 +35,10 @@ public sealed class Terrain
     private IEnumerable<int> Under(int part, Vector3 at) =>
         _all.Where(a => a.Part == part && at.X >= a.Left && at.X <= a.Right && at.Z >= a.Back && at.Z <= a.Front).Select(a => a.Kind);
 
-    /// <summary>Le pozze di Tokyo e la brace della città in fiamme (0x002781A4, 0x002D4EF4).</summary>
+    /// <summary>The pools of Tokyo and the embers of the burning city (0x002781A4, 0x002D4EF4).</summary>
     public bool Hurts(int part, Vector3 at) => Under(part, at).Any(k => k is Poison or Embers);
 
-    /// <summary>Dove ci si batte (0x001D8EC8); dove il terreno non dice niente decide la mappa.</summary>
+    /// <summary>Where you fight (0x001D8EC8); where the terrain says nothing the map decides.</summary>
     public string Backdrop(int part, Vector3 at)
     {
         var (a, b) = Under(part, at).DefaultIfEmpty(-1).First() switch

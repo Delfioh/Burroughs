@@ -6,14 +6,14 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// In che ordine stanno abilità, oggetti ed equipaggiamento nel menu (0x002831F0). L'elenco si rifà nell'ordine scelto l'ultima volta; prima di ogni scelta vale il primo criterio
-/// (0x002CF308). Di ogni confronto il gioco ha le due versioni, una lo specchio dell'altra: all'indietro si rovescia tutto, anche i pari merito.
+/// In what order skills, items and equipment are listed in the menu (0x002831F0). The list is rebuilt in the order chosen last time; before any choice the first criterion applies
+/// (0x002CF308). Of every comparison the game has both versions, one the mirror of the other: backwards everything is reversed, ties included.
 /// </summary>
 public static class Shelving
 {
-    /// <summary>Gli elenchi, col numero di chi si ricorda la scelta. Le reliquie non si ordinano (0x003315FC).</summary>
+    /// <summary>The lists, with the number under which the choice is remembered. Relics are not sorted (0x003315FC).</summary>
     public const int Skills = 1, Expendables = 3, Valuables = 4, Apps = 13;
-    /// <summary>L'equipaggiamento ha un elenco per genere (0x0018914C): spade, pistole, proiettili, testa, busto, gambe, accessori.</summary>
+    /// <summary>Equipment has one list per kind (0x0018914C): swords, guns, bullets, head, body, legs, accessories.</summary>
     public static int SlotOf(GearKind kind) => kind switch { GearKind.Sword => 5, GearKind.Gun => 6, GearKind.Bullets => 7, GearKind.Head => 8, GearKind.Body => 9, GearKind.Legs => 10, _ => 11 };
 
     private static readonly SortKey[] Arms = { SortKey.Attack, SortKey.Range, SortKey.Hits, SortKey.Name }, Shots = { SortKey.Attack, SortKey.Kind, SortKey.Added, SortKey.Name },
@@ -22,26 +22,26 @@ public static class Shelving
         Goods = { SortKey.Type, SortKey.Owned, SortKey.Name }, Keys = { SortKey.Sort, SortKey.Owned, SortKey.Name },
         Shop = { SortKey.Sort, SortKey.Points, SortKey.Obtained, SortKey.Name };
 
-    /// <summary>I criteri di un elenco, dall'alto (0x0018A2E0, 0x0033138C, 0x0018844C).</summary>
+    /// <summary>The criteria of a list, from the top (0x0018A2E0, 0x0033138C, 0x0018844C).</summary>
     public static SortKey[] KeysOf(int slot) => slot switch { Skills => Known, Expendables => Goods, Valuables => Keys, 5 or 6 => Arms, 7 => Shots, 9 => Mail, 11 => Trinkets, Apps => Shop, _ => Clothes };
 
     private static (SortKey By, bool Falls) Last(IDictionary<int, int> last, int slot) => last.TryGetValue(slot, out int was) ? ((SortKey)(was & 0x7F), was >= 0x80) : (KeysOf(slot)[0], false);
     private static T[] Turned<T>(IEnumerable<T> all, bool falls) => falls ? all.Reverse().ToArray() : all.ToArray();
 
-    /// <summary>Un'abilità di qualcuno: quella vera se non è passiva, il posto in ordine alfabetico, quanto gli costa, e che demone è: il numero della specie (+0x46 della scheda, 0x0021910C), non da quanto sta in squadra. Flynn è lo zero.</summary>
+    /// <summary>A skill of someone: the real one if it is not passive, its place in alphabetical order, what it costs, and which demon it is: the number of the species (+0x46 of the record, 0x0021910C), not how long it has been in the party. Flynn is zero.</summary>
     public readonly record struct Spell(int Id, Skill? Active, int Letter, int Cost, int Owner);
 
     private const int Last99 = 99;
-    // 0x0024C7B4: prima le cure, poi gli stati, gli attacchi, il sostegno.
+    // 0x0024C7B4: healing first, then ailments, attacks, support.
     private static int GenreOf(Skill? s) => s == null ? Last99 : s.Kind switch { <= 2 => 2, 4 => 1, 7 or 8 or 9 => 3, 5 or 6 or 10 => 4, _ => 0 };
-    // 0x0024C740: prima gli attacchi.
+    // 0x0024C740: attacks first.
     private static int EffectOf(Skill? s) => s == null ? Last99 : s.Kind switch { 3 => 1, 4 => 2, 7 or 8 or 9 => 3, 5 or 6 or 10 => 4, _ => 0 };
-    // 0x00250614: prima chi prende tutti, poi uno solo, poi a caso.
+    // 0x00250614: first those that take everyone, then a single one, then at random.
     private static int RangeOf(Skill? s) => s == null ? Last99 : s.Aim switch { 0 or 2 or 7 => 1, 6 => 2, 4 => 3, _ => 0 };
 
     /// <summary>
-    /// Le abilità: per genere (0x0025779C), per proprietario (0x0021910C), dalla più cara (0x001F5E38), per effetto e poi dalla più forte (0x002C6CA4), per bersaglio (0x00218FE8), per
-    /// nome e poi proprietario (0x0021904C). Chi è pari sta nell'ordine per genere: bersaglio, forza, numero, proprietario.
+    /// Skills: by kind (0x0025779C), by owner (0x0021910C), from the most expensive (0x001F5E38), by effect and then from the strongest (0x002C6CA4), by target (0x00218FE8), by
+    /// name and then owner (0x0021904C). Ties are in the order by kind: target, power, number, owner.
     /// </summary>
     public static T[] Order<T>(IEnumerable<T> all, Func<T, Spell> of, IDictionary<int, int> last)
     {
@@ -59,7 +59,7 @@ public static class Shelving
         return Turned(first.ThenBy(r => GenreOf(r.S.Active)).ThenBy(r => RangeOf(r.S.Active)).ThenByDescending(r => r.S.Active?.Power ?? 0).ThenBy(r => r.S.Id).ThenBy(r => r.S.Owner).Select(r => r.X), falls);
     }
 
-    /// <summary>Gli oggetti: per genere (0x00219540, 0x002E4968), da quello di cui se ne ha di più (0x00206F30, 0x002E491C), per nome (0x00206F7C, 0x002E4998).</summary>
+    /// <summary>Items: by kind (0x00219540, 0x002E4968), from the one owned in the largest number (0x00206F30, 0x002E491C), by name (0x00206F7C, 0x002E4998).</summary>
     public static T[] Order<T>(IEnumerable<T> all, Func<T, (Thing What, int Have)> of, int slot, IDictionary<int, int> last)
     {
         var (by, falls) = Last(last, slot);
@@ -67,9 +67,9 @@ public static class Shelving
     }
 
     /// <summary>
-    /// L'equipaggiamento: dal meno potente (0x00206DCC), per bersaglio (0x002E4764), da chi colpisce più volte (0x002DCCD0), per elemento (0x00219434), prima chi dà uno stato
-    /// (0x00206D38), da chi dà più HP (0x001F6384) o più di una statistica (0x00206EF0 e seguenti), per la resistenza migliore (0x002DCD68), per nome (0x002193E0). Chi è pari sta per
-    /// genere, o per numero se si guardava una statistica.
+    /// Equipment: from the least powerful (0x00206DCC), by target (0x002E4764), from the one that hits the most times (0x002DCCD0), by element (0x00219434), first those that inflict an ailment
+    /// (0x00206D38), from the one that gives the most HP (0x001F6384) or the most of a stat (0x00206EF0 and following), by the best resistance (0x002DCD68), by name (0x002193E0). Ties are by
+    /// kind, or by number if a stat was being looked at.
     /// </summary>
     public static T[] Order<T>(IEnumerable<T> all, Func<T, (Gear Piece, Thing What)> of, GearKind kind, IDictionary<int, int> last)
     {
@@ -91,12 +91,12 @@ public static class Shelving
         return Turned(first.ThenBy(r => r.W.Rank).Select(r => r.X), falls);
     }
 
-    // 0x001A7FA4: Flynn e la mappa, le trattative, la squadra, i demoni, il resto.
+    // 0x001A7FA4: Flynn and the map, negotiations, the party, the demons, the rest.
     private static readonly int[] Genres = { 2, 3, 0, 5, 4, 1 };
 
     /// <summary>
-    /// Le App (0x00241EB4): per genere (0x001A7FA4), per costo con le nascoste in fondo anche all'indietro (0x001B1870, 0x00219570), prima le comprate (0x0019D650), per nome (0x001A8104).
-    /// Chi è pari sta al suo posto nella tabella. Finché non si sceglie niente vale il numero dell'App (0x00248954), non il primo criterio come negli altri elenchi.
+    /// Apps (0x00241EB4): by kind (0x001A7FA4), by cost with the hidden ones at the bottom even when reversed (0x001B1870, 0x00219570), the bought ones first (0x0019D650), by name (0x001A8104).
+    /// Ties keep their place in the table. Until something is chosen the App's number applies (0x00248954), not the first criterion as in the other lists.
     /// </summary>
     public static T[] Order<T>(IEnumerable<T> all, Func<T, (GauntletApp App, AppState State)> of, IDictionary<int, int> last)
     {
@@ -110,7 +110,7 @@ public static class Shelving
     }
 
     private const int Elements = 8, Nowhere = 18;
-    /// <summary>La resistenza migliore, e di quale elemento è: assorbe, riflette, annulla, resiste (0x00288AD4). Fra due uguali la prima.</summary>
+    /// <summary>The best resistance, and of which element it is: drains, repels, nulls, resists (0x00288AD4). Of two equal ones the first.</summary>
     private static (int Where, int Worth) BestOf(Gear g)
     {
         var (where, worth) = (Nowhere, 0);

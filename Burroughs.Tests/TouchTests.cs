@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Il controller a schermo, senza schermo: dita, zone, rilasci.</summary>
+/// <summary>The on-screen controller, without a screen: fingers, zones, releases.</summary>
 public class TouchTests
 {
     private static readonly PadPiece[] Pieces =
@@ -26,7 +26,7 @@ public class TouchTests
     private static bool Press(TouchBoard board, int finger, PadPart part, float x = 0, float y = 0) =>
         At(board, part) is var p && board.Down(finger, p.X + x * p.Radius, p.Y + y * p.Radius);
 
-    /// <summary>La levetta destra ha il centro dove si posa il dito, e non muove la sinistra.</summary>
+    /// <summary>The right stick has its center where the finger lands, and does not move the left one.</summary>
     [Fact]
     public void The_look_stick_starts_from_where_the_finger_lands()
     {
@@ -51,11 +51,11 @@ public class TouchTests
         PadPair.Acts[] Play(params (bool Second, bool Down)[] keys) => keys.Select(k => pair.Feed(k.Second, k.Down)).ToArray();
         var (no, one, two, both) = (PadPair.Acts.None, PadPair.Acts.First, PadPair.Acts.Second, PadPair.Acts.Both);
 
-        Assert.Equal(new[] { no, one }, Play((false, true), (false, false)));                                   // da solo, al rilascio
+        Assert.Equal(new[] { no, one }, Play((false, true), (false, false)));                                   // by itself, on release
         Assert.Equal(new[] { no, two }, Play((true, true), (true, false)));
-        Assert.Equal(new[] { no, both, no, no }, Play((false, true), (true, true), (false, false), (true, false))); // insieme, e niente altro
+        Assert.Equal(new[] { no, both, no, no }, Play((false, true), (true, true), (false, false), (true, false))); // together, and nothing else
         Assert.Equal(new[] { no, both, no, no, no, no }, Play((true, true), (false, true), (true, false), (true, true), (true, false), (false, false)));
-        Assert.Equal(new[] { no, one }, Play((false, true), (false, false)));                                   // e poi si ricomincia
+        Assert.Equal(new[] { no, one }, Play((false, true), (false, false)));                                   // and then it starts over
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class TouchTests
         Assert.Equal((0f, 0f), board.Stick);
         board.Move(0, p.X + p.Radius * 0.59f, p.Y);
         Assert.Equal(0.5f, board.Stick.X, 0.01f);
-        board.Move(0, p.X + 900, p.Y + 900); // il pollice scivola lontano: resta suo
+        board.Move(0, p.X + 900, p.Y + 900); // the thumb slides far away: it stays its own
         Assert.Equal(1, MathF.Sqrt(board.Stick.X * board.Stick.X + board.Stick.Y * board.Stick.Y), 0.001f);
     }
 
@@ -148,7 +148,7 @@ public class TouchTests
         board.Changes();
         board.Use(Pieces.Where(p => p.Part != PadPart.Stick).ToArray());
         var (keys, leans) = board.Changes();
-        Assert.Empty(keys);            // la A c'è ancora, e il dito pure
+        Assert.Empty(keys);            // A is still there, and so is the finger
         Assert.True(leans);
         Assert.Equal((0f, 0f), board.Stick);
         board.Clear();

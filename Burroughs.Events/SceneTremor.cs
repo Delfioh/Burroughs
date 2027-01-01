@@ -4,8 +4,8 @@ using System.Numerics;
 namespace Burroughs.Events;
 
 /// <summary>
-/// Il tremolio di una scena (0x002EBE10, passo 0x001F3658): a ogni passo tutto si sposta di una misura a caso fra mezza e intera forza, in una direzione che cambia su un asse solo per volta;
-/// negli ultimi dieci passi si spegne. Lo chiedono 080, per immagini e figure, in pixel, e 092, per le lastre dei primi piani, nelle loro unità.
+/// The shaking of a scene (0x002EBE10, step 0x001F3658): at every step everything moves by a random amount between half and full force, in a direction that changes on one axis only at a time;
+/// in the last ten steps it dies down. It is requested by 080, for pictures and figures, in pixels, and by 092, for the plates of the close-ups, in their own units.
 /// </summary>
 public sealed class SceneTremor
 {

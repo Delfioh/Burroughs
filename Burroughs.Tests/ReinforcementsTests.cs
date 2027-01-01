@@ -15,7 +15,7 @@ public class ReinforcementsTests
         return Enumerable.Range(0, 20000).Count(_ => Reinforcements.Come(relief, sides, waves, dice)) / 200.0;
     }
 
-    /// <summary>Cinque su cento, tre in più ogni volta che passa la mano, mai più di tre ondate, mai dove il gruppo dice zero (0x003BF2CC).</summary>
+    /// <summary>Five in a hundred, three more each time the turn passes, never more than three waves, never where the group says zero (0x003BF2CC).</summary>
     [Theory]
     [InlineData(5, 0, 0, 5)]
     [InlineData(5, 4, 2, 17)]
@@ -24,7 +24,7 @@ public class ReinforcementsTests
     [InlineData(0, 9, 0, 0)]
     public void QuantoSpessoArrivano(int relief, int sides, int waves, double wanted) => Assert.InRange(Rate(relief, sides, waves), wanted - 1, wanted + 1);
 
-    /// <summary>La schiera non pesa nella somma ma nell'elenco c'è: chi sta dopo di lei esce solo per quel che resta (0x00253634).</summary>
+    /// <summary>The horde does not weigh in the sum but it is in the list: whoever comes after it only comes out on what remains (0x00253634).</summary>
     [Fact]
     public void LeSchiereNonContanoNellaSomma()
     {

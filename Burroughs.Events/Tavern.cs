@@ -6,46 +6,46 @@ using Burroughs.Formats;
 namespace Burroughs.Events;
 
 /// <summary>
-/// La taverna di K: la lavagna con la classifica e gli incarichi nuovi, le chiacchiere, le consegne. Come in <see cref="Town"/> c'è solo lo stato, un
-/// passo per volta; le frasi le dicono gli script del gioco (quest_center). La lavagna è 0x00385658, la consegna 0x003823E8.
+/// K's tavern: the board with the ranking and the new quests, the chatting, the deliveries. As in <see cref="Town"/> there is only the state, one
+/// step at a time; the sentences are said by the game's scripts (quest_center). The board is 0x00385658, the delivery 0x003823E8.
 /// </summary>
 public sealed class Tavern
 {
     public enum Phases { Rising, Announcing, Greeting, Choosing, Shutting, Looking, Ranking, Judging, Leaving, Checking, Asking, Picking, Approaching, Talking, Offering, Listing, Reading, Handing, Paying, Thanking, Refusing, Proposing, Counting, Clearing, Healing, Parting, Darkening, Gone }
 
-    /// <summary>Passi: dal nero e verso il nero (0x003821E4, 0x00384BE0); la scena che si scurisce dietro la classifica (tabella a 0x00405898); i passi prima che A valga.</summary>
+    /// <summary>Steps: from black and toward black (0x003821E4, 0x00384BE0); the scene darkening behind the ranking (table at 0x00405898); the steps before A counts.</summary>
     public const int Fades = 10, Shades = 4, Unrolls = Shades + 8;
-    /// <summary>Quanto manca al suo posto, passo per passo: la materia scende dall'alto (0x0029538C), righe ed elenchi arrivano da 320 pixel (0x00296528).</summary>
+    /// <summary>How far it is from its place, step by step: the subject comes down from above (0x0029538C), rows and lists arrive from 320 pixels (0x00296528).</summary>
     private static readonly int[] Drops = { -49, -39, -30, -22, -15, -9, -4, 0 }, Comes = { 245, 175, 110, 50, 0 };
-    /// <summary>La cura: quanto costa, in quanti passi il totale va a zero, quanti ci resta (0x00382014; i passi sono misurati in Pocky).</summary>
+    /// <summary>The healing: how much it costs, in how many steps the total goes to zero, how many it stays there (0x00382014; the steps are measured in the original).</summary>
     public const int Fee = 100, Counts = 10, Rests = 13;
-    /// <summary>Scelto con chi parlare, quello si volta e solo dopo dice qualcosa: intanto il gioco carica le sue frasi (0x00384E00, stati 1-3; i passi sono misurati in Pocky).</summary>
+    /// <summary>Once you have chosen whom to talk to, that one turns and only then says something: meanwhile the game loads their sentences (0x00384E00, states 1-3; the steps are measured in the original).</summary>
     public const int Loads = 4;
-    /// <summary>L'unica in cui si va finché la storia sta a Mikado.</summary>
+    /// <summary>The only one you go to as long as the story is in Mikado.</summary>
     public const int Pub = 1;
     public const string Shared = "qc_common";
 
-    /// <summary>Gli eventi che prendono il posto della lavagna (tabella a 0x0044DAF0) e quelli che seguono una consegna (0x0044DB24).</summary>
+    /// <summary>The events that take the place of the board (table at 0x0044DAF0) and those that follow a delivery (0x0044DB24).</summary>
     private static readonly (string Name, int After, int Until)[] Boards = { ("e021_01", 35, 36), ("e060_02", 81, 82) };
     private static readonly (string Name, int[] Quests, int After, int Until, int Region)[] Triumphs =
         { ("e022_02", new[] { 101, 102, 103 }, 0, 37, 0), ("e271_01", Array.Empty<int>(), Hopeful, 448, 1) };
-    /// <summary>Quelli che partono appena si entra, prima che K parli (0x0044DBB0, 0x001A9A74).</summary>
+    /// <summary>Those that start as soon as you walk in, before K speaks (0x0044DBB0, 0x001A9A74).</summary>
     private static readonly (string Name, int[] Quests, int After, int Until, int Region)[] Entrances =
         { ("e022_02", new[] { 101, 102, 103 }, 0, 37, 0), ("e270_02", Array.Empty<int>(), 445, 446, 1), ("e271_01", Array.Empty<int>(), Hopeful, 448, 1) };
 
-    /// <summary>La coppa della speranza: da quando la si porta (bandiera 565) a quando è servita (448). Piena, è la bandiera 529.</summary>
+    /// <summary>The cup of hope: from when you carry it (flag 565) to when it has served (448). Full, it is flag 529.</summary>
     private const int Carried = 565, Spent = 448, Hopeful = 529;
-    /// <summary>Le bandiere che dicono quanto è piena: ognuna vale da quella percentuale in su (0x00287790).</summary>
+    /// <summary>The flags that say how full it is: each applies from that percentage up (0x00287790).</summary>
     private static readonly (int From, int Flag)[] Levels = { (0, 0x535), (1, 0x534), (20, 0x533), (50, 531), (80, 530), (100, Hopeful) };
 
-    /// <summary>Mikado, Tokyo e i locali degli altri due mondi (0x001A99B0).</summary>
+    /// <summary>Mikado, Tokyo and the places of the other two worlds (0x001A99B0).</summary>
     private int Region => RegionOf(Hall);
     private static int RegionOf(int hall) => hall switch { Pub => 0, 9 => 2, >= 10 and <= 13 => 3, _ => 1 };
-    /// <summary>Le scene in quest_center/bg, una per ogni parte del mondo (tabella a 0x00405958, usata a 0x00384388).</summary>
+    /// <summary>The scenes in quest_center/bg, one for each part of the world (table at 0x00405958, used at 0x00384388).</summary>
     public static readonly string[] Scenes = { "k2_pub", "hunter_company", "hunter_company_law", "hunter_company_chaos" };
     public static string SceneOf(int hall) => Scenes[RegionOf(hall)];
 
-    /// <summary>Quanta speranza c'è, su cento: quanti incarichi conclusi fra quelli che ne danno.</summary>
+    /// <summary>How much hope there is, out of a hundred: how many quests completed among those that give it.</summary>
     public int Hope => _stage.Quests.Values.Where(q => q.Hopes).ToArray() is { Length: > 0 } all ? all.Count(q => _stage.Log.Is(q.Number, 3)) * 100 / all.Length : 0;
 
     private void Fill()
@@ -74,43 +74,43 @@ public sealed class Tavern
     public int Hall { get; }
     public Phases Phase { get; private set; } = Phases.Rising;
     public float Dark { get; private set; } = 1;
-    /// <summary>La telecamera è sulla lavagna finché K non ha detto se ci sono incarichi nuovi (0x00385658).</summary>
+    /// <summary>The camera is on the board until K has said whether there are new quests (0x00385658).</summary>
     public bool AtBoard => Phase is Phases.Looking or Phases.Ranking or Phases.Judging or Phases.Leaving or Phases.Checking;
-    /// <summary>Il nome del locale: entra quando K parla (0x00384A10, 0x00381FBC) e se ne va appena si sceglie, tranne uscendo (0x0038315C).</summary>
+    /// <summary>The name of the place: it comes in when K speaks (0x00384A10, 0x00381FBC) and leaves as soon as a choice is made, except when going out (0x0038315C).</summary>
     public TitleBar Title { get; } = new();
-    /// <summary>La classifica che si sta guardando.</summary>
+    /// <summary>The ranking being looked at.</summary>
     public (string Subject, string[] Names)? Board { get; private set; }
-    /// <summary>A che posto c'è Flynn, da zero; -1 se non c'è.</summary>
+    /// <summary>At what place Flynn is, from zero; -1 if not there.</summary>
     public int Mine { get; private set; } = -1;
-    /// <summary>Il suo nome cambia colore ogni quindici passi (0x00383920).</summary>
+    /// <summary>Flynn's name changes color every fifteen steps (0x00383920).</summary>
     public bool Winks { get; private set; }
     private int _ticks;
-    /// <summary>Quanto è scura la scena dietro la classifica; andandosene, sfuma anche la classifica.</summary>
+    /// <summary>How dark the scene behind the ranking is; on leaving, the ranking fades too.</summary>
     public float Shade => Phase switch { Phases.Ranking => Math.Min(1, _steps / (float)Shades), Phases.Judging => 1, Phases.Leaving => Math.Max(0, 1 - _steps / (float)Shades), _ => 0 };
-    /// <summary>Da quanti passi la classifica sta entrando: comincia solo a scena scura.</summary>
+    /// <summary>For how many steps the ranking has been coming in: it starts only once the scene is dark.</summary>
     private int Entering => Phase == Phases.Ranking ? _steps - Shades : Unrolls;
     public bool Shown => Board != null && Entering > 0;
     public int SubjectDrop => At(Drops, Entering);
-    /// <summary>I due elenchi salgono insieme, da sotto.</summary>
+    /// <summary>The two lists rise together, from below.</summary>
     public int ListRise => At(Comes, Entering);
-    /// <summary>I primi tre arrivano da destra: davanti il terzo, il secondo un passo dopo, il primo due (0x00383A80).</summary>
+    /// <summary>The top three arrive from the right: first the third, the second one step later, the first two later (0x00383A80).</summary>
     public int RowSlide(int place) => Entering - (2 - place) is > 0 and var n ? At(Comes, n) : 400;
     private static int At(int[] way, int step) => step < 1 ? way[0] : way[Math.Min(step, way.Length) - 1];
     public Patron[] People { get; private set; }
 
-    /// <summary>Esegue una procedura: il file, senza estensione, e il nome. Finché <see cref="Talks"/> dice di sì, si aspetta.</summary>
+    /// <summary>Runs a procedure: the file, without extension, and the name. As long as <see cref="Talks"/> says yes, it waits.</summary>
     public Action<string, string>? Play { get; set; }
     public Func<bool>? Talks { get; set; }
     public Func<int, int>? Owned { get; set; }
     public Action<int, int>? Take { get; set; }
     public Func<int, string>? Named { get; set; }
-    /// <summary>Quanto ha fatto Flynn in una materia della lavagna: demoni affrontati, fusioni, reclutati, reliquie.</summary>
+    /// <summary>How much Flynn has done in a subject of the board: demons faced, fusions, recruits, relics.</summary>
     public Func<int, int>? Feats { get; set; }
     public string Hero { get; set; } = "Flynn";
     public int Seconds { get; set; }
 
-    /// <param name="back">Ci si era già: K non saluta di nuovo.</param>
-    /// <param name="upTo">Un numero a caso sotto quello dato.</param>
+    /// <param name="back">You had already been there: K does not greet again.</param>
+    /// <param name="upTo">A random number below the given one.</param>
     public Tavern(int hall, bool back, EventStage stage, ISet<int> flags, IReadOnlyList<Patron> people, Rankings? rankings, Func<int, int> upTo, Slates? slates = null)
     {
         _slates = slates ?? new Slates();
@@ -120,14 +120,14 @@ public sealed class Tavern
     }
 
     private readonly bool _back;
-    /// <summary>Fuori da Mikado la prima voce è la cura, e le altre tre vengono dopo (0x0038315C, tabelle a 0x00405808 e 0x0040580B).</summary>
+    /// <summary>Outside Mikado the first entry is the healing, and the other three come after (0x0038315C, tables at 0x00405808 and 0x0040580B).</summary>
     public bool Heals => Region != 0;
-    /// <summary>Il posto nell'elenco della lavagna; poi vengono le chiacchiere e le consegne.</summary>
+    /// <summary>The place in the list of the board; then come the chatting and the deliveries.</summary>
     public int First => Heals ? 1 : 0;
-    /// <summary>I soldi con quanto costa la cura: ci sono finché la si guarda, e scegliendola finché non è pagata o rifiutata.</summary>
+    /// <summary>The money with the cost of the healing: it is there while you look at it, and having chosen it until it is paid or refused.</summary>
     public PurseSlide Purse { get; } = new();
     private int _counted;
-    /// <summary>Quanto manca da pagare, e quanto resta in tasca intanto.</summary>
+    /// <summary>How much is left to pay, and how much stays in the pocket meanwhile.</summary>
     public int Owed => _counted - Fee;
     public int Left => Money - _counted;
     private int Money => _stage.Purse?.Invoke() ?? 0;
@@ -149,7 +149,7 @@ public sealed class Tavern
         if (Phase == Phases.Ranking) 
         {
             if (_steps < Unrolls) return false;
-            // Chi è in classifica non si sente dire niente.
+            // Whoever is in the ranking is not told anything.
             if (_contest) Say(Center, "qc_N_RouteReAct", Phases.Judging);
             else if (Mine >= 0) Turn(Phases.Judging);
             else Say(Center, Region == 0 ? "qc_RankOut_KBar" : "qc_RankOut_Hunter", Phases.Judging);
@@ -161,7 +161,7 @@ public sealed class Tavern
     public bool Back() => Phase is Phases.Choosing or Phases.Picking && _stage.Choice is { } choice && choice.Quit() && Shut(Phase == Phases.Picking
         ? () => Say(Center, "qc_confirm", Phases.Greeting) : () => Say(Center, "qc_end", Phases.Parting));
 
-    /// <summary>Y: gli incarichi secondari, come dal menu, anche se non ce ne sono. Uscendone K chiede di nuovo che cosa serve (visto in Pocky).</summary>
+    /// <summary>Y: the side quests, as from the menu, even if there are none. On leaving it K asks again what is needed (seen in the original).</summary>
     public bool Read()
     {
         if (Phase != Phases.Choosing || _stage.Choice is not { } choice || !choice.Quit()) return false;
@@ -169,7 +169,7 @@ public sealed class Tavern
         return Shut(() => Turn(Phases.Reading));
     }
 
-    /// <summary>La frase e la finestra delle voci se ne vanno insieme; quello che si è scelto comincia dopo (visto in Pocky).</summary>
+    /// <summary>The sentence and the window with the entries leave together; what was chosen starts afterwards (seen in the original).</summary>
     private bool Shut(Action then, bool heals = false)
     {
         (_picks, _then) = (Phase == Phases.Picking, then);
@@ -183,7 +183,7 @@ public sealed class Tavern
     {
         if (_picks) { (_stage.Seat, _stage.Met) = (People[chosen].Number, chosen); Turn(Phases.Approaching); return; }
         Title.Leave();
-        _stage.Recalled = chosen; // 0x003833DC: tornando qui il cursore è dov'era
+        _stage.Recalled = chosen; // 0x003833DC: coming back here the cursor is where it was
         switch (chosen - First)
         {
             case -1: Say(Center, "qc_HealingYN", Phases.Proposing); break;
@@ -198,7 +198,7 @@ public sealed class Tavern
         }
     }
 
-    /// <summary>Su chi sta il cursore, da 1, finché la domanda non si è chiusa del tutto (visto in Pocky); 0 se non si sta scegliendo.</summary>
+    /// <summary>Who the cursor is on, from 1, until the question has closed completely (seen in the original); 0 if no choice is being made.</summary>
     public int Aimed => (Phase == Phases.Picking && _stage.Choice is { Ready: true } || Phase == Phases.Shutting && _picks) && _stage.Choice is { } c && c.Chosen < People.Length ? People[c.Chosen].Number : 0;
 
     private void Ask()
@@ -211,11 +211,11 @@ public sealed class Tavern
 
     private void Depart(string scene) { _next = new NextEvent(int.Parse(scene[1..4]), Name: scene); Turn(Phases.Darkening); }
 
-    /// <summary>Le consegne che si possono fare qui: si scelgono dalla schermata degli incarichi, che c'è anche quando è una sola (0x00189C00).</summary>
+    /// <summary>The deliveries that can be made here: they are chosen from the quest screen, which is there even when there is only one (0x00189C00).</summary>
     public Quest[] Ready => _stage.Quests.Values.Where(q => !q.Main && q.Kind == QuestKind.Delivery && q.Hall == Hall && _stage.Log.Is(q.Number, 1)
         && (q.Repeats || !_stage.Log.Is(q.Number, 3)) && _stage.Log.Fulfills(q, n => Owned?.Invoke(n) ?? 0, _stage.Follows)).OrderBy(q => q.Number).ToArray();
 
-    /// <summary>Che cosa si è scelto in quella schermata; niente se si è tornati indietro.</summary>
+    /// <summary>What was chosen on that screen; nothing if the player went back.</summary>
     public void Pick(Quest? quest)
     {
         if (Phase == Phases.Reading) quest = null;
@@ -226,7 +226,7 @@ public sealed class Tavern
         Say(Center, "qc_DeliveryItem", Phases.Handing);
     }
 
-    /// <summary>Dopo una consegna, fatta o no, l'elenco si riapre finché c'è altro da consegnare (0x003823E8, stato 11).</summary>
+    /// <summary>After a delivery, made or not, the list reopens as long as there is more to deliver (0x003823E8, state 11).</summary>
     private void Again() { if (Ready.Length > 0) Turn(Phases.Listing); else Say(Center, "qc_confirm", Phases.Greeting); }
 
     private bool Learn()
@@ -236,12 +236,12 @@ public sealed class Tavern
         return found.Length > 0;
     }
 
-    /// <summary>Che cosa dice il cartello: a Tokyo, quando c'è, il torneo; negli altri due mondi nessuno tiene più la classifica (0x00385658).</summary>
+    /// <summary>What the sign says: in Tokyo, when there is one, the tournament; in the other two worlds nobody keeps the ranking any more (0x00385658).</summary>
     private string Notice => (_contest = Contest) ? "qc_N_Route" : Region switch { 2 => "qc_L_Tokyo", 3 => "qc_C_Tokyo", _ => "qc_LookBoard" };
 
     /// <summary>
-    /// Se la lavagna di Tokyo parla del torneo: da quando c'è la coppa, finché Flynn non l'ha vinto e il risultato non è stato tolto. Prima e dopo ci sono
-    /// le materie di sempre (0x002355AC). Vale da quando si guarda il cartello.
+    /// Whether the Tokyo board talks about the tournament: from when the cup is there, until Flynn has won it and the result has not been removed. Before and after there are
+    /// the usual subjects (0x002355AC). It applies from when the sign is looked at.
     /// </summary>
     private bool Contest => Region == 1 && _flags.Contains(Carried) && (!_flags.Contains(Spent) || !_flags.Contains(Champion) || _slates.Hunters.Has(Rankings.Tournament));
     private bool _contest;
@@ -269,22 +269,22 @@ public sealed class Tavern
         if (place == 0) _flags.Add(Champion);
     }
 
-    /// <summary>Flynn è primo fra i samurai; la bandiera di chi ha vinto il torneo.</summary>
+    /// <summary>Flynn is first among the samurai; the flag of whoever has won the tournament.</summary>
     private const int Tops = 0x1000121, Champion = 0x424, Honour = 0x669;
-    /// <summary>Tre incarichi che, fatti tutti, fanno comparire qualcuno (0x003828CC, NpcRoomTable).</summary>
+    /// <summary>Three quests that, all done, make someone appear (0x003828CC, NpcRoomTable).</summary>
     private static readonly int[] Honoured = { 111, 212, 213 };
 
-    /// <summary>Il posto di Flynn nel torneo, da zero: sale con la speranza; -1 finché non ha la coppa (0x00287790).</summary>
+    /// <summary>Flynn's place in the tournament, from zero: it rises with hope; -1 until Flynn has the cup (0x00287790).</summary>
     private int Standing() => !_flags.Contains(Carried) ? -1 : Hope switch { <= 0 => 11 + _upTo(3), < 20 => 6 + _upTo(5), < 50 => 3 + _upTo(2), < 80 => 2, < 100 => 1, _ => 0 };
 
-    /// <returns>L'evento con cui si va avanti, nel passo in cui parte. Se è finita e non ce n'è, si torna in città.</returns>
+    /// <returns>The event to go on with, in the step in which it starts. If it is over and there is none, you go back to town.</returns>
     public NextEvent? Step()
     {
         _steps++;
         Winks = (_ticks = (_ticks + 1) % 30) < 15;
         Title.Step();
         Purse.Step(Priced);
-        // Qui le domande non aspettano il tasto: finite di scrivere, le voci ci sono già (misurato in Pocky).
+        // Here the questions do not wait for the button: once written, the entries are already there (measured in the original).
         if (_stage.Message is { Stays: true, Written: true, Asked: false } question) question.Press();
         switch (Phase)
         {
@@ -328,7 +328,7 @@ public sealed class Tavern
                 if (Due(Triumphs) is { } scene) Depart(scene);
                 else Again();
                 break;
-            // Se non bastano si paga con una frase; se bastano prima si conta, poi si beve (0x00382014).
+            // If there is not enough it is paid with a sentence; if there is, first it is counted, then one drinks (0x00382014).
             case Phases.Proposing when Done && _stage.Picked != 0: Say(Center, "qc_confirm", Phases.Greeting); break;
             case Phases.Proposing when Done && Money < Fee: Say(Center, "qc_HealingNoMoney", Phases.Refusing); break;
             case Phases.Proposing when Done: Turn(Phases.Counting); break;

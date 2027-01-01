@@ -7,16 +7,16 @@ using Burroughs.Formats;
 namespace Burroughs.Field;
 
 /// <summary>
-/// K-SPHRE (genere 15; 0x0021A610): particelle che girano su una sfera e si lasciano dietro un nastro, ognuna con in testa un altro effetto, piccolo. Nel secondo lampo dei terminali sono scie
-/// bianche orlate di rosso, con due scintille rosa a passo.
+/// K-SPHRE (kind 15; 0x0021A610): particles that turn on a sphere and leave a ribbon behind, each with another small effect at its head. In the second flash of the terminals they are white
+/// trails edged in red, with two pink sparks per step.
 /// </summary>
 public sealed class Wake
 {
-    // I posti nei dati: quanto è lungo il nastro, da che passo parte la testa, i quattro colori, la misura della testa; da qui in poi, gli stessi campi di P-SPHRE.
+    // The positions in the data: how long the ribbon is, from which step the head starts, the four colors, the size of the head; from here on, the same fields as P-SPHRE.
     private const int Length = 0, Timing = 4, Heart = 8, Rim = 0xC, HeartEnd = 0x10, RimEnd = 0x14, HeadScale = 0x18, Grains = 0x1C;
-    /// <summary>La testa è un decimo di quanto dice il file (0x0021A9D0).</summary>
+    /// <summary>The head is a tenth of what the file says (0x0021A9D0).</summary>
     private const float HeadShare = 0.1f;
-    /// <summary>La punta che chiude il nastro davanti: quanto di lato e quanto avanti, in larghezze (0x002FA75C).</summary>
+    /// <summary>The tip that closes the ribbon in front: how far sideways and how far forward, in widths (0x002FA75C).</summary>
     private static readonly (float Side, float Ahead)[] Tip = { (1, 0), (1.3f * 2 / 3, 2 / 3f), (1.7f / 3, 4 / 3f), (0, 1.7f), (-1.7f / 3, 4 / 3f), (-1.3f * 2 / 3, 2 / 3f), (-1, 0) };
 
     private readonly FlashNode _node;
@@ -38,7 +38,7 @@ public sealed class Wake
     public bool Over => _lead.Over;
     public bool Glows => _lead.Sheet.Glows;
     public bool Deep => _lead.Sheet.Deep;
-    /// <summary>Le teste di chi è ancora in volo, con l'immagine che usano.</summary>
+    /// <summary>The heads of those still in flight, with the picture they use.</summary>
     public IEnumerable<(FlashNode Node, Plume Plume)> Heads => _node.Inner == null ? Array.Empty<(FlashNode, Plume)>()
         : _lead.Seen.Select(m => _heads[m.Slot]).OfType<Plume>().Select(h => (_node.Inner, h));
 
@@ -49,7 +49,7 @@ public sealed class Wake
         foreach (var m in _lead.Seen)
         {
             var trail = _trails[m.Slot];
-            // Appena nata il suo posto non conta ancora (0x0021AAD8).
+            // Just born, its position does not count yet (0x0021AAD8).
             if (m.Age == 0) { trail.Clear(); _heads[m.Slot] = null; }
             else trail.Insert(0, m.At);
             if (trail.Count > _long + 1) trail.RemoveAt(_long + 1);
@@ -62,8 +62,8 @@ public sealed class Wake
     }
 
     /// <summary>
-    /// Il nastro (0x002F9F54): tre punti per anello, il largo sempre lungo l'alto del mondo, più stretto verso la coda; i colori vanno da un capo all'altro (0x003053C4).
-    /// Il gioco potrebbe torcerlo secondo una direzione, che però resta sempre a zero.
+    /// The ribbon (0x002F9F54): three points per ring, the width always along the world's up axis, narrower toward the tail; the colors go from one end to the other (0x003053C4).
+    /// The game could twist it according to a direction, which however always stays zero.
     /// </summary>
     private void Ribbon(List<Vector3> trail, in Mote m, List<FlashPoint> into)
     {

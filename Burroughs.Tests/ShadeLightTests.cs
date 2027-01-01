@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Le ombre: chi le fa e chi le riceve lo dice il materiale, e la luce sta dove la mette il gioco.</summary>
+/// <summary>Shadows: the material says who casts them and who receives them, and the light is where the game puts it.</summary>
 public class ShadeLightTests
 {
     [Fact]
@@ -20,7 +20,7 @@ public class ShadeLightTests
     [Fact]
     public void ConQualcunoVicinoIlCentroVaInMezzo()
     {
-        // Letti in Pocky: mappa 6 zona 5 e mappa 2 zona 7.
+        // Read in the original while running: map 6 area 5 and map 2 area 7.
         var (middle, away) = ShadeLight.Of(new(0, 0, 350), 420, new[] { new Vector3(-698, 0, -100), new Vector3(-698, 0, -30) });
         Assert.Equal(850, away, 1f);
         Assert.InRange(Vector3.Distance(middle, new(-343.8f, -4.9f, 145.6f)), 0, 0.2f);

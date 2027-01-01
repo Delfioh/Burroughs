@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Come gioca il pilota: il Press Turn, le cure, i potenziamenti.</summary>
+/// <summary>How the automatic player fights: Press Turn, healing, buffs.</summary>
 public class TacticianTests
 {
     private const int Sword = 0, Fire = 2, Ice = 3;
@@ -38,27 +38,27 @@ public class TacticianTests
     }
 
     [Fact]
-    public void Chi_ha_il_punto_debole_lo_usa()
+    public void Whoever_knows_the_weak_point_uses_it()
     {
         var move = Play(new(2, 2), Ours("a", 1, 2), Ours("b"), Foe("x", 900), Foe("y", 900, (Ice, 2)));
         Assert.Equal(("bufu", "y"), (move.Skill?.Name, move.Targets.Single().Name));
     }
 
-    /// <summary>Passare costa mezza icona: il compagno col punto debole ne trova ancora due.</summary>
+    /// <summary>Passing costs half an icon: the ally with the weak point still finds two.</summary>
     [Fact]
-    public void Passa_se_il_punto_debole_ce_l_ha_il_prossimo()
+    public void It_passes_if_the_next_one_knows_the_weak_point()
     {
         var foe = Foe("x", 3000, (Sword, 5), (Fire, 2));
         foe.Resistances[Sword] = new(5, 25);
         Assert.True(Play(new(2, 2), Ours("a"), Ours("b", 1), foe).Passes);
     }
 
-    /// <summary>Con una sola icona che lampeggia passare la butta via.</summary>
+    /// <summary>With a single blinking icon, passing throws it away.</summary>
     [Fact]
-    public void Non_passa_quando_non_resta_niente_a_nessuno() => Assert.False(Play(new(0, 1), Ours("a"), Ours("b", 1), Foe("x", 3000, (Fire, 2))).Passes);
+    public void It_does_not_pass_when_nobody_has_anything_left() => Assert.False(Play(new(0, 1), Ours("a"), Ours("b", 1), Foe("x", 3000, (Fire, 2))).Passes);
 
     [Fact]
-    public void Non_colpisce_tutti_se_uno_riflette_o_assorbe()
+    public void It_does_not_hit_all_if_one_repels_or_drains()
     {
         foreach (int kind in new[] { 3, 4 })
             Assert.NotEqual("maragi", Play(new(4, 4), Ours("a", 3), Ours("b"), Foe("x", 500, (Fire, 2)), Foe("y", 500, (Fire, kind))).Skill?.Name);
@@ -66,7 +66,7 @@ public class TacticianTests
     }
 
     [Fact]
-    public void Cura_chi_sta_per_cadere_ma_non_un_graffio()
+    public void It_heals_who_is_about_to_fall_but_not_a_scratch()
     {
         var (weak, foe) = (Ours("b"), Foe("x", 300));
         foe.Stats[0] = 60;
@@ -79,15 +79,15 @@ public class TacticianTests
     }
 
     [Fact]
-    public void Si_potenzia_contro_chi_dura_e_non_contro_chi_sta_per_cadere()
+    public void It_buffs_against_those_who_last_and_not_against_those_about_to_fall()
     {
         Assert.Equal("tarukaja", Play(new(4, 4), Ours("a", 5), Ours("b"), Ours("c"), Ours("d"), Foe("x", 5000)).Skill?.Name);
         Assert.NotEqual("tarukaja", Play(new(4, 4), Ours("a", 5), Ours("b"), Ours("c"), Ours("d"), Foe("x", 20)).Skill?.Name);
     }
 
-    /// <summary>Pensare non tira dadi e non lascia segni: la battaglia dopo è la stessa.</summary>
+    /// <summary>Thinking makes no random rolls and leaves no traces: the battle afterwards is the same.</summary>
     [Fact]
-    public void Decidere_non_cambia_niente()
+    public void Deciding_changes_nothing()
     {
         var field = new Battlefield(7);
         var (a, x) = (Ours("a", 1, 2, 3, 4, 5), Foe("x", 900, (Fire, 2)));
@@ -97,9 +97,9 @@ public class TacticianTests
         Assert.Equal((200, 50, 900, 0, 0), (a.Hp, a.Mp, x.Hp, a.Boosts.Sum(), x.Boosts.Sum()));
     }
 
-    /// <summary>Ciò che ci si aspetta è la media di ciò che succede: mille colpi veri contro una previsione.</summary>
+    /// <summary>What is expected is the average of what happens: a thousand real hits against one forecast.</summary>
     [Fact]
-    public void Le_previsioni_sono_la_media_dei_colpi_veri()
+    public void Forecasts_are_the_average_of_real_hits()
     {
         var field = new Battlefield(3);
         var (a, x) = (Ours("a", 1), Foe("x", 100000, (Ice, 2)));

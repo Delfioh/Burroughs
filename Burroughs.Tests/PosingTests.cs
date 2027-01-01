@@ -21,13 +21,13 @@ public class PosingTests
         for (int i = 0; i < 40; i++) him.Step(0, -1);
         Assert.Equal((0.012f, 0f), (him.Scale, him.Lift));
         for (int i = 0; i < 53; i++) him.Step(1, 0);
-        Assert.Equal(5, him.Turn); // oltre i 360 si ricomincia
+        Assert.Equal(5, him.Turn); // past 360 it starts over
         him.Rest();
         Assert.Equal((0.012f, 350, 0), (him.Scale, him.Turn, him.Clip));
     }
 }
 
-/// <summary>La figurina che Start mette nella scheda (0x0018F7B8, 0x0018FA68).</summary>
+/// <summary>The small figure that Start puts on the card (0x0018F7B8, 0x0018FA68).</summary>
 public class FigurineTests
 {
     [Fact]

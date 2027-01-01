@@ -6,7 +6,7 @@ namespace Burroughs.Tests;
 
 public class DepartureTests
 {
-    /// <summary>I passi misurati in Pocky: la finestra è via al passo 8 dalla A, la figura al 9, la scheda dal 10 al 13, il buio dal 22 al 33.</summary>
+    /// <summary>The steps measured in the original: the window is gone at step 8 after A, the figure at 9, the card from 10 to 13, the dark from 22 to 33.</summary>
     [Fact]
     public void A_loaded_game_slides_the_card_away_and_then_darkens()
     {

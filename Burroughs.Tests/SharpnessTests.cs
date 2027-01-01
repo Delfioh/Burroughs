@@ -8,36 +8,36 @@ public class SharpnessTests
 {
     private const double Aim = 1 / 60.0;
 
-    /// <summary>Un telefono che spende tanto per il processore e tanto per i punti.</summary>
+    /// <summary>A phone that spends a lot on the processor and a lot on the pixels.</summary>
     private static List<float> Play(double processor, double picture, int groups)
     {
         var (one, seen) = (new Sharpness(), new List<float>());
         for (int i = 0; i < groups; i++)
         {
             double took = processor + picture * one.Size * one.Size;
-            seen.Add(one.Next(took < Aim ? Aim : took, Aim)); // lo schermo non va più svelto di così
+            seen.Add(one.Next(took < Aim ? Aim : took, Aim)); // the screen cannot go faster than this
         }
         return seen;
     }
 
     [Fact]
-    public void Se_basta_scendere_si_scende_quanto_basta()
+    public void If_going_down_is_enough_it_goes_down_as_much_as_needed()
     {
         var seen = Play(0.008, 0.016, 60);
-        Assert.Equal(0.7f, seen[^1]); // 8 + 7,8 ms; a 0,85 sarebbero 19,6
+        Assert.Equal(0.7f, seen[^1]); // 8 + 7.8 ms; at 0.85 they would be 19.6
         Assert.DoesNotContain(0.5f, seen);
     }
 
     [Fact]
-    public void Se_i_punti_non_c_entrano_restano_tutti()
+    public void If_the_points_do_not_fit_they_all_stay()
     {
         var seen = Play(0.030, 0.0002, 60);
         Assert.Equal(1, seen[^1]);
-        Assert.True(seen.FindAll(s => s < 1).Count <= 5); // ogni tanto si riprova
+        Assert.True(seen.FindAll(s => s < 1).Count <= 5); // every so often it tries again
     }
 
     [Fact]
-    public void Quando_la_scena_si_alleggerisce_si_risale()
+    public void When_the_scene_gets_lighter_resolution_rises_again()
     {
         var one = new Sharpness();
         for (int i = 0; i < 6; i++) one.Next(0.008 + 0.030 * one.Size * one.Size, Aim);
@@ -47,10 +47,10 @@ public class SharpnessTests
     }
 
     [Fact]
-    public void Chi_sta_comodo_non_tocca_niente() => Assert.All(Play(0.004, 0.006, 40), s => Assert.Equal(1, s));
+    public void A_comfortable_frame_time_changes_nothing() => Assert.All(Play(0.004, 0.006, 40), s => Assert.Equal(1, s));
 
     [Fact]
-    public void Si_comincia_da_quanto_reggeva_l_ultima_volta()
+    public void It_starts_from_what_held_last_time()
     {
         Assert.Equal(0.6f, new Sharpness(0.6f).Size);
         Assert.Equal(1, new Sharpness().Size);
@@ -58,7 +58,7 @@ public class SharpnessTests
     }
 
     [Fact]
-    public void Se_lo_schermo_dice_che_non_avanza_niente_non_si_prova_a_salire()
+    public void If_the_display_says_nothing_is_left_over_it_does_not_try_to_rise()
     {
         var one = new Sharpness(0.6f);
         for (int i = 0; i < 100; i++) one.Next(Aim * 0.98, Aim, plain: true);
@@ -67,9 +67,9 @@ public class SharpnessTests
         Assert.Equal(0.7f, one.Size);
     }
 
-    /// <summary>Come entrando in battaglia: si scende, e intanto si apre il menu e tutto costa di più.</summary>
+    /// <summary>As when entering a battle: it goes down, and meanwhile the menu opens and everything costs more.</summary>
     [Fact]
-    public void Una_scena_che_si_appesantisce_non_fa_credere_che_scendere_non_serva()
+    public void A_scene_getting_heavier_does_not_make_lowering_look_useless()
     {
         var one = new Sharpness();
         for (int i = 0; i < 40; i++) one.Next((i < 1 ? 0.006 : 0.012) + 0.012 * one.Size * one.Size, Aim);
@@ -77,7 +77,7 @@ public class SharpnessTests
     }
 
     [Fact]
-    public void In_fondo_si_prova_il_pieno_una_volta_sola()
+    public void At_the_bottom_full_resolution_is_tried_only_once()
     {
         var seen = Play(0.016, 0.010, 100);
         Assert.Equal(0.5f, seen[^1]);

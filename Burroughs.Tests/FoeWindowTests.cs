@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>I posti della finestra Analyze: le file di uno e tre sono viste in Pocky, le altre sono solo lette (0x00198FCC).</summary>
+/// <summary>The seats of the Analyze window: the rows of one and of three were seen in the original, the others are only read in the code (0x00198FCC).</summary>
 public class FoeWindowTests
 {
     [Fact]
