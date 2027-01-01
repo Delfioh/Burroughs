@@ -17,7 +17,11 @@ public static class GlbScene
         var state = new GltfState();
         var ahead = GlbAhead.Take(path);
         error = ahead != null ? document.AppendFromBuffer(ahead.Slim, "", state) : document.AppendFromFile(path, state);
-        if (error != Error.Ok || document.GenerateScene(state) is not Node3D model) return null;
+        if (error != Error.Ok) return null;
+        // Qui document non serve più, e .NET può buttarlo mentre Godot ci sta ancora lavorando: lo fa la raccolta fatta partire da un altro filo (GlbAhead). Cadeva caricando, una volta ogni tanto.
+        var made = document.GenerateScene(state);
+        GC.KeepAlive(document);
+        if (made is not Node3D model) return null;
         FixStages(model, state, ahead?.Pictures);
         FixMaterials(model);
         FixVisibility(model);
@@ -40,12 +44,7 @@ public static class GlbScene
         else if (Load(path, out error) is { } read) at = new((path, read, Strip(read)));
         else return null;
         Molds.AddFirst(at);
-        if (Molds.Count > Most) 
-        {
-            foreach (var (_, ours) in Molds.Last.Value.Ours) ours.Free();
-            Molds.Last.Value.Mold.Free();
-            Molds.RemoveLast();
-        }
+        if (Molds.Count > Most) Break();
 
         var mold = at.Value.Mold;
         var copy = (Node3D)mold.Duplicate((int)Node.DuplicateFlags.Groups);
@@ -57,6 +56,19 @@ public static class GlbScene
             copy.GetNode(under).AddChild(ours is StageMotion motion ? motion.For(m => own.TryGetValue(m.GetInstanceId(), out var mine) ? (ShaderMaterial)mine : m) : ((StageBoards)ours).Again());
         return copy;
     }
+
+    private static void Break()
+    {
+        foreach (var (_, ours) in Molds.Last.Value.Ours) ours.Free();
+        Molds.Last.Value.Mold.Free();
+        Molds.RemoveLast();
+    }
+
+    /// <summary>
+    /// All'uscita. Gli stampi non stanno nell'albero, quindi non li libera nessuno, e Godot li distrugge dopo aver già chiuso ciò che li disegnava: scriveva in memoria non più sua, e a volte
+    /// il programma cadeva in chiusura (visto il 01/01 col nativo su Linux).
+    /// </summary>
+    public static void Clear() { while (Molds.Count > 0) Break(); }
 
     /// <summary>
     /// Una copia che divide i materiali col primo, e quindi anche le texture che scorrono. Le ossa voltate verso la telecamera invece sono sue: senza, i cubetti dei nemici

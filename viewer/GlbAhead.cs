@@ -62,7 +62,8 @@ public sealed class GlbAhead
         var pictures = used.ToDictionary(i => i, i => Whole(i, images[i]["extras"]?["levels"]?.AsArray().Select(l => (int)l).ToArray(), Plain));
 
         // Al loro posto un puntino, uno per tutte: Godot vuole trovarne quante ne dice il file.
-        byte[] dot = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8).SavePngToBuffer();
+        using var point = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8); // using anche perché non sparisca a metà lavoro
+        byte[] dot = point.SavePngToBuffer();
         int body = BitConverter.ToInt32(file, start - 8), padded = dot.Length + 3 & ~3;
         views.Add((JsonNode)new JsonObject { ["buffer"] = 0, ["byteOffset"] = body, ["byteLength"] = dot.Length });
         foreach (var image in images) image["bufferView"] = views.Count - 1;
@@ -95,6 +96,8 @@ public sealed class GlbAhead
         foreach (int level in levels) all.AddRange((last = plain(level)).GetData());
         last.GenerateMipmaps();
         all.AddRange(last.GetData().AsSpan(last.GetWidth() * last.GetHeight() * 4));
-        return Image.CreateFromData(pixels.GetWidth(), pixels.GetHeight(), true, Image.Format.Rgba8, all.ToArray());
+        var whole = Image.CreateFromData(pixels.GetWidth(), pixels.GetHeight(), true, Image.Format.Rgba8, all.ToArray());
+        GC.KeepAlive(last);
+        return whole;
     }
 }

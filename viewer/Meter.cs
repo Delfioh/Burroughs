@@ -52,6 +52,8 @@ public partial class Meter : CanvasLayer
         if (what == NotificationWMCloseRequest) Viewer.Close(GetTree());
     }
 
+    public override void _ExitTree() => GlbScene.Clear();
+
     public override void _Input(InputEvent e)
     {
         if (Fingers.Counts(e)) Visible = !Visible;
