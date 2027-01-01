@@ -7,31 +7,31 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// La voce Status in battaglia (Y, con l'App Demon Analyze): i propri si guardano nel pannello di Status, i nemici in una finestra con le loro figurine. Non si tocca niente, e B torna ai
-/// comandi com'erano. Misurato in Pocky un tasto alla volta.
+/// The Status entry in battle (Y, with the Demon Analyze App): one's own are viewed in the Status panel, the enemies in a window with their sprites. Nothing is changed, and B returns to the
+/// commands as they were. Measured in the original one button at a time.
 /// </summary>
-/// <remarks>Le funzioni del gioco: 0x002F150C la finestra, 0x00198FCC i posti, 0x003009C0 chi è scelto.</remarks>
+/// <remarks>The game's functions: 0x002F150C the window, 0x00198FCC the places, 0x003009C0 who is chosen.</remarks>
 public partial class CampMenu
 {
-    /// <param name="Look">Che cosa se ne sa, e il suo ritratto.</param>
-    /// <param name="Faces">Le cinque facce, se è una schiera.</param>
+    /// <param name="Look">What is known about it, and its portrait.</param>
+    /// <param name="Faces">The five faces, if it is a horde.</param>
     public sealed record Watched(Fighter Who, string Race, StatusSheet.Foe Look, int[] Faces, (float X, float Z) At);
 
-    // Ritagli di "battlelow": carta, righe, testata e croce; la luce di chi è scelto; la striscia di una schiera (gruppo 9)
+    // Clips of "battlelow": paper, lines, header and cross; the light of the chosen one; the strip of a horde (group 9)
     private const int WindowTitle = 284, WindowLine = 302, FaceGlow = 292, StripGlow = 413;
     private static readonly int[] WindowParts = { 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, WindowTitle, 285, 289 }, HordeStrip = { 410, 411, 412 };
     private static readonly Color WindowInk = new(0x72E027FF);
-    /// <summary>In Status sui posti vuoti: "Select a demon to analyze." in battaglia, "Select whose status to view." sul campo (visti in Pocky).</summary>
+    /// <summary>In Status on the empty slots: one help line in battle asks for a demon to analyze, another on the field asks whose status to view (seen in the original).</summary>
     private const int NoneThere = 7, NoneWatched = 6;
 
     private SpriteSheet _low;
     private Node2D _shine;
     private Watched[] _foes = Array.Empty<Watched>();
     private FoeWindow.Place[] _spots = Array.Empty<FoeWindow.Place>();
-    /// <summary>Siamo in battaglia e si guarda soltanto.</summary>
+    /// <summary>We are in battle and only looking.</summary>
     private bool _watches;
 
-    /// <summary>Il nemico che si sta guardando: in campo lampeggia come quando si mira.</summary>
+    /// <summary>The enemy being looked at: on the field it blinks as when it is targeted.</summary>
     public Fighter Spied => Visible && _page == Page.Foes ? Foe?.Who : null;
     private Watched Foe => _page == Page.Foes && _row < _foes.Length ? _foes[_row] : null;
 
@@ -43,7 +43,7 @@ public partial class CampMenu
         _shine.Draw += DrawShine;
     }
 
-    /// <summary>"Demon": Party e Stock interi, sempre a partire da Flynn, chiunque stia per agire.</summary>
+    /// <summary>"Demon": the whole Party and Stock, always starting from Flynn, whoever is about to act.</summary>
     public void Examine()
     {
         Open(false);
@@ -77,7 +77,7 @@ public partial class CampMenu
         }
     }
 
-    /// <summary>La luce si somma alla figurina, e va e viene col passo dei cursori.</summary>
+    /// <summary>The light is added to the sprite, and comes and goes with the cursor rhythm.</summary>
     private void DrawShine()
     {
         if (_page != Page.Foes || _leafed != All) return;

@@ -6,23 +6,23 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Il giro delle schermate del menu ("giromenu N" nei copioni): in ogni stato prova ogni tasto almeno una volta, e quando non ne ha più va dove ne restano. In fondo dice che pagine non ha
-/// mai aperto, e dove la scritta su un tasto non va d'accordo con quello che il tasto fa.
+/// The tour of the menu screens ("giromenu N" in pilot scripts): in every state it tries every button at least once, and when none is left it goes where some remain. At the end it says which pages it never
+/// opened, and where the caption on a button does not agree with what the button does.
 /// </summary>
 public partial class CampMenu
 {
-    /// <summary>Quanti suoni ha chiesto: un tasto che non cambia niente ma suona ha risposto.</summary>
+    /// <summary>How many sounds have been asked for: a button that changes nothing but makes a sound has responded.</summary>
     internal int Rings { get; private set; }
-    /// <summary>Quali dei sei tasti in fondo hanno una scritta: L, R, Y, X, B, A.</summary>
+    /// <summary>Which of the six buttons at the bottom have a caption: L, R, Y, X, B, A.</summary>
     private readonly bool[] _worded = new bool[6];
     internal IReadOnlyList<bool> Worded => _worded;
 
-    internal static readonly string[] Pages = Enum.GetNames<Page>().Where(p => p is not (nameof(Page.Foes) or nameof(Page.Sound))).ToArray(); // la prima si apre solo in battaglia, l'altra dal titolo
+    internal static readonly string[] Pages = Enum.GetNames<Page>().Where(p => p is not (nameof(Page.Foes) or nameof(Page.Sound))).ToArray(); // the first opens only in battle, the other from the title
     internal string PageName => $"{_page}";
 
     private static string Spotted(int row, int many) => many == 0 ? "vuoto" : row == 0 ? "prima" : row >= many - 1 ? "ultima" : "mezzo";
 
-    /// <summary>In che stato è, a grandi linee: due righe in mezzo allo stesso elenco sono la stessa cosa.</summary>
+    /// <summary>Which state it is in, broadly: two rows in the middle of the same list are the same thing.</summary>
     internal string Stance
     {
         get
@@ -56,10 +56,10 @@ public partial class CampMenu
     }
 }
 
-/// <summary>Chi fa il giro. È di tutti: Load rifà la scena, e il giro continua.</summary>
+/// <summary>The one that does the tour. It is shared by all: Load rebuilds the scene, and the tour goes on.</summary>
 internal static class MenuTour
 {
-    private const string Keys = "aqeyxrlduba"; // B per ultimo: chiude ciò che non si è ancora guardato
+    private const string Keys = "aqeyxrlduba"; // B last: it closes what has not been looked at yet
     private const int Tired = 25;
     private static readonly Dictionary<string, Dictionary<char, string>> Ways = new();
     private static readonly Dictionary<(string, char), int> Tries = new();
@@ -70,7 +70,7 @@ internal static class MenuTour
     private static readonly Queue<string> Trail = new();
     private static int _pressed, _stops;
 
-    /// <returns>Se ha finito.</returns>
+    /// <returns>Whether it has finished.</returns>
     public static bool Step(CampMenu camp, Action open, int most)
     {
         if (camp is not { Opened: true })
@@ -84,9 +84,9 @@ internal static class MenuTour
         if (_last is { } last) { Learn(last.From, last.Key, here, last.Rings != camp.Rings, last.Word); _last = null; }
         if (_pressed >= most) { Tell(); camp.Close(); return true; }
         char key = Pick(here);
-        if (key == '\0' && ++_waits < Patience) { _last = _before is { } was && was.From == here ? was : null; return false; } // il rito e le consegne vanno avanti da soli
+        if (key == '\0' && ++_waits < Patience) { _last = _before is { } was && was.From == here ? was : null; return false; } // the ritual and the hand-ins advance by themselves
         if (key == '\0' && _nudges == 0 && ++_stops <= 3) GD.Print($"[giro] fermo dopo {_pressed} tasti: {string.Join(" > ", Trail)}; mancano {string.Join(", ", Ways.Where(w => w.Key != "chiuso" && Keys.Any(k => !w.Value.ContainsKey(k))).Select(w => w.Key))}");
-        if (key == '\0' && _nudges < 40) { (_waits, key) = (Patience / 2, _nudges++ % 4 == 3 ? 'b' : 'a'); } // chi nasce parla per più pagine: lo stesso tasto, ancora
+        if (key == '\0' && _nudges < 40) { (_waits, key) = (Patience / 2, _nudges++ % 4 == 3 ? 'b' : 'a'); } // the newborn talks for several pages: the same button, again
         else if (key == '\0') { Tell(); camp.Close(); return true; }
         else (_waits, _nudges) = (0, 0);
         int button = "qeyxba".IndexOf(key);
@@ -117,7 +117,7 @@ internal static class MenuTour
 
     private static void Learn(string from, char key, string to, bool rang, bool? word)
     {
-        if (!Known(from).ContainsKey(key)) Tries.Clear(); // una strada già battuta torna buona: qualcosa si è mosso
+        if (!Known(from).ContainsKey(key)) Tries.Clear(); // a road already taken becomes good again: something has moved
         Known(from)[key] = to;
         bool did = from != to || rang;
         if (word is { } says && says != did) Odd.Add($"{from}: {Name(key)} {(says ? "ha la scritta e non fa niente" : $"fa qualcosa senza scritta ({to})")}");
@@ -127,7 +127,7 @@ internal static class MenuTour
     private static string Name(char key) => key switch { 'q' => "L", 'e' => "R", _ => $"{char.ToUpperInvariant(key)}" };
     private static Dictionary<char, string> Known(string at) => Ways.TryGetValue(at, out var ways) ? ways : Ways[at] = new();
 
-    /// <summary>Un tasto mai provato qui; se no quello che porta verso il più vicino posto che ne ha.</summary>
+    /// <summary>A button never tried here; otherwise the one leading towards the nearest place that has some.</summary>
     private static char Pick(string here)
     {
         var known = Known(here);

@@ -9,14 +9,14 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>I negozi della città. Che cosa succede al banco è in <see cref="Counter"/>; l'elenco lo disegna <see cref="ShopView"/>.</summary>
+/// <summary>The city shops. What happens at the counter is in <see cref="Counter"/>; the list is drawn by <see cref="ShopView"/>.</summary>
 public partial class City
 {
     private Counter _counter;
     private ShopView _shop;
     private MirrorView _mirror;
 
-    /// <summary>Chi compra è la partita in corso.</summary>
+    /// <summary>The buyer is the game in progress.</summary>
     private sealed class Customer : ICustomer
     {
         public int Macca { get => Story.Macca; set { Story.Now.Deeds.Add(value < Story.Macca ? Deed.Bought : Deed.Sold, Math.Abs(value - Story.Macca)); Story.Macca = Math.Clamp(value, 0, Battle.MostMacca); } }
@@ -37,7 +37,7 @@ public partial class City
         var shop = Burroughs.Formats.Shop.ReadAll(table).First(s => s.Number == number && s.Goods == goods);
         var stage = _director.Stage;
         var sales = Story.Sales;
-        int? offer = int.TryParse(Viewer.Argument("offerta"), out int percent) ? percent : null; // per le foto
+        int? offer = int.TryParse(Viewer.Argument("offerta"), out int percent) ? percent : null; // for screenshots
         Party.Gather();
         stage.Leave();
         stage.Cover(false);
@@ -54,7 +54,7 @@ public partial class City
     private void StepShop()
     {
         _counter.Step();
-        _director.Slip(_shop, above: _counter.Room == null); // dal fabbro chi sta al banco parla solo per chiedere, e la domanda sta davanti all'elenco
+        _director.Slip(_shop, above: _counter.Room == null); // at the armory whoever is behind the counter speaks only to ask, and the question is in front of the list
         if (_counter.Phase != Counter.Phases.Gone) return;
         _counter = _shop.Counter = _director.Stage.Counter = null;
         _director.Stage.Settle();
@@ -69,10 +69,10 @@ public partial class City
         else if (kind == ShopView.Reply && _director.Stage.Choice is { } choice && which != choice.Chosen) Move(which - choice.Chosen);
     }
 
-    /// <summary>I tasti in fondo valgono come quelli veri; su una merce o una risposta, A.</summary>
+    /// <summary>The buttons at the bottom work like the real ones; on an item or an answer, A.</summary>
     private void TapShop(int kind, int which)
     {
-        if (kind == ShopView.Arrow) { Move(which == 0 ? -1 : 1); return; } // quanti: la freccia in su ne aggiunge uno
+        if (kind == ShopView.Arrow) { Move(which == 0 ? -1 : 1); return; } // how many: the up arrow adds one
         if (kind != ShopView.Key) { Accept(); return; }
         switch (which)
         {
@@ -86,31 +86,31 @@ public partial class City
 
     /// <summary>X.</summary>
     private void Arrange() { if (Camps) _camp.Arrange(); else if (_counter?.Arrange() == true) _director.Play(Confirm); }
-    /// <summary>Y. Il suono è a occhio.</summary>
+    /// <summary>Y. The sound is by eye.</summary>
     private void Compare()
     {
         if (Camps) _camp.Second();
         else if (_tavern != null) { if (_camp != null && _tavern.Read()) _director.Play(Confirm); }
         else if (_counter?.Compare() == true) _director.Play(Confirm);
     }
-    /// <summary>Destra e sinistra: di una pagina nell'elenco, in fondo o in cima fra i criteri.</summary>
+    /// <summary>Right and left: one page in the list, to the bottom or to the top among the sort criteria.</summary>
     private void Page(int by) { if (Camps) _camp.Move(by, 0); else if (_counter != null && (_counter.Leap(by) || _shop.Page(by))) _director.Play(Choice); }
     private void Leaf(int by) { if (Camps) _camp.Leaf(by); else if (_counter?.Leaf(by) == true) _director.Play(BattleMenu.Tabs); }
 }
 
 /// <summary>
-/// L'elenco di un negozio: lo schermo basso del 3DS nei posti che dicono i ritagli di tex/shop, rimpicciolito a sinistra come in Pocky a schermo singolo
-/// (`shop` in config/hud_layouts.txt), più il nome del locale e il denaro in alto. Le righe sono 0x0022F364, i fondi 0x003A1F20 e 0x003A211C.
+/// The list of a shop: the 3DS lower screen at the places given by the clips of tex/shop, shrunk to the left as in the original on a single screen
+/// (`shop` in config/hud_layouts.txt), plus the name of the establishment and the money at the top. The rows are 0x0022F364, the backgrounds 0x003A1F20 and 0x003A211C.
 /// </summary>
 public partial class ShopView : Control
 {
-    // Gruppi e ritagli di "shop"
+    // Groups and clips of "shop"
     private const int SwordList = 0, GunList = 1, ClothesList = 2, AccessoryList = 11, GoodsList = 3, SaleList = 4, RelicList = 10, BuyMany = 8, SellMany = 9, NewSign = 5, SaleSign = 6, SaleUnderName = 245;
     private const int FirstRow = 0x27, FirstLit = 0x4F, ItemsTitle = 0x64, AllTitle = 0x61, Below = 200, Digit = 199, LeftKey = 101, RightKey = 102, LeftName = 103, RightName = 114, Bar = 57, ShortBar = 64;
     private static readonly int[] Fringe = { 71, 72, 73, 74, 75 }; // 0x0022F3E4
-    /// <summary>Le scritte piccole accanto a L e R: spade, pistole, proiettili, testa, corpo, gambe, accessori, e poi armi, tutto, oggetti, protezioni.</summary>
+    /// <summary>The small captions beside L and R when selling: weapons, all, items, protections. When buying they follow the shelf: swords, guns, bullets, head, body, legs, accessories.</summary>
     private static readonly int[] TabNames = { 8, 7, 10, 9 };
-    /// <summary>La E gialla su ciò che si ha indosso, nel foglio delle icone (0x002BE6FC).</summary>
+    /// <summary>The yellow E on what is being worn, in the icon sheet (0x002BE6FC).</summary>
     private const int WornSign = 84;
     private static readonly Dictionary<GearKind, int> Titles = new()
         { [GearKind.Sword] = 90, [GearKind.Gun] = 91, [GearKind.Bullets] = 92, [GearKind.Head] = 93, [GearKind.Body] = 94, [GearKind.Legs] = 95, [GearKind.Accessory] = 96 };
@@ -143,7 +143,7 @@ public partial class ShopView : Control
     private Transform2D _to = Transform2D.Identity;
     public bool Touches(InputEvent e, Action<int, int> point, Action<int, int> tap) => _taps.Hear(e, GetViewportRect().Size.Y / 240, point, tap);
 
-    /// <summary>Il cursore sulla merce toccata.</summary>
+    /// <summary>The cursor onto the touched item.</summary>
     public bool Point(int row) => Counter is { Phase: Counter.Phases.Browsing } c && row != c.Row && c.Jump(row);
 
     private new void DrawSetTransform(Vector2 at, float turn = 0, Vector2? scale = null)
@@ -152,7 +152,7 @@ public partial class ShopView : Control
         base.DrawSetTransform(at, turn, scale);
     }
 
-    /// <summary>Su e giù fra le merci; vuoto se adesso non si scorre l'elenco.</summary>
+    /// <summary>Up and down among the goods; empty if the list cannot be scrolled right now.</summary>
     public bool? Walk(int by)
     {
         if (Counter is not { Phase: Counter.Phases.Browsing } c) return null;
@@ -196,7 +196,7 @@ public partial class ShopView : Control
         _bits.Money(this, c.Macca, c.Total, signed: true, c.Total < 0 ? Colors.Red : c.Total > 0 ? Better : Dim, Mathf.Lerp(wide - 400, -Across, room?.Purse ?? 0));
         if (c.Listing)
         {
-            // Dal fabbro come in Equip (`equip`), sotto la scheda; se no `shop`.
+            // At the armory as in Equip (`equip`), below the card; otherwise `shop`.
             var (corner, list) = room == null ? (new Vector2(4, 26), 0.66f) : (new Vector2(4 + room.Slide, 79.5f), 0.625f);
             DrawSetTransform(corner * zoom, 0, new Vector2(zoom, zoom) * list);
             List(c);
@@ -207,15 +207,15 @@ public partial class ShopView : Control
         if (c.Dark > 0) DrawRect(new Rect2(Vector2.Zero, view), new Color(0, 0, 0, c.Dark));
     }
 
-    /// <summary>Quanto il denaro va a sinistra quando si apre la scheda di Flynn (misurato).</summary>
+    /// <summary>How far left the money goes when Flynn's card opens (measured).</summary>
     private const float Across = 250;
 
-    /// <summary>I sei tasti in basso: solo quelli che adesso fanno qualcosa (visti in Pocky).</summary>
+    /// <summary>The six buttons at the bottom: only those that do something right now (seen in the original).</summary>
     private void Keys(Counter c)
     {
         const int Ok = 23, Back = 24, Sort = 41, Current = 49, Cancel = 76, A = 11, B = 12, X = 13, Y = 14, L = 15, R = 16;
         bool picks = c.Phase == Counter.Phases.Browsing, asks = c.Phase is Counter.Phases.Confirming or Counter.Phases.Fitting;
-        _back.Draw(this, 0, new Rect2(0, 221, 320, 19), null, new Rect2(0, 221, 320, 19)); // i tasti sono trasparenti
+        _back.Draw(this, 0, new Rect2(0, 221, 320, 19), null, new Rect2(0, 221, 320, 19)); // the buttons are transparent
         for (int i = 0; i < 6; i++)
         {
             var at = _keys.Place(17 + i).Position;
@@ -239,11 +239,11 @@ public partial class ShopView : Control
         }
     }
 
-    /// <summary>Le parole dei tasti: i tipi in fila da Sword; tutto, armi, protezioni, oggetti.</summary>
+    /// <summary>The button words: the types in order from Sword; all, weapons, protections, items.</summary>
     private const int KindKeys = 42;
     private static readonly int[] TabKeys = { 98, 99, 100, 101 };
 
-    /// <summary>Quale scheda o tipo viene prima o dopo, se ce n'è più d'uno.</summary>
+    /// <summary>Which tab or type comes before or after, if there is more than one.</summary>
     private static int? Beside(Counter c, int by)
     {
         int many = c.Sells ? Counter.Tabs : c.Kind == null ? 0 : c.Shelves.Count, here = c.Sells ? c.Tab : c.Kind is { } kind ? Math.Max(0, c.Shelves.ToList().IndexOf(kind)) : 0;
@@ -272,7 +272,7 @@ public partial class ShopView : Control
             Part(RightKey, Vector2.Zero);
             Part(RightName + Name(after), Vector2.Zero);
         }
-        // Dov'è l'elenco (0x003A067C): due frecce, l'asta, e in verde la parte che si vede.
+        // Where the list is (0x003A067C): two arrows, the rod, and in green the part that is visible.
         int bar = gear ? ShortBar : Bar;
         foreach (int k in new[] { 0, 1, 4, 5 }) Part(bar + k, Vector2.Zero);
         if (c.Rows.Length > shown)
@@ -286,7 +286,7 @@ public partial class ShopView : Control
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < shown && _top + i < c.Rows.Length; i++)
             {
-                bool lit = _top + i == c.Row && !relics && c.Sorting == null; // coi criteri davanti nessuna riga è scelta (visto in Pocky)
+                bool lit = _top + i == c.Row && !relics && c.Sorting == null; // with the sort criteria in front no row is chosen (seen in the original)
                 if (lit != (pass == 1)) continue;
                 if (c.Phase == Counter.Phases.Browsing) _taps.Put(_to, _sheet.Place(FirstRow + first + i), Ware, _top + i);
                 Row(c, c.Rows[_top + i], _sheet.Place((lit ? FirstLit : FirstRow) + first + i).Position, lit, on, header: false);
@@ -297,12 +297,12 @@ public partial class ShopView : Control
         if (c.Phase is Counter.Phases.Confirming or Counter.Phases.Fitting && Stage.Choice is { } choice) Answer(choice);
     }
 
-    /// <summary>Sì e No sopra l'elenco schiarito: il fondo è il gruppo 11 di messagewindow, le righe misurate in Pocky.</summary>
+    /// <summary>Yes and No over the lightened list: the background is group 11 of messagewindow, the rows measured in the original.</summary>
     private void Answer(StageChoice choice)
     {
         const float top = 77, pitch = 27, wide = 320;
         float by = choice.Slide;
-        float from = Math.Max(0, by), across = Math.Min(wide, by + wide) - from; // fuori dall'elenco non si vede
+        float from = Math.Max(0, by), across = Math.Min(wide, by + wide) - from; // outside the list it is not visible
         if (across <= 0) return;
         _bits.Behind(this, by, choice.Alpha, wide);
         for (int i = 0; i < choice.Options.Count; i++)
@@ -339,7 +339,7 @@ public partial class ShopView : Control
         Digits(row.Have, have, 2, at, lit ? Orange : Brown);
     }
 
-    /// <summary>Il numero che conta per quel tipo: la potenza delle armi, i PV dei vestiti, i PM degli accessori. Verde se è meglio di ciò che si ha indosso.</summary>
+    /// <summary>The number that counts for that type: the power of weapons, the HP of clothes, the MP of accessories. Green if it is better than what is worn.</summary>
     private static int Merit(Gear g) => g.Kind switch { GearKind.Sword or GearKind.Gun or GearKind.Bullets => g.Strike.Power, GearKind.Accessory => g.Mp, _ => g.Hp };
 
     private void Digits(int value, int first, int places, Vector2 at, Color? tint)
@@ -347,7 +347,7 @@ public partial class ShopView : Control
         for (int k = 0; k < places && (k == 0 || value > 0); k++, value /= 10) _numbers.Draw(this, value % 10, at + _sheet.Place(first + k).Position, tint);
     }
 
-    /// <summary>Quanti (0x003A11A4): il numero diventa arancione quando di più non si può.</summary>
+    /// <summary>How many (0x003A11A4): the number turns orange when no more is possible.</summary>
     private void Many(Counter c, Shelf row, Vector2 at)
     {
         at += _sheet.Place(Below).Position;

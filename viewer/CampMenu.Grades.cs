@@ -9,15 +9,15 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Burroughs, "Difficulty" (0x0018B878, disegno 0x0018B39C e 0x00196EE0): i gradi in fila, si cambia con destra e sinistra, sotto c'è la frase di quello scelto. A chiede conferma e in ogni caso si
-/// resta qui, col grado scelto com'era; esce solo B. "Please select a difficulty level.", che nel gioco sta sullo schermo di sopra finché la pagina è aperta, manca.
+/// Burroughs, "Difficulty" (0x0018B878, drawing 0x0018B39C and 0x00196EE0): the difficulty levels in a row, changed with right and left, with the line of the chosen one below. A asks for confirmation and in either case
+/// one stays here, with the chosen level as it was; only B leaves. The prompt to select a difficulty, which in the game is on the upper screen while the page is open, is missing.
 /// </summary>
 public partial class CampMenu
 {
-    // Ritagli di "config": il titolo, il riquadro col suo posto, i bottoni e dove stanno, due o tre
+    // Clips of "config": the title, the panel with its place, the buttons and where they go, two or three
     private static readonly int[] LevelTitle = { 0, 1, 2 }, LevelFrame = { 14, 15, 16, 17, 18, 19, 20, 21 }, LevelOff = { 61, 62 }, LevelOn = { 61, 63 };
     private const int LevelBox = 32, LevelGround = 12, LevelHead = 26, LevelWord = 65, OfTwo = 66, OfThree = 68;
-    // Messaggi di config.mbm
+    // Messages of config.mbm
     private const int Sure = 0, SureAnswers = 1;
 
     private SpriteSheet _levelSheet;
@@ -31,15 +31,15 @@ public partial class CampMenu
     private void ReadLevels(string folder)
     {
         string table = Path.Combine(folder, "ConfigTable.tbb"), texts = Path.Combine(folder, "config.mbm");
-        if (!File.Exists(table) || !File.Exists(texts) || !Directory.Exists(Path.Combine(folder, "config"))) return; // la sonda è di prima: si sceglie e basta
+        if (!File.Exists(table) || !File.Exists(texts) || !Directory.Exists(Path.Combine(folder, "config"))) return; // the probe's output is from an older version: the choice is made and nothing else
         var tables = TbcrFile.Parse(File.ReadAllBytes(table)).Tables;
-        // Tre righe, secondo quali gradi ci sono: la scritta in 30 byte, poi i nomi in dieci l'uno. L'altra tabella è una frase per grado.
+        // Three rows, according to which difficulty levels there are: the caption in 30 bytes, then the names in ten each. The other table is one line per level.
         _levelHead = GameTables.TextOf(tables[0].Row(0)[..30]);
         _levelNames = Enumerable.Range(0, tables[0].RowCount).Select(r => Enumerable.Range(0, 3).Select(i => GameTables.TextOf(tables[0].Row(r).Slice(30 + i * 10, 10))).ToArray()).ToArray();
         _levelHelp = Enumerable.Range(0, tables[1].RowCount).Select(r => GameTables.TextOf(tables[1].Row(r))).ToArray();
         _levelLines = MessageFile.Parse(File.ReadAllBytes(texts));
         _levelSheet = new SpriteSheet(Path.Combine(folder, "config"));
-        AddChild(_levelGlow = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } }); // il fondo del riquadro si somma a ciò che c'è sotto
+        AddChild(_levelGlow = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } }); // the panel background is added to what is under it
         AddChild(_levelFront = new Node2D());
         _levelGlow.Draw += () => { if (_page == Page.Sound) DrawToneGrounds(); else if (_page == Page.Grades) { Settle(_levelGlow); _levelSheet.Draw(_levelGlow, LevelGround, _levelSheet.Place(LevelBox).Position); } };
         _levelFront.Draw += DrawLevels;
@@ -52,7 +52,7 @@ public partial class CampMenu
         (_page, _level) = (Page.Grades, Math.Max(0, Array.IndexOf(grades, Story.Difficulty)));
     }
 
-    /// <summary>Anche se il grado è quello di adesso la conferma si chiede (misurato).</summary>
+    /// <summary>The confirmation is asked even if the level is the current one (measured).</summary>
     private void AcceptLevel()
     {
         int grade = Story.Now.Grades[_level];
@@ -60,7 +60,7 @@ public partial class CampMenu
             answer => { if (answer == 0) Story.Now.Grade(grade); }, waits: true);
     }
 
-    /// <summary>Le frasi vanno da Fellow a Master; i gradi si contano da Prentice.</summary>
+    /// <summary>The lines go from Fellow to Master; the levels are counted from Prentice.</summary>
     private string LevelHelp => _levelHelp.ElementAtOrDefault(Story.Now.Grades[_level] switch { 1 => 0, 0 => 1, var g => g });
 
     private void Settle(Node2D on)

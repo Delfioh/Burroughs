@@ -4,14 +4,14 @@ using Godot;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Il dito nel menu del campo: strisce di comandi, righe degli elenchi, riquadri della squadra, posti dove si salva e i tasti in fondo (<see cref="Taps"/>). Dove non c'è ancora si usano i tasti.</summary>
+/// <summary>Touch in the field menu: command strips, list rows, party panels, save slots and the buttons at the bottom (<see cref="Taps"/>). Where it is not there yet, the buttons are used.</summary>
 public partial class CampMenu
 {
     private enum Touchable { Strip, Line, Seat, Slot, Key, Advice }
     private readonly Taps _taps = new();
     private Transform2D _to = Transform2D.Identity;
 
-    /// <summary>Come quella di Godot, ma ci si ricorda com'è messo il foglio: serve a sapere dove si tocca.</summary>
+    /// <summary>Like Godot's own, but it remembers how the sheet is placed: needed to know where a touch lands.</summary>
     private new void DrawSetTransform(Vector2 at, float turn = 0, Vector2? scale = null)
     {
         _to = new Transform2D(turn, scale ?? Vector2.One, 0, at);
@@ -47,7 +47,7 @@ public partial class CampMenu
 
     private void PointStrip(int to)
     {
-        _advice = -1; // dai consigli di Mido si torna ai comandi
+        _advice = -1; // from Mido's suggestions it goes back to the commands
         switch (_page)
         {
             case Page.Commands: _command = to; break;
@@ -67,7 +67,7 @@ public partial class CampMenu
     {
         if (what != Touchable.Key)
         {
-            if (Occupied || _sorting != null || what == Touchable.Strip && Strip?.Chosen != which || what == Touchable.Seat && (_page == Page.Status || _page != Page.Target && _seat != which)) return; // in Status A porta nello Stock: toccando qualcuno lo si guarda e basta
+            if (Occupied || _sorting != null || what == Touchable.Strip && Strip?.Chosen != which || what == Touchable.Seat && (_page == Page.Status || _page != Page.Target && _seat != which)) return; // in Status A leads to the Stock: touching someone just looks at them
             Accept();
             return;
         }

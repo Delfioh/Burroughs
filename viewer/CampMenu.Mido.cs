@@ -9,12 +9,12 @@ using Godot;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Le pagine di Mido fatte di sole righe: che cosa chiedergli, le condizioni della ricerca, e l'elenco da cui se ne sceglie una (unite/SearchTable.tbb).</summary>
+/// <summary>Mido's pages made of rows only: what to ask, the search conditions, and the list one of them is picked from (unite/SearchTable.tbb).</summary>
 public partial class CampMenu
 {
     private const int TalkCommand = 47, TooMany = 22, NotEnoughMacca = 21, Yields = 11, RunWord = 77, ResetWord = 71, SkipWord = 68, ChangeWord = 128, CancelWord = 76, FusionWord = 75, SummonWord = 50, OldWord = 65, NewWord = 64, AllWord = 66;
 
-    /// <summary>I gruppi delle abilità, nell'ordine di InheritTable, coi nomi del gioco (0x00403390), e dopo quelli delle resistenze (0x004033E4).</summary>
+    /// <summary>The skill groups, in InheritTable order, with the game's names (0x00403390), and after them those of the resistances (0x004033E4).</summary>
     private static readonly string[] SkillTypes =
     {
         "Phys", "Gun", "Fire", "Ice", "Elec", "Force", "Almighty", "Light", "Dark", "Healing", "Special", "Status Ailment", "Strengthen", "Weaken", "Other",
@@ -22,15 +22,15 @@ public partial class CampMenu
     };
     private static readonly string[] AffinityNames = { "Phys", "Gun", "Fire", "Ice", "Elec", "Force", "Light", "Dark" };
 
-    /// <param name="On">Di una condizione sì o no, se è accesa.</param>
-    /// <param name="Open">Di una riga che ne nasconde altre, se è aperta.</param>
-    /// <param name="Now">Nella tendina, la scelta che vale già.</param>
+    /// <param name="On">For a yes-or-no condition, whether it is on.</param>
+    /// <param name="Open">For a row that hides others, whether it is open.</param>
+    /// <param name="Now">In the drop-down, the choice already in effect.</param>
     private sealed record Plain(string Name, string Value, string Help, Action Do, bool? On = null, bool? Open = null, bool Now = false, int Topic = -1);
 
     private SearchLine[] _conditions = Array.Empty<SearchLine>();
     private MidoTopic[] _topics = Array.Empty<MidoTopic>();
     private string _midoScript;
-    /// <summary>Le guide di chi sceglie una fusione, in coda a SearchTable.tbb; e le frasi del compendio, bible.mbm.</summary>
+    /// <summary>The guides for choosing a fusion, at the end of SearchTable.tbb; and the compendium lines, bible.mbm.</summary>
     private string[] _guides = Array.Empty<string>();
     private byte[] _bible;
     private Plain[] _plain = Array.Empty<Plain>();
@@ -38,11 +38,11 @@ public partial class CampMenu
     private readonly HashSet<SearchKind> _unfolded = new();
     private int _asked, _askedTop;
     private string _yields;
-    /// <summary>Quanti demoni e in quanti modi, detto da Mido; se le condizioni di adesso sono già state contate, e che cosa ne è uscito.</summary>
+    /// <summary>How many demons and in how many ways, as said by Mido; whether the current conditions have already been counted, and what came out.</summary>
     private string _count;
     private Union[] _found;
     private readonly Dictionary<int, string> _races = new();
-    /// <summary>Mido sta parlando: il menu si toglie di mezzo e passa i tasti a chi racconta.</summary>
+    /// <summary>Mido is talking: the menu gets out of the way and passes input to the narrator.</summary>
     private bool _lectures;
     public bool Lectures => _lectures;
     private int _shelf;
@@ -69,12 +69,12 @@ public partial class CampMenu
         _top = Math.Clamp(_top, Math.Max(0, _row - (page == Page.Topics ? ResultsShown : LinesShown) + 1), _row);
     }
 
-    // ---- le domande
+    // ---- the questions
 
     private void OpenTopics(int row = 0) => Show(Page.Topics, _topics.Where(t => t.Flag == 0 || !Story.Underway || Story.Flags.Contains(t.Flag))
         .Select(t => new Plain(t.Title, "", Menu(CampCommand.Mido)[_mido].Help, () => { Story.Now.Heard.Add(t.Id); Lecture(t.Procedure); }, Topic: t.Id)), row);
 
-    /// <summary>Una procedura di unite.bf, per posto. In città chi racconta sta sotto il menu: finché parla si scambiano.</summary>
+    /// <summary>A procedure of unite.bf, by position. In the city the narrator is under the menu: while it talks they swap places.</summary>
     private void Lecture(int procedure)
     {
         if (!CanTalk) return;
@@ -99,16 +99,16 @@ public partial class CampMenu
         if (_shelf != 0 && GetParent() is CanvasLayer shelf) (shelf.Layer, _shelf) = (_shelf, 0);
     }
 
-    /// <summary>Chi racconta va avanti da solo (in città) o coi nostri passi (sulla mappa, che a menu aperto sta ferma).</summary>
+    /// <summary>The narrator advances by itself (in the city) or with our steps (on the map, which stands still while the menu is open).</summary>
     public bool Paces { get; init; }
 
-    /// <summary>Entrando: la prima volta Mido si presenta, e se si vuole fa lezione; poi dice chi si può fare di nuovo, se c'è qualcuno.</summary>
+    /// <summary>On entering: the first time Mido does the introductions and, if wanted, gives a lesson; then says who can be made again, if anyone.</summary>
     private void Greet()
     {
         if (CanTalk && Story.Underway) Lecture(0);
     }
 
-    // ---- le condizioni
+    // ---- the conditions
 
     private bool OpenSearch(int row = 0)
     {
@@ -121,7 +121,7 @@ public partial class CampMenu
             {
                 bool open = _unfolded.Contains(line.Kind);
                 rows.Add(new(line.Name, "", line.Help, () => Unfold(line.Kind), Open: open));
-                if (!open) break; // ogni gruppo sta dentro a quello prima (misurato in Pocky)
+                if (!open) break; // each group sits inside the previous one (measured in the original)
             }
             else rows.Add(new(line.Name, Chosen(line.Kind), line.Help, () => { if (line.Toggles) { Flip(line.Kind); OpenSearch(_row); Tally(); } else Offer(line); }, On: line.Toggles ? Set(line.Kind) : null));
         }
@@ -129,7 +129,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Aprendo, l'elenco scorre in fondo, se ci sta anche la riga scelta (misurato in Pocky).</summary>
+    /// <summary>On opening, the list scrolls to the bottom, if the chosen row also fits (measured in the original).</summary>
     private void Unfold(SearchKind kind)
     {
         bool opens = !_unfolded.Remove(kind);
@@ -160,7 +160,7 @@ public partial class CampMenu
         SearchKind.Compendium => _wanted with { Records = !_wanted.Records }, _ => _wanted with { NoElements = !_wanted.NoElements },
     };
 
-    /// <summary>La tendina da cui scegliere. In cima, "Don't specify". Demoni e razze sono quelli che si possono fare e che si sono già avuti (0x002A043C); le abilità, quelle già viste.</summary>
+    /// <summary>The drop-down to choose from. At the top, "Don't specify". Demons and races are those that can be made and have already been owned (0x002A043C); skills, those already seen.</summary>
     private void Offer(SearchLine line)
     {
         (_asked, _askedTop, _under, _dropped) = (_row, _top, _plain, _time);
@@ -175,7 +175,7 @@ public partial class CampMenu
         int[] met = rules.Makeable(now).Where(d => !Story.Underway || Story.Now.Registered.Contains(d) || Story.Now.Beaten.Contains(d)).ToArray();
         switch (line.Kind)
         {
-            // Due al massimo: il terzo prende il posto del primo.
+            // Two at most: the third takes the place of the first.
             case SearchKind.Include: rows.AddRange(Arrived.Select(f => Choice(f.Name, _wanted with { With = Two(_wanted.With, f.Demon) }))); break;
             case SearchKind.Exclude: rows.AddRange(Arrived.Select(f => Choice(f.Name, _wanted with { Without = Two(_wanted.Without, f.Demon) }))); break;
             case SearchKind.Race:
@@ -193,7 +193,7 @@ public partial class CampMenu
                 break;
             case SearchKind.Affinity: rows.AddRange(AffinityNames.Select((name, i) => Choice(name, _wanted with { Affinity = i }))); break;
         }
-        // Si apre sulla prima riga; in verde quella che vale già.
+        // It opens on the first row; in green the one already in effect.
         string chosen = Chosen(line.Kind);
         _top = 0;
         Show(Page.Pick, rows.Select((r, i) => r with { Now = chosen == "" ? i == 0 : i > 0 && chosen.Split(", ").Contains(r.Name) }));
@@ -202,14 +202,14 @@ public partial class CampMenu
         static int[] Two(int[] had, int one) => had.Contains(one) ? had : had.Append(one).TakeLast(2).ToArray();
     }
 
-    /// <summary>Chiusa la tendina, le condizioni sono dove si erano lasciate.</summary>
+    /// <summary>With the drop-down closed, the conditions are where they were left.</summary>
     private void Settle()
     {
         _top = _askedTop;
         OpenSearch(_asked);
     }
 
-    /// <summary>X: nessuna condizione. Suona come per tornare indietro.</summary>
+    /// <summary>X: no conditions. It sounds like going back.</summary>
     private void Unask()
     {
         _wanted = new();
@@ -218,12 +218,12 @@ public partial class CampMenu
         _heard(BattleMenu.Leaves);
     }
 
-    /// <summary>Quanto c'è: Mido lo dice a ogni condizione cambiata, e alla prima Y se non ne è cambiata nessuna (misurato in Pocky; il conto è 0x001DE238). Da noi sta nella guida, finché il cursore non si muove.</summary>
+    /// <summary>How much there is: Mido says it every time a condition changes, and on the first Y if none has changed (measured in the original; the count is 0x001DE238). Here it is in the help line, until the cursor moves.</summary>
     private void Tally()
     {
         var rules = Party.Cathedral;
         IReadOnlyList<Burroughs.Battle.Fighter> from = Arrived;
-        // Col compendio il gioco guarda solo le schede vicine al livello che si può fare (0x001DEA48).
+        // With the compendium the game looks only at the entries close to the level that can be made (0x001DEA48).
         if (_wanted.Records)
         {
             int cap = Math.Min(Cathedral.Ceiling(Story.Now.Progress.HeroLevel, Story.Now.Apps.Contains), 99), low = Math.Clamp(cap - 10, 1, 76);
@@ -236,7 +236,7 @@ public partial class CampMenu
 
     private bool TooWide => _conditions.Length > 0 && _found.Length > (_wanted.Records ? FusionSearch.MostWithRecords : FusionSearch.Most);
 
-    /// <summary>Y: le coppie che vanno bene, e i demoni che ne nascono. Se non si è ancora contato niente, conta e basta.</summary>
+    /// <summary>Y: the pairs that fit, and the demons born from them. If nothing has been counted yet, it counts and nothing else.</summary>
     private bool SearchUnions()
     {
         if (_found == null) { Tally(); return true; }
@@ -250,7 +250,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Gli argomenti di Mido, "Details" (0x00203554): dieci righe col pallino, quella scelta più alta, e NEW su ciò che non si è ancora ascoltato.</summary>
+    /// <summary>Mido's topics, "Details" (0x00203554): ten rows with a bullet, the chosen one taller, and NEW on what has not been heard yet.</summary>
     private void DrawTopics()
     {
         Group(SkillPage);

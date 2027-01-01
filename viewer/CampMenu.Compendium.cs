@@ -9,26 +9,26 @@ using Burroughs.Play;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Il compendio dei demoni e le fusioni speciali, che dal compendio prendono chi manca.</summary>
-/// <remarks>Le funzioni del gioco: 0x003A7AD8 e seguenti il compendio, 0x0029FCAC l'elenco delle speciali, Camp_MainProc (stato 0x1B) la pagina degli ingredienti.</remarks>
+/// <summary>The demon compendium and the special fusions, which take from the compendium whoever is missing.</summary>
+/// <remarks>The game's functions: 0x003A7AD8 and following the compendium, 0x0029FCAC the list of specials, Camp_MainProc (state 0x1B) the ingredients page.</remarks>
 public partial class CampMenu
 {
     private const int CompendiumCommand = 34, SpecialCommand = 43, ViewCommand = 44, RegisterCommand = 45;
-    // Testi di unite.mbm
+    // Texts of unite.mbm
     private const int StockFull = 19, LacksDemons = 20, LacksMacca = 21;
-    // Ritagli di "fusion": la pagina degli ingredienti
+    // Clips of "fusion": the ingredients page
     private const int SpecialTitle = 331, Cells = 343, CellShade = 307, CostDigits = 347;
-    // Ritagli di "commandmenu": l'elenco del compendio
+    // Clips of "commandmenu": the compendium list
     private const int BookTitle = 471, RegisterTitle = 472;
-    private static readonly Color Risen = new(0x72E027FF), Sunk = new(0xDC0F14FF); // i colori di 0x0022D33C
+    private static readonly Color Risen = new(0x72E027FF), Sunk = new(0xDC0F14FF); // the colors of 0x0022D33C
 
     private int _tome, _recipeRow;
     private bool _registering;
     private int[] _entries = Array.Empty<int>();
-    /// <summary>Chi si può riscrivere, e se si sta guardando com'è scritto adesso ("OLD").</summary>
+    /// <summary>Who can be registered again, and whether the view is of how they are registered now ("OLD").</summary>
     private Fighter[] _mine = Array.Empty<Fighter>();
     private bool _old;
-    // Testi di bible.mbm: la domanda, le risposte; poi i rifiuti
+    // Texts of bible.mbm: the question, the answers; then the refusals
     private const int AskSummon = 0, SummonAnswers = 1, AskRegister = 2, AskAll = 3, RegisterAnswers = 4, HasAlready = 5, NoMacca = 6, NoStock = 9;
     private SpecialFusion[] _recipes = Array.Empty<SpecialFusion>();
     private SpecialFusion _recipe;
@@ -36,7 +36,7 @@ public partial class CampMenu
 
     private bool HasCompendium => HasCathedral && Party.Grimoire != null;
 
-    // ---- il compendio
+    // ---- the compendium
 
     private void OpenBook(bool registering)
     {
@@ -51,16 +51,16 @@ public partial class CampMenu
         _entries = _registering ? _mine.Select(f => f.Demon).ToArray() : Story.Now.Leafed(Story.Registered.Where(d => Party.Cathedral.Sheet(d) is { Exists: true }));
     }
 
-    /// <summary>Si sta riscrivendo, e i tasti sono dell'elenco: Y fa vedere com'è scritto, X riscrive tutti (0x003A9AD8).</summary>
+    /// <summary>Registering is under way, and the buttons belong to the list: Y shows how the entry is written, X registers all again (0x003A9AD8).</summary>
     private bool Rewrites => _registering && _page == Page.Book && _entries.Length > 0 && !Occupied;
 
-    /// <summary>Com'è scritto, per colorare la scheda di com'è adesso; guardando com'è scritto, niente (visto in Pocky).</summary>
+    /// <summary>How the entry is written, to color the card of how it is now; while looking at the written one, nothing (seen in the original).</summary>
     private Fighter Before => _registering && !_old && _page == Page.Book && _row < _entries.Length ? Story.Now.Recorded(_entries[_row]) : null;
 
-    /// <summary>Il demone di una riga del compendio.</summary>
+    /// <summary>The demon of a compendium row.</summary>
     private Fighter Leafed(int row) => _registering && !_old ? _mine[row] : Story.Now.Recorded(_entries[row]) ?? _mine.ElementAtOrDefault(row);
 
-    /// <summary>Y: com'è adesso, o com'è scritto.</summary>
+    /// <summary>Y: how it is now, or how it is written.</summary>
     private void Look()
     {
         _old = !_old;
@@ -73,7 +73,7 @@ public partial class CampMenu
         Question(AskAll, RegisterAnswers, null, () => { foreach (var f in _mine) Story.Now.Register(f); Rewritten(0); });
     }
 
-    /// <summary>Chi è scritto com'è adesso esce dall'elenco.</summary>
+    /// <summary>Whoever is registered as they are now leaves the list.</summary>
     private void Rewritten(int row)
     {
         List();
@@ -81,7 +81,7 @@ public partial class CampMenu
         (_page, _top, _old) = (Page.Book, Math.Max(0, _row - RowsShown + 1), false);
     }
 
-    /// <summary>Una domanda del compendio, con le parole del gioco. Senza quei testi restano le risposte.</summary>
+    /// <summary>A compendium question, in the game's words. Without those texts the answers remain.</summary>
     private void Question(int text, int answers, Fighter who, Action yes)
     {
         string Fill(int code, int n) => who == null ? "" : code switch { 0x73 => who.Name, 0x75 => Party.RaceOf(who), 0x78 => $"{Story.Now.PriceOf(who)}", _ => "" };
@@ -92,7 +92,7 @@ public partial class CampMenu
 
     private static Fighter Mine(int demon) => Demons.FirstOrDefault(f => f.Demon == demon);
 
-    /// <summary>Si richiama pagando, o si riscrive. I rifiuti nell'ordine di 0x003A80E8.</summary>
+    /// <summary>It is summoned back for a price, or registered again. The refusals in the order of 0x003A80E8.</summary>
     private bool AcceptEntry()
     {
         if (_entries.Length == 0 || Leafed(_row) is not { } shown) return false;
@@ -131,7 +131,7 @@ public partial class CampMenu
         return true;
     }
 
-    // ---- le speciali
+    // ---- the specials
 
     private bool OpenSpecials()
     {
@@ -141,7 +141,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Di chi nascerebbe si dice il nome solo quando tutti gli ingredienti si sono avuti almeno una volta (testo 68).</summary>
+    /// <summary>The name of who would be born is said only when all the ingredients have been owned at least once (text 68).</summary>
     private static bool Known(SpecialFusion recipe) => recipe.From.All(Story.Registered.Contains);
 
     private bool AcceptRecipe()
@@ -159,9 +159,9 @@ public partial class CampMenu
         return true;
     }
 
-    // ---- disegno
+    // ---- drawing
 
-    /// <summary>L'elenco del compendio: livello, razza, nome e quanto costa. Riscrivendo si vede chi si ha adesso, in verde o in rosso rispetto a ciò che c'è scritto.</summary>
+    /// <summary>The compendium list: level, race, name and cost. When registering, the demon owned now is shown, in green or red compared with what is written.</summary>
     private void DrawBook()
     {
         ListPaper();
@@ -189,7 +189,7 @@ public partial class CampMenu
                 DrawRace(demon, lit ? 498 : 484, at, lit, lit ? ink : Earth);
                 (lit ? _text : _small).Draw(this, f.Name, at + _menu.Place(lit ? 499 : 485).Position, ink);
                 Count(price, lit ? 500 : 486, 8, at, cost);
-                if (!_registering && mine != null) _menu.Draw(this, lit ? 494 : 480, at); // è già con noi
+                if (!_registering && mine != null) _menu.Draw(this, lit ? 494 : 480, at); // it is already with us
             }
 
 
@@ -201,7 +201,7 @@ public partial class CampMenu
         for (int k = 0; k < places && (k == 0 || value > 0); k++, value /= 10) _numbers.Draw(this, value % 10, at + _menu.Place(place + k).Position, ink);
     }
 
-    /// <summary>Gli ingredienti, fino a quattro, e quanto si paga per quelli che vengono dal compendio (0x00215C6C). Di chi non si è mai avuto si vedono razza e livello, non il nome.</summary>
+    /// <summary>The ingredients, up to four, and what is paid for those coming from the compendium (0x00215C6C). For one never owned, race and level are shown, not the name.</summary>
     private void DrawParts()
     {
         Group(6);

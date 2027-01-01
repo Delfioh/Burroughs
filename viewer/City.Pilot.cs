@@ -5,7 +5,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>La città per chi gioca da solo: sceglie il posto o la persona che dice il copione.</summary>
+/// <summary>The city for the automatic player: it chooses the place or the person the pilot script says.</summary>
 public partial class City
 {
     private int _waited;
@@ -28,7 +28,7 @@ public partial class City
         }
         if (pilot.Verb == "incarichi" && _tavern?.Phase is Tavern.Phases.Choosing or Tavern.Phases.Reading)
         {
-            // Y dal menu di K; con `b` in fondo si esce da sé, se no la chiude la fine dei tasti.
+            // Y from K's menu; with `b` at the end it leaves on its own, otherwise running out of presses closes it.
             if (Camps ? pilot.Beat(12) && pilot.Keys(_camp, Compare) : pilot.Left()) pilot.Done();
             else if (_tavern.Phase == Tavern.Phases.Choosing && _director.Stage.Choice is { Ready: true } && pilot.Beat()) Compare();
             return;
@@ -47,11 +47,11 @@ public partial class City
             return;
         }
         if (_town.Phase != Town.Phases.Choosing || ++_waited < 3) return;
-        if (AtHome) pilot.Outfit(8, System.IO.Path.Combine(_folder, "..")); // il fabbro di Mikado
+        if (AtHome) pilot.Outfit(8, System.IO.Path.Combine(_folder, "..")); // the Mikado armory
         if (pilot.Resting && Party.Squad.All(f => f.Astray || f.Hp == f.MaxHp && f.Mp == f.MaxMp)) (pilot.Resting, _back) = (false, true);
         if (pilot.Resting && _town.Toward(p => p.Kind == PlaceKind.Rest) == null && _town.Toward(_town.Tells) != null)
         {
-            // Prima la storia: finché non è andata avanti qui non si dorme, e feriti non si cresce. Certe volte nemmeno si esce: allora si va a sentirla.
+            // The story first: until it has moved forward there is no sleeping here, and no leveling up while wounded. Sometimes it cannot even leave: then it goes to hear it.
             (pilot.Resting, _back) = (false, true);
             if (pilot.Verb == "livello" && Party.Squad.Any(f => !f.Standing)) pilot.Done();
         }
@@ -66,22 +66,22 @@ public partial class City
         if (pilot.Verb is "evento" or "posto" or "taverna" or "viaggia")
         {
             bool Wanted(CityPlace p) => pilot.Verb == "taverna" ? p.Kind == PlaceKind.Tavern : pilot.Verb == "viaggia" ? p.Kind == PlaceKind.Terminal : pilot.Verb == "evento" ? _town.Tells(p) && !pilot.Heard.Contains(p.Name) : Named(p.Name, pilot.Rest);
-            // Una persona va prima dove non è mai stata: lo stesso posto due volte di fila lo rifà solo chi non sa più dove andare.
+            // A person first goes where they have never been: only someone who no longer knows where to go does the same place twice in a row.
             bool Fresh(CityPlace p) => Pilot.Human && pilot.Verb == "evento" && !pilot.Been.Contains(p.Name);
             if ((_town.Toward(p => Fresh(p) && Wanted(p)) ?? _town.Toward(p => Fresh(p) && p.Kind == PlaceKind.Dungeon) ?? _town.Toward(Wanted) ?? (pilot.Verb == "evento" ? _town.Toward(p => p.Kind == PlaceKind.Dungeon && !pilot.Heard.Contains(p.Name)) ?? _town.Toward(p => p.Kind == PlaceKind.Dungeon && Named(p.Name, "Naraku")) : null)) is not { } way) { pilot.Fail($"da qui non c'è niente così: {string.Join(", ", _town.Places.Select(p => $"{p.Name} {p.Kind}"))}"); return; }
             if (way != _town.Place) { Next(); return; }
             Yes();
             pilot.Been.Add(way.Name);
-            if (pilot.Verb == "evento" && way.Kind == PlaceKind.Dungeon) pilot.Heard.Add(way.Name); // già stati: la prossima volta altrove
+            if (pilot.Verb == "evento" && way.Kind == PlaceKind.Dungeon) pilot.Heard.Add(way.Name); // already been: somewhere else next time
             if (Wanted(way)) { Godot.GD.Print($"[pilota] in città: {way.Name}"); if (pilot.Verb == "evento") pilot.Heard.Add(way.Name); if (pilot.Verb is not ("taverna" or "viaggia")) pilot.Done(); }
             _waited = 0;
             return;
         }
-        if (!_back && pilot.Verb is "livello" or "demoni" or "vinte" or "oggetto" or "fondi" or "fruga" or "vai") { _back = true; return; } // si fanno fuori
+        if (!_back && pilot.Verb is "livello" or "demoni" or "vinte" or "oggetto" or "fondi" or "fruga" or "vai") { _back = true; return; } // these verbs need the field: leave the city first
         if (pilot.Own) return;
         if (pilot.Verb != "città") { pilot.Fail($"qui siamo in città, schermata {_town.Map.Number}: {string.Join(", ", _town.Places.Select(p => p.Name))}"); return; }
         int place = _town.Places.ToList().FindIndex(p => Named(p.Name, pilot.Rest));
-        bool far = place < 0 && _town.Toward(p => Named(p.Name, pilot.Rest)) is { } step && (place = _town.Places.ToList().IndexOf(step)) >= 0; // sta in un'altra schermata
+        bool far = place < 0 && _town.Toward(p => Named(p.Name, pilot.Rest)) is { } step && (place = _town.Places.ToList().IndexOf(step)) >= 0; // it is on another screen
         if (place < 0) { pilot.Fail($"questo posto non c'è: {string.Join(", ", _town.Places.Select(p => p.Name))}"); return; }
         if (place != _town.Chosen) { Next(); return; }
         Yes();
@@ -91,7 +91,7 @@ public partial class City
 
     private static bool Named(string name, string wanted) => name.StartsWith(wanted, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>La schermata delle consegne: sempre quella che non è mai stata fatta, se c'è; con `taverna` e un altro numero, o finita quella riga, si esce.</summary>
+    /// <summary>The hand-in screen: always the one never done, if there is one; with `taverna` and another number, or once that row is done, it leaves.</summary>
     private void Hand(Pilot pilot)
     {
         if (!pilot.Beat(12) || !_camp.Listens) return;
@@ -100,18 +100,18 @@ public partial class City
     }
     private bool _delivered;
 
-    /// <summary>Quale voce del menu fa parlare con chi c'è. I numeri sono quelli di Mikado dappertutto: a Tokyo c'è prima la cura, che nel copione è `taverna -1`.</summary>
+    /// <summary>Which menu entry gets to talk with whoever is there. The numbers are Mikado's everywhere: in Tokyo the healing comes first, which in the pilot script is `taverna -1`.</summary>
     private const int Talking = 1, Delivering = 2;
 
-    /// <summary>In taverna: la voce che dice il copione; qualunque altra riga fa uscire.</summary>
+    /// <summary>In the tavern: the entry the pilot script says; any other line makes it leave.</summary>
     private void Drink(Pilot pilot)
     {
         if (pilot.Order == $"evento Bar {_tavern.Hall}") pilot.Done();
-        if (_tavern.Phase == Tavern.Phases.Paying) { if (_director.Guess() is not "ui_accept" and var key) _director.Hear(key); else Yes(); return; } // un demone che sussurra vuole anche Y e giù
+        if (_tavern.Phase == Tavern.Phases.Paying) { if (_director.Guess() is not "ui_accept" and var key) _director.Hear(key); else Yes(); return; } // a demon that whispers also wants Y and down
         if (_tavern.Phase == Tavern.Phases.Ranking) { if (pilot.Beat(25)) { pilot.Snap("lavagna"); Yes(); } return; }
         if (_director.Stage.Choice is not { Ready: true } choice) return;
         if (_tavern.Phase == Tavern.Phases.Proposing) { pilot.Snap("cura"); Yes(); return; }
-        // Ciò che si ha in borsa e qui aspettano si consegna, come farebbe chiunque: una volta per elenco.
+        // What is in the bag and is awaited here gets handed in, as anyone would: once per list.
         string owed = $"consegna {_tavern.Hall} {string.Join(' ', _tavern.Ready.Select(q => q.Number))}";
         if (_tavern.Phase == Tavern.Phases.Choosing && _tavern.Ready.Length > 0 && !pilot.Heard.Contains(owed))
         {
@@ -120,7 +120,7 @@ public partial class City
         }
         if (pilot.Tells)
         {
-            // Cercando la storia si parla con tutti, una volta per bandiera.
+            // When looking for the story it talks to everyone, once per flag.
             string Known(Patron who) => $"{_tavern.Hall}/{who.Procedure}";
             int next = Array.FindIndex(_tavern.People, p => !pilot.Heard.Contains(Known(p)));
             if (_tavern.Phase == Tavern.Phases.Picking)
@@ -133,7 +133,7 @@ public partial class City
             return;
         }
         if (_tavern.Phase != Tavern.Phases.Choosing) return;
-        // Chi gioca sul serio, passando da un banco con la squadra a pezzi, la cura la paga.
+        // A real player, passing a counter with the party in pieces, pays for the healing.
         if (!Pilot.Filmed && _tavern.Heals && Story.Macca >= Tavern.Fee && Party.Squad.Count(f => !f.Hero && !f.Astray && !f.Standing) * 2 >= Party.Followers && Party.Followers > 0)
         {
             if (choice.Chosen != 0) Next(); else Yes();
@@ -144,7 +144,7 @@ public partial class City
         else { Yes(); pilot.Done(); }
     }
 
-    /// <summary>Al banco: `compra COSA N`, fra ciò che sta sotto la prima voce; qualunque altra riga fa uscire.</summary>
+    /// <summary>At the counter: `compra THING N`, among what is under the first entry; any other line makes it leave.</summary>
     private void Shop(Pilot pilot)
     {
         var (c, wanted) = (_counter, pilot.Rest);
@@ -166,7 +166,7 @@ public partial class City
         else if (c.Phase == Counter.Phases.Fitting) No();
     }
 
-    // Con le dita, se si gioca così; se no direttamente.
+    // With fingers, if the game is played that way; otherwise directly.
     private void Yes() { if (!Fingers.Tap(Touch.PadPart.A)) Accept(); }
     private void No() { if (!Fingers.Tap(Touch.PadPart.B)) Back(); }
     private void Next() { if (!Fingers.Tap(1)) Move(1); }

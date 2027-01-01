@@ -8,13 +8,13 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Il pannello di Party e Stock, grande e rimpicciolito. Y passa dall'uno all'altro (0x0026D910) ovunque ci sia il pannello, e la scelta resta anche a menu chiuso (misurato in Pocky); se finisca nel
-/// salvataggio non è letto. Le caselle cambiano misura subito e scivolano al posto nuovo in otto passi (0x002939A4); quelle delle altre pagine vengono dai lati, o ci vanno.
+/// The Party and Stock panel, large and shrunk. Y switches between them (0x0026D910) wherever the panel is, and the choice stays even with the menu closed (measured in the original); whether it ends up in the
+/// save has not been read. The boxes change size at once and slide to the new place in eight steps (0x002939A4); those of the other pages come from the sides, or go there.
 /// </summary>
 public partial class CampMenu
 {
-    private const int ZoomOut = 37, ZoomIn = 38; // scritte del foglio dei tasti
-    // Ritagli di "partypanel" per le caselle piccole (0x0025165C)
+    private const int ZoomOut = 37, ZoomIn = 38; // captions of the button sheet
+    // Clips of "partypanel" for the small boxes (0x0025165C)
     private const int SmallSeats = 87, SmallEmpty = 77, SmallLit = 62, SmallFace = 81, SmallFrame = 64, SmallParty = 75, SmallLevel = 63, SmallDigit = 82, SmallCursor = 79, ActsFrame = 15, SmallActs = 78, TurnLeft = 36, TurnRight = 37;
     private static readonly Color SmallInk = new(0x292929FF);
 
@@ -30,7 +30,7 @@ public partial class CampMenu
         _heard(BattleMenu.Decides);
     }
 
-    /// <summary>Dove sta una casella: a grandezza normale quelle delle altre pagine sono uno schermo più in là (0x0023E590).</summary>
+    /// <summary>Where a box is: at normal size those of the other pages are one screen further over (0x0023E590).</summary>
     private Rect2 SpotOf(int seat, bool small, int page)
     {
         var big = new SquadGrid(Grid.Capacity, small);
@@ -43,20 +43,20 @@ public partial class CampMenu
     private int _sheet;
 
     private static SquadGrid Grid => new(Math.Max(Story.Now.StockSize, Demons.Length), _shrunk);
-    /// <summary>La pagina dello Stock: quella del cursore, o l'ultima vista se è accanto a Flynn.</summary>
+    /// <summary>The Stock page: the cursor's, or the last one seen if the cursor is beside Flynn.</summary>
     private int Sheet => _sheet = Grid.PageOf(_seat, _sheet);
 
-    /// <summary>Se si sta guardando il pannello, e Y lo rimpicciolisce.</summary>
+    /// <summary>Whether the panel is being looked at, and Y shrinks it.</summary>
     private bool Zooms => !Occupied && _sorting == null && !Paged && (_page is Page.Status or Page.Summon or Page.Target ? _page != Page.Status || _leafed == All : Strip != null && !OfCathedral(_page));
 
     private void DrawSquad()
     {
-        // Sotto la striscia dei comandi intestazioni e riquadri sono a mezza forza, posti vuoti compresi (misurato in Pocky: 165 contro 206).
+        // Under the command strip headers and panels are at half strength, empty slots included (measured in the original: 165 against 206).
         bool awake = Strip == null;
         var tint = new Color(1, 1, 1, awake ? 1 : 0.5f);
         var grid = Grid;
         int page = Sheet;
-        if (_shrunk) foreach (int k in new[] { 84, 85, 86 }) _panel.Draw(this, k, Vector2.Zero); // mai smorzata: viene prima (0x00212588)
+        if (_shrunk) foreach (int k in new[] { 84, 85, 86 }) _panel.Draw(this, k, Vector2.Zero); // never dimmed: it comes first (0x00212588)
         else
         {
             foreach (int k in new[] { 30, 31, 32, 33, 34, 35 }) _panel.Draw(this, k, Vector2.Zero, tint);
@@ -105,8 +105,8 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Il pannello si fa buio e su uno dei due, il primo nell'ordine dello Stock, si apre il cerchio verde (0x001C7694): due strati del ritaglio 152, uno che cresce ancora
-    /// mentre sfuma e uno fermo.
+    /// The panel goes dark and on one of the two, the first in Stock order, the green circle opens (0x001C7694): two layers of clip 152, one that keeps growing
+    /// while it fades and one still.
     /// </summary>
     private void DrawMelting()
     {
@@ -121,21 +121,21 @@ public partial class CampMenu
             _panel.Draw(this, MagicCircle, new Rect2(middle + laid.Position * grown, laid.Size * grown), new Color(1, 1, 1, seen));
     }
 
-    /// <summary>Chi adesso non si può scegliere è a mezza forza. Quando si cura, chi non ne ha bisogno (misurato in Pocky).</summary>
+    /// <summary>Whoever cannot be chosen right now is at half strength. When healing, those who do not need it (measured in the original).</summary>
     private bool Dim(int seat) => At(seat) == null ? DimEmpty(seat) : Refused(seat);
 
     /// <summary>
-    /// Un posto vuoto: chiamando un demone è spento in riserva e acceso accanto a Flynn (0x0028AD34), scegliendo chi fondere sempre (0x0026CC2C), curando accanto a Flynn sempre (0x0028B0A4).
-    /// In riserva invece, curando, segue Flynn: il gioco chiede se la cura serve a "nessuno", e per lui nessuno e Flynn sono lo stesso numero (0x0028B21C).
+    /// An empty slot: when summoning a demon it is off in the stock and on beside Flynn (0x0028AD34), when choosing whom to fuse always (0x0026CC2C), when healing beside Flynn always (0x0028B0A4).
+    /// In the stock, instead, when healing it follows Flynn: the game asks whether the cure is useful to "nobody", and for it nobody and Flynn are the same number (0x0028B21C).
     /// </summary>
     private bool DimEmpty(int seat) => _page switch { Page.Summon => Merges || seat >= 4, Page.Target => seat < 4 || Refused(0), _ => false };
 
     private bool Refused(int seat) => At(seat) is { } who && (_page == Page.Target ? Doubled(seat) || Picked is { } line && !Serves(line, who) : _page == Page.Summon && (Lies(seat) || Calls(seat) || (Merges ? _lodging && seat >= 4 && !Weds(seat) : Doubled(seat) && !Returns(seat)) || seat == 0 && !_himself));
 
-    /// <summary>La cornice di chi ha il turno, sotto a quella del cursore.</summary>
+    /// <summary>The frame of whoever has the turn, under that of the cursor.</summary>
     private void DrawActor() { if (_acts >= 0 && _page is Page.Summon or Page.Target) _panel.Draw(this, _shrunk ? SmallActs : ActsFrame, _panel.Place((_shrunk ? SmallSeats : Seats) + _acts).Position); }
 
-    /// <summary>Il viso, il livello e le due barre, senza nome né numeri. Il fondo si somma a ciò che c'è sotto, e chi è scelto ha sotto anche il verde (0x00251784, ritagli 61 e 62).</summary>
+    /// <summary>The face, the level and the two bars, without name or numbers. The background is added to what is under it, and the chosen one also has the green under it (0x00251784, clips 61 and 62).</summary>
     private void DrawSmall(Fighter f, Vector2 at, Vector2 size, bool aimed, bool chosen, bool doubled, bool beside, float force, bool fuses = false)
     {
         var tint = new Color(1, 1, 1, force);

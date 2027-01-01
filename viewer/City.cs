@@ -10,18 +10,18 @@ using Burroughs.Play;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// La città di Mikado: il plastico visto dal posto scelto, l'elenco a sinistra come in Pocky a schermo singolo, le stanze con la gente, e
-/// gli eventi che partono da qui. Argomenti: --citta=N, --bandiere=a,b, --evento=, --tasti= (g giù, s su, a conferma, b indietro, d R, x ordina, y ciò che si ha indosso, p destra, m menu del campo, un punto
-/// per cinque passi), --passo=, --foto=, --taverna=1 (comincia da K), --negozio=9o (da B; 8 è Q), --borsa=891x3,892x3, --incarichi=101,102.
+/// The city of Mikado: the town model seen from the chosen place, the list on the left as in the original on a single screen, the rooms with their people, and
+/// the events that start from here. Arguments: --citta=N, --bandiere=a,b, --evento=, --tasti= (g down, s up, a confirm, b back, d R, x sort, y what is worn, p right, m field menu, a dot
+/// for five steps), --passo=, --foto=, --taverna=1 (starts in the tavern of K), --negozio=9o (in the shop of B; 8 is the shop of Q), --borsa=891x3,892x3, --incarichi=101,102.
 /// </summary>
 public partial class City : Node3D
 {
     private const double Tick = 1 / 30.0;
-    /// <summary>I suoni del menu, gli stessi del titolo.</summary>
+    /// <summary>The menu sounds, the same as on the title.</summary>
     private const int Choice = 0x16C, Confirm = 0x16D, Leaves = BattleMenu.Leaves;
-    /// <summary>La musica: in città, nella piazza di Aquila, e quella di quando le cose vanno male (bandiera 0x18C).</summary>
+    /// <summary>The music: in the city, in Aquila's square, and the one for when things go badly (flag 0x18C).</summary>
     private const int Streets = 0x1000052, Plaza = 0x1000063, Trouble = 0x1000057, Dismay = 0x18C;
-    /// <summary>La scena è spostata di tanto per far posto all'elenco (`place scene 20` in config/hud_layouts.txt).</summary>
+    /// <summary>The scene is shifted by this much to make room for the list (`place scene 20` in config/hud_layouts.txt).</summary>
     private const float Over = 20;
 
     private Director _director;
@@ -29,7 +29,7 @@ public partial class City : Node3D
     private CityMenu _menu;
     private CampMenu _camp;
     private Camera3D _camera;
-    /// <summary>Quanto può essere larga l'inquadratura, in altezze, prima che il plastico finisca.</summary>
+    /// <summary>How wide the view can be, in heights, before the town model ends.</summary>
     private const float Widest = 2.04f;
     private string _folder;
     private double _time;
@@ -67,12 +67,12 @@ public partial class City : Node3D
             AddChild(over);
             over.AddChild(_menu = new CityMenu(_town, _director.TownLine("talk", 0), Path.Combine(all, "interfaccia"), Font("rodin_16_16"), Font("rodin_14_14")));
             _menu.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            // Sotto ai messaggi, che ci scrivono sopra.
+            // Under the messages, which write over it.
             var under = new CanvasLayer { Layer = 19 };
             AddChild(under);
             under.AddChild(_board = new BoardView(Path.Combine(all, "interfaccia", "blackboard"), Font("rodin_16_16"), Font("rodin_14_14"), Font("rodin_12_12")));
             _board.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            // Il menu del campo si apre anche da qui, mentre si sceglie dove andare (visto in Pocky).
+            // The field menu opens from here too, while choosing where to go (seen in the original).
             if (CampMenu.Fits(all)) over.AddChild(_camp = new CampMenu(all, sound => _director.Play(sound))
             {
                 Storable = () => Chooses && Story.Playing, Keeper = name => Story.Save(new(_town.Map.Number), name), Opener = Reopen, Naming = new PlaceTitles(Path.Combine(all, "luoghi")).Of,
@@ -117,7 +117,7 @@ public partial class City : Node3D
         _director.Listen();
     }
 
-    /// <summary>Si è entrati da una porta della mappa: finito, si torna lì davanti.</summary>
+    /// <summary>One came in through a door on the map: when done, one goes back in front of it.</summary>
     private Annex _annex;
 
     private void Attend(Annex annex)
@@ -139,7 +139,7 @@ public partial class City : Node3D
         _director.Start(next);
     }
 
-    /// <summary>Una schermata della città, o quella di prima.</summary>
+    /// <summary>A screen of the city, or the previous one.</summary>
     private void Arrive(int? map)
     {
         if (_annex != null)
@@ -156,7 +156,7 @@ public partial class City : Node3D
         Settle();
     }
 
-    /// <summary>La schermata è cambiata: musica, plastico e telecamera di colpo.</summary>
+    /// <summary>The screen has changed: music, town model and camera at once.</summary>
     private void Settle()
     {
         Story.Town = _town.Map.Number;
@@ -171,7 +171,7 @@ public partial class City : Node3D
         _mark = _markLeaves = Spot(place);
     }
 
-    /// <summary>I punti della piazza su cui si posa il segno: le ossa Dum_ del plastico, una per telecamera (0x002350F4).</summary>
+    /// <summary>The points of the square the marker rests on: the Dum_ bones of the town model, one per camera (0x002350F4).</summary>
     private static Vector3[] Spots(Node3D model) => model.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().SelectMany(s =>
         Enumerable.Range(0, s.GetBoneCount()).Where(b => s.GetBoneName(b).ToString().Contains("Dum_")).Select(b => s.GetBoneGlobalRest(b).Origin)).ToArray();
 
@@ -187,7 +187,7 @@ public partial class City : Node3D
     {
         if (_models.TryGetValue(name, out var known)) return known;
         var shots = Enumerable.Range(0, 32).Select(i => $"{name}_{i}").TakeWhile(s => File.Exists(Path.Combine(_folder, s + ".telecamera.json"))).ToArray();
-        // La piazza in rovina usa le riprese di quella intera.
+        // The ruined square uses the camera shots of the intact one.
         if (shots.Length == 0 && name == "akyura_park_break") shots = Enumerable.Range(0, 7).Select(i => $"akyura_park_{i}").ToArray();
         return _models[name] = new FilmedScene(this, _folder, name, shots);
     }
@@ -231,11 +231,11 @@ public partial class City : Node3D
         _menu.Before();
         var exit = _town.Step();
         if (_town.Phase == Town.Phases.Choosing && before.Phase != Town.Phases.Choosing) Story.Save(new(_town.Map.Number), Story.Auto);
-        if (stage.Camps && _town.Phase == Town.Phases.Choosing && !_director.Running) { stage.Camps = false; Camp(); return; } // Burroughs insegna (0C5): qui è come il tasto (0x003B8BE8)
+        if (stage.Camps && _town.Phase == Town.Phases.Choosing && !_director.Running) { stage.Camps = false; Camp(); return; } // Burroughs teaches (0C5): here it is like the button (0x003B8BE8)
         if (_town.Phase == Town.Phases.Rising && before.Phase != Town.Phases.Rising) Settle();
         if (Chooses && !Camps && Story.Quests.Tried(stage.Quests) is { } tried) { Drill(tried); return; }
         Remark();
-        if (_murmur is { Speaking: true }) _town.Strip.Drown(); // la striscia è una sola (0x0011B1BC): chi parla dopo prende il posto della domanda
+        if (_murmur is { Speaking: true }) _town.Strip.Drown(); // there is only one strip (0x0011B1BC): whoever speaks next takes the place of the question
         if (exit?.Hall is { } inn) Visit(inn, back: false);
         else if (exit?.Market is { } market) Shop(market.Number, market.Goods);
         else if (exit?.Terminal is { } terminal) { if (_gone = TerminalScene.Open(this, terminal)) SetProcess(false); else Arrive(null); }
@@ -268,7 +268,7 @@ public partial class City : Node3D
 
         double now = _steps + _time / Tick;
         _model.Pose(now % _model.Steps);
-        // Scivola da dov'era; mentre parte, la ripresa si avvicina, o indietreggia sotto la saracinesca che cala.
+        // It slides from where it was; while leaving, the shot moves closer, or backs away under the falling shutter.
         double leaving = _town.Leaving is { } l ? l + _time / Tick : 0;
         var place = _town.Place;
         var still = Still(place);
@@ -284,25 +284,25 @@ public partial class City : Node3D
         if (gate) _models["akyura_park_gate"].Pose(Math.Min(leaving, _models["akyura_park_gate"].Steps - 1));
 
         var (fov, near, far) = _model.Lens(Math.Clamp(place.Shot, 0, _model.Shots - 1));
-        // Il tronco di vista è spostato, non la telecamera: così la scena si sposta tutta uguale.
+        // The view frustum is shifted, not the camera: this way the whole scene moves equally.
         float high = 2 * near * MathF.Tan(fov / 2);
-        // Il plastico è grande quanto serviva al 3DS: su uno schermo più largo di così se ne vedrebbe il bordo, e allora ci si avvicina.
+        // The town model is as big as the 3DS needed: on a screen wider than this its edge would show, so the view moves closer.
         var screen = GetViewport().GetVisibleRect().Size;
         high *= MathF.Min(1, Widest * screen.Y / screen.X);
         _camera.SetFrustum(high, new Vector2(-Over / 240 * high, 0), near, far);
         _camera.LookAtFromPosition(_eye.From, _eye.To, Vector3.Up);
     }
 
-    /// <summary>Si sceglie dove andare: è l'unico momento in cui il menu del campo si apre.</summary>
+    /// <summary>Choosing where to go: it is the only moment in which the field menu opens.</summary>
     private bool Chooses => _town is { Phase: Town.Phases.Choosing, Map: not null } && _tavern == null && _counter == null && !_gone && _director is not { Running: true };
-    /// <summary>Si è a Mikado, non nella stanza di qualcuno: la schermata è la stessa.</summary>
+    /// <summary>One is in Mikado, not in someone's room: the screen is the same.</summary>
     internal bool AtHome => _town is { Map: not null, Room: null };
     internal bool Camps => _camp is { Opened: true };
     private void Camp() { if (Chooses && _camp != null && CampMenu.Wakes) { _murmur?.Cut(); _camp.Open(); } }
 
     private Remarks _murmur;
     private bool _anew = true;
-    /// <summary>Tornati alla schermata, Burroughs dice se c'è un'App nuova (0x001D596C).</summary>
+    /// <summary>Back on the screen, Burroughs says if there is a new App (0x001D596C).</summary>
     private void Remark()
     {
         if (!Chooses || Camps) { if (!_anew) { _anew = true; _murmur?.Cut(); } return; }
@@ -332,7 +332,7 @@ public partial class City : Node3D
         _director.Play(Choice);
     }
 
-    /// <summary>La storia è ferma finché c'è un incarico in corso, anche in città (0x003B9200).</summary>
+    /// <summary>The story stands still while a quest is in progress, in the city too (0x003B9200).</summary>
     private bool Halt()
     {
         if (Story.Quests.Active == 0) return false;
@@ -357,19 +357,19 @@ public partial class City : Node3D
         if (Camps) { _camp.Back(); return; }
         if (_director.Running) { _director.Cancel(); return; }
         if (_counter != null) { if (_counter.Back()) _director.Play(Leaves); return; }
-        if (_tavern != null) { if (_tavern.Back()) _director.Play(Leaves); return; } // sentito in Pocky
-        if (_town.Back()) _director.Play(Leaves); // dall'elenco delle persone (sentito in Pocky)
+        if (_tavern != null) { if (_tavern.Back()) _director.Play(Leaves); return; } // heard in the original
+        if (_town.Back()) _director.Play(Leaves); // from the list of people (heard in the original)
     }
 
-    /// <summary>In un locale di Tokyo si entra dalla strada, e non c'è una piazza in cui tornare: lì non si salva.</summary>
+    /// <summary>A Tokyo establishment is entered from the street, and there is no square to go back to: there one cannot save.</summary>
     internal bool CanKeep => _town != null;
 
     internal void Keep() { Story.Save(new(_town.Map.Number), Story.Kept); _director.Play(Confirm); }
 
-    /// <summary>Si sta scegliendo un posto, o con chi parlare: a sinistra c'è l'elenco.</summary>
+    /// <summary>A place, or whom to talk to, is being chosen: the list is on the left.</summary>
     internal bool Picks => _town != null && _tavern == null && _counter == null && _director is not { Running: true };
 
-    /// <summary>Si è davanti a un banco.</summary>
+    /// <summary>One is in front of a counter.</summary>
     internal bool Trades => _counter != null;
 
     public override void _UnhandledInput(InputEvent e)
@@ -406,8 +406,8 @@ public partial class City : Node3D
 }
 
 /// <summary>
-/// Ciò che sta davanti al plastico: il nome del luogo, i posti dove andare, com'è fatto quello scelto, e la domanda che scorre in basso.
-/// Le posizioni sono quelle di `place` in config/hud_layouts.txt, lo schermo basso rimpicciolito e portato a sinistra.
+/// What is in front of the town model: the name of the place, the places to go, what the chosen one looks like, and the question that scrolls at the bottom.
+/// The positions are those of `place` in config/hud_layouts.txt, the lower screen shrunk and moved to the left.
 /// </summary>
 public partial class CityMenu : Control
 {
@@ -427,7 +427,7 @@ public partial class CityMenu : Control
 
     internal Taps Taps { get; } = new();
 
-    /// <summary>La parte di passo già passata, da chi conta i passi.</summary>
+    /// <summary>The part of the step already past, from whoever counts the steps.</summary>
     internal float Part { get; set; }
     private float _dropped, _shifted;
     internal void Before() => (_dropped, _shifted) = (_town.Strip.Drop, _town.Strip.Shift);
@@ -450,7 +450,7 @@ public partial class CityMenu : Control
         if (_town.Dark > 0) DrawRect(new Rect2(Vector2.Zero, size), new Color(0, 0, 0, _town.Dark));
     }
 
-    /// <summary>Una striscia piena che a destra sfuma.</summary>
+    /// <summary>A solid strip that fades to the right.</summary>
     internal static void Faded(CanvasItem on, float x, float y, float solid, float end, float high, Color color)
     {
         on.DrawRect(new Rect2(x, y, solid - x, high), color);
@@ -474,7 +474,7 @@ public partial class CityMenu : Control
             {
                 Faded(this, 0, y, 168, 206, 22, Colors.Black);
                 DrawPolygon(new[] { new Vector2(6, y + 6), new Vector2(12, y + 11), new Vector2(6, y + 16) }, new[] { Lively, Lively, Lively });
-                _large.Draw(this, name, new Vector2(17, y + 3), _town.Phase == Town.Phases.Shutting ? Lively : Colors.White); // verde solo dopo aver premuto
+                _large.Draw(this, name, new Vector2(17, y + 3), _town.Phase == Town.Phases.Shutting ? Lively : Colors.White); // green only after the press
             }
             else
             {
@@ -485,13 +485,13 @@ public partial class CityMenu : Control
             y += chosen ? 22 : 16;
         }
         if (_town.Place is not { } place) return;
-        // Nel gioco entra da destra; da noi sta a sinistra, e entra da lì.
+        // In the game it comes in from the right; here it is on the left, and comes in from there.
         DrawSetTransform(new Vector2(5 - Fluent.Of(Town.Aside, came), 125) * zoom, 0, new Vector2(zoom, zoom) * picture);
         DrawRect(new Rect2(5, 5, 160, 97), new Color(0, 0, 0, 0.6f));
         DrawRect(new Rect2(0, 0, 162, 98), Colors.White);
         if (Picture(place.Picture) is { } view)
         {
-            // L'immagine è larga 160 in una texture da 128: la colonna che manca è in tre quadretti sotto.
+            // The picture is 160 wide in a 128 texture: the missing column is in three small squares below.
             DrawTextureRectRegion(view, new Rect2(1, 1, 128, 96), new Rect2(0, 0, 128, 96));
             for (int i = 0; i < 3; i++) DrawTextureRectRegion(view, new Rect2(129, 1 + 32 * i, 32, 32), new Rect2(32 * i, 96, 32, 32));
         }
@@ -504,7 +504,7 @@ public partial class CityMenu : Control
         DrawSetTransform(Vector2.Zero, 0, new Vector2(zoom, zoom));
     }
 
-    /// <summary>La domanda: la striscia sale da sotto, e la scritta entra da destra rallentando (la stessa di battaglie e mappa, misurata in Pocky anche qui).</summary>
+    /// <summary>The question: the strip rises from below, and the text comes in from the right slowing down (the same as in battles and on the map, measured in the original here too).</summary>
     private void Info(float zoom, float wide)
     {
         DrawSetTransform(new Vector2(0, Late(_dropped, _town.Strip.Drop) * zoom), 0, new Vector2(zoom, zoom));

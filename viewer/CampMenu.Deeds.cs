@@ -8,7 +8,7 @@ using Godot;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Il Play Log: i conti della partita, cinque alla volta, il nome sopra e il valore sotto a destra (0x00194A08). Quelli ancora a zero non ci sono.</summary>
+/// <summary>The Play Log: the game's tallies, five at a time, the name above and the value below on the right (0x00194A08). Those still at zero are not there.</summary>
 public partial class CampMenu
 {
     private const int LogCommand = 41, DeedsShown = 5;
@@ -30,23 +30,23 @@ public partial class CampMenu
         (_page, _row, _top, _entered, _left) = (Page.Deeds, 0, 0, Now, -1);
     }
 
-    /// <returns>Se l'elenco si è mosso.</returns>
+    /// <returns>Whether the list moved.</returns>
     private bool MoveDeeds(int by)
     {
         return by != 0 && Rolling.Roll(ref _row, ref _top, by, _deeds.Length, DeedsShown);
     }
 
-    // Le righe entrano da destra una dopo l'altra, un passo di distanza, e i tasti contano quando è arrivata l'ultima; con B escono insieme a sinistra (0x00195044)
+    // The rows come in from the right one after the other, one step apart, and input counts once the last has arrived; with B they leave together to the left (0x00195044)
     private int _entered, _left = -1;
     private bool Settled => _page != Page.Deeds || _left < 0 && Now - _entered >= DeedsShown - 1 + StageChoice.Opens;
     private int Off(int i) => _left >= 0 ? -80 * (Now - _left) : Now - _entered < i ? StageChoice.Comes[0] : StageChoice.Comes[Math.Min(Now - _entered - i, StageChoice.Opens)];
     private void StepDeeds() { if (_page == Page.Deeds && _left >= 0 && Now - _left >= 4) _page = Page.Burroughs; }
 
-    // Ritagli di "playlog": il titolo coi suoi fondi (gruppo 0), la cornice di una riga (gruppo 1), i posti di nome e valore, e le cinque righe; a destra asta e frecce
+    // Clips of "playlog": the title with its backgrounds (group 0), the frame of a row (group 1), the name and value places, and the five rows; on the right the rod and arrows
     private const int NameSpot = 19, ValueSpot = 20, FirstDeed = 21, RodBack = 7, Rod = 8;
     private static readonly Color DeedName = new(0xE09800FF);
 
-    /// <summary>Tutto coi ritagli del gioco (0x00194A08); asta e frecce arrivano con l'ultima riga, e solo se c'è da scorrere.</summary>
+    /// <summary>All with the game's clips (0x00194A08); the rod and arrows arrive with the last row, and only if there is something to scroll.</summary>
     private void DrawDeeds()
     {
         if (_deedSheet == null) return;

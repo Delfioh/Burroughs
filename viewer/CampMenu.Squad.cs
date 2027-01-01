@@ -9,39 +9,39 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Stock, Equip e Status: chi è con noi, che cosa ha indosso Flynn, com'è fatto ognuno.</summary>
+/// <summary>Stock, Equip and Status: who is with us, what Flynn is wearing, what each one is made of.</summary>
 public partial class CampMenu
 {
-    /// <summary>I pezzi di equipaggiamento nell'ordine del gioco (0x11..0x17). Pistola e proiettili ci sono solo con la bandiera 0x410 (0x001AE434).</summary>
+    /// <summary>The pieces of equipment in the game's order (0x11..0x17). Gun and bullets are there only with flag 0x410 (0x001AE434).</summary>
     private static readonly GearKind[] Kinds = { GearKind.Sword, GearKind.Gun, GearKind.Bullets, GearKind.Head, GearKind.Body, GearKind.Legs, GearKind.Accessory };
     private const int Armed = 0x410, FirstLook = 11, FirstHelp = 15, GearShown = 9, FirstGearRow = 2, WornSign = 84;
     private static readonly int[] Titles = { 550, 551, 552, 553, 554, 555, 556 };
-    /// <summary>Le scritte del foglio dei tasti per L e R: Sword, Gun, Ammo, Head, Body, Legs, Acc.</summary>
+    /// <summary>The captions of the button sheet for L and R: Sword, Gun, Ammo, Head, Body, Legs, Acc.</summary>
     private static readonly int[] KeyWords = { 42, 43, 44, 45, 46, 47, 48 };
     private const int CurrentWord = 49;
     private static readonly Color Better = new(0x008400FF), LitBetter = new(0x72E027FF), Worse = new(0xDC0F14FF);
     private static readonly string[] Sorts = { "Slash", "Pierce", "Fire", "Ice", "Elec", "Force", "Light", "Dark" };
-    /// <summary>Il segno di ogni stato alterato nel foglio delle icone (0x002889F8).</summary>
+    /// <summary>The mark of each ailment in the icon sheet (0x002889F8).</summary>
     internal static readonly int[] Ails = { 0, 5, 6, 34, 8, 2, 1, 0, 3, 4, 19 };
 
     private readonly StatusPages _pages;
     private const int StockWord = 137;
-    /// <summary>Le pagine di Status, col numero del gioco (0x00293E4C): la squadra, le abilità, ciò che Flynn ha indosso, le fusioni da cui viene un demone, che cosa se ne racconta.</summary>
+    /// <summary>The Status pages, with the game's numbering (0x00293E4C): the party, the skills, what Flynn is wearing, the fusions a demon comes from, what is told about it.</summary>
     private const int All = 0, Lore = 1, Kit = 2, Past = 4, Tale = 5;
     private static readonly int[] OfHero = { All, Lore, Kit }, OfDemon = { All, Lore, Past, Tale }, OfList = { All, Lore };
-    /// <summary>"Have": dall'elenco Skill, le abilità di chi ha quella scelta, nell'ordine dei suoi posti (0x001902C4, tasti alla riga 0x32 di ButtonHelpTable).</summary>
+    /// <summary>"Have": from the Skill list, the skills of whoever has the chosen one, in the order of their slots (0x001902C4, buttons at row 0x32 of ButtonHelpTable).</summary>
     private const int HaveWord = 134;
-    /// <summary>Dove stava il cursore in Have: torna lì finché nell'elenco non si passa a un altro (misurato in Pocky).</summary>
+    /// <summary>Where the cursor was in Have: it returns there until the list moves to another one (measured in the original).</summary>
     private (Fighter Who, int Line) _had;
     private void Forget() { if (_page == Page.Skills && _leafed == All && Faced != _had.Who) _had = default; }
     private static int WordOf(int page) => page switch { All => 58, Lore => 51, Kit => 52, Past => 54, _ => 55 };
     private static int[] LeavesOf(Fighter who) => who.Hero ? OfHero : OfDemon;
-    /// <summary>La pagina di Status, dove sta il cursore (nel racconto e nelle fusioni, <see cref="_over"/> è la prima riga in vista).</summary>
+    /// <summary>The Status page, where the cursor is (in the story text and in the fusions, <see cref="_over"/> is the first row in view).</summary>
     private int _leafed, _line, _over;
 
     private int Turned(int by) => Leaves is var all ? all[Turn(Array.IndexOf(all, _leafed), by, all.Length)] : All;
 
-    /// <summary>R avanti e L indietro, in tondo (0x00293D64).</summary>
+    /// <summary>R forward and L backward, going round (0x00293D64).</summary>
     private void Turn(int by)
     {
         if (_page == Page.Skills && _leafed != All) _had = (Faced, _line);
@@ -51,8 +51,8 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Destra e sinistra passano a un altro, in tondo: fra chi è in campo se si è partiti da lì, se no fra tutti i demoni. Chi non ha la pagina che si guarda si apre sulle
-    /// abilità (misurato in Pocky; 0x001CB928 per i bordi della griglia).
+    /// Right and left go to another one, going round: among those in the field if one started there, otherwise among all demons. Whoever does not have the page being viewed opens on the
+    /// skills (measured in the original; 0x001CB928 for the edges of the grid).
     /// </summary>
     private bool Pass(int by)
     {
@@ -64,7 +64,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>I tasti di direzione nelle pagine di Status.</summary>
+    /// <summary>The direction buttons on the Status pages.</summary>
     private bool Browse(int across, int down)
     {
         var who = Faced;
@@ -92,7 +92,7 @@ public partial class CampMenu
         return across != 0 && Pass(across);
     }
 
-    /// <summary>Sotto alla pagina: che cosa fa la voce su cui si sta; nelle fusioni, razza e nome (0x001CC784).</summary>
+    /// <summary>Below the page: what the entry under the cursor does; in the fusions, race and name (0x001CC784).</summary>
     private string LeafHelp => Faced is not { } who ? null : _leafed switch
     {
         Lore when Veiled => "???",
@@ -113,12 +113,12 @@ public partial class CampMenu
         if (_page is not (Page.Newborn or Page.Skills)) _pages.DrawNeighbours(this);
     }
 
-    /// <summary>Il segno di un tipo di pezzo: quello del primo della tabella.</summary>
+    /// <summary>The mark of a type of piece: that of the first one in the table.</summary>
     private int SignOf(GearKind kind) => LootPanel.IconOf(_things[_gear.Values.Where(g => g.Kind == kind).Min(g => g.Id)]);
 
-    /// <summary>I tre fogli delle caselle di History, e sopra la finestra Sort.</summary>
+    /// <summary>The three sheets of the History boxes, and above them the Sort window.</summary>
     private readonly Node2D[] _cells = new Node2D[4];
-    /// <summary>La pagina History aperta: X la mette in ordine, e risponde anche se è vuota (misurato in Pocky).</summary>
+    /// <summary>The History page is open: X sorts it, and responds even if it is empty (measured in the original).</summary>
     private bool Traced => (_page == Page.Status || Paged) && _leafed == Past && Faced != null;
     private void AddCells()
     {
@@ -132,35 +132,35 @@ public partial class CampMenu
                 if (_page != Page.Status && !Paged || _leafed != Past || _lectures || Faced is not { } who) return;
                 float pixel = GetViewportRect().Size.Y / 240;
                 _cells[layer].DrawSetTransform(new Vector2(4, 79.5f) * pixel, 0, new Vector2(pixel, pixel) * 0.625f);
-                if (layer == 3) { if (_sorting != null) _sort.Draw(_cells[3], _sorting, _keys.Place(0).Position.Y); return; } // la finestra Sort sta sopra alle caselle
+                if (layer == 3) { if (_sorting != null) _sort.Draw(_cells[3], _sorting, _keys.Place(0).Position.Y); return; } // the Sort window is above the boxes
                 _pages.DrawPast(_cells[layer], who, layer, _line, _over, Now);
             };
         }
     }
 
     private GearKind _kind;
-    /// <summary>Il posto scelto per primo in Summon, -1 se non se n'è ancora scelto nessuno.</summary>
+    /// <summary>The slot chosen first in Summon, -1 if none has been chosen yet.</summary>
     private int _first = -1;
 
-    // I posti del pannello: Flynn, i tre accanto a lui, poi tutti i demoni, in ordine d'arrivo o in quello scelto con X, compresi quelli in campo (misurato in Pocky).
+    // The panel's seats: Flynn, the three beside him, then all the demons, in order of arrival or in the one chosen with X, including those in the field (measured in the original).
 
     private static Fighter[] Arrived => Party.Squad.Where(f => !f.Hero).ToArray();
     private static Fighter[] Demons => Story.Now.Stocked(Arrived);
     /// <summary>
-    /// Dove X ordina la riserva: fra i comandi, in Status, in Delete e in Summon, anche dopo aver scelto il primo, ma non sui posti vuoti (misurato in Pocky). Le voci che si aprono da Item e Stock no.
+    /// <summary>Where X sorts the stock: among the commands, in Status, in Delete and in Summon, also after the first has been chosen, but not on empty slots (measured in the original). The entries opened from Item and Stock do not.</summary>
     /// </summary>
     private bool Stacked => _page switch { Page.Commands => true, Page.Status => _leafed == All, Page.Target => !Paged && _raises == null, Page.Summon => _blend is not { Count: 2 } && !Paged && At(_seat) != null, _ => false };
 
-    /// <summary>Ordinando a primo scelto, la voce "Party" di chi è sotto il cursore si accende di verde e così resta finché il primo non è lasciato (misurato in Pocky).</summary>
+    /// <summary>When sorting with the first chosen, the "Party" entry of whoever is under the cursor lights up green and stays so until the first is released (measured in the original).</summary>
     private int _echo = -1;
     private Fighter _echoes;
 
-    /// <summary>Cambia l'ordine: il cursore resta al suo posto, chiunque ci finisca, e così quello che Status ricorda; chi è già stato scelto porta con sé il suo segno (0x001C7894; visto in Pocky in Summon e in Status).</summary>
+    /// <summary>Changes the order: the cursor stays in its place, whoever ends up there, and so does what Status remembers; whoever has already been chosen takes the mark along (0x001C7894; seen in the original in Summon and in Status).</summary>
     private void Restack(Action sort)
     {
         var (first, acts) = (_first >= 4 ? At(_first) : null, _page == Page.Target && _acts >= 4 ? At(_acts) : null);
         sort();
-        if (acts != null) _acts = 4 + Array.IndexOf(Demons, acts); // il bordo segue chi lancia (misurato in Pocky)
+        if (acts != null) _acts = 4 + Array.IndexOf(Demons, acts); // the border follows the caster (measured in the original)
         if (first != null) _first = 4 + Array.IndexOf(Demons, first);
         (_echo, _echoes) = (_first >= 4 && _seat is > 0 and < 4 && At(_seat) is { } under ? 4 + Array.IndexOf(Demons, under) : -1, first);
     }
@@ -171,13 +171,13 @@ public partial class CampMenu
         int post = Party.Posts.ToList().IndexOf(f);
         return post >= 0 ? post + 1 : 4 + Array.IndexOf(Demons, f);
     }
-    /// <summary>La voce dello Stock di chi è già in campo: spenta, con scritto "Party".</summary>
+    /// <summary>The Stock entry of whoever is already in the field: disabled, with "Party" written on it.</summary>
     private static bool Doubled(int seat) => seat >= 4 && At(seat) is { } f && Party.Posts.Contains(f);
-    /// <summary>La voce "Party" di chi si è appena scelto: accesa, perché sceglierla lo rimanda in riserva.</summary>
+    /// <summary>The "Party" entry of the one just chosen: enabled, because choosing it sends that one back to the stock.</summary>
     private bool Returns(int seat) => _page == Page.Summon && _first is > 0 and < 4 && seat >= 4 && At(seat) is { } f && f == At(_first);
 
     /// <summary>
-    /// Dove può andare il cursore: dappertutto, posti vuoti compresi. In Summon, scelto il primo, solo dall'altra parte (misurato in Pocky; funzione non trovata).
+    /// Where the cursor can go: everywhere, empty slots included. In Summon, once the first is chosen, only on the other side (measured in the original, function not found).
     /// </summary>
     private bool Reachable(int seat) => _page != Page.Summon || _dropping || _first < 0 || _first < 4 == seat >= 4;
 
@@ -187,7 +187,7 @@ public partial class CampMenu
     private Entry[] Pieces => Worn.Select(k => Array.IndexOf(Kinds, k)).Select(i => new Entry(0, FirstLook + i, _helps.ElementAtOrDefault(FirstHelp + i), true)).ToArray();
     private static Gear On(GearKind kind) => Party.Hero?.Worn.FirstOrDefault(g => g.Kind == kind);
 
-    /// <summary>Tutto ciò che si possiede di quel tipo, compreso quello che si ha indosso (0x0029A03C), nell'ordine scelto.</summary>
+    /// <summary>Everything owned of that type, including what is being worn (0x0029A03C), in the chosen order.</summary>
     private Line[] Closet(GearKind kind) => Shelving.Order(Story.Bag.Where(b => b.Value > 0).Select(b => b.Key).Concat(Party.Hero?.Worn.Select(g => g.Id) ?? Array.Empty<int>()).Distinct().OrderBy(i => i)
         .Where(i => _gear.TryGetValue(i, out var g) && g.Kind == kind).Select(i => _gear[i]), g => (g, _things[g.Id]), kind, Story.Now.Sorts)
         .Select(g => new Line(g.Name, LootPanel.IconOf(_things[g.Id]), Party.Have(g.Id), !g.Suits(Story.Now.Leaning), _book.HelpOf(g), Gear: g)).ToArray();
@@ -197,10 +197,10 @@ public partial class CampMenu
         _kind = kind;
         Fill(Page.Gear, Closet(kind));
         _row = Math.Max(0, Array.FindIndex(_lines, l => l.Gear.Id == On(kind)?.Id));
-        _top = Math.Clamp(_row, 0, Math.Max(0, _lines.Length - GearShown)); // chi si ha indosso è la prima riga che si vede (visto in Pocky)
+        _top = Math.Clamp(_row, 0, Math.Max(0, _lines.Length - GearShown)); // what is being worn is the first row in view (seen in the original)
     }
 
-    /// <summary>L e R: il tipo prima o dopo, saltando quelli di cui non si ha niente (0x001AE434).</summary>
+    /// <summary>L and R: the previous or next type, skipping those with nothing owned (0x001AE434).</summary>
     private GearKind Beside(int by)
     {
         var kinds = Worn;
@@ -209,11 +209,11 @@ public partial class CampMenu
         return _kind;
     }
 
-    /// <summary>Il secondo suono di chi si cambia (0x00188BA4).</summary>
+    /// <summary>The second sound of changing equipment (0x00188BA4).</summary>
     private const int Dresses = 0x25F;
     /// <summary>
-    /// Si cambia e si resta nell'elenco, con la E che si sposta (misurato). Ciò che è dell'altra parte (0x00299874) ha il nome grigio, e A suona come per tornare indietro;
-    /// su ciò che si ha già indosso A tace (0x00188A7C).
+    /// The equipment changes and one stays in the list, with the E moving (measured). What belongs to the other side (0x00299874) has a gray name, and A sounds like going back;
+    /// on what is already worn A is silent (0x00188A7C).
     /// </summary>
     private bool Wear()
     {
@@ -226,13 +226,13 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Flynn si è cambiato: sul campo la figura va rivestita.</summary>
+    /// <summary>Flynn has changed equipment: on the field the model must be dressed again.</summary>
     public Action Changed { get; set; }
 
     // Summon
 
-    private const int DeleteCommand = 16, Dropped = 8; // PartyPanelHelp: si legge sui posti vuoti (misurato in Pocky)
-    /// <summary>Delete: nello stesso pannello si sceglie chi lasciare.</summary>
+    private const int DeleteCommand = 16, Dropped = 8; // PartyPanelHelp: read on the empty slots (measured in the original)
+    /// <summary>Delete: in the same panel one chooses whom to dismiss.</summary>
     private bool _dropping;
     private IReadOnlyDictionary<int, DialoguePage[]> _partings;
 
@@ -243,8 +243,8 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Si chiede, e il demone se ne va: domanda e risposte sono di partypanel (NkmDelete). Quali posti il gioco lasci scegliere non è letto fino in fondo (0x001C46EC): qui
-    /// tutti i demoni, in campo e in riserva.
+    /// It asks, and the demon leaves: question and answers are from partypanel (NkmDelete). Which slots the game lets one choose has not been read completely (0x001C46EC): here
+    /// all demons, in the field and in the stock.
     /// </summary>
     private bool Drop()
     {
@@ -254,22 +254,22 @@ public partial class CampMenu
             if (answer != 0 || !Story.Now.Dismiss(who)) return;
             GD.Print($"[menu] se ne va {who.Name}, restano {Demons.Length} demoni");
             if (Demons.Length == 0) { _page = Page.Stock; return; }
-        }, waits: true); // la frase aspetta A, si parte da "Delete", e dopo il cursore resta dov'era, anche se il posto è vuoto (misurato in Pocky)
+        }, waits: true); // the line waits for A, it starts from "Delete", and afterwards the cursor stays where it was, even if the slot is empty (measured in the original)
         return true;
     }
 
-    /// <summary>Il primo della riserva che non è in campo.</summary>
+    /// <summary>The first one of the stock that is not in the field.</summary>
     private static int Spare => Enumerable.Range(4, Demons.Length).FirstOrDefault(s => !Doubled(s), Demons.Length > 0 ? 4 : 0);
 
-    /// <summary>In Status il tasto A porta a Stock, e Summon e Delete partono da chi si stava guardando (<see cref="OpenSummon"/>). Da Mido no.</summary>
+    /// <summary>In Status the A button leads to Stock, and Summon and Delete start from the one being viewed (<see cref="OpenSummon"/>). From Mido they do not.</summary>
     private bool CanStock => !_visiting && !_watches && _leafed == 0 && Menu(CampCommand.Main).Any(c => c is { Id: 3, Ready: true }) && Menu(CampCommand.Stock).Length > 0;
-    /// <summary>Aprendo il pannello il riquadro del cursore arriva due passi dopo l'ultimo tasto della striscia (misurato in Pocky).</summary>
+    /// <summary>When the panel opens, the cursor frame arrives two steps after the last button of the strip (measured in the original).</summary>
     private const int Shows = 12;
     private int _shows;
 
     /// <summary>
-    /// Il cursore è uno solo per Status, Summon e Delete, e resta dov'era anche uscendo. Se lì non si può scegliere, Summon cerca nella riserva, dalla pagina in vista, e poi fra i posti in
-    /// campo; Delete il contrario (0x0028AB8C, modi 4 e 15; provato in Pocky).
+    /// There is a single cursor for Status, Summon and Delete, and it stays where it was even after leaving. If nothing can be chosen there, Summon looks in the stock, from the page in view, and then among the seats in
+    /// the field; Delete the other way round (0x0028AB8C, modes 4 and 15; tried in the original).
     /// </summary>
     private void OpenSummon(bool dropping = false)
     {
@@ -282,9 +282,9 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Si sceglie un demone della riserva e un posto accanto a Flynn, nell'ordine che si vuole: lo scambio è immediato. Chi è in campo e la sua voce nello
-    /// Stock: torna in riserva e il posto resta vuoto. Il resto non risponde. Scelto il primo il cursore salta dall'altra parte: sulla voce di chi si è
-    /// scelto, sul primo della riserva se il posto è vuoto, sul primo posto se si è partiti dalla riserva (tutto misurato in Pocky, sul campo e in battaglia).
+    /// A demon of the stock and a seat beside Flynn are chosen, in either order: the swap is immediate. Someone in the field and their own entry in the
+    /// Stock: they go back to the stock and the seat stays empty. The rest does not respond. Once the first is chosen the cursor jumps to the other side: to the entry of the one
+    /// chosen, to the first of the stock if the seat is empty, to the first seat if one started from the stock (all measured in the original, on the field and in battle).
     /// </summary>
     private bool Exchange()
     {
@@ -303,43 +303,43 @@ public partial class CampMenu
         if (_defers) Called = (who, post - 1);
         else if (!Party.Post(who, post - 1)) return false;
         GD.Print($"[menu] in campo: {string.Join(", ", Party.Posts.Select(p => p?.Name ?? "vuoto"))}");
-        (_first, _seat) = (-1, _first < 4 ? post : Spare); // partiti dalla riserva si torna al primo libero di là (misurato)
+        (_first, _seat) = (-1, _first < 4 ? post : Spare); // having started from the stock, it returns to the first free one over there (measured)
         if (_relief != null) Relieved(true);
         return true;
     }
 
-    private const int Trades = 0x171, GoesBack = 0x172; // chi entra, chi torna in riserva (misurato)
+    private const int Trades = 0x171, GoesBack = 0x172; // who comes in, who goes back to the stock (measured)
 
-    /// <summary>Dove salta il cursore quando si è scelto il primo.</summary>
+    /// <summary>Where the cursor jumps when the first has been chosen.</summary>
     private int Opposite => _first >= 4 ? Calls(1) ? 2 : 1 : At(_first) is { } f ? 4 + Array.IndexOf(Demons, f) : Math.Max(4, Spare);
 
-    /// <summary>B col primo già scelto: si torna a scegliere, col cursore su di lui; se è un demone che cambia sé stesso, si esce.</summary>
+    /// <summary>B with the first already chosen: back to choosing, with the cursor on that one; if it is a demon swapping itself, it leaves.</summary>
     private void Unchoose()
     {
         if (_himself) { Relieved(false); return; }
         (_seat, _first) = (_first, -1);
     }
 
-    /// <summary>Swap l'ha chiesto un demone: può cambiare solo sé stesso, ed è già scelto.</summary>
+    /// <summary>A demon asked for Swap: it can only swap itself, and is already chosen.</summary>
     private bool _himself;
-    /// <summary>Il posto di chi ha il turno, in Swap e in Fusion: ha una cornice ferma (0x0021308C); -1 fuori dalla battaglia.</summary>
+    /// <summary>The seat of whoever has the turn, in Swap and in Fusion: it has a still frame (0x0021308C); -1 outside battle.</summary>
     private int _acts = -1;
 
     private Action<bool> _relief;
-    /// <summary>L'ha chiesto Invitation: si sceglie anche chi è caduto, che si rialza entrando.</summary>
+    /// <summary>Invitation asked for it: the fallen can be chosen too, and get back up on coming in.</summary>
     private bool _rouses;
-    /// <summary>L'ha chiesto un'abilità: chi si è scelto entra quando parte il colpo, non subito.</summary>
+    /// <summary>A skill asked for it: the chosen one comes in when the move is performed, not at once.</summary>
     private bool _defers;
-    /// <summary>Un demone che lancia Sabbatma o Invitation non può scegliere sé stesso: è spento, e A suona il no (misurato in Pocky).</summary>
+    /// <summary>A demon casting Sabbatma or Invitation cannot choose itself: it is disabled, and A plays the refusal sound (measured in the original).</summary>
     private bool Calls(int seat) => _defers && _acts > 0 && At(_acts) is { } who && At(seat) == who;
-    /// <summary>Chi si è scelto con Sabbatma o Invitation, e il suo posto: se è già il suo, torna in riserva.</summary>
+    /// <summary>Who was chosen with Sabbatma or Invitation, and their seat: if it is already theirs, they go back to the stock.</summary>
     public (Fighter Who, int Seat) Called { get; private set; }
-    /// <summary>Chi è a terra in riserva non si schiera, né dal menu né con Swap o Sabbatma: è spento, e A non fa niente (misurato in Pocky).</summary>
+    /// <summary>Whoever is down in the stock cannot be deployed, neither from the menu nor with Swap or Sabbatma: they are disabled, and A does nothing (measured in the original).</summary>
     private bool Lies(int seat) => _page == Page.Summon && !_dropping && _blend == null && !_rouses && seat >= 4 && At(seat) is { Standing: false };
 
-    /// <summary>Lo stesso pannello in battaglia, per il comando Swap: un cambio solo, poi si chiude. Dice se il cambio c'è stato.</summary>
-    /// <param name="who">Chi ha chiesto Swap. Con Flynn il cursore parte dal primo dei suoi, non dalla riserva come nel menu del campo (misurato in Pocky).</param>
-    /// <param name="call">Sabbatma o Invitation (che vale anche per chi è caduto): chi è scelto resta in <see cref="Called"/>.</param>
+    /// <summary>The same panel in battle, for the Swap command: one swap only, then it closes. Says whether the swap happened.</summary>
+    /// <param name="who">Who asked for Swap. With Flynn the cursor starts from the first of his, not from the stock as in the field menu (measured in the original).</param>
+    /// <param name="call">Sabbatma or Invitation (which also works on the fallen): the chosen one is left in <see cref="Called"/>.</param>
     public void Relieve(Fighter who, Action<bool> done, Skill call = null)
     {
         Open(false);
@@ -353,10 +353,10 @@ public partial class CampMenu
     private Action<Fighter> _raises;
 
     /// <summary>
-    /// Lo stesso pannello per chi rialza un caduto in battaglia: si sceglie fra Flynn e tutti i demoni, e chi non ne ha bisogno è spento. Il demone si rialza in riserva,
-    /// e per rimetterlo in campo ci vuole Swap (misurato in Pocky col Revival Bead).
+    /// The same panel for whoever revives a fallen one in battle: the choice is between Flynn and all demons, and whoever does not need it is disabled. The demon gets back up in the stock,
+    /// and putting it back in the field takes Swap (measured in the original with the Revival Bead).
     /// </summary>
-    /// <param name="done">Chi si è scelto, o null se si è tornati indietro.</param>
+    /// <param name="done">Who was chosen, or null if one went back.</param>
     public void Raise(string name, Item item, Skill skill, Fighter who, Action<Fighter> done)
     {
         Open(false);
@@ -374,21 +374,21 @@ public partial class CampMenu
         done(on);
     }
 
-    // Fusione a metà battaglia
+    // Fusion in the middle of battle
 
-    private const int FirstOfTwo = 3; // PartyPanelHelp: il primo demone, il secondo, il posto
+    private const int FirstOfTwo = 3; // PartyPanelHelp: the first demon, the second, the slot
     private List<Fighter> _blend;
     private Fighter _promised;
 
-    /// <summary>Le frasi di Mido, in partypanel (0x001C3ED4): il posto dove mettere il figlio, chi è troppo forte, chi si ha già, chi non fa nascere niente.</summary>
+    /// <summary>Mido's lines, in partypanel (0x001C3ED4): the slot where to put the child, who is too strong, who is already owned, what produces nothing.</summary>
     private const int WhereTo = 2, NotYet = 3, OneAlready = 4, NoMatch = 5;
     private void Tell(int text) => Ask(_partings[text], Array.Empty<string>(), 0, _ => { });
 
-    /// <summary>Con i due scelti e la scheda confermata si sceglie il posto: i genitori portano scritto "Fuse".</summary>
+    /// <summary>With the two chosen and the card confirmed, the slot is chosen: the parents have "Fuse" written on them.</summary>
     private bool _lodging;
-    /// <summary>Mentre si sceglie il posto Mido spiega senza fermare nessuno. Sul 3DS sta sull'altro schermo; qui copre il pannello, e se ne va al primo tasto: è nostro.</summary>
+    /// <summary>While the slot is being chosen Mido explains without stopping anyone. On the 3DS this is on the other screen; here it covers the panel, and goes away at the first press: ours, not in the original.</summary>
     private bool _tells;
-    /// <summary>Da quando i due si stanno fondendo; -1 se no.</summary>
+    /// <summary>Since when the two have been fusing; -1 if they are not.</summary>
     private int _melting = -1;
     private int _cradle;
 
@@ -401,8 +401,8 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Lo stesso pannello per Fusion (0x001C5A58, 0x0026CC2C): due demoni, dei suoi o della riserva, la scheda di chi nasce, poi il posto dove metterlo. B torna indietro di
-    /// una scelta. Quando il posto è scelto il pannello resta finché non lo si chiude con <see cref="Fulfil"/> (misurato in Pocky).
+    /// The same panel for Fusion (0x001C5A58, 0x0026CC2C): two demons, of the party or of the stock, the card of the newborn, then the slot where to put it. B goes back by
+    /// one choice. Once the slot is chosen the panel stays until it is closed with <see cref="Fulfil"/> (measured in the original).
     /// </summary>
     public void Merge(Action<bool> done)
     {
@@ -418,7 +418,7 @@ public partial class CampMenu
     {
         if (_lodging)
         {
-            // Uno dei tre posti, o la voce di un genitore nello Stock: lì il figlio resta in riserva, e i posti dei due restano vuoti.
+            // One of the three seats, or the Stock entry of a parent: there the child stays in the stock, and the two seats stay empty.
             if (_seat == 0 || _seat >= 4 && !Weds(_seat)) return false;
             (_cradle, _melting) = (_seat < 4 ? _seat - 1 : -1, Now);
             var done = _relief;
@@ -426,7 +426,7 @@ public partial class CampMenu
             done(true);
             return true;
         }
-        if (_seat == 0 || At(_seat) is not { } who || _blend.Any(b => b.Demon == who.Demon)) return false; // la stessa razza no: suona il no
+        if (_seat == 0 || At(_seat) is not { } who || _blend.Any(b => b.Demon == who.Demon)) return false; // not the same race: plays the refusal sound
         if (_blend.Count == 1 && (_promised = Story.Now.Foretell(_blend[0], who)) == null)
         {
             GD.Print($"[menu] {_blend[0].Name} e {who.Name}: {Party.Cathedral.Judge(Party.Cathedral.Child(_blend[0].Demon, who.Demon), Story.Now.Progress)}");
@@ -438,14 +438,14 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>La scheda di chi nascerebbe, aperta sulle abilità; destra e sinistra passano ai due, L e R alle altre pagine.</summary>
+    /// <summary>The card of the demon that would be born, opened on the skills; right and left go to the two, L and R to the other pages.</summary>
     private void Present()
     {
         (_draft, _child, _lodging) = (_promised, _promised.Demon, false);
         (_page, _leafed, _face, _line, _over) = (Page.Newborn, Lore, 0, 0, 0);
     }
 
-    /// <summary>A sulla scheda: qui il gioco dice se non si può (0x001C7078), se no si passa al posto. Il cursore resta sul secondo.</summary>
+    /// <summary>A on the card: here the game says if it cannot be done (0x001C7078), otherwise it moves on to the slot. The cursor stays on the second.</summary>
     private bool Lodge()
     {
         switch (Party.Cathedral.Judge(_child, Story.Now.Progress))
@@ -459,7 +459,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>I due si fondono e il pannello si chiude: chi nasce è in riserva, finché la battaglia non lo chiama.</summary>
+    /// <summary>The two fuse and the panel closes: the newborn is in the stock, until the battle calls it.</summary>
     public (Fighter[] Parents, Fighter Child, int Seat)? Fulfil()
     {
         var (parents, seat) = (_blend.ToArray(), _cradle);
@@ -472,7 +472,7 @@ public partial class CampMenu
         return (parents, birth.Child, seat);
     }
 
-    /// <summary>B: si toglie l'ultima scelta, o si esce.</summary>
+    /// <summary>B: the last choice is removed, or it leaves.</summary>
     private void Unblend()
     {
         if (_blend.Count == 0) { Relieved(false); return; }
@@ -492,7 +492,7 @@ public partial class CampMenu
         done(swapped);
     }
 
-    // Disegno
+    // Drawing
 
     private void DrawCard()
     {
@@ -516,10 +516,10 @@ public partial class CampMenu
         _worn.Draw(this, hero, new Vector2(Math.Max(0, 160 - 80 * (int)((_time - _compared) * 30)), 0), _kind);
     }
 
-    /// <summary>Da quando, con Y, si vede ciò che si ha indosso; negativo se non si vede. Entra da destra in tre passi e sparisce di colpo, come dal fabbro.</summary>
+    /// <summary>Since when, with Y, what is worn has been shown; negative if not shown. It comes in from the right in three steps and vanishes at once, as at the armory.</summary>
     private double _compared = -1;
 
-    /// <summary>Y. Il suono è a occhio.</summary>
+    /// <summary>Y. The sound is by eye.</summary>
     public void Compare()
     {
         if (_page != Page.Gear) return;
@@ -527,16 +527,16 @@ public partial class CampMenu
         _heard(BattleMenu.Shifts);
     }
 
-    /// <summary>Ciò che si ha indosso, sopra la striscia: gli stessi ritagli della scheda, spostati (misurato).</summary>
+    /// <summary>What is being worn, above the strip: the same clips as the card, moved (measured).</summary>
     private void DrawWorn() => _worn.Draw(this, Party.Hero, new Vector2(-146, -70));
 
-    /// <summary>L'elenco di Equip: in testa ciò che si ha indosso, poi nove righe (0x001AE434, 0x002841F0, 0x002DAF8C).</summary>
+    /// <summary>The Equip list: at the top what is being worn, then nine rows (0x001AE434, 0x002841F0, 0x002DAF8C).</summary>
     private void DrawCloset()
     {
         void Part(int id, Vector2 at) => _menu.Draw(this, id, new Rect2(at + _menu.Laid(id).Position, _menu.Laid(id).Size));
         int kind = Array.IndexOf(Kinds, _kind);
         bool blade = _kind is GearKind.Sword or GearKind.Bullets, gun = _kind == GearKind.Gun, cloth = !blade && !gun;
-        // Gruppi 4 e 5: fondo, testata arancione, righe.
+        // Groups 4 and 5: background, orange header, rows.
         foreach (int k in new[] { 285, 286, 313 }) Part(k, Vector2.Zero);
         if (cloth) { Part(582, Vector2.Zero); Part(583, Vector2.Zero); }
         for (int k = 289; k <= 296; k++) Part(k, Vector2.Zero);
@@ -568,7 +568,7 @@ public partial class CampMenu
             var g = line.Gear;
             if (lit) DrawLit(at);
             var ink = lit ? Colors.White : Ink;
-            // I posti di spade, pistole e vestiti: tre serie uguali, riga normale e riga scelta.
+            // The places for swords, guns and clothes: three equal series, normal row and chosen row.
             int first = (blade, gun, lit) switch { (true, _, false) => 584, (true, _, true) => 598, (_, true, false) => 613, (_, true, true) => 625, (_, _, false) => 638, _ => 652 };
             if (lit) Part(first++, at);
             var icon = at + _menu.Place(first).Position;

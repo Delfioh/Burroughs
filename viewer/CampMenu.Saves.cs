@@ -10,26 +10,26 @@ using Burroughs.Play;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Burroughs: salvare, caricare e la difficoltà. I due posti sono quelli del gioco, il file dentro è nostro.</summary>
-/// <remarks>Le funzioni del gioco: 0x00202950 apre la schermata, 0x001C8D28 la fa andare, 0x00214964 disegna i due posti.</remarks>
+/// <summary>Burroughs: saving, loading and the difficulty. The two slots are the game's, the file inside is ours, not in the original.</summary>
+/// <remarks>The game's functions: 0x00202950 opens the screen, 0x001C8D28 runs it, 0x00214964 draws the two slots.</remarks>
 public partial class CampMenu
 {
-    // Comandi di Burroughs, per numero
+    // Burroughs commands, by number
     private const int SaveCommand = 37, LoadCommand = 38, LevelCommand = 39;
-    // Ritagli e gruppi di "saveload"
+    // Clips and groups of "saveload"
     private const int FirstSlot = 81, HeroName = 47, Units = 57, Tens = 58, PlaceAt = 42, TimeAt = 35, FaceFrame = 18, FaceAt = 24, FaceShade = 22, StarDim = 48, StarLit = 52, ClearData = 23, CycleSign = 110, CycleDigits = 111;
     private const int SaveTitle = 0, LoadTitle = 1, Full = 2, Bare = 4, Around = 6, Nothing = 7;
-    /// <summary>Dove va "No Data" nella fascia sopra (0x001C8D28).</summary>
+    /// <summary>Where "No Data" goes in the band above (0x001C8D28).</summary>
     private const int NothingAt = 89;
-    // Testi di saveloadUI.mbm
+    // Texts of saveloadUI.mbm
     private const int Overwriting = 0, YesNo = 1, Saved = 3, KeepsOn = 4, Loaded = 5, Saving = 10;
-    // Le fasce "Saving" e "Loading" (gruppi), i nove quadratini che girano e i loro tre colori (0x00214964)
+    // The "Saving" and "Loading" bands (groups), the nine little squares that go round and their three colors (0x00214964)
     private const int SavingBand = 8, LoadingBand = 9, Squares = 98, SquareCount = 9, Turns = 8, Asleep = 95, Tail = 96, Head = 97;
-    /// <summary>Caricando si aspettano più di 0x1E passi anche se si è già finito (0x001C9BEC). Salvando finché scrive: in Pocky una decina, funzione senza un minimo.</summary>
+    /// <summary>Loading waits more than 0x1E steps even if already finished (0x001C9BEC). Saving waits while it writes: about ten steps in the original, whose function sets no minimum.</summary>
     private const int LoadingLasts = 31, SavingLasts = 10;
-    /// <summary>Caricato, ciò che sta dietro ai posti resta scuro fino al campo (misurato in Pocky).</summary>
+    /// <summary>Once loaded, what is behind the slots stays dark until the field (measured in the original).</summary>
     private bool _dusk;
-    /// <summary>Si sta andando via verso la partita caricata: i tasti non contano più.</summary>
+    /// <summary>Leaving for the loaded game is under way: input no longer counts.</summary>
     private Departure _leaving;
     private SavedGame _awaits;
 
@@ -48,32 +48,32 @@ public partial class CampMenu
     private SpriteSheet _slotSheet;
     private readonly Dictionary<int, int[]> _slotGroups = new();
     private Dictionary<int, string> _slotTexts = new();
-    /// <summary>Che cosa c'è scritto in un posto vuoto e che cosa si chiede: prima per caricare, poi per salvare.</summary>
+    /// <summary>What is written in an empty slot and what is asked: first for loading, then for saving.</summary>
     private SlotText[] _slotLines = Array.Empty<SlotText>();
     private string[] _berths = SaveShelf.Slots;
     private Shelved[] _kept = new Shelved[SaveShelf.Slots.Length];
-    /// <summary>Chi ha salvato in ogni posto, com'era allora: sopra c'è la sua scheda, vestito com'era; su un posto vuoto solo la cornice (0x001C8D28).</summary>
+    /// <summary>Who saved in each slot, as they were then: above is their card, dressed as they were; on an empty slot only the frame (0x001C8D28).</summary>
     private Fighter[] _penned = new Fighter[SaveShelf.Slots.Length];
     private int _burroughs, _slot;
     private bool _saving;
 
     private readonly Inquiry _inquiry = new();
 
-    /// <summary>Salva nel posto dato; falso se non è riuscito.</summary>
+    /// <summary>Saves in the given slot; false if it failed.</summary>
     public Func<string, bool> Keeper { get; set; }
-    /// <summary>Lascia questa partita e riapre l'altra.</summary>
+    /// <summary>Leaves this game and reopens the other one.</summary>
     public Action<SavedGame> Opener { get; set; }
-    /// <summary>Comincia il buio prima della partita caricata: nel titolo se ne va la musica.</summary>
+    /// <summary>The darkness before the loaded game begins: on the title the music goes away.</summary>
     public Action Darkens { get; init; }
-    /// <summary>Se qui si può salvare.</summary>
+    /// <summary>Whether saving is possible here.</summary>
     public Func<bool> Storable { get; set; } = () => false;
-    /// <summary>Il nome del luogo in cui si è salvato.</summary>
+    /// <summary>The name of the place where the game was saved.</summary>
     public Func<SavedGame, string> Naming { get; set; } = _ => "";
 
     private void ReadSlots(string folder)
     {
         string sheet = Path.Combine(folder, "saveload"), lines = Path.Combine(folder, "SaveLoadUITable.tbb"), texts = Path.Combine(folder, "saveloadUI.mbm");
-        if (!new[] { Path.Combine(sheet, "ritagli.ttd"), Path.Combine(sheet, "gruppi.tgd"), lines, texts }.All(File.Exists)) return; // la sonda è di prima: Burroughs resta spento
+        if (!new[] { Path.Combine(sheet, "ritagli.ttd"), Path.Combine(sheet, "gruppi.tgd"), lines, texts }.All(File.Exists)) return; // the probe's output is from an older version: Burroughs stays disabled
         foreach (var g in SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(sheet, "gruppi.tgd")))) _slotGroups[g.Id] = g.Items.Select(i => i.Part).ToArray();
         _slotTexts = MessageFile.Parse(File.ReadAllBytes(texts));
         _slotLines = SlotText.ReadAll(TbcrFile.Parse(File.ReadAllBytes(lines)));
@@ -82,7 +82,7 @@ public partial class CampMenu
 
     private bool HasSlots => _slotSheet != null && Keeper != null && Opener != null;
 
-    /// <summary>Se dietro il comando c'è qualcosa, adesso.</summary>
+    /// <summary>Whether there is something behind the command, now.</summary>
     private bool Works(int command) => command switch
     {
         SaveCommand => HasSlots && Storable(),
@@ -103,7 +103,7 @@ public partial class CampMenu
 
     private Action<bool> _bequest;
 
-    /// <summary>La pagina dei posti da sola, dopo un finale: alla fine dice se si è salvato (0x0030AA1C).</summary>
+    /// <summary>The slot page by itself, after an ending: at the end it says whether the game was saved (0x0030AA1C).</summary>
     public void Bequeath(Action<bool> then)
     {
         Open();
@@ -111,7 +111,7 @@ public partial class CampMenu
         LookAtSlots();
     }
 
-    /// <summary>Se la pagina era quella di un finale, si chiude lei e il menu con lei.</summary>
+    /// <summary>If the page was that of an ending, it closes and the menu with it.</summary>
     private bool Bequeathed(bool kept)
     {
         if (_bequest is not { } then) return false;
@@ -130,15 +130,15 @@ public partial class CampMenu
         }
     }
 
-    /// <returns>Se c'era qualcosa da fare.</returns>
+    /// <returns>Whether there was something to do.</returns>
     private bool AcceptSlot()
     {
         string name = _berths[_slot];
         if (!_saving)
         {
-            // Non si chiede conferma: fra i testi dell'originale non c'è una domanda per farlo.
+            // No confirmation is asked: among the original's texts there is no question for it.
             if (_kept[_slot] is not { } saved) return false;
-            // Si scurisce, dice di non spegnere, poi che ha caricato, e aspetta A (0x001C9B54).
+            // It darkens, says not to turn off, then that it has loaded, and waits for A (0x001C9B54).
             _inquiry.Pass(new DialoguePage("", Said(KeepsOn), 0), LoadingLasts, () => Ask(Said(Loaded), Array.Empty<string>(), 0, _ => (_leaving, _awaits) = (new Departure(), saved.Game)));
             _dusk = true;
             return true;
@@ -150,7 +150,7 @@ public partial class CampMenu
             {
                 bool done = Keeper(name);
                 LookAtSlots();
-                // Letto l'avviso si torna ai comandi di Burroughs (misurato in Pocky, funzione non trovata); se non è riuscito si resta a scegliere il posto.
+                // Once the notice has been read it goes back to the Burroughs commands (measured in the original, function not found); if it failed, one stays to choose the slot.
                 Ask(done ? Said(Saved) : "Could not save.", Array.Empty<string>(), 0, _ => { if (done && !Bequeathed(true)) Back(); });
             });
         }, waits: true);
@@ -159,12 +159,12 @@ public partial class CampMenu
 
     private string Said(int text) => _slotTexts.GetValueOrDefault(text, "");
 
-    /// <summary>Una domanda, o un avviso se non ci sono risposte. B vale l'ultima; dove l'ultima non è un no, non risponde niente.</summary>
+    /// <summary>How the text of a question or notice is being read. With no answers it is a notice. B counts as the last answer; where the last is not a no, B does nothing.</summary>
     private readonly Reading _reading = new();
-    /// <summary>La frase che si sta leggendo, se non ci sono già le risposte.</summary>
+    /// <summary>The line being read, if the answers are not there already.</summary>
     private StageMessage Heeded => !_lectures && _inquiry is { Busy: true, Passing: false } && _inquiry.Stage is { Message: { Asked: false } said, Choice: null } ? said : null;
 
-    /// <summary>Come negli eventi: anche qui si scorre, si va avanti da soli e si nasconde la finestra (la finestra è la stessa, 0x0010EDD4).</summary>
+    /// <summary>As in events: here too one can scroll, it advances by itself and the window can be hidden (the window is the same, 0x0010EDD4).</summary>
     private void StepInquiry()
     {
         var said = Heeded;
@@ -188,12 +188,12 @@ public partial class CampMenu
 
     private string SlotHelp => _inquiry.Busy || _leaving != null ? "" : _slotLines[_saving ? 1 : 0].Prompt;
 
-    // Disegno
+    // Drawing
 
     private void DrawSlots()
     {
         foreach (int k in _slotGroups[_saving ? SaveTitle : LoadTitle]) _slotSheet.Draw(this, k, Vector2.Zero);
-        // Due alla volta: di più ce ne sono solo nel titolo, e gli altri due sono nostri.
+        // Two at a time: more exist only on the title, and the other two are ours, not in the original.
         int seen = SaveShelf.Slots.Length, first = _slot / seen * seen;
         for (int i = first; i < Math.Min(first + seen, _berths.Length); i++)
         {
@@ -204,7 +204,7 @@ public partial class CampMenu
         foreach (int k in _slotGroups[Around]) _slotSheet.Draw(this, k, chosen, new Color(1, 1, 1, Fluent.Of(Beats.Cursor, Clock)));
     }
 
-    /// <summary>La fascia di chi salva o carica: ogni quattro passi due coppie di quadratini, una di fronte all'altra, vanno avanti di uno (0x0021576C).</summary>
+    /// <summary>The band shown while saving or loading: every four steps two pairs of little squares, facing each other, move on by one (0x0021576C).</summary>
     private void DrawBand()
     {
         foreach (int k in _slotGroups[_saving ? SavingBand : LoadingBand]) _slotSheet.Draw(this, k, Vector2.Zero);
@@ -213,7 +213,7 @@ public partial class CampMenu
         foreach (var (by, ink) in new[] { (0, Head), (1, Tail), (4, Head), (5, Tail) }) _slotSheet.Draw(this, ink, _slotSheet.Place(Squares + (at + by) % Turns).Position);
     }
 
-    /// <summary>I finali visti, una stella l'uno, e a che giro si è: prima di ricominciare c'è scritto "Clear Data" (0x00214964).</summary>
+    /// <summary>The endings seen, one star each, and which cycle this is: before starting over it says "Clear Data" (0x00214964).</summary>
     private void DrawPast(SavedGame game, Vector2 at, Color faint)
     {
         var seen = Playthrough.Endings.Select(game.Flags.Contains).ToArray();
@@ -224,10 +224,10 @@ public partial class CampMenu
         for (int left = game.Cycle + 1, i = 0; left > 0 && i < 4; left /= 10, i++) _numbers.Draw(this, _numbers.Numbered(3000 + left % 10), at + _slotSheet.Place(CycleDigits + i).Position, faint);
     }
 
-    /// <summary>Sopra un posto vuoto: la cornice, e in mezzo una fascia che dice che non c'è niente.</summary>
+    /// <summary>Above an empty slot: the frame, and in the middle a band saying there is nothing.</summary>
     private void DrawNothing(Vector2 view, float pixel)
     {
-        // Nel gioco è in mezzo allo schermo di sopra; qui a sinistra ci sono i posti, e sta in mezzo a ciò che resta.
+        // In the game it is in the middle of the upper screen; here the slots are on the left, and it sits in the middle of what is left.
         DrawSetTransform(new Vector2((view.X + 204 * pixel) / 2 - 200 * pixel, 0), 0, new Vector2(pixel, pixel));
         foreach (int k in _slotGroups[Nothing]) _slotSheet.Draw(this, k, Vector2.Zero);
         var spot = _slotSheet.Place(NothingAt);
@@ -241,9 +241,9 @@ public partial class CampMenu
     {
         var saved = _kept[which];
         bool lit = which == _slot;
-        var faint = new Color(1, 1, 1, lit ? 1 : 0.5f); // quello non scelto si vede a metà (0x001C9748)
+        var faint = new Color(1, 1, 1, lit ? 1 : 0.5f); // the one not chosen is seen at half strength (0x001C9748)
         Rect2 Spot(int part) => new(at + _slotSheet.Place(part).Position, _slotSheet.Place(part).Size);
-        // Ogni gruppo ha accanto quello della riga scelta: cambia solo il fondo.
+        // Each group has next to it that of the chosen row: only the background changes.
         foreach (int k in _slotGroups[(saved == null ? Bare : Full) + (lit ? 1 : 0)]) _slotSheet.Draw(this, k, at, faint);
         if (saved == null)
         {
@@ -255,7 +255,7 @@ public partial class CampMenu
         _text.Draw(this, game.Hero + _berths[which] switch { Story.Auto => "  (Autosave)", Story.Kept => "  (Quick Save)", _ => "" }, Spot(HeroName).Position, faint);
         _numbers.Draw(this, level % 10, Spot(Units).Position, faint);
         _numbers.Draw(this, level / 10 % 10, Spot(Tens).Position, faint);
-        // Luogo e tempo finiscono a destra del loro posto.
+        // Place and time end at the right of their spot.
         Ends(Naming(game), Spot(PlaceAt), Orange);
         Ends($"{game.Seconds / 3600}:{game.Seconds / 60 % 60:00}:{game.Seconds % 60:00}", Spot(TimeAt), new Color(0x787878FF));
         for (int i = 0; i < 4; i++) _slotSheet.Draw(this, FaceFrame + i, at, faint);

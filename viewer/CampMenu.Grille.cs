@@ -5,12 +5,12 @@ using Godot;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Che cosa c'è dietro al menu, sullo schermo di sopra del 3DS: la griglia sulla scena, e il denaro dove non c'è una scheda.</summary>
+/// <summary>What is behind the menu, on the 3DS upper screen: the grid over the scene, and the money where there is no card.</summary>
 public sealed partial class CampMenu
 {
-    /// <summary>Le pagine in cui si vede il denaro (viste in Pocky una per una; nelle altre c'è una scheda, o niente come in App e Play Log).</summary>
+    /// <summary>The pages where the money is shown (seen in the original one by one; on the others there is a card, or nothing as in App and Play Log).</summary>
     private bool ShowsPurse => Curtained && !_alone && _page is Page.Commands or Page.Pockets or Page.Things or Page.Stock or Page.Pieces or Page.Views or Page.Errands or Page.Burroughs;
-    /// <summary>Aperto dal campo, dalla città o dal titolo. In battaglia, in taverna e nel finale la griglia non la mettiamo.</summary>
+    /// <summary>Opened from the field, the city or the title. In battle, in the tavern and in the ending we do not place the grid.</summary>
     private bool _veiled;
     private bool Curtained => Visible && _veiled;
     private bool Stages => _rite != null || _hall != null;
@@ -21,13 +21,13 @@ public sealed partial class CampMenu
     {
         if (_menu == null) return;
         _grille = new Grille(this, _menu, _bits, _company);
-        // Accanto e non dentro: il menu sparisce subito, la griglia ci mette dodici passi.
+        // Beside and not inside: the menu disappears at once, the grid takes twelve steps.
         Callable.From(() => { GetParent().AddChild(_grille); GetParent().MoveChild(_grille, GetIndex()); }).CallDeferred();
     }
 
     private sealed partial class Grille : Node2D
     {
-        /// <summary>Ritagli di "commandmenu", contati come nel gioco: il fondo, i due disegni, e dove sta ogni casella (0x00275E58).</summary>
+        /// <summary>Clips of "commandmenu", counted as in the game: the background, the two drawings, and where each tile goes (0x00275E58).</summary>
         private const int Ground = 2000, Look = 2001, Seat = 2005, Late = 3;
         private readonly CampMenu _menu;
         private readonly SpriteSheet _sheet;
@@ -75,7 +75,7 @@ public sealed partial class CampMenu
         {
             var view = GetViewportRect().Size;
             float pixel = view.Y / 240, wide = view.X / pixel;
-            // La griglia è larga 400: su uno schermo più largo si allarga con lui (nostro).
+            // The grid is 400 wide: on a wider screen it stretches with it (ours, not in the original).
             DrawSetTransform(Vector2.Zero, 0, new Vector2(view.X / 400, pixel));
             _sheet.Draw(this, _sheet.Numbered(Ground), _sheet.Laid(_sheet.Numbered(Ground)), new Color(1, 1, 1, Eased("fondo", _curtain.Shade, 1)));
             for (int i = 0; i < Curtain.Turns.Length; i++)

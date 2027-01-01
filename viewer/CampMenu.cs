@@ -11,56 +11,56 @@ using Burroughs.Formats;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Il menu del campo, quello del tasto Y: magie, oggetti, Stock, Equip e Status. È lo schermo inferiore del 3DS (320x240), nei posti che dicono i ritagli del gioco,
-/// messo dove lo mette la disposizione a schermo singolo di Pocky (config/hud_layouts.txt, "menu"; "status" ed "equip" dove c'è anche la scheda).
+/// The field menu, the one opened with the Y button: skills, items, Stock, Equip and Status. It is the 3DS lower screen (320x240), with everything at the places the game's clips give,
+/// put where the single-screen layout of the original puts it (config/hud_layouts.txt, "menu"; "status" and "equip" where the card is shown too).
 /// </summary>
-/// <remarks>Le funzioni del gioco: 0x0017FE9C il menu, 0x0028BA60 il pannello della squadra, 0x001F3870 e 0x0018A2E0 gli elenchi, 0x00262F6C che cosa c'è fra le abilità.</remarks>
+/// <remarks>The game's functions: 0x0017FE9C the menu, 0x0028BA60 the party panel, 0x001F3870 and 0x0018A2E0 the lists, 0x00262F6C what goes among the skills.</remarks>
 public partial class CampMenu : Node2D
 {
     private enum Page { Commands, Skills, Pockets, Things, Target, Stock, Summon, Pieces, Gear, Status, Errands, Quests, Burroughs, Saves, Sound, Apps, Cathedral, Fuse, Results, Pairs, Heirs, Newborn, Born, Tome, Book, Specials, Parts, Deeds, Topics, Search, Pick, Views, Study, Grades, Foes }
 
-    /// <summary>Una riga di un elenco.</summary>
-    /// <param name="Who">Chi lancia la magia; niente per gli oggetti.</param>
+    /// <summary>A row of a list.</summary>
+    /// <param name="Who">Who casts the skill; nothing for items.</param>
     private sealed record Line(string Name, int Sign, int Number, bool Grey, string Help, Fighter Who = null, Skill Skill = null, Item Item = null, Gear Gear = null, GauntletApp App = null);
 
-    /// <summary>Un comando della striscia: il suo numero, il disegno, l'aiuto, e se risponde. Restano spenti quelli che una lezione tiene fermi, e quelli dietro cui da noi non c'è niente: questo è nostro.</summary>
+    /// <summary>A command of the strip: its number, drawing, help text, and whether it responds. Disabled are those a lesson holds still, and those with nothing behind them in this engine: the latter is ours, not in the original.</summary>
     private readonly record struct Entry(int Id, int Look, string Help, bool Ready);
 
     /// <summary>
-    /// Il disegno di ogni comando. Quello della difficoltà sta fuori dalla fila dei quarantatré: riconosciuto dalla scritta, la funzione che lo sceglie non l'ho trovata.
+    /// The drawing of each command. The difficulty one is outside the row of forty-three: recognized by its lettering; the function that picks it was not found.
     /// </summary>
     private static readonly Dictionary<int, int> Looks = new()
     {
         [1] = 0, [2] = 2, [3] = 6, [4] = 10, [5] = 18, [6] = 22, [MainQuests] = 23, [SideQuests] = 26, [7] = 29, [8] = 36, [11] = 3, [12] = 4, [13] = 5, [14] = 7, [16] = 9,
         [SaveCommand] = 37, [LoadCommand] = 38, [24] = 19, [AnalyzeCommand] = 20, [26] = 21, [49] = DdsLook, [LevelCommand] = LevelLook, [41] = 41, [MidoCommand] = 29, [FuseCommand] = FusionLook, [CompendiumCommand] = 32, [ViewCommand] = 212, [RegisterCommand] = 33, [48] = 18, [47] = 42, [SearchCommand] = 30, [SpecialCommand] = 31,
     };
-    private const int BuyWord = 96, LevelLook = 281, DdsLook = 253; // il primo di quattro ritagli: icona, icona accesa, scritta, scritta accesa
+    private const int BuyWord = 96, LevelLook = 281, DdsLook = 253; // the first of four clips: icon, lit icon, lettering, lit lettering
 
-    /// <summary>I comandi che un menu mostra adesso: li dice la tabella del gioco, con le bandiere. Fuori da una partita, nelle prove, ci sono tutti.</summary>
+    /// <summary>The commands a menu shows now: the game's table says which, using the flags. Outside a game, in the tests, all of them are there.</summary>
     private Entry[] Menu(int menu) => CampCommand.Shown(_commands, menu, f => !Story.Underway || Story.Flags.Contains(f), Bought)
         .Select(c => new Entry(c.Id, Looks.GetValueOrDefault(c.Id), c.Help, Ready(c.Id) && !Shut(c))).ToArray();
 
     private static bool Shut(CampCommand c) => Story.Underway && c.Locked(Story.Flags.Contains);
     /// <summary>
-    /// Una lezione di Burroughs tiene fermo il menu (0x00332E5C): i comandi spenti non si scelgono, B è muto e non si esce. Se l'App che indica non si può comprare, o non c'è
-    /// niente di acceso, il gioco resterebbe così per sempre: da noi in quel caso si esce. Nostro.
+    /// A Burroughs lesson holds the menu still (0x00332E5C): disabled commands cannot be chosen, B does nothing and there is no way out. If the App it points at cannot be bought, or nothing
+    /// is enabled, the game would stay like this forever: in that case this engine lets the player out. Ours, not in the original.
     /// </summary>
     private bool Held => _commands.Any(Shut) && Menu(CampCommand.Main).Any(c => c.Ready) && (Story.Now.Taught is not { } app || _apps.FirstOrDefault(a => a.Id == app)?.StateFor(Party.Hero?.Level ?? 1, Story.Now.AppPoints, Story.Flags.Contains, Story.Now.Apps.Contains) == AppState.Ready);
-    /// <summary>Aprendo una striscia mentre qualcosa è spento, il cursore va sul primo comando che risponde (0x00298D74).</summary>
+    /// <summary>When a strip is opened while something is disabled, the cursor goes to the first command that responds (0x00298D74).</summary>
     private int First(int menu, int at) => _commands.Any(Shut) ? Math.Max(0, Array.FindIndex(Menu(menu), c => c.Ready)) : at;
-    /// <summary>Destra e sinistra non portano su un comando spento da una lezione.</summary>
+    /// <summary>Right and left do not move onto a command disabled by a lesson.</summary>
     private int Along(int menu, int now, int by) => Turn(now, by, Menu(menu).Length) is var to && _commands.Any(Shut) && !Menu(menu)[to].Ready ? now : to;
 
-    /// <summary>Burroughs si apre se c'è almeno un comando che funziona.</summary>
+    /// <summary>Whether a command of the menu can be used. The Burroughs entry opens if at least one of its commands works.</summary>
     private bool Ready(int id) => id switch { TalkCommand => CanTalk, DeleteCommand => _partings != null && Demons.Length > 0, CompendiumCommand or SpecialCommand or ViewCommand or RegisterCommand => HasCompendium, 8 => HasSlots || HasApps, MidoCommand or FuseCommand or SearchCommand or PartyCommand => HasCathedral, AppCommand => HasApps, 49 or 41 or SaveCommand or LoadCommand or LevelCommand => Works(id), _ => true };
 
-    // Ritagli di "commandmenu"
+    // Clips of "commandmenu"
     private const int StripBack = 0, StripEdge = 1, FirstOfEight = 4, FirstOfEightLit = 12, FirstOfSeven = 20, FirstOfSevenLit = 27, Button = 34, ButtonLit = 35, Icon = 36, IconLit = 79, Label = 122, LabelLit = 165;
     private const int ListBack = 285, ListEdge = 286, Rules = 287, RuleShades = 297, Rows = 322, LitRows = 355, ListSkill = 366, ListThings = 414, RowsShown = 10, LongRows = 11;
-    private const int Cross = 13; // il segno "×" fra le cifre
-    // Ritagli di "partypanel"
+    private const int Cross = 13; // the "×" sign between the digits
+    // Clips of "partypanel"
     private const int EmptyPlate = 0, Frame = 2, NamePlace = 17, Face = 19, Level = 20, HpDigits = 22, MpDigits = 26, Seats = 45, Cursor = 16;
-    private const int Small = 54, Framed = 66; // le cifre piccole di NUMBERFONT, nude e col bordo nero: serie 1 e 2 di 0x002BE16C
+    private const int Small = 54, Framed = 66; // the small digits of NUMBERFONT, bare and with a black outline: series 1 and 2 of 0x002BE16C
     private static readonly Color Orange = new(0xF49800FF), Ink = new(0x161111FF), Grey = new(0x5A5A5AFF);
 
     private readonly SpriteSheet _menu, _panel, _numbers, _icons, _keys, _back, _faces, _status;
@@ -77,7 +77,7 @@ public partial class CampMenu : Node2D
     private readonly IReadOnlyDictionary<int, Thing> _things;
     private readonly IReadOnlyDictionary<int, Gear> _gear;
     private readonly string[] _hints = Array.Empty<string>(), _papers = Array.Empty<string>();
-    /// <summary>I suoni del menu; quelli della griglia vanno per conto loro, perché non rispondono a un tasto.</summary>
+    /// <summary>The menu sounds; those of the grid are handled separately, because they do not answer a button.</summary>
     private readonly Action<int> _heard, _sounded;
     private readonly SortPanel _sort;
     private readonly EventView _window;
@@ -85,7 +85,7 @@ public partial class CampMenu : Node2D
 
     private Page _page;
     private int _command, _pocket, _stock, _piece, _row, _top, _seat, _back4;
-    /// <summary>Dove stava il cursore in ogni pagina: il gioco lo ricorda finché il menu è aperto, tranne che negli elenchi degli oggetti e in Summon (misurato in Pocky; funzione non trovata).</summary>
+    /// <summary>Where the cursor was on each page: the game remembers it while the menu is open, except in the item lists and in Summon (measured in the original, function not found).</summary>
     private int _watched;
     private (int Row, int Top) _spell;
     private Line[] _lines = Array.Empty<Line>();
@@ -96,7 +96,7 @@ public partial class CampMenu : Node2D
 
     public CampMenu(string all, Action<int> heard)
     {
-        Material = Upscale.Sums; // i fondi dei posti si sommano al resto
+        Material = Upscale.Sums; // the slot backgrounds are added to the rest
         string folder = Path.Combine(all, "interfaccia"), tables = Path.Combine(all, "battaglia", "tabelle");
         SpriteSheet Sheet(string name) => new(Path.Combine(folder, name));
         (_menu, _panel, _numbers, _icons, _keys, _back, _faces) = (Sheet("commandmenu"), Sheet("partypanel"), Sheet("NUMBERFONT"), Sheet("icon"), Sheet("buttonhelp"), Sheet("commonbg"), Sheet("faceiconall"));
@@ -134,10 +134,10 @@ public partial class CampMenu : Node2D
         ReadTones(folder);
         AddCells();
         AddSheets();
-        // Le domande stanno nella finestra dei messaggi, sopra a tutto.
+        // Questions appear in the message window, above everything.
         if (Directory.Exists(Path.Combine(folder, "messagewindow")))
             AddChild(_window = new EventView(_inquiry.Stage, Sheet("messagewindow"), _bits = new WindowBits(folder), Sheet("call"), new GameText(Path.Combine(folder, "caratteri", "rodin_16_16.bcfnt")), _text, Path.Combine(all, "eventi")) { ZIndex = 1 });
-        // Sopra anche alla finestra di Mido, che è di chi racconta.
+        // Also above Mido's window, which belongs to the narrator.
         var over = new CanvasLayer { Layer = Director.Shelf + 1 };
         AddChild(over);
         over.AddChild(_foot = new Node2D());
@@ -146,17 +146,17 @@ public partial class CampMenu : Node2D
         Visible = false;
     }
 
-    /// <summary>Se la sonda ha messo tutto quello che serve.</summary>
+    /// <summary>Whether the probe has put there everything that is needed.</summary>
     public static bool Fits(string all) => File.Exists(Path.Combine(all, "interfaccia", "CampComTable.tbb")) && File.Exists(Path.Combine(all, "interfaccia", "faceiconall", "ritagli.ttd"));
 
     public bool Opened => Visible;
-    /// <summary>Se il tasto del menu fa qualcosa. Fuori da una partita, nelle prove, sempre.</summary>
+    /// <summary>Whether the menu button does anything. Outside a game, in the tests, always.</summary>
     public static bool Wakes => Party.Squad.Length > 0 && (!Story.Underway || Story.Flags.Contains(CampCommand.Unlocked));
     public void Close() { if (_guest) LeaveQuests(); else Visible = false; }
 
     private string _folder;
     public void Open() => Open(true);
-    /// <param name="rings">In battaglia il pannello entra senza il suono dei riquadri (misurato in Pocky).</param>
+    /// <param name="rings">In battle the panel comes in without the panel sound (measured in the original).</param>
     private void Open(bool rings)
     {
         Party.Gather();
@@ -172,11 +172,11 @@ public partial class CampMenu : Node2D
         _veiled = rings;
     }
 
-    /// <summary>Flynn, chi sta accanto a lui, poi la riserva.</summary>
+    /// <summary>Flynn, whoever stands beside him, then the stock.</summary>
     private static Fighter[] Everyone() => Party.Posts.Where(p => p != null).Prepend(Party.Hero).ToArray() is var field ? field.Concat(Party.Squad.Except(field)).ToArray() : null;
 
     /// <summary>
-    /// Tutte le abilità di tutti, riserva e passive comprese (0x00262F6C), nell'ordine scelto. Quelle che adesso non servono a nessuno, o costano troppo, sono grigie (0x00298AE4).
+    /// Everybody's skills, including the stock and passives (0x00262F6C), in the chosen order. Those nobody can use right now, or that cost too much, are grayed out (0x00298AE4).
     /// </summary>
     private Line[] Spells()
     {
@@ -189,12 +189,12 @@ public partial class CampMenu : Node2D
     }
     private IReadOnlyDictionary<int, Passive> _passives;
 
-    /// <summary>L'unica abilità del campo che non tocca nessuno della squadra (0x00298BD0).</summary>
+    /// <summary>The only field skill that does not affect anyone in the party (0x00298BD0).</summary>
     private const int EstomaSword = 140;
 
     private static bool Castable(Fighter who, Skill s) => s.Id == EstomaSword ? who.Standing && who.Mp >= who.CostOf(s) : s.Afield && who.Standing && who.Mp >= who.CostOf(s) && Party.Squad.Any(t => Camp.Helps(s, t));
 
-    /// <summary>Una tasca (0x0026A62C): gli oggetti che si usano, sacchetti e reliquie in ordine di numero, gli oggetti importanti. Le prime e le ultime nell'ordine scelto.</summary>
+    /// <summary>A pocket (0x0026A62C): the usable items, pouches and relics in number order, the key items. The first and the last in the chosen order.</summary>
     private Line[] Carried(int pocket) => Shelved(pocket, Story.Bag.Where(b => b.Value > 0 && _things.TryGetValue(b.Key, out var t) && pocket switch { 0 => t.Family == 1, 1 => t.Family is 9 or 10, _ => t.Family is 0 or 11 })).Select(b =>
     {
         var item = pocket == 0 ? _items.GetValueOrDefault(b.Key) : null;
@@ -207,26 +207,26 @@ public partial class CampMenu : Node2D
         : Shelving.Order(all.OrderBy(b => b.Key), b => (_things[b.Key], b.Value), pocket == 0 ? Shelving.Expendables : Shelving.Valuables, Story.Now.Sorts);
 
     private const int Relics = 1;
-    /// <summary>L'elenco che X mette in ordine, se questa pagina ne ha uno.</summary>
+    /// <summary>The list that X sorts, if this page has one.</summary>
     private int? Rack => _lines.Length == 0 ? null : _page switch
     {
         Page.Skills => Shelving.Skills, Page.Gear => Shelving.SlotOf(_kind), Page.Apps => Shelving.Apps, Page.Things when Pouch != Relics => Pouch == 0 ? Shelving.Expendables : Shelving.Valuables, _ => null,
     };
 
-    /// <summary>Quale tasca è scelta: 0 gli oggetti che si usano, 1 le reliquie, 2 quelli importanti. Le reliquie compaiono più tardi, quindi il posto non basta.</summary>
+    /// <summary>Which pocket is chosen: 0 usable items, 1 relics, 2 key items. Relics appear later, so the position is not enough.</summary>
     private int Pouch => Menu(CampCommand.Pockets)[_pocket].Id - 11;
 
     private Line Picked => _row < _lines.Length ? _lines[_row] : null;
     private bool ForAll => Picked is { } p && (p.Skill?.Reach == Reach.AllAllies || p.Skill == null && p.Item?.Everyone == true);
     private Fighter Pointed => At(_seat);
 
-    // Comandi
+    // Commands
 
-    /// <summary>Vero se il tasto era per il menu.</summary>
+    /// <summary>True if the input was for the menu.</summary>
     public bool Handle(InputEvent e)
     {
         if (!Visible) return false;
-        if (_bears || Shines || _leaving != null) return true; // i tasti li ha già presi chi parla
+        if (_bears || Shines || _leaving != null) return true; // whoever is talking has already taken the input
         if (Touches(e)) return true;
         int across = Fingers.Way(e, "ui_right") ? 1 : Fingers.Way(e, "ui_left") ? -1 : 0, down = Fingers.Way(e, "ui_down") ? 1 : Fingers.Way(e, "ui_up") ? -1 : 0;
         if (e.IsActionPressed("ui_accept")) Accept();
@@ -239,12 +239,12 @@ public partial class CampMenu : Node2D
         return true;
     }
 
-    /// <summary>C'è davanti una domanda, o la fascia di un incarico lasciato, o la scheda si volta: i tasti non sono dell'elenco.</summary>
+    /// <summary>A question is in front, or the band of a dropped quest, or the card is flipping: input does not belong to the list.</summary>
     private bool Occupied => _leaving != null || _lectures || Shines || !Settled || _melting >= 0 || _inquiry.Busy && !_tells || _drop != null || _side != 0;
-    /// <summary>Se un tasto adesso conta: chi gioca da solo aspetta.</summary>
+    /// <summary>Whether a press counts right now: the automatic player waits.</summary>
     public bool Listens => _leaving == null && !_lectures && !Shines && _melting < 0 && (_inquiry.Busy && !_tells ? _inquiry.Listens : _side == 0 && Settled && (_drop?.Listens ?? _sorting?.Ready ?? true));
 
-    /// <summary>Start: dov'è in piedi Flynn cambia posa, sulle altre schede scambia il ritratto con la figurina di battaglia (0x001900D8).</summary>
+    /// <summary>Start: where Flynn is shown standing it changes his pose, on the other cards it swaps the portrait with the battle sprite (0x001900D8).</summary>
     public void Strike()
     {
         if (Occupied || _sorting != null) return;
@@ -254,10 +254,10 @@ public partial class CampMenu : Node2D
         _heard(BattleMenu.Decides);
     }
 
-    /// <summary>Y: il confronto fra due pezzi, o lasciare l'incarico preso ovunque sia il cursore.</summary>
+    /// <summary>Y: the comparison between two pieces of equipment, or dropping the accepted quest wherever the cursor is.</summary>
     public void Second()
     {
-        if (Occupied || Paged && !Rewrites) return; // Y vale anche nelle schede di Overwrite (visto in Pocky)
+        if (Occupied || Paged && !Rewrites) return; // Y also works in the Overwrite sheets (seen in the original)
         Hushes();
         if (_page == Page.Search) { SearchUnions(); _heard(BattleMenu.Decides); return; }
         if (_page == Page.Heirs) { if (GoOn()) _heard(BattleMenu.Decides); return; }
@@ -270,14 +270,14 @@ public partial class CampMenu : Node2D
         _heard(BattleMenu.Decides);
     }
 
-    /// <summary>I riquadri che si chiudono davanti alla scena quando si apre il menu, e che si riaprono (0x00108A14, 0x00275E98; sentiti in Pocky).</summary>
+    /// <summary>The panels that close in front of the scene when the menu opens, and that open again (0x00108A14, 0x00275E98; heard in the original).</summary>
     private const int Enters = 0x25A, Quits = 0x25B;
     public void Leaf(int by)
     {
-        if (Hushes() && by > 0) { _heard(BattleMenu.Decides); return; } // R toglie la finestra
-        if (Heeded != null) { if (by < 0) _heard(Reading.Flip()); return; } // L, sotto una frase, è l'automatico
+        if (Hushes() && by > 0) { _heard(BattleMenu.Decides); return; } // R removes the window
+        if (Heeded != null) { if (by < 0) _heard(Reading.Flip()); return; } // L, under a line of dialogue, is auto mode
         if (Occupied || _sorting != null) return;
-        if (Faced != null) { Turn(by); return; } // sui posti vuoti L e R non fanno niente (misurato in Pocky)
+        if (Faced != null) { Turn(by); return; } // on empty slots L and R do nothing (measured in the original)
         if (_page == Page.Quests && Flip(by)) { _heard(BattleMenu.Tabs); return; }
         if (_page != Page.Gear || Beside(by) == _kind) return;
         OpenCloset(Beside(by));
@@ -325,7 +325,7 @@ public partial class CampMenu : Node2D
             case Page.Status when _leafed != All:
                 if (!Browse(across, down)) return;
                 break;
-            case Page.Foes when across != 0 && _foes.Length > 1: _row = Turn(_row, across, _foes.Length); break; // su e giù non fanno niente (misurato con una fila sola)
+            case Page.Foes when across != 0 && _foes.Length > 1: _row = Turn(_row, across, _foes.Length); break; // up and down do nothing (measured with a single row)
             case Page.Status or Page.Summon or Page.Target when _page != Page.Target || !ForAll:
                 var (seat, turned) = Grid.Step(_seat, Sheet, across, down, Reachable);
                 if (seat == _seat) return;
@@ -338,7 +338,7 @@ public partial class CampMenu : Node2D
         bool Moved() => !Rolling.Held || !Cursors.Equals(before);
     }
 
-    /// <summary>Dove sono tutti i cursori: tenendo premuto ai capi ci si ferma, e lì il gioco non suona.</summary>
+    /// <summary>Where all the cursors are: holding a button stops at the ends, and there the game makes no sound.</summary>
     private object Cursors => (_page, (_command, _pocket, _stock, _view, _errand, _burroughs, _slot), (_piece, _row, _top, _seat, _mido, _fuse, _tome, _level), (_face, _advice, _line, _over));
 
     private static int Turn(int now, int by, int many) => Rolling.Turn(now, by, many);
@@ -373,7 +373,7 @@ public partial class CampMenu : Node2D
                     case 2: _page = Page.Pockets; break;
                     case 3: _page = Page.Stock; break;
                     case 4: _page = Page.Pieces; break;
-                    case 5: if (Menu(CampCommand.Status).Length > 1) _page = Page.Views; else OpenStatus(); break; // una voce sola non fa striscia (misurato in Pocky)
+                    case 5: if (Menu(CampCommand.Status).Length > 1) _page = Page.Views; else OpenStatus(); break; // a single entry makes no strip (measured in the original)
                     case 6: OpenErrands(); break;
                     case MidoCommand: OpenCathedral(); break;
                     case 8:
@@ -398,7 +398,7 @@ public partial class CampMenu : Node2D
             case Page.Summon:
                 bool paired = _first >= 0;
                 int away = Demons.Count(f => !Party.Posts.Contains(f));
-                if (!Exchange()) _heard(BattleMenu.Leaves); // Flynn, chi c'è già, i posti vuoti: suona il no (misurato)
+                if (!Exchange()) _heard(BattleMenu.Leaves); // Flynn, whoever is already there, empty slots: plays the refusal sound (measured)
                 else _heard(!paired || _dropping || Merges ? BattleMenu.Decides : Demons.Count(f => !Party.Posts.Contains(f)) > away ? GoesBack : Trades);
                 return;
             case Page.Status when CanStock:
@@ -423,12 +423,12 @@ public partial class CampMenu : Node2D
                 if (!AcceptSlot()) return;
                 break;
             case Page.Pockets:
-                if (Carried(Pouch) is not { Length: > 0 } inside) break; // su una tasca vuota A suona come se aprisse, e non apre niente (misurato in Pocky)
+                if (Carried(Pouch) is not { Length: > 0 } inside) break; // on an empty pocket A sounds as if it opened, and opens nothing (measured in the original)
                 Fill(Page.Things, inside);
                 break;
-            case Page.Things when Pouch != 0: return; // reliquie e oggetti importanti si guardano e basta (0x003314C0)
+            case Page.Things when Pouch != 0: return; // relics and key items can only be looked at (0x003314C0)
             case Page.Skills or Page.Things:
-                if (Picked is not { Grey: false }) { if (Picked != null) _heard(BattleMenu.Leaves); return; } // sul grigio il gioco suona come per tornare indietro (0x0019C8D4)
+                if (Picked is not { Grey: false }) { if (Picked != null) _heard(BattleMenu.Leaves); return; } // on a grayed entry the game plays the same sound as going back (0x0019C8D4)
                 if (Picked.Skill?.Id == EstomaSword && _page == Page.Skills) { Trouble.Watch(Brandish(Picked)); return; }
                 (_back4, _page, _leafed, _had) = ((int)_page, Page.Target, All, default);
                 _seat = Neediest ?? 0;
@@ -438,7 +438,7 @@ public partial class CampMenu : Node2D
                 _heard(BattleMenu.Decides);
                 Raised(low);
                 return;
-            case Page.Target: _heard(Use() ? Dwells : BattleMenu.Leaves); return; // chi sta bene, le voci "Party", i posti vuoti: suona il no (misurato)
+            case Page.Target: _heard(Use() ? Dwells : BattleMenu.Leaves); return; // whoever is fine, the "Party" entries, empty slots: plays the refusal sound (measured)
         }
         _heard(BattleMenu.Decides);
     }
@@ -474,7 +474,7 @@ public partial class CampMenu : Node2D
         if (Shines) return;
         if (Held && !_inquiry.Busy && _sorting == null && (Strip != null || _page is Page.Apps or Page.Quests)) return;
         bool quits = _page == Page.Commands && !_inquiry.Busy && _sorting == null;
-        if (quits && _veiled) Rings++; else _heard(quits ? Quits : BattleMenu.Leaves); // chiudendo suona la griglia
+        if (quits && _veiled) Rings++; else _heard(quits ? Quits : BattleMenu.Leaves); // when closing, the grid makes the sound
         if (_inquiry.Busy) { _inquiry.Back(); return; }
         if (_sorting != null) { _sorting = null; return; }
         if (BackCathedral()) return;
@@ -511,7 +511,7 @@ public partial class CampMenu : Node2D
     {
         if (Picked is not { } line) return false;
         var before = Party.Squad.ToDictionary(f => f, f => (f.Hp, f.Mp, f.Ailments));
-        if (!ForAll && (Pointed == null || Doubled(_seat))) return false; // sulle voci "Party" e sui posti vuoti A non fa niente (misurato)
+        if (!ForAll && (Pointed == null || Doubled(_seat))) return false; // on the "Party" entries and on empty slots A does nothing (measured)
         var targets = ForAll ? Everyone() : new[] { Pointed };
         var served = targets.Where(t => Serves(line, t)).ToArray();
         bool done = line.Item != null ? Camp.Use(line.Item, targets, Party.Growth, Story.Now.AppPoints) : Camp.Cast(line.Who, line.Skill, targets);
@@ -520,7 +520,7 @@ public partial class CampMenu : Node2D
         if (line.Item is { Points: > 0 } card) Story.Now.AppPoints = Math.Min(Camp.MostPoints, Story.Now.AppPoints + card.Points);
         if (line.Item is { Lasting: false }) Story.Give(line.Item.Id, -1);
         GD.Print($"[menu] {line.Name}: {string.Join(", ", targets.Where(_healed.ContainsKey).Select(f => $"{f.Name} {before[f].Hp}->{f.Hp}"))}{(line.Who != null ? $", PM di {line.Who.Name} {line.Who.Mp}" : "")}");
-        // Finito l'oggetto, o i PM, si torna all'elenco; se no si resta, e chi è a posto lascia il cursore al primo che ne ha bisogno (misurato in Pocky).
+        // When the item, or the MP, run out, the menu goes back to the list; otherwise it stays, and once the target is fine the cursor moves to the first one who needs it (measured in the original).
         string name = line.Name;
         var page = (Page)_back4;
         _lines = page == Page.Skills ? Spells() : Carried(Pouch);
@@ -531,24 +531,24 @@ public partial class CampMenu : Node2D
         return true;
     }
 
-    // Chi gioca da solo
+    // The automatic player
 
-    /// <summary>Se gli farebbe qualcosa: gli altri sono spenti.</summary>
+    /// <summary>Whether it would do something for them: the others are disabled.</summary>
     private static bool Serves(Line l, Fighter t) => t != null && (l.Item != null ? Eases(l.Item, t) : l.Skill != null && Camp.Helps(l.Skill, t));
     private static bool Eases(Item item, Fighter t) => Camp.Helps(item, t, Party.Growth, Story.Now.AppPoints);
-    /// <summary>Il primo a cui serve, prima chi è in campo e poi la riserva (misurato).</summary>
+    /// <summary>The first one it is useful to, those in the field before the stock (measured).</summary>
     private int? Neediest => Picked is { } l && Enumerable.Range(0, 4 + Demons.Length).Where(s => !Doubled(s) && Serves(l, At(s))).ToArray() is { Length: > 0 } all ? all[0] : null;
 
-    /// <summary>Se la riga serve davvero: qualcuno sotto i tre quarti, avvelenato o caduto, a cui farebbe bene.</summary>
+    /// <summary>Whether the row is really needed: someone below three quarters, poisoned or fallen, whom it would help.</summary>
     private static bool Needed(Line l) => !l.Grey && Party.Squad.Any(t => Wants(l, t));
     private const int Venom = 1 << (int)Ailment.Poison;
     private static bool Purges(Line l, Fighter t) => t.Standing && (t.Ailments & Venom & ((l.Skill?.Cures ?? 0) | (l.Item?.Cures ?? 0))) != 0;
     private static bool Wants(Line l, Fighter t) => Purges(l, t) || t.HpPercent < 75 && Serves(l, t) && (l.Item == null || BattleRules.Helps(l.Item, t)) && (l.Skill == null || l.Skill.Heal > 0 || l.Skill.HealPercent > 0 || !t.Standing);
-    /// <summary>C'è chi cammina avvelenato, e di che guarirlo: non si aspetta che scenda.</summary>
+    /// <summary>Someone is walking poisoned, and there is something to cure it: no waiting for HP to drop.</summary>
     public bool CanPurge => Party.Squad.Any(t => Spells().Concat(Carried(0)).Any(l => !l.Grey && Purges(l, t)));
     public bool CanCure => Spells().Any(Needed) || Carried(0).Any(Needed);
 
-    /// <summary>Un tasto alla volta, come chi cura la squadra e poi esce.</summary>
+    /// <summary>One press at a time, like someone who heals the party and then leaves.</summary>
     public void Aid()
     {
         if (_commands.Any(Shut)) { Obey(); return; }
@@ -569,7 +569,7 @@ public partial class CampMenu : Node2D
         void Toward(int now, int wanted, bool across) { if (now == wanted) Accept(); else if (across) Move(Math.Sign(wanted - now), 0); else Move(0, Math.Sign(wanted - now)); }
     }
 
-    /// <summary>Durante una lezione si fa quello che dice: il cursore è già sull'unica cosa accesa.</summary>
+    /// <summary>During a lesson the player does what it says: the cursor is already on the only thing enabled.</summary>
     private void Obey()
     {
         if (_page == Page.Quests && !_inquiry.Busy && !Held) Back();
@@ -577,8 +577,8 @@ public partial class CampMenu : Node2D
         else Accept();
     }
 
-    /// <summary>Un tasto alla volta, come chi va da Mido e prende il consiglio più forte, se chi nasce supera i due che perde.</summary>
-    /// <param name="left">Quante fusioni restano da fare; scende quando ne comincia una.</param>
+    /// <summary>One press at a time, like someone who goes to Mido and takes the strongest suggestion, if the newborn is higher than the two given up.</summary>
+    /// <param name="left">How many fusions are left to do; it goes down when one begins.</param>
     public void Blend(ref int left)
     {
         if (_commands.Any(Shut)) { Obey(); return; }
@@ -601,7 +601,7 @@ public partial class CampMenu : Node2D
             && Party.Cathedral.Sheet(x.u.Child)!.Level > Math.Max(x.u.First.Level, x.u.Second.Level)).OrderByDescending(x => Party.Cathedral.Sheet(x.u.Child)!.Level).Select(x => x.i).DefaultIfEmpty(-1).First();
     }
 
-    // Disegno
+    // Drawing
 
     public override void _Process(double delta)
     {
@@ -627,7 +627,7 @@ public partial class CampMenu : Node2D
         _levelFront?.QueueRedraw();
     }
 
-    /// <summary>A che altezza sta il pannello: sotto al denaro, come in Pocky (config/hud_layouts.txt, "menu").</summary>
+    /// <summary>The height the panel sits at: below the money, as in the original (config/hud_layouts.txt, "menu").</summary>
     internal const int Low = 22;
 
     public override void _Draw()
@@ -637,10 +637,10 @@ public partial class CampMenu : Node2D
         _gleams.Clear();
         _overs.Clear();
         _open = _page is Page.Status or Page.Summon or Page.Target;
-        if (_lectures && _page != Page.Quests) { NoteKeys(); return; } // dietro alla lezione sugli incarichi l'elenco resta
+        if (_lectures && _page != Page.Quests) { NoteKeys(); return; } // behind the lesson on quests the list stays
         var view = GetViewportRect().Size;
         float pixel = view.Y / 240, zoom = 0.88f * pixel;
-        // Dietro c'è la griglia. Dove non la mettiamo il mondo resta, più scuro: nostro.
+        // The grid is behind. Where we do not place it the world stays, darker: ours, not in the original.
         if (!_veiled && !_guest && _rite == null && _hall == null && _melting < 0) DrawRect(new Rect2(Vector2.Zero, view), new Color(0, 0, 0, 0.45f));
         if (_page == Page.Quests) { DrawQuests(); return; }
         if (Paged) { DrawOpened(view, pixel); return; }
@@ -648,7 +648,7 @@ public partial class CampMenu : Node2D
         if (_page == Page.Sound) { DrawToneFoot(view, pixel); return; }
         if (_page is Page.Status or Page.Summon or Page.Target or Page.Gear or Page.Study or Page.Foes or Page.Saves)
         {
-            if (_page is Page.Study or Page.Foes) DrawStudied(view, pixel); else if (_melting < 0) DrawCard(); // mentre i due si fondono sopra si rivede il campo
+            if (_page is Page.Study or Page.Foes) DrawStudied(view, pixel); else if (_melting < 0) DrawCard(); // while the two melt together the field shows again above
             DrawSetTransform(new Vector2(4, 79.5f) * pixel, 0, new Vector2(pixel, pixel) * 0.625f);
             if (_page == Page.Gear) { DrawCloset(); DrawStockSort(); }
             else if (_page == Page.Saves)
@@ -660,9 +660,9 @@ public partial class CampMenu : Node2D
             else if (_page == Page.Foes) DrawWindow();
             else if (_page == Page.Status && _leafed != All && At(_seat) is { } known) DrawLeaf(known);
             else { DrawSquad(); DrawStockSort(); }
-            if (_page != Page.Status || _leafed != Tale) DrawHelp(); // il racconto arriva fin sopra i tasti
+            if (_page != Page.Status || _leafed != Tale) DrawHelp(); // the story text reaches down over the buttons
             DrawSetTransform(new Vector2(4, 221 - 221 * 0.7f) * pixel, 0, new Vector2(pixel, pixel) * 0.7f);
-            _back.Draw(this, 0, new Rect2(0, 221, 320, 19), null, new Rect2(0, 221, 320, 19)); // i tasti sono trasparenti, e sotto qui c'è il nero della cornice
+            _back.Draw(this, 0, new Rect2(0, 221, 320, 19), null, new Rect2(0, 221, 320, 19)); // the buttons are transparent, and the black of the frame is under here
             DrawKeys();
             if (_melting >= 0) { DrawSetTransform(new Vector2(4, 79.5f) * pixel, 0, new Vector2(pixel, pixel) * 0.625f); DrawMelting(); }
             if (_page == Page.Saves && _inquiry.Passing)
@@ -689,7 +689,7 @@ public partial class CampMenu : Node2D
         DrawKeys();
     }
 
-    /// <summary>Metà luce a tutto ciò che c'è già (0x002155A4, velo nero a 0,5).</summary>
+    /// <summary>Half light on everything already there (0x002155A4, black veil at 0.5).</summary>
     private void Dim()
     {
         var before = GetViewportRect().Size;
@@ -699,12 +699,12 @@ public partial class CampMenu : Node2D
         DrawSetTransform(new Vector2(4, 79.5f) * pixel, 0, new Vector2(pixel, pixel) * 0.625f);
     }
 
-    /// <summary>A che passo del gioco siamo da quando il menu è aperto: i battiti (<see cref="Beats"/>) contano questi.</summary>
+    /// <summary>Which game step we are at since the menu was opened: the beats (<see cref="Beats"/>) count these.</summary>
     private int Now => (int)Clock;
-    /// <summary>I passi, con la parte che manca al prossimo: solo per disegnare (<see cref="Fluent"/>).</summary>
+    /// <summary>The steps, with the fraction still missing to the next one: only for drawing (<see cref="Fluent"/>).</summary>
     private double Clock => _time * 30;
 
-    /// <summary>La striscia dei comandi, se in questa pagina c'è, e quale è scelto.</summary>
+    /// <summary>The command strip, if this page has one, and which command is chosen.</summary>
     private (Entry[] Commands, int Chosen)? Strip => _page switch
     {
         Page.Commands => (Menu(CampCommand.Main), _command), Page.Pockets => (Menu(CampCommand.Pockets), _pocket), Page.Stock => (Menu(CampCommand.Stock), _stock),
@@ -712,7 +712,7 @@ public partial class CampMenu : Node2D
         Page.Cathedral => (Menu(CampCommand.Mido), _advice < 0 ? _mido : -1), Page.Fuse => (Menu(CampCommand.Fusion), _advice < 0 ? _fuse : -1), Page.Tome => (Menu(CampCommand.Compendium), _advice < 0 ? _tome : -1), _ => null,
     };
 
-    /// <summary>L'aiuto di Summon è di PartyPanelHelp, quello di Status la riga sugli stati e l'attacco normale.</summary>
+    /// <summary>The help text of Summon comes from PartyPanelHelp, that of Status is the line on states and the normal attack.</summary>
     private string Help => (Stacked || Rack != null) && _sorting != null ? _sort.HelpOf(_sorting) : Paged ? LeafHelp : (OfCathedral(_page) || _page == Page.Study) && CathedralHelp is { } said ? said : Strip is var (commands, chosen) && chosen >= 0 ? commands[chosen].Help
         : _page == Page.Grades ? LevelHelp : _page == Page.Saves ? SlotHelp : _page == Page.Sound ? ToneHelp
         : _dropping && _page == Page.Summon ? LeafHelp ?? _hints.ElementAtOrDefault(Dropped)
@@ -726,20 +726,20 @@ public partial class CampMenu : Node2D
         _keys.Draw(this, 1, Vector2.Zero);
         var (said, at) = (Help ?? "", _keys.Place(29).Position);
         _text.Draw(this, said, at, Ink);
-        // "*Registering is free." è l'unica con l'asterisco, e da lì in poi è rossa (misurato in Pocky; funzione non trovata, cercata fra i confronti con 0x2A)
+        // The help line saying registration is free is the only one with an asterisk, and from there on it is red (measured in the original; function not found, searched among the comparisons with 0x2A)
         if (said.IndexOf('*') is >= 0 and var star && said.LastIndexOf('\n', star) + 1 is var line)
             _text.Draw(this, said[star..], at + new Vector2(_text.Width(said[line..star]), said[..line].Count(c => c == '\n') * _text.LineHeight), Red);
     }
     private static readonly Color Red = new(0x9B0004FF);
 
-    /// <summary>La lettera di un tasto che qui fa qualcosa; il giro delle schermate controlla che sia vero.</summary>
+    /// <summary>The letter of a button that does something here; the screen tour checks that this is true.</summary>
     private void Letter(int part, Vector2 at)
     {
         _worded[part switch { 15 => 0, 16 => 1, 14 => 2, 13 => 3, 12 => 4, _ => 5 }] = true;
         Key(part, at);
     }
 
-    /// <summary>I pezzi dei tasti di adesso, ognuno col suo posto da L ad A.</summary>
+    /// <summary>The parts of the current buttons, each with its place from L to A.</summary>
     private readonly List<(int Place, int Part, Rect2 To, Color? Paint)> _laidKeys = new();
     private int[] _rowParts = Array.Empty<int>();
     private int _rowSince, _placing;
@@ -756,11 +756,7 @@ public partial class CampMenu : Node2D
         _foot?.QueueRedraw();
     }
 
-    /// <summary>
-    /// I sei tasti in fondo. Quando cambiano rientrano tutti, anche quelli vuoti, uno per passo da L ad A (<see cref="Beats.Keyed"/>, 0x002B8B78 e 0x001C0B38). Nel gioco
-    /// conta la riga di ButtonHelpTable; qui i pezzi: due schermate con gli stessi tasti non li fanno rientrare.
-    /// </summary>
-    /// <summary>"Run Search" è largo tre tasti e "Change Skill" due: si toccano tutti.</summary>
+    /// <summary>"Run Search" is three buttons wide and "Change Skill" two: touching any of them works.</summary>
     private Rect2 KeyBox(int i)
     {
         int first = i == 2 && _page == Page.Search ? 0 : i == 3 && _page == Page.Newborn && _leafed == Lore ? 2 : i;
@@ -768,6 +764,10 @@ public partial class CampMenu : Node2D
         return box.Merge(new Rect2(_keys.Place(17 + i).Position, _keys.Laid(3).Size));
     }
 
+    /// <summary>
+    /// The six buttons at the bottom. When they change they all come in again, the empty ones too, one per step from L to A (<see cref="Beats.Keyed"/>, 0x002B8B78 and 0x001C0B38). In the game
+    /// what counts is the row of ButtonHelpTable; here it is the parts: two screens with the same buttons do not make them come in again.
+    /// </summary>
     private void DrawKeys()
     {
         if (_melting < 0) NoteKeys();
@@ -779,17 +779,17 @@ public partial class CampMenu : Node2D
         }
     }
 
-    /// <summary>Le scritte sotto una frase e sotto una domanda, da L ad A: Auto, MW Off, Skip e Next, che valgono come negli eventi; MW Off, Cancel e OK (righe 0x9E, 0x9B e 0x9D, 0x001150FC).</summary>
+    /// <summary>The captions under a line of dialogue and under a question, from L to A: Auto, MW Off, Skip and Next, which work as in events; MW Off, Cancel and OK (rows 0x9E, 0x9B and 0x9D, 0x001150FC).</summary>
     private int SpokenWord(int key)
     {
         if (!_lectures && _inquiry.Passing) return 0;
-        if (!_lectures && !_inquiry.Busy) return key == 5 && _drop != null ? OnwardWord : 0; // ABANDONED: riga 0x1A
+        if (!_lectures && !_inquiry.Busy) return key == 5 && _drop != null ? OnwardWord : 0; // ABANDONED: row 0x1A
         if (_tells) return key switch { 1 => WindowWord, 4 => 24, 5 => 23, _ => 0 };
         var stage = _lectures ? Teller.Stage : _inquiry.Stage;
         if (stage.Choice is { } choice) return key switch { 1 => WindowWord, 4 when !_lectures || choice.Backs => CancelWord, 5 => 23, _ => 0 };
-        return stage.Message == null ? 0 : key switch { 0 when !_posed || _lectures => AutoWord, 1 => WindowWord, 3 => ScrollWord, 5 when stage.Message.Page.Speaker == "" => OnwardWord, _ => 0 }; // la finestra di chi ha un nome è più stretta: "Next" ne uscirebbe
+        return stage.Message == null ? 0 : key switch { 0 when !_posed || _lectures => AutoWord, 1 => WindowWord, 3 => ScrollWord, 5 when stage.Message.Page.Speaker == "" => OnwardWord, _ => 0 }; // the window of a named speaker is narrower: "Next" would stick out of it
     }
-    /// <summary>I tasti che valgono sotto una frase stanno sulla finestra, che copre la striscia: lettera e scritta, senza riquadri, come in Pocky a schermo singolo (`hints` in config/hud_layouts.txt).</summary>
+    /// <summary>The buttons that work under a line of dialogue sit on the window, which covers the strip: letter and caption, without boxes, as in the original on a single screen (`hints` in config/hud_layouts.txt).</summary>
     private readonly List<(int Place, int Letter, int Word)> _spoken = new();
     private Node2D _foot;
     private bool Awaits => !_lectures && !Reading.Automatic && _inquiry.Stage is { Message: { Written: true, Leaves: false, Asked: false }, Choice: null };
@@ -799,7 +799,7 @@ public partial class CampMenu : Node2D
         if (_spoken.Count == 0 || (_lectures ? Teller.Hides : _window is { Hides: true })) return;
         var view = GetViewportRect().Size;
         float pixel = view.Y / 240;
-        // La fascia va da un bordo all'altro, la finestra di chi ha un nome è larga quanto lo schermo del gioco: su uno schermo più largo i tasti stanno con lei, se no FFWD finisce sotto alla sua A.
+        // The band goes from edge to edge, the window of a named speaker is as wide as the game screen: on a wider screen the buttons stay with it, otherwise FFWD ends up under its A.
         bool named = (_lectures ? Teller.Stage : _inquiry.Stage).Message is { Page.Speaker: not "" };
         _foot.DrawSetTransform(new Vector2(view.X - 258 * pixel - (named ? Math.Max(0, (view.X - 400 * pixel) / 2) : 0), (221 - 221 * 0.8f) * pixel), 0, new Vector2(pixel, pixel) * 0.8f);
         foreach (var (place, letter, word) in _spoken)
@@ -807,7 +807,7 @@ public partial class CampMenu : Node2D
             var (low, seen) = Fluent.Of(k => Beats.Keyed(k), Clock - _rowSince - place);
             if (seen <= 0) continue;
             var at = _keys.Place(17 + place).Position + new Vector2(0, low);
-            if (word != OnwardWord || Awaits) // l'A compare quando si può andare avanti, al posto di quella della finestra
+            if (word != OnwardWord || Awaits) // the A appears when it is possible to move on, in place of the window's own
             {
                 _keys.Draw(_foot, place < 2 ? 9 : 5, at, new Color(1, 1, 1, seen));
                 _keys.Draw(_foot, letter, at, new Color(1, 1, 1, seen));
@@ -826,7 +826,7 @@ public partial class CampMenu : Node2D
             var at = _keys.Place(17 + i).Position;
             if (i < 3 && _page == Page.Search && !Occupied)
             {
-                // "Run Search" è largo tre tasti, ed è giallo: il colore è misurato in Pocky, dove una luce ci passa sopra.
+                // "Run Search" is three buttons wide, and yellow: the color is measured in the original, where a light passes over it.
                 if (i > 0) continue;
                 foreach (int k in new[] { 78, 79, 80 }) Key(k, new Rect2(at + _keys.Laid(k).Position, _keys.Laid(k).Size), new Color(1, 0.93f, 0.35f));
                 foreach (int k in new[] { 81, 82, 83 }) Key(k, new Rect2(at + _keys.Laid(k).Position, _keys.Laid(k).Size));
@@ -837,7 +837,7 @@ public partial class CampMenu : Node2D
             }
             if (i is 2 or 3 && _page == Page.Newborn && _ready && _leafed == Lore && !Occupied)
             {
-                // "Change Skill" è largo due tasti, giallo come "Run Search".
+                // "Change Skill" is two buttons wide, yellow like "Run Search".
                 if (i == 3) continue;
                 foreach (int k in new[] { 129, 130, 131 }) Key(k, new Rect2(at + _keys.Laid(k).Position, _keys.Laid(k).Size), new Color(1, 0.93f, 0.35f));
                 foreach (int k in new[] { 108, 109, 110 }) Key(k, new Rect2(at + _keys.Laid(k).Position, _keys.Laid(k).Size));
@@ -851,10 +851,10 @@ public partial class CampMenu : Node2D
             if (SpokenWord(i) is not 0 and var said)
             {
                 _spoken.Add((i, i switch { 0 => 15, 1 => 16, 3 => 13, 4 => 12, _ => 11 }, said));
-                if (i >= 4) _worded[i] = true; // L, R e X li sente chi legge, non il menu: il giro delle schermate non li prova
+                if (i >= 4) _worded[i] = true; // L, R and X are heard by the reader, not by the menu: the screen tour does not try them
                 continue;
             }
-            // Solo i tasti che qui fanno qualcosa: L e R cambiano pezzo, B torna indietro, A sceglie.
+            // Only the buttons that do something here: L and R change equipment type, B goes back, A chooses.
             if (i < 2 && _page == Page.Gear && _sorting == null && Beside(i == 0 ? -1 : 1) is var kind && kind != _kind)
             {
                 Key(9, at);
@@ -898,7 +898,7 @@ public partial class CampMenu : Node2D
     {
         _menu.Draw(this, StripBack, Vector2.Zero);
         _menu.Draw(this, StripEdge, Vector2.Zero);
-        // Due file di posti, da otto e da sette: con un numero pari di comandi è quella da otto.
+        // Two rows of places, of eight and of seven: with an even number of commands it is the row of eight.
         var (plain, bright, places) = commands.Length % 2 == 0 ? (FirstOfEight, FirstOfEightLit, 8) : (FirstOfSeven, FirstOfSevenLit, 7);
         int first = (places - commands.Length) / 2;
         for (int pass = 0; pass < 2; pass++)
@@ -907,7 +907,7 @@ public partial class CampMenu : Node2D
                 bool lit = i == chosen;
                 if (lit != (pass == 1)) continue;
                 var at = _menu.Place((lit ? bright : plain) + first + i).Position;
-                var tint = new Color(1, 1, 1, commands[i].Ready ? 1 : 0.5f); // il tasto resta com'è (misurato in Pocky)
+                var tint = new Color(1, 1, 1, commands[i].Ready ? 1 : 0.5f); // the button stays as it is (measured in the original)
                 Tappable(Touchable.Strip, i, new Rect2(at + _menu.Laid(Button).Position, _menu.Laid(Button).Size));
                 if (lit) at.Y -= Fluent.Of(Beats.Lift, Clock);
                 float glow = lit ? 1 + Fluent.Of(Beats.Lit, Clock) : 1;
@@ -925,13 +925,13 @@ public partial class CampMenu : Node2D
         for (int i = 0; i < RowsShown; i++) { _menu.Draw(this, Rules + i, Vector2.Zero); _menu.Draw(this, RuleShades + i, Vector2.Zero); }
     }
 
-    /// <summary>Coi tasti barra e frecce restano bianche, e le frecce ci sono tutte e due anche a un capo (visto in Pocky); le verdi, 335, 336 e 339, sono di chi tocca.</summary>
+    /// <summary>With buttons, the bar and arrows stay white, and both arrows are there even at an end (seen in the original); the green ones, 335, 336 and 339, are for touch users.</summary>
     private void ListSlider(int many, int shown = RowsShown)
     {
         if (many > shown) Track(337, 333, many, shown);
     }
 
-    /// <summary>App, Analyze e il compendio hanno la fascia arancione con i nomi delle colonne; la barra comincia più in basso, e c'è anche se le righe ci stanno tutte (visto in Pocky).</summary>
+    /// <summary>App, Analyze and the compendium have the orange band with the column names; the scroll bar starts lower, and is there even if all the rows fit (seen in the original).</summary>
     private void Headed(int many)
     {
         for (int k = 309; k <= 312; k++) _menu.Draw(this, k, Vector2.Zero);
@@ -956,17 +956,17 @@ public partial class CampMenu : Node2D
         _menu.Draw(this, 308, Vector2.Zero);
         _menu.Draw(this, spells ? ListSkill : ListThings + Pouch, new Vector2(9, 0));
         ListSlider(_lines.Length, LongRows);
-        // Ogni elenco ha i suoi posti: quelli della riga normale e quelli della riga scelta, più alta.
+        // Each list has its own places: those of the normal row and those of the chosen row, which is taller.
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < LongRows && _top + i < _lines.Length; i++)
             {
-                bool lit = _top + i == _row && _sorting == null; // coi criteri davanti nessuna riga è scelta (visto in Pocky)
+                bool lit = _top + i == _row && _sorting == null; // with the sort criteria in front no row is chosen (seen in the original)
                 if (lit != (pass == 1)) continue;
                 var line = _lines[_top + i];
                 var at = _menu.Place((lit ? LitRows : Rows) + i).Position;
                 Tappable(Touchable.Line, _top + i, _menu.Place(Rows + i));
                 if (lit) DrawLit(at);
-                else for (int part = 0; part < 3; part++) _menu.Draw(this, (spells ? 367 : 417) + part, at); // la casella del numero
+                else for (int part = 0; part < 3; part++) _menu.Draw(this, (spells ? 367 : 417) + part, at); // the number box
                 var ink = line.Grey ? Grey : lit ? Colors.White : Ink;
                 if (spells) DrawFace(line.Who, at + _menu.Place(lit ? 380 : 371).Position);
                 if (lit) _menu.Draw(this, spells ? 378 : 426, at);
@@ -980,17 +980,17 @@ public partial class CampMenu : Node2D
             }
     }
 
-    /// <summary>Lo sfondo della riga scelta, con la luce che ci corre sotto.</summary>
+    /// <summary>The background of the chosen row, with the light running under it.</summary>
     private void DrawLit(Vector2 at)
     {
         foreach (int k in new[] { 349, 347, 348, 350, 351 }) _menu.Draw(this, k, k == 349 ? new Rect2(at + new Vector2(16, 0), 266, 30) : new Rect2(at + _menu.Laid(k).Position, _menu.Laid(k).Size));
         _menu.DrawShine(this, 353, 351, at, Fluent.Of(Beats.Shine, Clock, 60));
     }
 
-    /// <summary>Il viso prende la tinta dello stato che ha, o di tutti a turno (0x0028DE84).</summary>
+    /// <summary>The face takes the tint of the ailment it has, or of all of them in turn (0x0028DE84).</summary>
     private void DrawFace(Fighter f, Vector2 at, float seen = 1) => DrawFace(f.Hero, f.Demon, true, at, BattleMenu.TintOf(f, Now) with { A = seen });
 
-    // Il segno dello stato copre "Lv." (0x0033C3F0, ritaglio 18, o 80 nella casella piccola): con due o più girano, venti passi fermi e quattro in cui uno esce a sinistra e l'altro entra.
+    // The ailment mark covers "Lv." (0x0033C3F0, clip 18, or 80 in the small box): with two or more they rotate, twenty steps still and four in which one leaves to the left and the next comes in.
     private const int SignPlace = 18, SmallSign = 80, SignStep = 13, SignStill = 20, SignTurn = 24;
     private void DrawSign(Fighter f, Vector2 at, int place, Color? tint = null)
     {
@@ -1011,7 +1011,7 @@ public partial class CampMenu : Node2D
 
     private void DrawFace(bool hero, int demon, bool standing, Vector2 at, Color? tint = null)
     {
-        // 32x16 l'uno, sedici per fila, per numero del disegno; dal 512 nel secondo foglio. Flynn ha il suo.
+        // 32x16 each, sixteen per row, by picture number; from 512 on in the second sheet. Flynn has his own.
         if (!hero) DrawPicture(Party.PictureOf(demon), at, standing ? tint : new Color(0.5f, 0.5f, 0.5f, tint?.A ?? 1));
         else _faces.Draw(this, 1, new Rect2(at, 32, 16), standing ? tint : new Color(0.5f, 0.5f, 0.5f, tint?.A ?? 1), new Rect2(0, 0, 32, 16));
     }
@@ -1021,25 +1021,25 @@ public partial class CampMenu : Node2D
     private void DrawStockSort() { if ((Stacked || Rack != null) && _sorting != null) _sort.Draw(this, _sorting, _keys.Place(0).Position.Y); }
 
     private static readonly Color SeatGrey = new Color(0x787878FF) * 0.7058824f, SeatGreen = new(0x72E027FF);
-    /// <summary>Il fondo di un posto si somma a ciò che c'è sotto: grigio, o verde se è sotto il cursore o scelto, anche se è vuoto (0x0025205C, ritagli 0 e 1).</summary>
+    /// <summary>The background of a seat is added to what is under it: gray, or green if it is under the cursor or chosen, even if it is empty (0x0025205C, clips 0 and 1).</summary>
     private void DrawSeat(Vector2 at, bool lit, float force)
     {
         DrawGround(new Rect2(at, 77, 39));
         DrawRect(new Rect2(at, 77, 39), Upscale.Summed(lit ? SeatGreen : SeatGrey, force));
     }
 
-    /// <summary>Dove dietro si vede il mondo (<see cref="_open"/>) sotto a ogni posto va il suo pezzo del fondo grigio dello schermo di sotto: sommato al mondo il posto diventerebbe bianco. Nostro, per lo schermo singolo.</summary>
+    /// <summary>Where the world shows behind (<see cref="_open"/>), under each seat goes its piece of the lower screen's gray background: added to the world the seat would turn white. Ours, not in the original, for the single screen.</summary>
     private void DrawGround(Rect2 where) { if (_open) _back.Draw(this, 0, where, null, where); }
     private bool _open;
 
-    /// <param name="force">Metà per chi non si può scegliere: vale per ogni pezzo, uno per uno (0x00212594).</param>
+    /// <param name="force">Half for whoever cannot be chosen: it applies to each part, one by one (0x00212594).</param>
     private void DrawMember(Fighter f, Vector2 at, bool aimed, bool chosen, bool doubled, bool fuses = false, float force = 1)
     {
         var tint = new Color(1, 1, 1, force);
         DrawSeat(at, aimed || chosen, force);
         _panel.Draw(this, Frame, at, tint);
         var name = _panel.Place(NamePlace);
-        _names.Draw(this, f.Name, at + name.Position + new Vector2(Math.Max(0, (name.Size.X - _names.Width(f.Name)) / 2), 0), (f.Fallen ? Worse : Colors.White) * tint); // rosso solo chi è a terra (0x00252300)
+        _names.Draw(this, f.Name, at + name.Position + new Vector2(Math.Max(0, (name.Size.X - _names.Width(f.Name)) / 2), 0), (f.Fallen ? Worse : Colors.White) * tint); // red only for whoever is down (0x00252300)
         _panel.Draw(this, 3, at, tint);
         for (int v = f.Level, k = 0; k < 2 && v > 0; k++, v /= 10) _numbers.Draw(this, v % 10, at + _panel.Place(Level + k).Position, tint);
         DrawFace(f, at + _panel.Place(Face).Position, doubled ? 0.32f * force : force); // 0x002521CC
@@ -1050,18 +1050,18 @@ public partial class CampMenu : Node2D
             return;
         }
         _panel.Draw(this, 4, at, tint);
-        // Prima di confermare le barre dicono come andrà: in verde quanto torna, in arancione quanto costa.
+        // Before confirming, the bars show how it will go: in green how much comes back, in orange how much it costs.
         var (gain, cost) = Forecast(f, aimed);
         Bar(at, f.Low(Math.Min(f.MaxHp, f.Hp + gain)) ? 7 : 5, 8, f.Hp, Math.Min(f.MaxHp, f.Hp + gain), f.MaxHp, tint);
         Bar(at, 9, 10, Math.Max(0, f.Mp - cost), f.Mp, f.MaxMp, tint);
         Number(f.Hp, HpDigits, 4, at, (StatusSheet.InkOf(f) ?? Colors.White) * tint);
         Number(f.Mp, MpDigits, 4, at, tint);
         DrawSign(f, at, SignPlace, tint);
-        if (_healed.TryGetValue(f, out double when) && _time - when < 0.6) DrawRect(new Rect2(at, 77, 39), new Color(0.3f, 0.9f, 1, (float)(0.6 - (_time - when)))); // il colore è dell'originale, la durata a occhio
+        if (_healed.TryGetValue(f, out double when) && _time - when < 0.6) DrawRect(new Rect2(at, 77, 39), new Color(0.3f, 0.9f, 1, (float)(0.6 - (_time - when)))); // the color is the original's, the duration by eye
         if (aimed && _melting < 0) _panel.Draw(this, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
     }
 
-    /// <summary>Quanto torna di PV e quanto costa di PM, a chi è sotto il cursore.</summary>
+    /// <summary>How much HP comes back and how much MP it costs, for whoever is under the cursor.</summary>
     private (int Gain, int Cost) Forecast(Fighter f, bool aimed) =>
         (aimed && _page == Page.Target && Picked is { } p ? p.Item != null && p.Skill == null ? Camp.Worth(p.Item, f) : p.Skill != null && Camp.Helps(p.Skill, f) ? Camp.Worth(p.Who ?? f, p.Skill, f) : 0 : 0,
         _page == Page.Target && Picked is { Item: null, Skill: { } s, Who: { } who } && who == f ? f.CostOf(s) : 0);

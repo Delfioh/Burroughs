@@ -6,7 +6,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Le sfide si combattono anche dalla città (0x003B96FC): presa una dal menu, appena lo si chiude comincia; finita, si è di nuovo lì.</summary>
+/// <summary>Challenge Quests are fought from the city too (0x003B96FC): one accepted from the menu begins as soon as the menu is closed; when it is over, one is back there.</summary>
 public partial class City
 {
     private Battle _battle;
@@ -58,6 +58,6 @@ public partial class City
         _director.StartOnMap(Path.Combine(_folder, "..", "luoghi"), Settles);
     }
 
-    /// <summary>Com'è andata una sfida, sulla mappa o in città.</summary>
+    /// <summary>How a challenge went, on the map or in the city.</summary>
     internal const string Settles = "scr_sbq_sysbtl";
 }

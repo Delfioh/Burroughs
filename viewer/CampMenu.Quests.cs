@@ -8,53 +8,53 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Quest: gli incarichi ricevuti, con la scheda di quello scelto. I principali si leggono; degli altri uno alla volta si prende, e si può lasciare.</summary>
-/// <remarks>Le funzioni del gioco: 0x00189B24 riempie l'elenco, 0x001AFB08 i tasti, 0x001A6C88 lo disegna, 0x001AF748 lo stato di ognuno, 0x00197D2C la scheda, 0x001955BC che cosa succede dopo una risposta.</remarks>
+/// <summary>Quest: the quests received, with the sheet of the chosen one. The main ones are read; of the others one at a time can be accepted, and dropped.</summary>
+/// <remarks>The game's functions: 0x00189B24 fills the list, 0x001AFB08 the buttons, 0x001A6C88 draws it, 0x001AF748 the state of each, 0x00197D2C the sheet, 0x001955BC what happens after an answer.</remarks>
 public partial class CampMenu
 {
-    // Ritagli di "quest"
+    // Clips of "quest"
     private const int QuestRows = 158, LitQuestRows = 181;
     private static readonly int[] QuestBack = Enumerable.Range(102, 24).Concat(new[] { 128, 129 }).ToArray();
     private static readonly Color Lively = new(0x72E027FF), Leafy = new(0x008400FF), Faded = new(0x787878FF);
-    // Comandi, scritte di "buttonhelp" e suoni
+    // Commands, captions of "buttonhelp" and sounds
     private const int MainQuests = 27, SideQuests = 28;
     private const int InfoWord = 90, NoteWord = 91, BriefWord = 92, TakeWord = 93, GiveWord = 94, AbandonWord = 95, SortWord = 41, OkWord = 23;
     private const int Accepts = 0x25C;
-    /// <summary>Se una riga è rimasta scelta per più di questi passi, spostandosi non è più NEW (0x001AFCA4).</summary>
+    /// <summary>If a row has stayed chosen for more than these steps, moving away makes it no longer NEW (0x001AFCA4).</summary>
     private const int Glimpse = 2;
 
-    /// <summary>Gli incarichi del gioco, le loro schede e i loro testi: li ha il regista. Senza, il comando resta spento.</summary>
+    /// <summary>The game's quests, their sheets and their texts: the director has them. Without them the command stays disabled.</summary>
     public EventStage Board { get; set; }
     public QuestView Papers { get; set; }
 
     private bool _main = true, _given;
-    /// <summary>La linguetta aperta, fra quelle che l'incarico ha.</summary>
+    /// <summary>The open tab, among those the quest has.</summary>
     private int _tab;
     private QuestLeaf[] Leaflets => Read is { } q ? Log.Leaves(q) : Array.Empty<QuestLeaf>();
     private Quest[] _quests = Array.Empty<Quest>();
     private DialoguePage _about;
     private string _task = "";
     private int _errand, _seen, _since;
-    /// <summary>Dove si era nell'elenco lasciato per ultimo: riaprendolo si torna lì (misurato, col menu sempre aperto).</summary>
+    /// <summary>Where one was in the list left last: reopening it goes back there (measured, with the menu always open).</summary>
     private (bool Main, int Row, int Top) _place;
     private QuestDrop _drop;
     private SortMenu _sorting;
     private Quest Read => _row < _quests.Length ? _quests[_row] : null;
     private QuestLog Log => Story.Quests;
 
-    /// <summary>Quest: se c'è solo la storia si apre subito l'elenco, se no si sceglie fra Main e Challenge.</summary>
+    /// <summary>Quest: if there is only the story the list opens at once, otherwise one chooses between Main and Challenge.</summary>
     private void OpenErrands()
     {
         if (Menu(CampCommand.Quests).Length > 1) (_page, _errand) = (Page.Errands, First(CampCommand.Quests, _errand));
         else OpenQuests(main: true);
     }
 
-    /// <summary>La schermata aperta da K, senza il resto del menu: B torna da lui. Se è per una consegna, A dice quale.</summary>
+    /// <summary>The screen opened by K, without the rest of the menu: B goes back to K. If it is for handing in, A says which one.</summary>
     private bool _guest;
     private Action<Quest> _hand;
     private bool _gives;
 
-    /// <summary>Che cosa si può consegnare (0x00235614).</summary>
+    /// <summary>What can be handed in (0x00235614).</summary>
     public void Deliver(Quest[] ready, Action<Quest> then)
     {
         Visit(then);
@@ -64,13 +64,13 @@ public partial class CampMenu
         Study();
     }
 
-    /// <summary>Y nel menu di K: subito gli incarichi secondari.</summary>
+    /// <summary>Y in K's menu: the side quests at once.</summary>
     public void Challenges(Action<Quest> then) { Visit(then); (_gives, _place) = (false, default); OpenQuests(main: false); }
 
-    /// <summary>Per chi gioca da solo: se la riga scelta è una consegna mai fatta, o se lo sono state tutte.</summary>
+    /// <summary>For the automatic player: whether the chosen row is a hand-in never made, or whether all of them have been.</summary>
     internal bool Untold() => Read is { } q && (!Log.Is(q.Number, 3) || _quests.All(o => Log.Is(o.Number, 3)));
 
-    /// <summary>Burroughs insegna a prendere un incarico: davanti all'elenco, e dopo averne preso uno (0x00195890, 0x001AFB08). La bandiera la abbassa lo script.</summary>
+    /// <summary>Burroughs teaches how to accept a quest: in front of the list, and after one has been accepted (0x00195890, 0x001AFB08). The script clears the flag.</summary>
     private const int TeachesTaking = 533, TeachesTaken = 534;
 
     private void Instruct(int flag, string procedure)
@@ -126,10 +126,10 @@ public partial class CampMenu
         _page = Menu(CampCommand.Quests).Length > 1 ? Page.Errands : Page.Commands;
     }
 
-    /// <summary>La linguetta accanto: dall'ultima si torna alla prima (0x001968DC).</summary>
+    /// <summary>The tab next to it: from the last one it goes back to the first (0x001968DC).</summary>
     private int Next(int by) => Turn(_tab, by, Leaflets.Length);
 
-    /// <summary>L e R voltano la scheda, se quell'incarico ha più di una linguetta.</summary>
+    /// <summary>L and R turn the sheet, if that quest has more than one tab.</summary>
     private bool Flip(int by)
     {
         if (Leaflets.Length < 2) return false;
@@ -137,7 +137,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Da che parte si sta voltando la scheda, 0 se è ferma, e da quanti passi: il foglio esce a sinistra in cinque, quello nuovo entra come le finestre (misurato).</summary>
+    /// <summary>Which way the sheet is turning, 0 if it is still, and for how many steps: the sheet leaves to the left in five, the new one comes in like the windows (measured).</summary>
     private int _side, _turned;
     private const int Goes = 5;
     private float Slide => _side == 0 ? 0 : _turned < Goes ? -80 * _turned : StageChoice.Comes[Math.Min(_turned - Goes, StageChoice.Opens)];
@@ -149,7 +149,7 @@ public partial class CampMenu
         if (_turned >= Goes + StageChoice.Opens) _side = 0;
     }
 
-    /// <summary>Il foglio, che scorre dentro il suo riquadro, e la fascia, che passa sopra a tutto: nodi a parte, perché il primo si ritaglia.</summary>
+    /// <summary>The sheet, which slides inside its panel, and the band, which passes over everything: separate nodes, because the first one is clipped.</summary>
     private Control _leaf, _band;
 
     private void AddSheets()
@@ -170,7 +170,7 @@ public partial class CampMenu
         if (_page != Page.Quests || Read is not { } read) return;
         var view = GetViewportRect().Size;
         float pixel = view.Y / 240, wide = view.X / pixel;
-        // Dall'elenco al bordo dello schermo.
+        // From the list to the edge of the screen.
         (_leaf.Position, _leaf.Size) = (new Vector2(ListWide, 85) * pixel, new Vector2(wide - ListWide, 155) * pixel);
         bool done = Log.Is(read.Number, 3);
         int? stamp = !read.Main && Log.Active == read.Number && Log.Takes(read, Story.Flags.Contains, Deep) ? QuestView.Accepted : done ? QuestView.Completed : null;
@@ -183,11 +183,11 @@ public partial class CampMenu
     }
     private const float ListWide = 5 + 320 * 0.61f;
 
-    /// <summary>Una frase del gioco, col nome dell'incarico di cui parla.</summary>
+    /// <summary>A line of the game, with the name of the quest it is about.</summary>
     private DialoguePage[] Phrase(QuestTalk talk, Quest about) =>
         Board.Notices.TryGetValue((int)talk, out var pages) ? pages.Select(p => p.Put("{0}", about?.Name)).ToArray() : Array.Empty<DialoguePage>();
 
-    /// <summary>Sotto una domanda degli incarichi non c'è "Auto" (riga 0xE2, 0x00195EFC e 0x001AFF30); sotto un avviso e a incarico preso sì (0xB0 e 0x9E).</summary>
+    /// <summary>Under a quest question there is no "Auto" (row 0xE2, 0x00195EFC and 0x001AFF30); under a notice and once the quest is accepted there is (0xB0 and 0x9E).</summary>
     private bool _posed;
     private void Pose(QuestTalk talk, Quest about, Action yes = null)
     {
@@ -196,7 +196,7 @@ public partial class CampMenu
             answer => { _posed = false; if (answer == 0) yes?.Invoke(); }, waits: true);
     }
 
-    /// <summary>A su un incarico: solo quelli secondari rispondono (0x001AFEE0).</summary>
+    /// <summary>A on a quest: only the side ones respond (0x001AFEE0).</summary>
     private bool AcceptQuest()
     {
         if (_main || Read is not { } q) return false;
@@ -208,8 +208,8 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Una sfida avverte che si combatte subito, dopo il suono (0x00195CB4; prendendola al posto di un'altra il suono non c'è, 0x0019678C). Il tipo 9, che porta altrove (frasi 57 e 64),
-    /// ce l'hanno solo gli incarichi scaricati.
+    /// A Challenge Quest warns that the fight is immediate, after the sound (0x00195CB4; accepting it in place of another there is no sound, 0x0019678C). Type 9, which takes the player elsewhere (lines 57 and 64),
+    /// exists only in downloaded quests.
     /// </summary>
     private void Commit(Quest q)
     {
@@ -226,7 +226,7 @@ public partial class CampMenu
         Ask(Phrase(QuestTalk.Taken, q), Array.Empty<string>(), 0, _ => { (_given, _musters) = (false, q.Kind == QuestKind.Challenge); Instruct(TeachesTaken, "e899_03"); });
     }
 
-    /// <summary>Presa una sfida, detto tutto, il menu si chiude da solo (0x0019603C).</summary>
+    /// <summary>Once a Challenge Quest is accepted and everything has been said, the menu closes by itself (0x0019603C).</summary>
     private bool _musters;
     private void StepMuster()
     {
@@ -237,7 +237,7 @@ public partial class CampMenu
     }
 
     private Quest _next;
-    /// <summary>Si lascia l'incarico preso; per prenderne un altro, la fascia di quello vecchio passa comunque (0x00196204).</summary>
+    /// <summary>The accepted quest is dropped; to accept another, the band of the old one passes anyway (0x00196204).</summary>
     private void Abandon(Quest next)
     {
         if (!Board.Quests.TryGetValue(Log.Active, out var old)) return;
@@ -260,7 +260,7 @@ public partial class CampMenu
         Commit(next);
     }
 
-    /// <summary>X, sui secondari e nel compendio.</summary>
+    /// <summary>X, on the side quests and in the compendium.</summary>
     public void Arrange()
     {
         if (_rite != null) { _rite.Skip(); return; }
@@ -313,12 +313,12 @@ public partial class CampMenu
         if (_sorting.Press() is not var (by, rising)) return;
         if (Rack != null)
         {
-            _lines = _page switch { Page.Skills => Spells(), Page.Gear => Closet(_kind), Page.Apps => Shelf(), _ => Carried(Pouch) }; // il cursore resta sulla riga, qualunque cosa ci finisca (misurato in Pocky)
+            _lines = _page switch { Page.Skills => Spells(), Page.Gear => Closet(_kind), Page.Apps => Shelf(), _ => Carried(Pouch) }; // the cursor stays on its row, whatever ends up there (measured in the original)
             Forget();
             _heard(BattleMenu.Decides);
             return;
         }
-        if (Traced) { _heard(BattleMenu.Decides); return; } // la pagina legge da sé l'ultima scelta
+        if (Traced) { _heard(BattleMenu.Decides); return; } // the page reads the last choice by itself
         if (Sortable)
         {
             if (_page == Page.Book) _entries = Story.Now.Leafed(_entries);
@@ -334,14 +334,14 @@ public partial class CampMenu
         _heard(BattleMenu.Decides);
     }
 
-    /// <summary>Se il menu è aperto in un Dominio.</summary>
+    /// <summary>Whether the menu is open in a Domain.</summary>
     public bool Deep { get; set; }
 
     private string QuestHelp => _sorting != null ? _sort.HelpOf(_sorting) : _inquiry.Busy || _drop != null || Read is not { } q ? "" : _papers.ElementAtOrDefault(Log.HelpOf(q, Story.Flags.Contains, Deep));
 
     private static bool With(int demon) => Party.Squad.Any(f => !f.Hero && f.Demon == demon);
 
-    /// <summary>Brief (0x001989CC): quanto si ha di ogni cosa chiesta, e a chi portarla quando c'è tutto.</summary>
+    /// <summary>Brief (0x001989CC): how much one has of each thing asked for, and whom to take it to when everything is there.</summary>
     private DialoguePage Brief(Quest q) => Brief(q, _things, _papers);
     internal static DialoguePage Brief(Quest q, IReadOnlyDictionary<int, Thing> things, string[] papers)
     {
@@ -360,7 +360,7 @@ public partial class CampMenu
     {
         var view = GetViewportRect().Size;
         float pixel = view.Y / 240, wide = view.X / pixel, beyond = (wide - 400) / 2;
-        // I posti sono quelli di Pocky a schermo singolo (config/hud_layouts.txt, "quest").
+        // The places are those of the original on a single screen (config/hud_layouts.txt, "quest").
         if (Read is { } read)
         {
             bool done = Log.Is(read.Number, 3);
@@ -377,12 +377,12 @@ public partial class CampMenu
     }
 
     /// <summary>
-    /// Che cosa c'è scritto su L e R (0x00290878). Con due linguette il gioco non guarda quale sia la seconda: dice "Note" nei principali e "Brief" negli altri, anche se è l'altra.
+    /// What is written on L and R (0x00290878). With two tabs the game does not look at which the second one is: it says "Note" in the main quests and "Brief" in the others, even if it is the other one.
     /// </summary>
     private int LeafWord(QuestLeaf[] leaves, int by) =>
         leaves[Next(by)] == QuestLeaf.Info ? InfoWord : leaves.Length == 2 ? _main ? NoteWord : BriefWord : leaves[Next(by)] == QuestLeaf.Brief ? BriefWord : NoteWord;
 
-    /// <summary>Che cosa c'è scritto su un tasto, 0 se lì non fa niente: L, R, Y, X, B, A.</summary>
+    /// <summary>What is written on a button, 0 if it does nothing there: L, R, Y, X, B, A.</summary>
     private int QuestWord(int key)
     {
         if (Occupied || Read is not { } q) return 0;
@@ -404,16 +404,16 @@ public partial class CampMenu
         var sheet = Papers.Parts;
         void Part(int id, Vector2 at, Color? tint = null) => sheet.Draw(this, id, new Rect2(at + sheet.Laid(id).Position, sheet.Laid(id).Size), tint);
         foreach (int k in QuestBack) Part(k, Vector2.Zero);
-        Part(_main ? 126 : 127, Vector2.Zero); // "Progress" per i principali, "Status" per gli altri
+        Part(_main ? 126 : 127, Vector2.Zero); // "Progress" for the main ones, "Status" for the others
         Part(_main ? 130 : 131, Vector2.Zero);
-        foreach (int k in new[] { 133, 134, 137 }) Part(k, Vector2.Zero); // coi tasti frecce e barra restano bianche, e ci sono anche con poche righe (visto in Pocky)
+        foreach (int k in new[] { 133, 134, 137 }) Part(k, Vector2.Zero); // with buttons the arrows and bar stay white, and are there even with few rows (seen in the original)
         var rod = sheet.Laid(138);
         if (_quests.Length <= RowsShown) Part(138, Vector2.Zero);
         else sheet.Draw(this, 138, new Rect2(rod.Position + new Vector2(0, rod.Size.Y * _top / _quests.Length), new Vector2(rod.Size.X, rod.Size.Y * RowsShown / _quests.Length)));
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < RowsShown && _top + i < _quests.Length; i++)
             {
-                // Con la fascia, dopo averne preso uno e coi criteri davanti nessuna riga è scelta (visto in Pocky).
+                // With the band, after one has been accepted and with the sort criteria in front no row is chosen (seen in the original).
                 bool lit = _top + i == _row && _drop == null && !_given && _side == 0 && _sorting == null;
                 if (pass == 0) Tappable(Touchable.Line, _top + i, sheet.Place(QuestRows + i));
                 if (lit == (pass == 1)) Row(_quests[_top + i], sheet.Place((lit ? LitQuestRows : QuestRows) + i).Position, lit);

@@ -10,21 +10,21 @@ using Burroughs.Play;
 
 namespace Burroughs.Viewer;
 
-/// <summary>La Cattedrale delle Ombre e le App: comprare, cercare, scegliere la coppia e le abilità, fondere.</summary>
-/// <remarks>Le funzioni del gioco: 0x0017FE9C il menu (stati 0x0B-0x13 per la fusione), 0x001DE238 la ricerca e i consigli, 0x00329404 le App. I posti li dicono i ritagli.</remarks>
+/// <summary>The Cathedral of Shadows and the Apps: buying, searching, choosing the pair and the skills, fusing.</summary>
+/// <remarks>The game's functions: 0x0017FE9C the menu (states 0x0B-0x13 for fusion), 0x001DE238 the search and the suggestions, 0x00329404 the Apps. The places are given by the clips.</remarks>
 public partial class CampMenu
 {
-    // Comandi, per numero
+    // Commands, by number
     private const int MidoCommand = 7, AppCommand = 26, FuseCommand = 33, SearchCommand = 42, PartyCommand = 48;
     private const int FusionLook = 208;
-    /// <summary>Le App che da noi fanno qualcosa: le altre non si vendono, per non prendere i punti in cambio di niente.</summary>
+    /// <summary>The Apps that do something in this engine: the others are not sold, so as not to take points in exchange for nothing.</summary>
     private static readonly HashSet<int> Working = new[] { (1, 3), (5, 16), (GauntletApp.Fusion, GauntletApp.Fusion), (27, 27), (33, 72), (73, 88), (100, 107), (118, 127) }.SelectMany(r => Enumerable.Range(r.Item1, r.Item2 - r.Item1 + 1)).ToHashSet();
-    /// <summary>Quelle che si vendono.</summary>
+    /// <summary>Those that are sold.</summary>
     public static IEnumerable<GauntletApp> Sold => Party.Apps.Where(a => Working.Contains(a.Id));
-    private const int RecommendWord = 74, NextWord = 73; // le scritte di X e Y nel foglio dei tasti
-    // Testi di unite.mbm
+    private const int RecommendWord = 74, NextWord = 73; // the X and Y captions in the button sheet
+    // Texts of unite.mbm
     private const int TooStrong = 17, AlreadyThere = 18, NothingToFuse = 20, NoSkills = 23, ComeAgain = 7;
-    // Gruppi e ritagli di "fusion"
+    // Groups and clips of "fusion"
     private const int ResultPage = 2, PairPage = 3, SkillPage = 6, Progress = 24;
     private const int ResultsShown = 10, PairsShown = 5, HeirsShown = 8, SlotsShown = 8;
     private const int Arrow = 365, White = 369, Black = 370, Green = 371, Missing = 553;
@@ -48,7 +48,7 @@ public partial class CampMenu
     private Birth _birth;
     private double _began;
     private Page _before;
-    /// <summary>La pagina Status si è aperta da Mido, e lì torna.</summary>
+    /// <summary>The Status page was opened from Mido, and goes back there.</summary>
     private bool _visiting;
 
     private void ReadCathedral(string folder)
@@ -79,21 +79,21 @@ public partial class CampMenu
     private bool HasApps => _apps.Length > 0;
     private static bool Bought(int app) => !Story.Underway || Story.Now.Apps.Contains(app);
 
-    // ---- le App
+    // ---- the Apps
 
-    /// <summary>Quello che c'è in vetrina. Durante una lezione c'è solo l'App che indica (0x00329404).</summary>
+    /// <summary>What is on display. During a lesson there is only the App it points at (0x00329404).</summary>
     private Line[] Shelf() => Shelving.Order(_apps.Where(a => Story.Now.Taught is not { } only || a.Id == only).Select(a => (App: a, State: a.StateFor(Party.Hero?.Level ?? 1, Story.Now.AppPoints, Story.Flags.Contains, Story.Now.Apps.Contains)))
         .Where(a => a.State != AppState.Hidden && (a.App.Id != GauntletApp.Fusion || HasCathedral)), a => a, Story.Now.Sorts)
         .Select(a => new Line(a.App.Name, -1, a.App.Cost, a.State != AppState.Ready, _appHelps.GetValueOrDefault(a.App.Id, ""), App: a.App)).ToArray();
 
-    private const int FirstApp = 1041; // il segno della categoria, nel foglio "icon" (0x002B6ECC)
+    private const int FirstApp = 1041; // the category mark, in the "icon" sheet (0x002B6ECC)
 
     private void OpenApps() => Fill(Page.Apps, Shelf());
 
     private bool AcceptApp()
     {
         bool taught = Story.Now.Taught != null;
-        if (Picked is not { Grey: false, App: { } app }) { if (Picked != null) _heard(BattleMenu.Leaves); return false; } // già comprata: suona il no (misurato in Pocky)
+        if (Picked is not { Grey: false, App: { } app }) { if (Picked != null) _heard(BattleMenu.Leaves); return false; } // already bought: plays the refusal sound (measured in the original)
         const int Wants = 0, Answers = 1, Named = 0x72;
         var asks = Dialogue.Parse(_appAsks, (code, _) => code == Named ? app.Name : app.Cost.ToString());
         Ask(asks[Wants], asks[Answers][0].Text.Split('\n'), 0, answer =>
@@ -102,18 +102,18 @@ public partial class CampMenu
             GD.Print($"[menu] App {app.Id} {app.Name}, restano {Story.Now.AppPoints} punti");
             _heard(Buys);
             (_shone, _ends) = (0, taught);
-            _command = Array.FindIndex(Menu(CampCommand.Main), c => c.Id == 8); // la Cattedrale si è infilata prima di Burroughs
-            if (taught) return; // la vetrina della lezione resta com'è, con la sua App comprata (visto in Pocky)
+            _command = Array.FindIndex(Menu(CampCommand.Main), c => c.Id == 8); // the Cathedral has slipped in before Burroughs
+            if (taught) return; // the lesson's display stays as it is, with its App bought (seen in the original)
             int row = _row;
             int top = _top;
             OpenApps();
             _row = Math.Clamp(row, 0, Math.Max(0, _lines.Length - 1));
             _top = Math.Clamp(top, Math.Max(0, _row - RowsShown + 1), _row);
-        }, waits: true); // misurato in Pocky; nel compendio invece si aprono da sole
+        }, waits: true); // measured in the original; in the compendium, instead, they open by themselves
         return true;
     }
 
-    /// <summary>Dopo l'acquisto una luce verde passa sulla riga: sei passi per accendersi, ventisei per spegnersi (0x002E2454, moti a 0x00402940). Se era una lezione poi si chiude tutto.</summary>
+    /// <summary>After the purchase a green light passes over the row: six steps to light up, twenty-six to fade out (0x002E2454, motions at 0x00402940). If it was a lesson, everything then closes.</summary>
     private const int Buys = 0x25C, Kindles = 5, Fades = 25, BoughtGlow = 724;
     private int _shone = -1;
     private bool _ends;
@@ -143,8 +143,8 @@ public partial class CampMenu
     private static readonly Color Dear = new(0xE60012FF), Got = new(0x008400FF), GotLit = new(0x72E027FF), GreyLit = new(0x787878FF);
 
     /// <summary>
-    /// La pagina delle App: punti che restano; e di ognuna il segno della categoria, il nome, il costo o il cartellino di chi c'è già. Verde se è comprata, grigia col costo rosso se è
-    /// troppo cara (colori misurati in Pocky). Mentre passa la luce nessuna riga è accesa.
+    /// The App page: points left; and for each one the category mark, the name, the cost or the tag of the ones already owned. Green if bought, gray with a red cost if it is
+    /// too expensive (colors measured in the original). While the light passes no row is lit.
     /// </summary>
     private void DrawShop()
     {
@@ -155,7 +155,7 @@ public partial class CampMenu
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < RowsShown && _top + i < _lines.Length; i++)
             {
-                bool lit = _top + i == _row && !Shines && !_inquiry.Busy && _sorting == null; // mentre chiede la riga non è accesa (visto in Pocky)
+                bool lit = _top + i == _row && !Shines && !_inquiry.Busy && _sorting == null; // while it is asking, the row is not lit (seen in the original)
                 if (lit != (pass == 1)) continue;
                 Tappable(Touchable.Line, _top + i, _menu.Place(Rows + 1 + i));
                 var line = _lines[_top + i];
@@ -174,7 +174,7 @@ public partial class CampMenu
             }
     }
 
-    // ---- la Cattedrale
+    // ---- the Cathedral
 
     private void OpenCathedral()
     {
@@ -188,7 +188,7 @@ public partial class CampMenu
     private Hall _hall;
     private bool InCathedral => Visible && !Merges && (OfCathedral(_page) || _visiting || _page is Page.Newborn or Page.Born);
 
-    /// <summary>La sala sta sotto al menu e copre il mondo; se ne va quando si esce da Mido.</summary>
+    /// <summary>The hall is under the menu and covers the world; it goes away when Mido is left.</summary>
     private void Furnish()
     {
         if (_hall != null || Hall.Of(Path.Combine(_folder, "..")) is not { } hall) return;
@@ -197,7 +197,7 @@ public partial class CampMenu
         GetParent().MoveChild(hall, GetIndex());
     }
 
-    /// <summary>Una frase di Mido, col suo nome, e che cosa succede dopo.</summary>
+    /// <summary>A line from Mido, with the name, and what happens afterwards.</summary>
     private void Say(int text, Action then = null) => Ask(_midoLines.GetValueOrDefault(text) ?? Array.Empty<DialoguePage>(), Array.Empty<string>(), 0, _ => then?.Invoke());
 
     private bool AcceptResult()
@@ -208,7 +208,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>La coppia è scelta: qui il gioco dice se il demone è troppo forte o se lo si ha già (0x00182EA0).</summary>
+    /// <summary>The pair is chosen: here the game says whether the demon is too strong or already owned (0x00182EA0).</summary>
     private bool AcceptPair(Union union)
     {
         switch (Party.Cathedral.Judge(union.Child, Story.Now.Progress))
@@ -220,7 +220,7 @@ public partial class CampMenu
         if (Story.Now.PriceOf(union.First, union.Second) > Story.Macca) { Say(NotEnoughMacca); return true; }
         (_recipe, _pair) = (null, _page == Page.Pairs ? _row : 0);
         Inherit(union.Child, union.First, union.Second);
-        // Un consiglio arriva già con le abilità scelte, sulla scheda: X le cambia (misurato in Pocky; la guida dice "will then move on to the confirmation").
+        // A suggestion arrives with the skills already chosen, on the card: X changes them (measured in the original; a strategy guide says it goes on to the confirmation).
         if (_before is Page.Cathedral or Page.Fuse or Page.Tome && _pool.Length > 0) { Fill(); _ready = GoOn(); }
         return true;
     }
@@ -232,10 +232,10 @@ public partial class CampMenu
         Unready(false);
     }
 
-    /// <summary>La scheda viene da un consiglio, con le abilità già scelte.</summary>
+    /// <summary>The card comes from a suggestion, with the skills already chosen.</summary>
     private bool _ready;
 
-    /// <summary>L'elenco delle abilità, da capo: anche quelle di nascita sono da scegliere.</summary>
+    /// <summary>The skill list, from scratch: the innate ones too are to be chosen.</summary>
     private void Unready(bool aloud = true)
     {
         _heirs.Clear();
@@ -246,7 +246,7 @@ public partial class CampMenu
     private IReadOnlyList<int> Native => Party.Cathedral.Native(_child);
     private static int SlotsNow => Cathedral.Slots(Story.Now.Progress.Bought);
 
-    /// <summary>A mette l'abilità nel primo posto libero, o la toglie se c'è già (stati 0x10 e 0x11).</summary>
+    /// <summary>A puts the skill in the first free slot, or removes it if it is already there (states 0x10 and 0x11).</summary>
     private bool AcceptHeir()
     {
         if (_pool.Length == 0) return GoOn();
@@ -257,7 +257,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>X riempie i posti liberi nell'ordine dell'elenco (0x00183774); Y va avanti (0x00183878).</summary>
+    /// <summary>X fills the free slots in list order (0x00183774); Y moves on (0x00183878).</summary>
     private void Recommend()
     {
         Fill();
@@ -266,7 +266,7 @@ public partial class CampMenu
 
     private void Fill() => _heirs.AddRange(_pool.Except(_heirs).Take(Math.Max(0, SlotsNow - _heirs.Count)).ToArray());
 
-    /// <summary>Con almeno un'abilità si passa alla scheda (0x00183878).</summary>
+    /// <summary>With at least one skill it moves on to the card (0x00183878).</summary>
     private bool GoOn()
     {
         if (_heirs.Count == 0) { Say(NoSkills); return true; }
@@ -277,7 +277,7 @@ public partial class CampMenu
 
     private string Names => string.Join(" + ", _parents.Select(p => p.Name));
 
-    /// <summary>"Then I will perform the fusion.", e si comincia (misurato in Pocky).</summary>
+    /// <summary>Mido announces the fusion, and it begins (measured in the original).</summary>
     private bool Perform()
     {
         Say(WillFuse, () => Commit());
@@ -298,7 +298,7 @@ public partial class CampMenu
 
     private Rite _rite, _still;
 
-    /// <summary>Copre tutto lo schermo e sta sotto la barra, che la disegna un foglio suo. Per le prove, --rito=3, 4 o storto fa vedere quello qualunque sia la fusione.</summary>
+    /// <summary>It covers the whole screen and sits under the bar, which is drawn from a sheet of its own. For tests, --rito=3, 4 or storto shows that one whatever the fusion is.</summary>
     private Rite Stage(bool after)
     {
         string asked = Viewer.Argument("rito");
@@ -314,7 +314,7 @@ public partial class CampMenu
         return rite;
     }
 
-    /// <summary>Finito il rito, chi è nato si presenta.</summary>
+    /// <summary>When the ritual is over, the newborn introduces itself.</summary>
     private void Unveil()
     {
         if (_rite != null) _still = Stage(true);
@@ -324,10 +324,10 @@ public partial class CampMenu
         if (_still != null) Trouble.Watch(Bear());
     }
 
-    // La musica della sala di Mido, e se la si sta sentendo.
+    // The music of Mido's hall, and whether it is being heard.
     private int _hymn;
 
-    /// <summary>Da quando si è nella Cattedrale, in secondi di gioco; -1 fuori. Uscendo si aggiungono a quelli già passati lì (0x00223DB8).</summary>
+    /// <summary>Since when the player has been in the Cathedral, in game seconds; -1 outside. On leaving, they are added to those already spent there (0x00223DB8).</summary>
     private double _praying = -1;
 
     private void Sing()
@@ -340,11 +340,11 @@ public partial class CampMenu
         else if (_hymn != 0) { _hymn = 0; Teller.Tune(Teller.Home); }
     }
 
-    /// <summary>Quanto dura la barra prima di mostrare chi è nato, se il rito in 3D non è stato preparato: a occhio.</summary>
+    /// <summary>How long the bar lasts before showing who was born, if the 3D ritual was not prepared: by eye.</summary>
     private const double Fusing = 1.6;
     private bool Fused => _rite == null && _time - _began >= Fusing;
 
-    /// <summary>Chi racconta come cresce il nuovo nato. Finché parla lui, il menu sta fermo e gli passa i tasti.</summary>
+    /// <summary>Whoever narrates how the newborn grows. While it is talking, the menu stays still and passes it the input.</summary>
     public Director Teller { get; set; }
     private bool _bears;
 
@@ -355,7 +355,7 @@ public partial class CampMenu
             _bears = true;
             while (IsInsideTree() && _still is { Empty: false }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!IsInsideTree()) return;
-            // in città chi racconta sta sotto il menu
+            // in the city the narrator is under the menu
             if (GetParent() is CanvasLayer shelf && shelf.Layer >= Director.Shelf) (_shelf, shelf.Layer) = (shelf.Layer, Director.Shelf - 2);
             var veil = new ColorRect { Color = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore };
             var above = new CanvasLayer { Layer = 100 };
@@ -381,7 +381,7 @@ public partial class CampMenu
         if (IsInsideTree()) OpenCathedral();
     }
 
-    /// <summary>Dieci passi per farsi buio, e dieci per schiarirsi (misurato in Pocky).</summary>
+    /// <summary>Ten steps to get dark, and ten to clear up (measured in the original).</summary>
     private async System.Threading.Tasks.Task Veil(ColorRect veil, int to)
     {
         for (double from = _time, gone = 0; IsInsideTree() && gone < 1;)
@@ -392,11 +392,11 @@ public partial class CampMenu
         }
     }
 
-    /// <returns>Vero se la pagina è della Cattedrale; <paramref name="done"/> dice se c'era qualcosa da fare.</returns>
+    /// <returns>True if the page belongs to the Cathedral; <paramref name="done"/> says whether there was something to do.</returns>
     private bool AcceptCathedral(out bool done)
     {
         done = true;
-        if (Paged && _page != Page.Newborn) { done = false; return true; } // sulle schede A non fa niente
+        if (Paged && _page != Page.Newborn) { done = false; return true; } // on the cards A does nothing
         switch (_page)
         {
             case Page.Apps: done = AcceptApp(); break;
@@ -411,7 +411,7 @@ public partial class CampMenu
             case Page.Fuse: done = Menu(CampCommand.Fusion)[_fuse].Ready && (Menu(CampCommand.Fusion)[_fuse].Id == SpecialCommand ? OpenSpecials() : OpenSearch()); break;
             case Page.Tome: OpenBook(Menu(CampCommand.Compendium)[_tome].Id == RegisterCommand); break;
             case Page.Book: done = AcceptEntry(); break;
-            case Page.Study: done = false; break; // si guarda e basta
+            case Page.Study: done = false; break; // only for looking
             case Page.Specials: done = AcceptRecipe(); break;
             case Page.Parts: done = AcceptParts(); break;
             case Page.Topics or Page.Search or Page.Pick: if (_row < _plain.Length) _plain[_row].Do(); break;
@@ -419,7 +419,7 @@ public partial class CampMenu
             case Page.Pairs: done = AcceptPair(_pairs[_row]); break;
             case Page.Heirs: done = AcceptHeir(); break;
             case Page.Newborn: done = Merges ? Lodge() : Perform(); break;
-            case Page.Born when _rite != null: done = false; break; // il rito lo salta solo X, o giù
+            case Page.Born when _rite != null: done = false; break; // only X, or down, skips the ritual
             case Page.Born: done = Fused; if (done) Trouble.Watch(Bear()); break;
             default: return false;
         }
@@ -428,14 +428,14 @@ public partial class CampMenu
 
     private bool BackCathedral()
     {
-        // Dalle altre schede si torna all'elenco, o alle abilità del figlio (misurato in Pocky).
+        // From the other cards it goes back to the list, or to the child's skills (measured in the original).
         if (Paged && (_page != Page.Newborn || _leafed != Lore)) { Shut(); return true; }
         if (_page == Page.Newborn) _leafed = All;
         switch (_page)
         {
-            case Page.Apps: Story.Now.Notice(_apps); _page = Page.Burroughs; break; // viste, senza dirlo (0x002DFE88)
-            case Page.Cathedral or Page.Fuse or Page.Tome when _advice >= 0: _advice = -1; break; // B prima lascia il consiglio (visto in Pocky)
-            case Page.Cathedral: Say(ComeAgain, () => _page = Page.Commands); break; // saluta anche chi va via (misurato in Pocky)
+            case Page.Apps: Story.Now.Notice(_apps); _page = Page.Burroughs; break; // seen, without saying so (0x002DFE88)
+            case Page.Cathedral or Page.Fuse or Page.Tome when _advice >= 0: _advice = -1; break; // B first leaves the suggestion (seen in the original)
+            case Page.Cathedral: Say(ComeAgain, () => _page = Page.Commands); break; // it says goodbye to whoever leaves too (measured in the original)
             case Page.Fuse or Page.Tome: _page = Page.Cathedral; break;
             case Page.Results when _conditions.Length > 0: OpenSearch(); break;
             case Page.Results or Page.Specials or Page.Search: _page = Page.Fuse; break;
@@ -445,12 +445,12 @@ public partial class CampMenu
             case Page.Parts: Return(Page.Specials, _recipeRow, Shown); break;
             case Page.Heirs when _heirs.Count == 0 && _before == Page.Parts: (_page, _face) = (Page.Parts, 0); break;
             case Page.Pairs: Return(Page.Results, _result, Shown); break;
-            case Page.Heirs when _heirs.Count > 0: _heirs.RemoveAt(_heirs.Count - 1); break; // B toglie l'ultima, poi esce (0x001838F8)
+            case Page.Heirs when _heirs.Count > 0: _heirs.RemoveAt(_heirs.Count - 1); break; // B removes the last one, then leaves (0x001838F8)
             case Page.Heirs when _before == Page.Pairs: Return(Page.Pairs, _pair, PairsShown); _face = 0; break;
             case Page.Heirs: _page = Home; break;
             case Page.Newborn when Merges: _page = Page.Summon; Unblend(); break;
             case Page.Newborn when _ready: _page = Home; break;
-            case Page.Newborn: Unready(false); break; // l'elenco riparte vuoto (misurato)
+            case Page.Newborn: Unready(false); break; // the list starts again empty (measured)
             case Page.Born: if (Fused) OpenCathedral(); break;
             default: return false;
         }
@@ -458,13 +458,13 @@ public partial class CampMenu
 
         void Return(Page page, int row, int shown)
         {
-            _page = page; // da qui in poi "shown" è della pagina nuova
+            _page = page; // from here on "shown" belongs to the new page
             if (page is Page.Results or Page.Specials) shown = Shown;
             (_row, _top) = (row, Math.Max(0, row - shown + 1));
         }
     }
 
-    /// <summary>La striscia da cui si era preso il consiglio.</summary>
+    /// <summary>The strip the suggestion had been taken from.</summary>
     private Page Home => _before is Page.Fuse or Page.Tome ? _before : Page.Cathedral;
     private bool Strips => _page is Page.Cathedral or Page.Fuse or Page.Tome;
 
@@ -472,11 +472,11 @@ public partial class CampMenu
     {
         switch (_page)
         {
-            // Sopra la fila dei comandi ci sono i tre consigli, anche con le file di Fusion e Book (visto in Pocky).
+            // Above the command row there are the three suggestions, with the Fusion and Book rows too (seen in the original).
             case Page.Cathedral or Page.Fuse or Page.Tome when down != 0 && _advised.Length > 0: _advice = Turn(_advice + 1, down, _advised.Length + 1) - 1; break;
             case Page.Cathedral when across != 0 && _advice < 0: _mido = Turn(_mido, across, Menu(CampCommand.Mido).Length); break;
             case Page.Cathedral or Page.Pairs or Page.Parts or Page.Fuse or Page.Tome when across != 0 && (_advice >= 0 || !Strips): _face = Turn(_face, across, Faces); break;
-            case Page.Results or Page.Specials when Tiled && across == 0: return false; // le figurine sono in fila
+            case Page.Results or Page.Specials when Tiled && across == 0: return false; // the sprites are in a row
             case Page.Fuse when across != 0: _fuse = Turn(_fuse, across, Menu(CampCommand.Fusion).Length); break;
             case Page.Tome when across != 0: _tome = Turn(_tome, across, Menu(CampCommand.Compendium).Length); break;
             case Page.Results or Page.Pairs or Page.Heirs or Page.Book or Page.Specials or Page.Topics or Page.Search or Page.Pick or Page.Study:
@@ -486,7 +486,7 @@ public partial class CampMenu
                 {
                     (_row, _top) = Rolling.Step(_row, _top, down + across, many, shown);
                 }
-                else if (_page == Page.Search) return false; // qui non ci sono pagine (provato in Pocky)
+                else if (_page == Page.Search) return false; // there are no pages here (tried in the original)
                 else (_row, _top) = Leaf(_row, _top, across, many, shown);
                 _count = null;
                 break;
@@ -495,7 +495,7 @@ public partial class CampMenu
         return true;
     }
 
-    /// <summary>Gli elenchi di Mido che X mette in ordine.</summary>
+    /// <summary>The lists of Mido that X sorts.</summary>
     private bool Sortable => _page == Page.Book && !_registering || _page is Page.Study or Page.Results or Page.Pairs or Page.Specials;
 
     private static bool OfCathedral(Page page) => page is Page.Topics or Page.Search or Page.Pick or Page.Apps or Page.Cathedral or Page.Fuse or Page.Results or Page.Pairs or Page.Heirs or Page.Newborn or Page.Born or Page.Tome or Page.Book or Page.Specials or Page.Parts;
@@ -516,7 +516,7 @@ public partial class CampMenu
 
     private (string Name, int Sign, int Cost, string Help) SkillOf(int id) => _book.Look(id, id < _skills.Length ? _skills[id] : null);
 
-    // ---- disegno
+    // ---- drawing
 
     private void Part(int id, Vector2 at, Color? tint = null) => Part(this, id, at, tint);
     private void Part(CanvasItem on, int id, Vector2 at, Color? tint = null) => _union.Draw(on, id, new Rect2(at + _union.Laid(id).Position, _union.Laid(id).Size), tint);
@@ -528,7 +528,7 @@ public partial class CampMenu
         for (int k = 0; k < places && (k == 0 || value > 0); k++, value /= 10) _numbers.Draw(this, font + value % 10, Spot(place + k, at), ink);
     }
 
-    /// <summary>"New": un demone che non è mai stato con noi.</summary>
+    /// <summary>"New": a demon that has never been with us.</summary>
     private void Fresh(Vector2 at, CanvasItem on = null) { foreach (int k in _unionGroups[7]) Part(on ?? this, k, at); }
 
     private void DrawCathedral()
@@ -538,7 +538,7 @@ public partial class CampMenu
             case Page.Apps: DrawShop(); break;
             case Page.Cathedral or Page.Fuse or Page.Tome: DrawAdvice(); break;
             case Page.Results: DrawResults(208, _results, d => Party.Cathedral.Judge(d, Story.Now.Progress) == Refusal.None, _ => true); break;
-            // Il titolo è lo stesso, e un "???" non è grigio: lo è solo chi è troppo forte o già con noi (visto in Pocky)
+            // The title is the same, and a "???" is not gray: only whoever is too strong or already with us is (seen in the original)
             case Page.Specials: DrawResults(208, _recipes.Select(r => r.Child).ToArray(), d => Party.Cathedral.Judge(d, Story.Now.Progress, special: true) is not (Refusal.TooStrong or Refusal.Owned), d => Known(_recipes.First(r => r.Child == d))); break;
             case Page.Book: DrawBook(); break;
             case Page.Parts: DrawParts(); break;
@@ -553,10 +553,10 @@ public partial class CampMenu
         else _sort.Draw(this, _sorting, _keys.Place(0).Position.Y);
     }
 
-    /// <summary>I tre consigli di Mido, sopra i comandi.</summary>
+    /// <summary>Mido's three suggestions, above the commands.</summary>
     private void DrawAdvice()
     {
-        Group(0); // niente foglio bianco: si vede il fondo comune (visto in Pocky, come in Conditions e Select Skill)
+        Group(0); // no white sheet: the common background shows (seen in the original, as in Conditions and Select Skill)
         Part(92, Vector2.Zero);
         foreach (int head in new[] { 93, 94, 95, 96, 97, 98 }) Part(head, Vector2.Zero);
         DrawLimit();
@@ -573,7 +573,7 @@ public partial class CampMenu
             {
                 bool lit = i == _advice;
                 if (lit != (pass == 1)) continue;
-                Tappable(Touchable.Advice, i, _union.Place(115 + i).GrowIndividual(0, 14, 0, 2)); // nome e "New" sporgono sopra la riga
+                Tappable(Touchable.Advice, i, _union.Place(115 + i).GrowIndividual(0, 14, 0, 2)); // name and "New" stick out above the row
                 var (u, at) = (_advised[i], Spot((lit ? 135 : 115) + i, Vector2.Zero));
                 if (lit) foreach (int k in new[] { 118, 119, 120, 121, 122 }) Part(k, at);
                 else { Part(99, at); Part(100, at); foreach (int k in new[] { 103, 104, 105 }) Part(k, at); }
@@ -591,7 +591,7 @@ public partial class CampMenu
             }
     }
 
-    /// <summary>Che cosa si può fare: livello, razza e nome. In grigio chi è troppo forte o c'è già.</summary>
+    /// <summary>What can be made: level, race and name. Grayed out whoever is too strong or already there.</summary>
     private void DrawResults(int title, int[] children, Func<int, bool> able, Func<int, bool> known)
     {
         if (Tiled) { DrawTiles(title, children, able, known); return; }
@@ -620,7 +620,7 @@ public partial class CampMenu
             }
     }
 
-    /// <summary>Con quali due farlo. In alto chi ne nasce, che è anche il primo dei tre su cui si può stare.</summary>
+    /// <summary>Which two to do it with. At the top the resulting demon, which is also the first of the three the cursor can be on.</summary>
     private void DrawPairs()
     {
         Group(PairPage);
@@ -654,7 +654,7 @@ public partial class CampMenu
         else Middle(_names, who.Name, 280, at, ink);
     }
 
-    /// <summary>A sinistra i posti del figlio, a destra ciò che i genitori possono lasciargli; sotto, ciò che imparerà crescendo.</summary>
+    /// <summary>On the left the child's slots, on the right what the parents can pass on; below, what it will learn while growing.</summary>
     private void DrawHeirs()
     {
         Part(0, Vector2.Zero);
@@ -672,7 +672,7 @@ public partial class CampMenu
             else if (i >= SlotsNow) Part(Missing, at);
             else
             {
-                Part(i == _heirs.Count ? Green : White, at); // il prossimo posto da riempire è verde
+                Part(i == _heirs.Count ? Green : White, at); // the next slot to fill is green
                 _small.Draw(this, "- - -", Spot(376, at), Ink);
             }
         }
@@ -697,7 +697,7 @@ public partial class CampMenu
                 Digits(Fee(skill, s.Cost), 419, 3, at, font: Small);
                 Part(416, at, Lively);
             }
-        // Quattro abilità che verranno coi livelli: solo il segno, come nell'originale.
+        // Four skills that will come with levels: only the mark, as in the original.
         int n = 0;
         foreach (int skill in Party.LessonsOf(_child).Take(4))
         {
@@ -706,20 +706,20 @@ public partial class CampMenu
             _icons.Draw(this, SkillOf(skill).Sign, Spot(402, at));
             Part(401, at);
         }
-        if (n == 0) { foreach (int k in new[] { 367, 368, White }) Part(k, Spot(407, Vector2.Zero)); _small.Draw(this, "None", Spot(376, Spot(407, Vector2.Zero)), Ink); } // crescendo non impara niente (0x001F1164)
+        if (n == 0) { foreach (int k in new[] { 367, 368, White }) Part(k, Spot(407, Vector2.Zero)); _small.Draw(this, "None", Spot(376, Spot(407, Vector2.Zero)), Ink); } // it learns nothing while growing (0x001F1164)
     }
 
-    /// <summary>Quanto costerà al figlio: con le App Skill Smoother meno (visto in Pocky; 0x0029ABC0).</summary>
+    /// <summary>How much it will cost the child: less with the Skill Smoother Apps (seen in the original; 0x0029ABC0).</summary>
     private int Fee(int skill, int full) => _child != 0 && skill < _skills.Length && _skills[skill] is { } s ? Unborn(_child).CostOf(s) : full;
 
-    /// <summary>In mezzo al posto di quel pezzo.</summary>
+    /// <summary>In the middle of that part's place.</summary>
     private void Middle(GameText font, string text, int part, Vector2 at, Color ink)
     {
         var box = _union.Laid(part);
         font.Draw(this, text, at + box.Position + new Vector2((int)box.Size.X / 2 - (int)font.Width(text) / 2, 0), ink);
     }
 
-    /// <summary>Un'abilità nel suo riquadro: segno, nome e PM.</summary>
+    /// <summary>A skill in its box: mark, name and MP.</summary>
     private void Box(int skill, Vector2 at, int back, bool taken = false)
     {
         var s = SkillOf(skill);
@@ -732,13 +732,13 @@ public partial class CampMenu
         Part(374, at, Lively);
     }
 
-    /// <summary>Il rito, e chi ne è nato: nel gioco la scheda sta sullo schermo di sopra.</summary>
+    /// <summary>The ritual, and who was born from it: in the game the card is on the upper screen.</summary>
     private void DrawNewborn(Vector2 view, float pixel)
     {
         float zoom = 0.88f * pixel;
         if (_rite != null)
         {
-            // Nel gioco sta sullo schermo di sotto: qui in fondo, per non coprire Mido.
+            // In the game it is on the lower screen: here at the bottom, so as not to cover Mido.
             DrawSetTransform(new Vector2(view.X / 2 - 160 * zoom, 47 * pixel), 0, new Vector2(zoom, zoom));
             DrawFusing();
             _tilesAt = (new Vector2(view.X - (79 * _offered.Length + 3) * pixel * 0.5f - 4 * pixel, 2 * pixel), pixel * 0.5f);
@@ -749,7 +749,7 @@ public partial class CampMenu
             foreach (int k in new[] { 5, 13, SkipWord }) _keys.Draw(this, k, _keys.Place(20).Position);
             return;
         }
-        if (_page == Page.Born && (_still != null || _bears)) return; // resta la scena, e chi è nato che parla
+        if (_page == Page.Born && (_still != null || _bears)) return; // the scene stays, with the newborn talking
         var who = Fused ? _birth.Child : null;
         if (who != null) _card.Draw(this, pixel, view.X / pixel, who, Party.RaceOf(who), Party.Lacks(who));
         else _card.Frame(this, pixel, view.X / pixel);
@@ -763,7 +763,7 @@ public partial class CampMenu
         DrawFusing();
     }
 
-    /// <summary>La barra della fusione: "Fusing" mentre si aspetta, poi com'è andata. In rosso se è un incidente.</summary>
+    /// <summary>The fusion bar: "Fusing" while waiting, then how it went. In red if it is an accident.</summary>
     private void DrawFusing()
     {
         Group(Progress);
