@@ -27,8 +27,8 @@ public sealed class CtrWave
             if (d.StartsWith("CWAV"u8)) return Short(d);
             if (d.StartsWith("CSTM"u8)) return Stream(d);
         }
-        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { throw new InvalidDataException("Suono troncato."); }
-        throw new InvalidDataException("Non è un suono.");
+        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { throw new InvalidDataException("Truncated sound."); }
+        throw new InvalidDataException("Not a sound.");
     }
 
     private static CtrWave Short(ReadOnlySpan<byte> d)
@@ -52,7 +52,7 @@ public sealed class CtrWave
         int coding = d[info], frames = I32(d, info + 12), count = Count(d[info + 2], frames);
         int blocks = I32(d, info + 16), size = I32(d, info + 20), samples = I32(d, info + 24), last = I32(d, info + 32), lastSize = I32(d, info + 36);
         int data = Block(d, 0x4002) + 8 + I32(d, info + 0x34);
-        if (blocks < 1 || (blocks - 1) * (long)samples + last != frames) throw new InvalidDataException("I blocchi del brano non tornano.");
+        if (blocks < 1 || (blocks - 1) * (long)samples + last != frames) throw new InvalidDataException("The blocks of the track do not add up.");
         var channels = new short[count][];
         for (int c = 0; c < count; c++)
         {
@@ -69,7 +69,7 @@ public sealed class CtrWave
     }
 
     private static int Count(int channels, int frames) =>
-        channels is >= 1 and <= 8 && frames is > 0 and < 1 << 28 ? channels : throw new InvalidDataException("Suono con numeri impossibili.");
+        channels is >= 1 and <= 8 && frames is > 0 and < 1 << 28 ? channels : throw new InvalidDataException("Sound with impossible numbers.");
 
     /// <summary>I coefficienti di un canale e i due campioni di prima, che passano da un blocco al successivo.</summary>
     private struct Adpcm
@@ -91,7 +91,7 @@ public sealed class CtrWave
         {
             case 0: for (int i = 0; i < to.Length; i++) to[i] = (short)((sbyte)d[i] << 8); return;
             case 1: for (int i = 0; i < to.Length; i++) to[i] = ReadInt16LittleEndian(d[(i * 2)..]); return;
-            case not 2: throw new InvalidDataException($"Suono in una codifica sconosciuta ({coding}).");
+            case not 2: throw new InvalidDataException($"Sound in an unknown encoding ({coding}).");
         }
         for (int i = 0, at = 0; i < to.Length; at += 8)
         {
@@ -110,7 +110,7 @@ public sealed class CtrWave
     {
         for (int i = 0; i < ReadUInt16LittleEndian(d[16..]); i++)
             if (ReadUInt16LittleEndian(d[(20 + i * 12)..]) == kind) return I32(d, 24 + i * 12);
-        throw new InvalidDataException("Al suono manca un blocco.");
+        throw new InvalidDataException("The sound lacks a block.");
     }
 
     private static int I32(ReadOnlySpan<byte> d, int at) => ReadInt32LittleEndian(d[at..]);

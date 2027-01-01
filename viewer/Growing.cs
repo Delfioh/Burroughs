@@ -82,7 +82,7 @@ public partial class Growing : Node3D
 
     private async System.Threading.Tasks.Task Run()
     {
-        if (_result.Demon == null || Party.Roster is not { } roster) { GD.PrintErr("Mancano i testi della crescita: serve la sonda."); return; }
+        if (_result.Demon == null || Party.Roster is not { } roster) { GD.PrintErr("The growth texts are missing: run the probe."); return; }
         int demon = Said("demone").FirstOrDefault(1);
         Story.Skip();
         Party.Gather();

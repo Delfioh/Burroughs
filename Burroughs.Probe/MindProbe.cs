@@ -17,7 +17,7 @@ internal static class MindProbe
         TbcrFile? Table(string name) => files.FirstOrDefault(f => f.Name == $"battle/{name}.tbb").Full is { } path ? TbcrFile.Parse(File.ReadAllBytes(path)) : null;
         if (Table("NKMBaseTable") is not { } demons || Table("NKMSortIndex") is not { } index || Table("SkillData") is not { } skillData || Table("EncountData") is not { } encounters)
         {
-            report.Line("Mancano le tabelle della battaglia.");
+            report.Line("The battle tables are missing.");
             return;
         }
         var names = GameTables.Names(index);
@@ -35,11 +35,11 @@ internal static class MindProbe
             File.WriteAllBytes(Path.Combine(folder, name.ToUpperInvariant() + ".bf"), bytes);
             byName[name] = Flw0File.Parse(bytes);
         }
-        if (byName.Count == 0) { report.Line("Nessuno script."); return; }
+        if (byName.Count == 0) { report.Line("No script."); return; }
 
         var known = new EnemyMind(new Battlefield(1), new Fighter(), Find).Commands;
         var missing = byName.Values.SelectMany(s => new ScriptRunner(s, known).Missing).Distinct().ToArray();
-        report.Line($"Script: {byName.Count}. Comandi che non sappiamo eseguire: {(missing.Length == 0 ? "nessuno" : string.Join(" ", missing.Select(m => m.ToString("X3"))))}");
+        report.Line($"Scripts: {byName.Count}. Commands we cannot run: {(missing.Length == 0 ? "none" : string.Join(" ", missing.Select(m => m.ToString("X3"))))}");
 
         var met = Enumerable.Range(0, encounters.Tables[2].RowCount).SelectMany(i => Formation.Read(i, encounters.Tables[2].Row(i)).Demons).Distinct()
             .Where(d => d < names.Length && d < scripts.Length).OrderBy(d => d).ToArray();
@@ -82,10 +82,10 @@ internal static class MindProbe
                 string.Join(" ", chosen.OrderByDescending(c => c.Value).Select(c => $"{Find(c.Key)?.Name ?? "?"}({c.Key}) {c.Value * 100 / Situations}%")));
         }
         File.WriteAllLines(Path.Combine(to, "tabelle", "ia.csv"), lines, new System.Text.UTF8Encoding(true));
-        report.Line($"Demoni degli incontri: {met.Length}, senza uno script loro: {noScript}. Ognuno ha deciso in {Situations} situazioni inventate:");
-        report.Line($"  abilità {used} (di cui tra quelle del demone nelle tabelle {own}, inesistenti {strange}), attacchi {attacks}, altro {others}; senza bersaglio {untargeted}");
-        foreach (var (what, e) in errors.OrderByDescending(e => e.Value.Count).Take(10)) report.Line($"  {what} {e.Count} volte, per esempio {e.First}");
-        report.Line("Che cosa sceglie ognuno: tabelle/ia.csv");
+        report.Line($"Demons met in encounters: {met.Length}, without a script of their own: {noScript}. Each decided in {Situations} made-up situations:");
+        report.Line($"  skills {used} (of these, among the demon's own in the tables {own}, nonexistent {strange}), attacks {attacks}, other {others}; without a target {untargeted}");
+        foreach (var (what, e) in errors.OrderByDescending(e => e.Value.Count).Take(10)) report.Line($"  {what} {e.Count} times, for example {e.First}");
+        report.Line("What each one chooses: tabelle/ia.csv");
     }
 
     /// <summary>Quattro contro alcuni, con PV, stati, potenziamenti e turno a caso.</summary>

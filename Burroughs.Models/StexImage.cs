@@ -15,7 +15,7 @@ public sealed record StexImage(int Width, int Height, byte[] Rgba)
 
     public static StexImage Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsStex(data) || data.Length < 0x24) throw new InvalidDataException("Non è una texture STEX.");
+        if (!IsStex(data) || data.Length < 0x24) throw new InvalidDataException("Not a STEX texture.");
         int width = I32(data, 0x0C), height = I32(data, 0x10), at = I32(data, 0x20);
         int type = I32(data, 0x14), layout = I32(data, 0x18);
         var format = (layout, type) switch
@@ -33,12 +33,12 @@ public sealed record StexImage(int Width, int Height, byte[] Rgba)
             (0x6756, 0x6761) => PICATextureFormat.A4,
             (0x675A, _) => PICATextureFormat.ETC1,
             (0x675B, _) => PICATextureFormat.ETC1A4,
-            _ => throw new InvalidDataException($"Formato di pixel sconosciuto: {layout:X4}, {type:X4}."),
+            _ => throw new InvalidDataException($"Unknown pixel format: {layout:X4}, {type:X4}."),
         };
         // La misura scritta nell'intestazione a volte è più grande dei dati: si calcola dal formato.
-        if (width is < 8 or > 2048 || height is < 8 or > 2048) throw new InvalidDataException($"Texture da {width}x{height}.");
+        if (width is < 8 or > 2048 || height is < 8 or > 2048) throw new InvalidDataException($"Texture of {width}x{height}.");
         long size = GlbWriter.SizeOf(format, width, height);
-        if (at < 0 || at + size > data.Length) throw new InvalidDataException("Mancano dei pixel.");
+        if (at < 0 || at + size > data.Length) throw new InvalidDataException("Some pixels are missing.");
         var texture = new H3DTexture { Name = "stex", Width = width, Height = height, Format = format, RawBuffer = data.Slice(at, (int)size).ToArray() };
         return new StexImage(width, height, GlbWriter.Pixels(texture).Pixels);
     }

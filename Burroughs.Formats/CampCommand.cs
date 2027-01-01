@@ -30,7 +30,7 @@ public sealed record CampCommand(int Id, int Menu, int Opens, string Help, int F
 
     private static CampCommand Read(ReadOnlySpan<byte> r)
     {
-        if (r.Length < Row) throw new System.IO.InvalidDataException($"Riga da {r.Length} byte: troppo corta per un comando.");
+        if (r.Length < Row) throw new System.IO.InvalidDataException($"Row of {r.Length} bytes: too short for a command.");
         return new(r[0], r[1], r[2], GameTables.TextOf(r[4..0x56]), BinaryPrimitives.ReadUInt16LittleEndian(r[0x56..]), BinaryPrimitives.ReadUInt16LittleEndian(r[0x58..]))
         {
             Locks = new int[] { GameTables.U16(r, 0x5A), GameTables.U16(r, 0x5C), GameTables.U16(r, 0x5E), GameTables.U16(r, 0x60), GameTables.U16(r, 0x62) }.Where(f => f != 0).ToArray() is { Length: > 0 } locks ? locks : Array.Empty<int>(),

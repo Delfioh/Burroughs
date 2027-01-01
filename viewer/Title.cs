@@ -73,7 +73,7 @@ public partial class Title : Node3D
         }
         catch (Exception e) when (e is IOException or InvalidDataException)
         {
-            GD.PrintErr($"Non trovo il titolo: {e.Message}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract>");
+            GD.PrintErr($"Title not found: {e.Message}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder>");
             SetProcess(false);
             return;
         }

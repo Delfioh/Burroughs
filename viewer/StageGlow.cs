@@ -17,10 +17,10 @@ uniform float sharp;
 uniform float halo;
 uniform vec2 grid = vec2(64.0);
 uniform vec2 spread = vec2(3.0);
-uniform sampler2D veil : filter_linear, repeat_disable; // 512x256, ma il disegno sta nei primi 400x240
+uniform sampler2D veil : filter_linear, repeat_disable; // 512x256, but the drawing is in the first 400x240
 uniform int veil_blend = -1;
 uniform float veil_shown;
-uniform sampler2D pure : filter_nearest, repeat_disable; // i segni da soli, senza niente che li copra
+uniform sampler2D pure : filter_nearest, repeat_disable; // the signs alone, with nothing covering them
 uniform bool signed_ = false;
 vec3 veiled(vec3 c, vec2 uv) {
   if (veil_blend < 0) return c;
@@ -28,9 +28,9 @@ vec3 veiled(vec3 c, vec2 uv) {
   if (veil_blend == 0) return mix(c, v, veil_shown);
   return clamp(c + (veil_blend == 1 ? v : -v) * veil_shown, 0.0, 1.0);
 }
-// La copia ridotta a cells.x per cells.y quadretti, letta sfumando fra i quattro vicini come fa la GPU del 3DS. Ogni quadretto è la media di ciò che copre: una lettura nel suo mezzo, da un livello
-// ridotto coi punti grandi circa la metà del quadretto, che la scheda sfuma già coi vicini. Leggere un livello grande quanto il quadretto spargerebbe la luce anche dove il gioco lascia il nero; leggere i
-// quadretti punto per punto costava 80 letture, e due per quadretto 16: su un telefono ogni lettura a schermo intero è un terzo di millesimo (31/12).
+// The copy reduced to cells.x by cells.y squares, read by blending the four neighbors like the GPU of the 3DS. Each square is the average of what it covers: one read in its middle, from a
+// reduced level whose pixels are about half the square, which the card already blends with their neighbors. A level as large as the square would spread light where the game leaves black; reading the
+// squares pixel by pixel took 80 reads, and two per square 16: on a phone each full-screen read is a third of a millisecond.
 vec3 reduced(vec2 at, vec2 cells) {
   vec2 p = at * cells - 0.5, corner = floor(p), part = p - corner, wide = vec2(textureSize(screen, 0)) / cells;
   float level = max(floor(0.5 * log2(wide.x * wide.y / 4.0) + 0.5), 0.0);
@@ -41,23 +41,23 @@ vec3 reduced(vec2 at, vec2 cells) {
   }
   return sum;
 }
-// Coi quadretti piccoli, di pochi punti, basta la sfumatura della scheda.
+// With small squares, a few pixels wide, the blending of the card is enough.
 vec3 fine(vec2 at, vec2 cells) {
   vec2 wide = vec2(textureSize(screen, 0)) / cells;
   return textureLod(screen, at, max(0.5 * log2(wide.x * wide.y), 0.0)).rgb;
 }
 void fragment() {
-  // il gioco stende la copia un filo più grande dello schermo: in battaglia da -3 a 403 per -3 a 243
+  // the game draws the copy slightly larger than the screen: in battle from -3 to 403 by -3 to 243
   vec2 at = (SCREEN_UV * vec2(400.0, 240.0) + spread) / (vec2(400.0, 240.0) + 2.0 * spread);
   vec3 c = textureLod(screen, SCREEN_UV, 0.0).rgb, plain = c;
   c = veiled(c, SCREEN_UV);
   if (glow.a > 0.0) c = min(c + glow.rgb * glow.a * reduced(at, grid), 1.0);
   if (sharp > 0.0) c = mix(c, textureLod(screen, at, 0.0).rgb, sharp);
   if (halo > 0.0) c = min(c + glow.rgb * halo * fine(at, vec2(256.0)), 1.0);
-  // lo schermo del gioco taglia i colori (StageShader.Lost). Tre volte, una per passaggio, sarebbe troppo: contro le foto
-  // del gioco torna una volta sola, e il perché non è chiaro.
+  // the game's screen cuts the colors (StageShader.Lost). Three times, once per pass, would be too much: against the pictures
+  // of the game it matches once only, and the reason is not clear.
   c = max(c - vec3(3.5, 1.5, 3.5) / 255.0, 0.0);
-  // Il gioco disegna i segni dopo filtro e bagliore, ma coperti da chi ci sta davanti: dove lo schermo ha già il colore del segno, lo si lascia com'era.
+  // The game draws the signs after filter and glow, but covered by whoever stands in front: where the screen already has the color of the sign, it is left as it was.
   if (signed_) {
     vec4 own = textureLod(pure, SCREEN_UV, 0.0);
     if (own.a > 0.01) c = mix(c, plain, own.a * (1.0 - smoothstep(0.03, 0.08, distance(plain, own.rgb / own.a) * own.a)));

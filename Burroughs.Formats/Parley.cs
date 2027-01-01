@@ -20,7 +20,7 @@ public sealed record ParleySheet(int Tone, int OtherTone, int Race, int Level, i
         return Enumerable.Range(0, Math.Min(ours.RowCount, theirs.RowCount)).Select(i =>
         {
             ReadOnlySpan<byte> a = ours.Row(i), b = theirs.Row(i);
-            if (a.Length < 0x32 || b.Length < 0xA6) throw new System.IO.InvalidDataException("Righe troppo corte per le trattative.");
+            if (a.Length < 0x32 || b.Length < 0xA6) throw new System.IO.InvalidDataException("Rows too short for negotiations.");
             return new ParleySheet(a[0x30], a[0x31], a[2], b[2], GameTables.U16(b, 0x16),
                 new[] { GameTables.U16(b, 0x58), GameTables.U16(b, 0x5E), GameTables.U16(b, 0x64) }.Select(x => (int)x).Where(x => x != 0).ToArray(),
                 BinaryPrimitives.ReadInt32LittleEndian(b[0x74..]), GameTables.U16(b, 0x82), GameTables.U16(b, 0x84), GameTables.U16(b, 0x86), GameTables.U16(b, 0xA0), (b[0xA5] >> 1 & 1) == 0);

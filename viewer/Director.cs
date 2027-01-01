@@ -209,7 +209,7 @@ public partial class Director : Node
     public void StartAt(string folder, int map, string procedure)
     {
         string file = Path.Combine(folder, map > 100 ? $"l{map - 100:000}" : $"m{map:000}");
-        if (!File.Exists(file + ".bf") || Flw0File.Parse(File.ReadAllBytes(file + ".bf")) is var known && !known.Procedures.Any(p => p.Name == procedure)) { GD.PrintErr($"{procedure} non c'è in {Path.GetFileName(file)}"); return; }
+        if (!File.Exists(file + ".bf") || Flw0File.Parse(File.ReadAllBytes(file + ".bf")) is var known && !known.Procedures.Any(p => p.Name == procedure)) { GD.PrintErr($"{procedure} is not in {Path.GetFileName(file)}"); return; }
         (_event, _loaded) = (-1, null);
         Load(file);
         _script = new Script(_file, procedure, _commands, _shared, _takes);
@@ -387,7 +387,7 @@ public partial class Director : Node
         if (next.Event != _event) Load(Path.Combine(_folder, $"e{_event = next.Event:D3}"));
         string name = next.Name ?? _file.Procedures.ElementAtOrDefault(next.Procedure).Name;
         // e159_01 ed e169_02 ne chiedono due di e135 che nel gioco non ci sono: 057 mette la richiesta in coda col nome (0x00254674), e chi non trova niente non fa partire niente (dedotto).
-        if (_file.Procedures.All(p => p.Name != name)) { GD.PrintErr($"la scena {name} non c'è in e{next.Event:D3}"); _script = null; return; }
+        if (_file.Procedures.All(p => p.Name != name)) { GD.PrintErr($"scene {name} is not in e{next.Event:D3}"); _script = null; return; }
         _script = new Script(_file, name, _commands, _shared, _takes);
     }
 
@@ -572,7 +572,7 @@ public partial class Director : Node
         if (Stage.Movie is not { } number) { Dark(); return; }
         if (_film != null) return;
         string file = Path.Combine(_films, Movies.Name(number) + ".ogv");
-        if (Silent || !File.Exists(file)) { if (!Silent) GD.PrintErr($"Manca il filmato {file}: serve la sonda con --ffmpeg."); Stage.MovieEnded(); return; }
+        if (Silent || !File.Exists(file)) { if (!Silent) GD.PrintErr($"Movie {file} is missing: run the probe with --ffmpeg."); Stage.MovieEnded(); return; }
         _film = new VideoStreamPlayer { Stream = new VideoStreamTheora { File = file }, Expand = true };
         var frame = new AspectRatioContainer { Ratio = 400 / 240f };
         frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);

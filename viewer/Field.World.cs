@@ -148,7 +148,7 @@ public partial class Field
     {
         if (door.ToMap < City && !Prepared(door.ToMap, door.ToPart))
         {
-            GD.PrintErr($"La mappa {door.ToMap}, zona {door.ToPart}, non è ancora preparata: la fa la sonda.");
+            GD.PrintErr($"Map {door.ToMap}, area {door.ToPart}, is not prepared yet: the probe does it.");
             return;
         }
         _outBy = door.Id;

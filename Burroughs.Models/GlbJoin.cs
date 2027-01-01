@@ -132,7 +132,7 @@ public static class GlbJoin
 
     private static (JsonObject Json, byte[] Data) Open(byte[] file)
     {
-        if (file.Length < 20 || BitConverter.ToUInt32(file, 0) != 0x46546C67) throw new InvalidDataException("Non è un GLB.");
+        if (file.Length < 20 || BitConverter.ToUInt32(file, 0) != 0x46546C67) throw new InvalidDataException("Not a GLB.");
         int size = BitConverter.ToInt32(file, 12), at = 20 + size;
         var json = JsonNode.Parse(file.AsSpan(20, size))!.AsObject();
         return (json, at + 8 <= file.Length ? file[(at + 8)..(at + 8 + BitConverter.ToInt32(file, at))] : Array.Empty<byte>());

@@ -39,7 +39,7 @@ internal static class TitleProbe
             shots++;
         }
         if (At("TitleTable.tbb") is { } table) File.Copy(table, Path.Combine(folder, "TitleTable.tbb"), true);
-        report.Line($"Titolo: {scenes} scene, {shots} telecamere, tabella delle voci {(At("TitleTable.tbb") == null ? "assente" : "copiata")}");
+        report.Line($"Title: {scenes} scenes, {shots} cameras, table of entries {(At("TitleTable.tbb") == null ? "missing" : "copied")}");
     }
 
     /// <summary>Una riga per fotogramma: occhio, mira, e l'alto se la telecamera gira invece di mirare, o se mira stando inclinata (0x002AE18C, 0x001457B8). Il campo non cambia mai.</summary>

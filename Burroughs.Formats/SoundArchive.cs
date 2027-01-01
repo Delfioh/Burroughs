@@ -19,9 +19,9 @@ public static class SoundArchive
 {
     public static IReadOnlyList<SoundEntry> Read(ReadOnlySpan<byte> d)
     {
-        if (!d.StartsWith("CSAR"u8)) throw new InvalidDataException("Non è un archivio di suoni.");
+        if (!d.StartsWith("CSAR"u8)) throw new InvalidDataException("Not a sound archive.");
         try { return Entries(d); }
-        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { throw new InvalidDataException("Archivio di suoni troncato."); }
+        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException) { throw new InvalidDataException("Truncated sound archive."); }
     }
 
     private static List<SoundEntry> Entries(ReadOnlySpan<byte> d)
@@ -51,11 +51,11 @@ public static class SoundArchive
     /// <summary>Dal numero dentro il gruppo alla nota, dalla nota all'archivio di onde, e di lì all'onda.</summary>
     private static byte[] Wave(ReadOnlySpan<byte> d, int group, int index, int banks, int files, int body)
     {
-        if (!d[group..].StartsWith("CWSD"u8)) throw new InvalidDataException("Il gruppo di onde non è dove dovrebbe.");
+        if (!d[group..].StartsWith("CWSD"u8)) throw new InvalidDataException("The wave group is not where it should be.");
         int top = group + Block(d[group..], 0x6800) + 8, waves = top + I32(d, top + 4), own = Item(d, top + I32(d, top + 12), index);
         int note = Item(d, own + I32(d, own + 20), 0), at = waves + 4 + I32(d, note) * 8;
         int bank = Inside(d, body, Item(d, files, I32(d, Item(d, banks, I32(d, at) & 0xFFFFFF)) & 0xFFFFFF));
-        if (!d[bank..].StartsWith("CWAR"u8)) throw new InvalidDataException("L'archivio di onde non è dove dovrebbe.");
+        if (!d[bank..].StartsWith("CWAR"u8)) throw new InvalidDataException("The wave archive is not where it should be.");
         int list = bank + Block(d[bank..], 0x6800) + 8, data = bank + Block(d[bank..], 0x6801) + 8, row = list + 4 + I32(d, at + 4) * 12;
         return d.Slice(data + I32(d, row + 4), I32(d, row + 8)).ToArray();
     }
@@ -74,18 +74,18 @@ public static class SoundArchive
 
     private static int Inside(ReadOnlySpan<byte> d, int body, int file) => body + I32(d, file + I32(d, file + 4) + 4);
     private static int Item(ReadOnlySpan<byte> d, int table, int i) =>
-        i >= 0 && i < I32(d, table) ? table + I32(d, table + 8 + i * 8) : throw new InvalidDataException($"Nell'archivio di suoni manca la voce {i}.");
+        i >= 0 && i < I32(d, table) ? table + I32(d, table + 8 + i * 8) : throw new InvalidDataException($"The sound archive lacks entry {i}.");
 
     private static int Reference(ReadOnlySpan<byte> d, int at, int kind)
     {
         for (int i = 0; i < 8; i++) if (U16(d, at + i * 8) == kind) return I32(d, at + i * 8 + 4);
-        throw new InvalidDataException("All'archivio di suoni manca una tabella.");
+        throw new InvalidDataException("The sound archive lacks a table.");
     }
 
     private static int Block(ReadOnlySpan<byte> d, int kind)
     {
         for (int i = 0; i < U16(d, 16); i++) if (U16(d, 20 + i * 12) == kind) return I32(d, 24 + i * 12);
-        throw new InvalidDataException("All'archivio di suoni manca un blocco.");
+        throw new InvalidDataException("The sound archive lacks a block.");
     }
 
     private static string Text(ReadOnlySpan<byte> d, int at) { var from = d[at..]; int end = from.IndexOf((byte)0); return Encoding.ASCII.GetString(from[..(end < 0 ? from.Length : end)]); }

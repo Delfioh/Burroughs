@@ -44,7 +44,7 @@ internal static class EventProbe
         }
         foreach (string table in new[] { "QuestData.tbb", "SubQuestData.tbb", "SubQuestGuest.mbm" })
             if (files.FirstOrDefault(f => f.Name.Equals("event/quest/" + table, StringComparison.OrdinalIgnoreCase)).Full is { } quests) File.Copy(quests, Path.Combine(folder, table), true);
-        report.Line($"Figure degli eventi: {standing}");
+        report.Line($"Event figures: {standing}");
         Close(files, folder, report);
         string? One(string path) => files.FirstOrDefault(f => f.Name.Equals(path, StringComparison.OrdinalIgnoreCase)).Full;
         if (One("event/smoke_fade.tbl") is { } times) File.Copy(times, Path.Combine(folder, "smoke_fade.tbl"), true);
@@ -62,11 +62,11 @@ internal static class EventProbe
                 if (air != null && StageFog.Read(air) is { } fog) shot["fog"] = new[] { fog.Color.X, fog.Color.Y, fog.Color.Z, fog.Start, fog.End };
                 File.WriteAllText(Path.Combine(folder, name + ".telecamera.json"), JsonSerializer.Serialize(shot));
             }
-            report.Line($"La caduta: {scene.Models[0].Meshes.Count} pezzi, {scene.SkeletalAnimations.Count + scene.MaterialAnimations.Count} animazioni");
+            report.Line($"The fall: {scene.Models[0].Meshes.Count} pieces, {scene.SkeletalAnimations.Count + scene.MaterialAnimations.Count} animations");
         }
         var commands = TableProbe.Executable(root) is { } code ? CommandTable.Read(File.ReadAllBytes(code)) : CommandTable.Load(TextReader.Null);
         using (var file = new StreamWriter(Path.Combine(folder, "comandi.txt"))) CommandTable.Save(commands, file);
-        report.Line($"Eventi: {scripts} script, {drawn} fondali, {commands.Count} comandi nativi letti nel programma");
+        report.Line($"Events: {scripts} scripts, {drawn} backdrops, {commands.Count} native commands read in the program");
     }
 
     /// <summary>
@@ -107,6 +107,6 @@ internal static class EventProbe
                 drawn++;
             }
         }
-        report.Line($"Primi piani: {cuts.Count} riprese, {drawn} immagini");
+        report.Line($"Close-ups: {cuts.Count} shots, {drawn} pictures");
     }
 }

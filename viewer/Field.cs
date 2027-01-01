@@ -245,7 +245,7 @@ public partial class Field : Node3D
         }
         catch (Exception e) when (e is IOException or InvalidDataException)
         {
-            _label.Text = $"Non trovo il luogo: {e.Message}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract>";
+            _label.Text = $"Place not found: {e.Message}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder>";
             GD.PrintErr(_label.Text);
             SetProcess(false);
             return;
@@ -906,7 +906,7 @@ public partial class Field : Node3D
                 {
                     Emerge(to.Map, to.Part, to.Place);
                 }
-                else GD.PrintErr($"La mappa {to.Map}, zona {to.Part}, non è ancora preparata.");
+                else GD.PrintErr($"Map {to.Map}, area {to.Part}, is not prepared yet.");
                 cut = true;
             }
             else if (Story.Duel > 0 && Story.Sequel == null && stage.TakeArrival() is { } later) Story.Sequel = new(later.Event, Name: later.Procedure); // prima si combatte (0x001B8230)

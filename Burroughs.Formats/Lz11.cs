@@ -13,7 +13,7 @@ public static class Lz11
 
     public static byte[] Unpack(ReadOnlySpan<byte> data)
     {
-        if (!Is(data)) throw new InvalidDataException("Non è LZ11.");
+        if (!Is(data)) throw new InvalidDataException("Not LZ11.");
         var output = new byte[data[1] | data[2] << 8 | data[3] << 16];
         int at = 4, done = 0;
         try
@@ -42,12 +42,12 @@ public static class Lz11
                             break;
                     }
                     int from = done - ((first & 15) << 8 | data[at++]) - 1;
-                    if (from < 0 || done + length > output.Length) throw new InvalidDataException("LZ11: una copia esce dai dati.");
+                    if (from < 0 || done + length > output.Length) throw new InvalidDataException("LZ11: a copy reaches outside the data.");
                     for (int i = 0; i < length; i++) output[done++] = output[from++];
                 }
             }
         }
-        catch (IndexOutOfRangeException) { throw new InvalidDataException("LZ11: i dati finiscono prima."); }
+        catch (IndexOutOfRangeException) { throw new InvalidDataException("LZ11: the data ends early."); }
         return output;
     }
 }

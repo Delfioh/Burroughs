@@ -24,7 +24,7 @@ internal static class ParleyProbe
         Directory.CreateDirectory(folder);
         var talk = files.Where(f => f.Name.StartsWith("battle/talk/", StringComparison.OrdinalIgnoreCase)).ToArray();
         foreach (var f in talk) File.Copy(f.Full, Path.Combine(folder, Path.GetFileName(f.Name)), true);
-        report.Line($"File delle trattative: {talk.Length}");
+        report.Line($"Negotiation files: {talk.Length}");
         if (files.FirstOrDefault(f => f.Name.Equals("battle/NKMBaseTable.tbb", StringComparison.OrdinalIgnoreCase)).Full is not { } kin || TableProbe.Executable(root) is not { } code) return;
         byte[]? Of(string name) => Path.Combine(folder, name) is var path && File.Exists(path) ? File.ReadAllBytes(path) : null;
         if (Of("TalkBaseData.tbb") is not { } numbers || Of("talk.bf") is not { } program) return;
@@ -61,15 +61,15 @@ internal static class ParleyProbe
                 if (n == 20000) stuck++;
                 steps += n;
                 unknown.UnionWith(stage.Unknown);
-                if (talks++ < 3) transcript.WriteLine($"-- {parley.End}, soldi {world.Macca}, compagni {world.Friends.Count}\n");
+                if (talks++ < 3) transcript.WriteLine($"-- {parley.End}, money {world.Macca}, friends {world.Friends.Count}\n");
                 if (parley.End.Joined) joined++;
-                string how = $"{kind}: {(parley.End.Joined ? "si unisce" : "no")}, {parley.End.Cost}, {parley.End.Mood}";
+                string how = $"{kind}: {(parley.End.Joined ? "joins" : "no")}, {parley.End.Cost}, {parley.End.Mood}";
                 ends[how] = ends.GetValueOrDefault(how) + 1;
             }
         }
-        report.Line($"Trattative provate a caso: {talks}, bloccate {stuck}, reclutati {joined}, in media {steps / Math.Max(1, talks)} passi");
+        report.Line($"Negotiations tried at random: {talks}, stuck {stuck}, recruited {joined}, on average {steps / Math.Max(1, talks)} steps");
         foreach (var (how, many) in ends) report.Line($"  {how}: {many}");
-        report.Line(unknown.Count == 0 ? "Comandi sconosciuti: nessuno" : $"Comandi sconosciuti: {string.Join(" ", unknown.Select(u => $"{u:X3}"))}");
+        report.Line(unknown.Count == 0 ? "Unknown commands: none" : $"Unknown commands: {string.Join(" ", unknown.Select(u => $"{u:X3}"))}");
     }
 
     /// <summary>Un incontro finto: Flynn allo stesso livello del demone, con soldi e oggetti, e posto in squadra.</summary>

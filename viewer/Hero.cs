@@ -100,7 +100,7 @@ public partial class Hero : Node3D
     {
         var all = Gear.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "ItemTable.tbb"))));
         var on = worn.Where(all.ContainsKey).Select(i => all[i]).ToArray();
-        Gear Worn(GearKind kind) => on.FirstOrDefault(g => g.Kind == kind) ?? throw new InvalidDataException($"--vesti: manca {kind}");
+        Gear Worn(GearKind kind) => on.FirstOrDefault(g => g.Kind == kind) ?? throw new InvalidDataException($"--vesti: {kind} is missing");
         string fits = Path.Combine(folder, "vesti.txt");
         var outfit = new Outfit();
         if (File.Exists(fits)) using (var file = new StreamReader(fits)) outfit = Outfit.Load(file);

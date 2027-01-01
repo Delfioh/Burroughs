@@ -38,7 +38,7 @@ public sealed record GauntletApp(int Id, string Name, int Kind, int Order, int C
 
     private static GauntletApp Read(ReadOnlySpan<byte> r)
     {
-        if (r.Length < Row) throw new System.IO.InvalidDataException($"Riga da {r.Length} byte: troppo corta per un'App.");
+        if (r.Length < Row) throw new System.IO.InvalidDataException($"Row of {r.Length} bytes: too short for an app.");
         return new(GameTables.U16(r, 0x20), GameTables.TextOf(r[..0x20]), r[0x23], GameTables.U16(r, 0x24), GameTables.U16(r, 0x26), r[0x2B], Three(r, 0x2C), Three(r, 0x32)) { Letter = GameTables.U16(r, 0x28) };
     }
 

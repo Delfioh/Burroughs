@@ -97,7 +97,7 @@ public sealed class NaviTable
 
     public static NaviTable Read(TbcrFile file)
     {
-        if (file.Tables.Count < 4) throw new InvalidDataException("MapNaviTable ha quattro tabelle.");
+        if (file.Tables.Count < 4) throw new InvalidDataException("MapNaviTable has four tables.");
         return new NaviTable
         {
             Floors = Rows(file.Tables[0], 20, r => S16(r, 0) == -1 ? null
@@ -119,7 +119,7 @@ public sealed class NaviTable
         for (int i = 0; i < table.RowCount; i++)
         {
             var row = table.Row(i).ToArray();
-            if (row.Length < size) throw new InvalidDataException($"Riga da {row.Length} byte invece di {size}.");
+            if (row.Length < size) throw new InvalidDataException($"Row of {row.Length} bytes instead of {size}.");
             if (read(row) is not { } one) break;
             all.Add(one);
         }

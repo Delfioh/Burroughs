@@ -33,13 +33,13 @@ internal static class BattleProbe
                 if (enemy.Animations.Any(a => a.Any(k => k.X != 0 || k.Y != 0 || k.ScaleX != 100 || k.ScaleY != 100))) moved++;
                 string name = Path.GetFileNameWithoutExtension(f.Name);
                 if (enemy.Textures.Count == 0 || !textures.TryGetValue(enemy.Textures[0], out var texture))
-                    throw new InvalidDataException("La sua texture non c'è.");
+                    throw new InvalidDataException("Its texture is missing.");
                 File.WriteAllBytes(Path.Combine(enemies, name + ".png"), StexImage.Parse(File.ReadAllBytes(texture)).ToPng());
                 File.WriteAllBytes(Path.Combine(enemies, name + ".bin"), data);
                 written++;
             });
-        report.Line($"Nemici letti: {read}, pronti con la loro texture: {written}, pose: {poses}");
-        report.Line($"  con più texture o più animazioni: {several}; che si spostano o cambiano misura: {moved}");
+        report.Line($"Enemies read: {read}, ready with their texture: {written}, poses: {poses}");
+        report.Line($"  with several textures or animations: {several}; that move or change size: {moved}");
 
         string tables = Path.Combine(to, "battaglia", "tabelle"), arranged = Path.Combine(to, "battaglia", "posizioni");
         Directory.CreateDirectory(tables);
@@ -52,7 +52,7 @@ internal static class BattleProbe
         foreach (string name in new[] { "UniteTable.tbb", "UniteTbl.bin", "InheritTable.tbb" })
             foreach (var f in Files("unite/" + name, "")) File.Copy(f.Full, Path.Combine(tables, name), true);
         foreach (var f in Files("bible/BibleCalcTable.tbb", "")) File.Copy(f.Full, Path.Combine(tables, "BibleCalcTable.tbb"), true);
-        report.Line($"Tabelle copiate: {Directory.GetFiles(tables).Length}");
+        report.Line($"Tables copied: {Directory.GetFiles(tables).Length}");
         // Gli script degli incontri della storia, e i demoni che si fanno avanti a parlare: il disegno grande e dove sta sullo schermo.
         string tales = Path.Combine(to, "battaglia", "storia"), speakers = Path.Combine(to, "battaglia", "parlanti");
         Directory.CreateDirectory(tales);
@@ -64,7 +64,7 @@ internal static class BattleProbe
             var parts = SpriteTable.Parse(File.ReadAllBytes(sheet));
             File.Copy(sheet, Path.Combine(speakers, "ritagli.ttd"), true);
             if (TableProbe.Executable(root) is { } program && MotionPack.Cut(File.ReadAllBytes(program), MotionPack.Talkers) is { } moves) File.WriteAllBytes(Path.Combine(speakers, "moti.bin"), moves);
-            else report.Line("Demoni che parlano da vicino: moti non trovati, restano fermi. Serve exefs/code.bin della USA 1.0");
+            else report.Line("Demons talking up close: motions not found, they stay still. Needs exefs/code.bin of USA 1.0");
             var done = new HashSet<int>(); // tutti: negli eventi parla anche chi non sta in nessun incontro della storia
             using var list = new StreamWriter(Path.Combine(speakers, "posti.txt"));
             for (int i = 0; i < parts.Parts.Count; i++)
@@ -86,7 +86,7 @@ internal static class BattleProbe
         Directory.CreateDirectory(voices);
         foreach (var f in Files("battle/Common/btlfade", ".bf")) File.Copy(f.Full, Path.Combine(results, "btlfade.bf"), true); // come svaniscono certi boss
         foreach (var f in Files("battle/DevilMsg/", ".mbm")) File.Copy(f.Full, Path.Combine(voices, Path.GetFileName(f.Name)), true);
-        report.Line($"Modi di parlare dei demoni che crescono: {Directory.GetFiles(voices).Length}");
+        report.Line($"Ways of talking of growing demons: {Directory.GetFiles(voices).Length}");
         report.Line($"Script delle battaglie: {Directory.GetFiles(tales, "*.bf").Length}; demoni che parlano da vicino: {Directory.GetFiles(speakers, "*.png").Length}");
         Effects(Files("battle/effect/", ""), Path.Combine(to, "battaglia", "effetti"), report);
         Arrangements(Files("battle/pos_arrange/", ".earg"), arranged, tables, report);
@@ -106,7 +106,7 @@ internal static class BattleProbe
                 File.WriteAllBytes(Path.Combine(backdrops, Path.GetFileNameWithoutExtension(f.Name) + ".glb"), GlbWriter.Write(scene, stages: true, light: light).Data);
                 places++;
             });
-        report.Line($"Fondali di battaglia: {places}, senza luci proprie {dark}");
+        report.Line($"Battle backdrops: {places}, without lights of their own {dark}");
         // Come cade un nemico: un modello per ogni modo, col segnaposto al posto del suo disegno.
         string falls = Path.Combine(to, "battaglia", "morti");
         Directory.CreateDirectory(falls);
@@ -134,10 +134,10 @@ internal static class BattleProbe
                 walls += map.Walls.Count;
                 foreach (var face in map.Floors.Concat(map.Walls)) flags[face.Flags] = flags.GetValueOrDefault(face.Flags) + 1;
             });
-        report.Line($"Collisioni: {maps} mappe, {floors} facce di pavimento, {walls} di parete");
-        report.Line("  byte ignoti delle facce: " + string.Join(", ", flags.OrderByDescending(x => x.Value).Take(8).Select(x => $"{x.Key:X8} in {x.Value}")));
+        report.Line($"Collisions: {maps} maps, {floors} floor faces, {walls} wall faces");
+        report.Line("  unknown bytes of the faces: " + string.Join(", ", flags.OrderByDescending(x => x.Value).Take(8).Select(x => $"{x.Key:X8} in {x.Value}")));
         foreach (var (what, e) in errors.OrderByDescending(e => e.Value.Count).Take(10))
-            report.Line($"  errore, {e.Count} volte: {what} (primo: {e.First})");
+            report.Line($"  error, {e.Count} times: {what} (first: {e.First})");
 
         IEnumerable<(string Full, string Name)> Files(string start, string end) => files.Where(f =>
             f.Name.StartsWith(start, StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(end, StringComparison.OrdinalIgnoreCase));
@@ -179,7 +179,7 @@ internal static class BattleProbe
                 }
                 catch (InvalidDataException) { wrong++; }
         }
-        report.Line($"Effetti di battaglia: {read} letti, {wrong} no; {pictures} immagini, {wanted.Count(w => !there.Contains(w))} nominate e assenti");
+        report.Line($"Battle effects: {read} read, {wrong} not; {pictures} pictures, {wanted.Count(w => !there.Contains(w))} named and missing");
     }
 
     /// <summary>I nemici fatti di tante figure: si copiano solo le disposizioni che qualche demone usa.</summary>
@@ -230,12 +230,12 @@ internal static class BattleProbe
             compared++;
             if (one.Places.Select(p => p.Demon).SequenceEqual(demons)) same++;
             if (id is >= 121 and <= 127 or 136 or 142)
-                shown.Add($"    gruppo {id} ({string.Join(" ", demons)}), telecamera {one.OpeningShift} {one.CameraShift}: " +
+                shown.Add($"    group {id} ({string.Join(" ", demons)}), camera {one.OpeningShift} {one.CameraShift}: " +
                     string.Join("  ", one.Places.Select(p => $"[{p.Demon} en{p.Art:000}] {p.Position}")));
         }
-        if (all == 0) { report.Line("Posizioni dei nemici: nessun file"); return; }
-        report.Line($"Posizioni dei nemici: {read} su {all} lette; stessi nemici in {same} gruppi su {compared}; {shifted} spostano la telecamera");
-        if (read > 0) report.Line($"  estremi: da {low} a {high}");
+        if (all == 0) { report.Line("Enemy positions: no file"); return; }
+        report.Line($"Enemy positions: {read} of {all} read; same enemies in {same} groups of {compared}; {shifted} move the camera");
+        if (read > 0) report.Line($"  extremes: from {low} to {high}");
         foreach (string line in shown) report.Line(line);
     }
 }

@@ -15,7 +15,7 @@ uniform vec3 top;
 uniform vec3 bottom;
 uniform float frame;
 void fragment() {
-  // tre disegni da 42 per 42: i due bolli, e il muso che ci va sopra
+  // three 42 by 42 drawings: the two discs, and the face that goes on top
   vec2 at = UV * vec2(0.328125, 0.65625);
   vec4 disc = texture(icon, at + vec2(frame * 0.328125, 0.0)), face = texture(icon, at + vec2(0.65625, 0.0));
   vec3 c = mix(disc.rgb * mix(top, bottom, UV.y), face.rgb, face.a);

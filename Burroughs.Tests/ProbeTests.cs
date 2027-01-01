@@ -34,16 +34,16 @@ public class ProbeTests
             Assert.Equal(0, Burroughs.Probe.Program.Main(new[] { Path.Combine(dir, "gioco"), "--uscita", to }));
             string report = File.ReadAllText(Path.Combine(to, "rapporto.txt"));
             Assert.DoesNotContain("INTERROTTA", report);
-            Assert.Contains("NKMBaseTable.tbb [0] demoni, 148 byte: uguale, 3 righe", report);
-            Assert.Contains("resistenze possibili: 1 su 2", report);
-            Assert.Contains("Script .bf letti: 1, non letti: 1", report);
+            Assert.Contains("NKMBaseTable.tbb [0] demons, 148 bytes: same, 3 rows", report);
+            Assert.Contains("plausible level, stats and resistances: 1 of 2", report);
+            Assert.Contains(".bf scripts read: 1, not read: 1", report);
             Assert.Contains("057: 1, 1", report);
-            Assert.Contains("Letti: 0, senza modello: 2, non letti: 0", report);
-            Assert.Contains("senza CGFX, 1 volte: comincia con \"CGFX\", meno di 256 byte", report);
-            Assert.Contains("battle/arngmt/01.earg, 9 byte, \"STEX", report);
-            Assert.Contains("Nemici letti: 2, pronti con la loro texture: 1, pose: 4", report);
-            Assert.Contains("La sua texture non c'è. (primo: battle/devil/en002.bin)", report);
-            Assert.Contains("Collisioni: 1 mappe, 2 facce di pavimento, 1 di parete", report);
+            Assert.Contains("Read: 0, without a model: 2, not read: 0", report);
+            Assert.Contains("without CGFX, 1 times: starts with \"CGFX\", less than 256 bytes", report);
+            Assert.Contains("battle/arngmt/01.earg, 9 bytes, \"STEX", report);
+            Assert.Contains("Enemies read: 2, ready with their texture: 1, poses: 4", report);
+            Assert.Contains("Its texture is missing. (first: battle/devil/en002.bin)", report);
+            Assert.Contains("Collisions: 1 maps, 2 floor faces, 1 wall faces", report);
             Assert.True(File.Exists(Path.Combine(to, "battaglia", "nemici", "en001.png")));
             Assert.Contains("53544558 01020304 05", report);
 

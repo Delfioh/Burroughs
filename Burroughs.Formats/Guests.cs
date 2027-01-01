@@ -19,7 +19,7 @@ public sealed record GuestSheet(int Level, int Hp, int Mp, int[] Stats, Strike S
 
     public static GuestSheet Read(ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0x58) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un ospite.");
+        if (r.Length < 0x58) throw new ArgumentException($"Row of {r.Length} bytes: too short for a partner.");
         uint bits = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(r[0x08..]);
         int Bits(int from, int many) => (int)(bits >> from & (1u << many) - 1);
         var stats = new int[5];

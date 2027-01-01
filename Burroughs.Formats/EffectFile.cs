@@ -74,9 +74,9 @@ public sealed class EffectFile
 
     public static EffectFile Parse(ReadOnlySpan<byte> data)
     {
-        if (data.Length < LayersAt || !data.StartsWith("VER."u8)) throw new InvalidDataException("Non è un effetto.");
+        if (data.Length < LayersAt || !data.StartsWith("VER."u8)) throw new InvalidDataException("Not an effect.");
         int version = (data[4] - '0') * 10 + data[5] - '0', cues = I32(data, 0x0C), layers = I32(data, 0x10), size = version >= Pictured ? NewLayer : OldLayer;
-        if (cues < 0 || layers < 0 || cues > (LayersAt - CuesAt) / CueSize || LayersAt + (long)layers * size > data.Length) throw new InvalidDataException($"Effetto troncato: {cues} piazzamenti, {layers} strati.");
+        if (cues < 0 || layers < 0 || cues > (LayersAt - CuesAt) / CueSize || LayersAt + (long)layers * size > data.Length) throw new InvalidDataException($"Truncated effect: {cues} placements, {layers} layers.");
         bool whole = version < Floats;
 
         var placed = new EffectCue[cues];
@@ -84,7 +84,7 @@ public sealed class EffectFile
         {
             var r = data.Slice(CuesAt + i * CueSize, CueSize);
             placed[i] = new EffectCue(I32(r, 0), I16(r, 4), I16(r, 6), new Vector3(Length(r, 8, whole), Length(r, 12, whole), Length(r, 16, whole)));
-            if (placed[i].Layer < 0 || placed[i].Layer >= layers) throw new InvalidDataException($"Il piazzamento {i} chiede lo strato {placed[i].Layer}, che non c'è.");
+            if (placed[i].Layer < 0 || placed[i].Layer >= layers) throw new InvalidDataException($"Placement {i} asks for layer {placed[i].Layer}, which does not exist.");
         }
         var all = new EffectLayer[layers];
         for (int i = 0; i < layers; i++) all[i] = Layer(data.Slice(LayersAt + i * size, size), version);
@@ -100,7 +100,7 @@ public sealed class EffectFile
     private static EffectLayer Layer(ReadOnlySpan<byte> r, int version)
     {
         var kind = (EffectLayerKind)r[version >= Pictured ? 0x344 : 0x224];
-        if (kind > EffectLayerKind.Spark) throw new InvalidDataException($"Strato di tipo {kind}.");
+        if (kind > EffectLayerKind.Spark) throw new InvalidDataException($"Layer of type {kind}.");
         var keys = new EffectKey[4];
         for (int k = 0; k < 4; k++)
         {

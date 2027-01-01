@@ -53,21 +53,21 @@ public sealed class TbcrFile
     public static TbcrFile Parse(ReadOnlyMemory<byte> data)
     {
         var span = data.Span;
-        if (!IsTbcr(span)) throw new InvalidDataException("Non è un file TBCR.");
+        if (!IsTbcr(span)) throw new InvalidDataException("Not a TBCR file.");
         uint sections = U32(span, 4), count = U32(span, 8);
-        if (count > 4096) throw new InvalidDataException($"TBCR con {count} sottotabelle: troppe per essere vero.");
+        if (count > 4096) throw new InvalidDataException($"TBCR with {count} subtables: too many to be real.");
 
         var tables = new List<TblTable>((int)count);
         for (int i = 0; i < count; i++)
         {
             long at = (long)sections + U32(span, 12 + i * 4);
-            if (at + 16 > span.Length) throw new InvalidDataException($"Sottotabella {i} fuori dal file.");
+            if (at + 16 > span.Length) throw new InvalidDataException($"Subtable {i} outside the file.");
             var head = span[(int)at..];
             if (!head.StartsWith("TBL1"u8))
-                throw new InvalidDataException($"Sottotabella {i}: attesa TBL1, trovato \"{Printable(head[..4])}\".");
+                throw new InvalidDataException($"Subtable {i}: expected TBL1, found \"{Printable(head[..4])}\".");
             uint bytes = U32(head, 4), row = U32(head, 8), rowsAt = U32(head, 12);
-            if (at + rowsAt + bytes > span.Length) throw new InvalidDataException($"Sottotabella {i}: le righe escono dal file.");
-            if (row > int.MaxValue) throw new InvalidDataException($"Sottotabella {i}: misura della riga assurda.");
+            if (at + rowsAt + bytes > span.Length) throw new InvalidDataException($"Subtable {i}: the rows run past the end of the file.");
+            if (row > int.MaxValue) throw new InvalidDataException($"Subtable {i}: absurd row size.");
             tables.Add(new TblTable(data.Slice((int)(at + rowsAt), (int)bytes), (int)row));
         }
         return new TbcrFile(tables);
@@ -75,7 +75,7 @@ public sealed class TbcrFile
 
     private static uint U32(ReadOnlySpan<byte> s, int at)
     {
-        if (at < 0 || at + 4 > s.Length) throw new InvalidDataException("File troncato.");
+        if (at < 0 || at + 4 > s.Length) throw new InvalidDataException("Truncated file.");
         return BinaryPrimitives.ReadUInt32LittleEndian(s[at..]);
     }
 

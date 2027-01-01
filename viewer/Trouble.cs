@@ -25,7 +25,7 @@ public static class Trouble
     {
         GD.PrintErr($"GUASTO: {e}");
         string where = (e.StackTrace ?? "").Split('\n')[0].Trim();
-        Show($"Guasto: {e.Message}\n{where}");
+        Show($"Error: {e.Message}\n{where}");
     }
 
     /// <summary>Una cosa da dire a chi guarda, non un errore del programma.</summary>
@@ -50,8 +50,8 @@ public static class Trouble
     /// <summary>Un comando che non conosciamo: il primo incontro con ognuno resta scritto, perché lì la storia può aver saltato un pezzo.</summary>
     public static void Puzzle(int command, string file, string procedure, int index)
     {
-        if (Met.Add(command)) GD.PrintErr($"comando sconosciuto {command:X3}: {file} {procedure}, istruzione {index}");
+        if (Met.Add(command)) GD.PrintErr($"unknown command {command:X3}: {file} {procedure}, instruction {index}");
     }
 
-    public static void Provoke(string where) { if (Viewer.Argument("guasto") == where) throw new InvalidOperationException($"guasto di prova ({where})"); }
+    public static void Provoke(string where) { if (Viewer.Argument("guasto") == where) throw new InvalidOperationException($"test failure ({where})"); }
 }

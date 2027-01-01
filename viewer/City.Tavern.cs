@@ -65,7 +65,7 @@ public partial class City
     {
         string name = Tavern.SceneOf(hall);
         if (_built == name) return;
-        if (!File.Exists(Path.Combine(folder, name + ".glb"))) { GD.Print($"la scena {name} non c'è: va rilanciata la sonda"); name = Tavern.SceneOf(Tavern.Pub); if (_built == name) return; }
+        if (!File.Exists(Path.Combine(folder, name + ".glb"))) { GD.Print($"scene {name} is missing: run the probe again"); name = Tavern.SceneOf(Tavern.Pub); if (_built == name) return; }
         if (_pub != null) { _pub.Model.QueueFree(); _drinkers.Free(); }
         _built = name;
         _pub = new FilmedScene(this, folder, name, Enumerable.Range(0, Slate + 1).Select(i => $"{name}_{i}").ToArray());
@@ -182,7 +182,7 @@ public partial class BoardView : Control
     {
         (_large, _small, _tiny, MouseFilter) = (large, small, tiny, MouseFilterEnum.Ignore);
         _bits = new WindowBits(Path.Combine(folder, ".."));
-        if (!File.Exists(Path.Combine(folder, "gruppi.tgd"))) { GD.Print("la lavagna di K non c'è: va rilanciata la sonda"); return; }
+        if (!File.Exists(Path.Combine(folder, "gruppi.tgd"))) { GD.Print("K's board is missing: run the probe again"); return; }
         _sheet = new SpriteSheet(folder);
         foreach (var g in SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "gruppi.tgd")))) _groups[g.Id] = g.Items.Select(i => i.Part).ToArray();
     }

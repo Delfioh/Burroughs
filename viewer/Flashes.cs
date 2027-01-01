@@ -44,7 +44,7 @@ public sealed partial class Flashes : Node3D
     public void Strike(int number)
     {
         string file = Path.Combine(_folder, $"flash{number:00}.epl");
-        if (!File.Exists(file)) { if (number == 1) GD.Print("mancano i lampi del terminale: va rilanciata la sonda, --solo terminali"); return; }
+        if (!File.Exists(file)) { if (number == 1) GD.Print("the terminal flashes are missing: run the probe again, --solo terminali"); return; }
         if (!_files.TryGetValue(number, out var nodes)) _files[number] = nodes = FlashFile.Read(File.ReadAllBytes(file));
         _on.Add(new Flash(nodes, Spot, _dice.NextSingle, Size));
     }

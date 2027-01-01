@@ -48,7 +48,7 @@ public sealed class SpriteTable
 
     public static SpriteTable Parse(ReadOnlySpan<byte> d)
     {
-        if (d.Length < 0x30 || !d.StartsWith("20"u8)) throw new InvalidDataException("Non è una tabella di ritagli.");
+        if (d.Length < 0x30 || !d.StartsWith("20"u8)) throw new InvalidDataException("Not a table of clips.");
         int I(ReadOnlySpan<byte> s, int at) => BinaryPrimitives.ReadInt32LittleEndian(s[at..]);
         short S(ReadOnlySpan<byte> s, int at) => BinaryPrimitives.ReadInt16LittleEndian(s[at..]);
         float F(ReadOnlySpan<byte> s, int at) => BinaryPrimitives.ReadSingleLittleEndian(s[at..]);
@@ -77,7 +77,7 @@ public sealed class SpriteTable
             int next = partCount;
             for (int k = 0; k < textureCount; k++) if (I(d, texturesAt + k * TextureSize) is var other && other > first && other < next) next = other;
             if ((next - first & 0xFF) == count) count = next - first;
-            if (first < 0 || count < 0 || first + count > partCount || name < namesAt || name >= d.Length) throw new InvalidDataException($"Texture {t} fuori dalla tabella.");
+            if (first < 0 || count < 0 || first + count > partCount || name < namesAt || name >= d.Length) throw new InvalidDataException($"Texture {t} outside the table.");
             var text = d[name..];
             int end = text.IndexOf((byte)0);
             own[t] = (first, count);
@@ -86,11 +86,11 @@ public sealed class SpriteTable
             {
                 var p = d.Slice(partsAt + i * PartSize, PartSize);
                 int paint = I(p, 12);
-                if (paint >= paintCount) throw new InvalidDataException($"Il ritaglio {i} usa un colore che non c'è.");
+                if (paint >= paintCount) throw new InvalidDataException($"Clip {i} uses a missing color.");
                 parts[i] = new SpritePart(t, S(p, 0), S(p, 2), S(p, 4) & 0x7FFF, S(p, 6) & 0x7FFF, S(p, 8), S(p, 10), S(p, 4) < 0, S(p, 6) < 0, paint < 0 ? null : paints[paint], I(p, 16));
             }
         }
-        for (int i = 0; i < partCount; i++) if (parts[i] == null) throw new InvalidDataException($"Il ritaglio {i} non ha una texture.");
+        for (int i = 0; i < partCount; i++) if (parts[i] == null) throw new InvalidDataException($"Clip {i} has no texture.");
         var all = new List<SpritePart>(parts);
         for (int t = 0; t < textureCount; t++)
         {
@@ -106,7 +106,7 @@ public sealed class SpriteTable
 
     private static void Fits(ReadOnlySpan<byte> d, int at, int count, int size)
     {
-        if (at < 0 || count < 0 || at + (long)count * size > d.Length) throw new InvalidDataException("Tabella di ritagli troncata.");
+        if (at < 0 || count < 0 || at + (long)count * size > d.Length) throw new InvalidDataException("Truncated table of clips.");
     }
 }
 
@@ -119,13 +119,13 @@ public sealed record SpriteGroup(int Id, (int Part, int X, int Y)[] Items)
 
     public static SpriteGroup[] ReadAll(ReadOnlySpan<byte> d)
     {
-        if (d.Length < 0x40) throw new InvalidDataException("Non è una tabella di gruppi.");
+        if (d.Length < 0x40) throw new InvalidDataException("Not a table of groups.");
         int count = BinaryPrimitives.ReadInt32LittleEndian(d[0x20..]), at = 0x40;
-        if (count < 0 || count > d.Length) throw new InvalidDataException("Tabella di gruppi troncata.");
+        if (count < 0 || count > d.Length) throw new InvalidDataException("Truncated table of groups.");
         var groups = new SpriteGroup[count];
         for (int i = 0; i < count; i++)
         {
-            if (at + 12 > d.Length || at + 12 + d[at + 4] * 20 > d.Length) throw new InvalidDataException("Tabella di gruppi troncata.");
+            if (at + 12 > d.Length || at + 12 + d[at + 4] * 20 > d.Length) throw new InvalidDataException("Truncated table of groups.");
             var items = new (int, int, int)[d[at + 4]];
             var numbers = new int[items.Length];
             for (int k = 0; k < items.Length; k++)

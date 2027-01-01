@@ -92,14 +92,14 @@ internal sealed class SkeletonPose
         Matrix4x4 Resolve(int i)
         {
             if (state[i] == 2) return world[i];
-            if (state[i] == 1) throw new InvalidDataException("Lo scheletro ha un ciclo.");
+            if (state[i] == 1) throw new InvalidDataException("The skeleton has a cycle.");
             state[i] = 1;
             var bone = _model.Skeleton[i];
             int parent = bone.ParentIndex;
             var up = parent < 0 ? Matrix4x4.Identity : Resolve(parent);
             if (fixedWorld[i])
             {
-                if (!Matrix4x4.Invert(up, out var inverse)) throw new InvalidDataException("Osso genitore schiacciato a zero.");
+                if (!Matrix4x4.Invert(up, out var inverse)) throw new InvalidDataException("Parent bone scaled to zero.");
                 local[i] = world[i] * inverse;
             }
             else

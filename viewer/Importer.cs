@@ -115,16 +115,16 @@ public partial class Importer : CanvasLayer
         (_yes.Visible, _no.Visible) = (_found != null || !Allowed, _found != null && !Where.Missing);
         if (_found != null)
         {
-            (_yes.Text, _no.Text) = ("Importa", "Non adesso");
-            _text.Text = (Where.Missing ? "Ho trovato i dati del gioco:" : "C'è uno zip con dati nuovi:") + $"\n{_found}\n\nLi copio nella memoria dell'app. Ci vuole qualche minuto: lo schermo va lasciato acceso."
-                + (Where.Missing ? "" : "\nI salvataggi restano.");
+            (_yes.Text, _no.Text) = ("Import", "Not now");
+            _text.Text = (Where.Missing ? "Game data found:" : "There is a zip with new data:") + $"\n{_found}\n\nIt will be copied into the app's storage. It takes a few minutes: leave the screen on."
+                + (Where.Missing ? "" : "\nYour saves stay.");
         }
         else if (!Allowed)
         {
-            _yes.Text = "Dai il permesso";
-            _text.Text = "I dati del gioco qui dentro non ci sono, e non ci possono stare: vanno presi dalla propria copia.\n\nPer trovare lo zip che hai copiato serve il permesso di vedere i file. Si apre la pagina di Android: accendi l'interruttore e torna qui.";
+            _yes.Text = "Give permission";
+            _text.Text = "The game data is not included, and cannot be: it has to come from your own copy.\n\nTo find the zip you copied, the app needs permission to see files. The Android page opens: turn the switch on and come back here.";
         }
-        else _text.Text = "I dati del gioco qui dentro non ci sono, e non ci possono stare: vanno presi dalla propria copia.\n\nPreparali sul PC con prepara_telefono.bat, poi copia burroughs-dati.zip nella cartella Download del telefono. Appena arriva me ne accorgo da solo.";
+        else _text.Text = "The game data is not included, and cannot be: it has to come from your own copy.\n\nPrepare it on the PC with prepare_phone.bat, then copy burroughs-dati.zip to the phone's Download folder. It is found as soon as it arrives.";
     }
 
     private void Accept()
@@ -179,18 +179,18 @@ public partial class Importer : CanvasLayer
             if (_found == null && (_since += delta) > 2) Look();
             return;
         }
-        if (_all > 0) { _bar.Value = 100.0 * _done / _all; _text.Text = $"Copio i dati: {_done} file su {_all}."; }
+        if (_all > 0) { _bar.Value = 100.0 * _done / _all; _text.Text = $"Copying the data: {_done} files of {_all}."; }
         if (!_work.IsCompleted) return;
         var ended = _work;
         _work = null;
         if (ended.Exception?.GetBaseException() is { } wrong)
         {
-            GD.PrintErr($"importazione: {wrong}");
-            (_bar.Visible, _yes.Visible, _yes.Text) = (false, true, "Riprova");
-            _text.Text = $"Non ci sono riuscito: {wrong.Message}\n\nServe spazio libero per circa il doppio dello zip. Se lo zip è rovinato, copialo di nuovo.";
+            GD.PrintErr($"import: {wrong}");
+            (_bar.Visible, _yes.Visible, _yes.Text) = (false, true, "Try again");
+            _text.Text = $"It did not work: {wrong.Message}\n\nYou need free space for about twice the size of the zip. If the zip is damaged, copy it again.";
             return;
         }
-        GD.Print($"importati {_all} file da {_found}");
+        GD.Print($"imported {_all} files from {_found}");
         Leave();
     }
 }

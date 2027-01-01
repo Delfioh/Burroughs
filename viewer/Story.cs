@@ -51,11 +51,11 @@ public static class Story
         game.Roster = roster;
         game.Resume(saved);
         string towns = Path.Combine(Where.Data, "citta", "MikadoTable.tbb");
-        if (saved.Place?.Town is { } town && File.Exists(towns) && (_towns ??= new CityTable(File.ReadAllBytes(towns)).Maps.Select(m => m.Number).ToHashSet()).Contains(town) == false) throw new InvalidDataException($"la schermata {town} non c'è.");
+        if (saved.Place?.Town is { } town && File.Exists(towns) && (_towns ??= new CityTable(File.ReadAllBytes(towns)).Maps.Select(m => m.Number).ToHashSet()).Contains(town) == false) throw new InvalidDataException($"screen {town} does not exist.");
         if (saved.Place is not { Town: null } place) return;
-        if (place.At is { Length: not 3 }) throw new InvalidDataException("il punto dove si era non ha tre misure.");
+        if (place.At is { Length: not 3 }) throw new InvalidDataException("the saved position does not have three numbers.");
         if (place.Map == ZoneName.Domains && (place.Part is > 0 and <= Maze.Count || place.Part == 0 && saved.Den is { Plan.Length: > 8, Mouth.At.Length: 3 })) return;
-        if (Directory.Exists(Where.Part("luoghi")) && !Directory.EnumerateFiles(Where.Part("luoghi"), $"a{place.Map:000}_*.col").Any()) throw new InvalidDataException($"la mappa {place.Map} non c'è.");
+        if (Directory.Exists(Where.Part("luoghi")) && !Directory.EnumerateFiles(Where.Part("luoghi"), $"a{place.Map:000}_*.col").Any()) throw new InvalidDataException($"map {place.Map} does not exist.");
     }
 
     public static Playthrough Now { get; private set; } = Fresh();

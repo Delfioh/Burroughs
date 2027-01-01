@@ -17,7 +17,7 @@ public sealed class FusionTable
     /// <summary>In testa la misura del file, poi una riga per coppia: il numero più alto, il più basso, il risultato.</summary>
     public static FusionTable Parse(ReadOnlySpan<byte> d)
     {
-        if (d.Length < 4 || BinaryPrimitives.ReadInt32LittleEndian(d) != d.Length || (d.Length - 4) % Row != 0) throw new InvalidDataException("Non è la tabella delle fusioni.");
+        if (d.Length < 4 || BinaryPrimitives.ReadInt32LittleEndian(d) != d.Length || (d.Length - 4) % Row != 0) throw new InvalidDataException("Not the fusion table.");
         var table = new FusionTable();
         table._children.EnsureCapacity(d.Length / Row);
         for (int at = 4; at < d.Length; at += Row)

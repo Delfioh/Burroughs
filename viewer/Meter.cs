@@ -44,7 +44,7 @@ public partial class Meter : CanvasLayer
     private readonly double[] _shares = new double[3];
     private double _mark;
     private void Share(int which, double took) => _shares[which] += (took - _shares[which]) * 0.05;
-    private string Split => $"nostro codice {_shares[0]:0.0} ms, motore {_shares[1]:0.0}, attesa {_shares[2]:0.0}";
+    private string Split => $"our code {_shares[0]:0.0} ms, engine {_shares[1]:0.0}, waiting {_shares[2]:0.0}";
 
     /// <summary>La X della finestra passa dalla stessa uscita del menu.</summary>
     public override void _Notification(int what)
@@ -70,11 +70,11 @@ public partial class Meter : CanvasLayer
         _last.Enqueue(delta);
         _sum += delta;
         while (_sum > 1 && _last.Count > 1) _sum -= _last.Dequeue();
-        _label.Text = $"{_last.Count / Math.Max(_sum, 1e-6):0} fps, il peggiore {_last.Max() * 1000:0} ms{Late}\n{Split}\n{Options.Told}{Watch.Refused}";
+        _label.Text = $"{_last.Count / Math.Max(_sum, 1e-6):0} fps, worst {_last.Max() * 1000:0} ms{Late}\n{Split}\n{Options.Told}{Watch.Refused}";
     }
 
     /// <summary>Quanti metodi si sono compilati giocando, sul telefono: pochi se l'apk li porta già compilati (docs/android.md), migliaia se no, e ognuno è un piccolo inciampo.</summary>
-    private static string Late => OS.HasFeature("android") ? $", {System.Runtime.JitInfo.GetCompiledMethodCount()} metodi compilati al volo" : "";
+    private static string Late => OS.HasFeature("android") ? $", {System.Runtime.JitInfo.GetCompiledMethodCount()} methods compiled on the fly" : "";
 
     private double _before, _span, _led;
     private void Note(double now)

@@ -26,7 +26,7 @@ public partial class Field
         for (int i = 0; i < Isles.Footholds + Isles.Stairways; i++)
         {
             string name = $"m{_map:000}_blk{(i < Isles.Footholds ? 1 : 2):00}", file = Path.Combine(folder, "oggetti", name + ".glb");
-            if (!File.Exists(file) || GlbScene.Load(file, out _) is not { } model) { GD.Print($"manca {name}: va rilanciata la sonda"); return; }
+            if (!File.Exists(file) || GlbScene.Load(file, out _) is not { } model) { GD.Print($"{name} is missing: run the probe again"); return; }
             _things.AddChild(model);
             dress(model);
             model.Visible = false;
