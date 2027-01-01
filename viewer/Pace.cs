@@ -47,7 +47,7 @@ public static class Pace
         _frames = Choices[(Array.IndexOf(Choices, _frames) + 1) % Choices.Length];
         if (!Tried) Engine.MaxFps = _frames;
         try { File.WriteAllText(Kept, _frames.ToString()); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PrintErr($"La scelta dei fotogrammi non si tiene: {e.Message}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { GD.PrintErr($"The frame rate choice cannot be saved: {e.Message}"); }
     }
 }
 

@@ -19,14 +19,14 @@ internal static class WorldProbe
         Directory.CreateDirectory(places);
         string? File_(string name) => files.FirstOrDefault(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Full;
         var code = TableProbe.Executable(root) is { } program ? File.ReadAllBytes(program) : Array.Empty<byte>();
-        if (code.Length == 0) report.Line("Manca exefs/code.bin: a Tokyo si vedranno tutti i riquadri in ogni zona.");
+        if (code.Length == 0) report.Line("exefs/code.bin is missing: in Tokyo every tile will show in every area.");
         for (int map = WorldRegion.First; map <= WorldRegion.Last; map++)
         {
             int number = map - 100;
             string folder = $"map/L{number:000}/";
             if (File_($"{folder}L{number:000}_div.bcmdl") is not { } whole || CgfxFile.Open(File.ReadAllBytes(whole)) is not { Models.Count: > 0 } world)
             {
-                report.Line($"Mondo {map}: il modello non c'è o non si apre.");
+                report.Line($"World {map}: the model is missing or does not open.");
                 continue;
             }
             var light = File_($"{folder}e{number:000}.bcenv") is { } lit && CgfxFile.Open(File.ReadAllBytes(lit)) is { } environment ? StageLight.Read(environment) : null;
@@ -54,7 +54,7 @@ internal static class WorldProbe
             if (File_($"{folder}SKY{map:000}.TBL") is { } air) File.Copy(air, Path.Combine(places, $"sky{map:000}.tbl"), true);
             foreach (string kind in new[] { "bf", "mbm" })
                 if (File_($"{folder}l{number:000}.{kind}") is { } script) File.Copy(script, Path.Combine(places, $"l{number:000}.{kind}"), true);
-            report.Line($"Mondo {map}: {pieces.Length} riquadri in {shown} zone, {moving} pezzi che si muovono");
+            report.Line($"World {map}: {pieces.Length} tiles in {shown} areas, {moving} moving pieces");
         }
         string herd = Path.Combine(places, "sagome");
         Directory.CreateDirectory(herd);
@@ -65,6 +65,6 @@ internal static class WorldProbe
             File.WriteAllBytes(Path.Combine(herd, token + ".glb"), GlbWriter.Write(scene, stages: true).Data);
             tokens++;
         }
-        report.Line($"Pedine del mondo: {tokens} su 4 (Flynn, i nemici, quelli della storia, la barca)");
+        report.Line($"World tokens: {tokens} of 4 (Flynn, the enemies, those of the story, the boat)");
     }
 }

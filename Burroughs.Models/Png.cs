@@ -13,7 +13,7 @@ public static class Png
     /// <param name="rgba">Righe dall'alto in basso.</param>
     public static byte[] Encode(byte[] rgba, int width, int height)
     {
-        if (rgba.Length < width * height * 4) throw new ArgumentException("Pixel insufficienti.", nameof(rgba));
+        if (rgba.Length < width * height * 4) throw new ArgumentException("Not enough pixels.", nameof(rgba));
         using var body = new MemoryStream();
         using (var z = new ZLibStream(body, CompressionLevel.Optimal, leaveOpen: true))
             for (int y = 0; y < height; y++)

@@ -168,17 +168,17 @@ public sealed class GlbWriter
         Matrix4x4 Resolve(int i, int depth)
         {
             if (done[i]) return _bind[i];
-            if (depth > n) throw new InvalidDataException("Lo scheletro ha un ciclo.");
+            if (depth > n) throw new InvalidDataException("The skeleton has a cycle.");
             var bone = _model.Skeleton[i];
-            if (bone.ParentIndex >= n) throw new InvalidDataException($"Genitore inesistente per l'osso {i}.");
+            if (bone.ParentIndex >= n) throw new InvalidDataException($"Missing parent for bone {i}.");
             var up = bone.ParentIndex < 0 ? Matrix4x4.Identity : Resolve(bone.ParentIndex, depth + 1);
             _inverseBind[i] = SkeletonPose.Affine(bone.InverseTransform);
             if (!Matrix4x4.Invert(_inverseBind[i], out _bind[i]))
             {
                 _bind[i] = bone.Transform * up;
                 if (!Matrix4x4.Invert(_bind[i], out _inverseBind[i]))
-                    throw new InvalidDataException($"Osso {i} schiacciato a zero.");
-                _notes.Add("posa di riposo ricostruita per alcune ossa");
+                    throw new InvalidDataException($"Bone {i} scaled to zero.");
+                _notes.Add("rest pose rebuilt for some bones");
             }
             done[i] = true;
             return _bind[i];
@@ -189,10 +189,10 @@ public sealed class GlbWriter
     {
         var animation = _scene.SkeletalAnimations[index];
         var pose = new SkeletonPose(_model, animation);
-        if (pose.Matched == 0) { _notes.Add("animazioni che non riguardano questo scheletro, saltate"); return; }
-        if (pose.Unmatched > 0) _notes.Add("alcune tracce non trovano il loro osso");
+        if (pose.Matched == 0) { _notes.Add("animations not meant for this skeleton, skipped"); return; }
+        if (pose.Unmatched > 0) _notes.Add("some tracks do not find their bone");
         if (!float.IsFinite(animation.FramesCount) || animation.FramesCount is < 0 or > 36000)
-            throw new InvalidDataException($"Animazione lunga {animation.FramesCount} fotogrammi.");
+            throw new InvalidDataException($"Animation {animation.FramesCount} frames long.");
 
         // Un campione per fotogramma del gioco: è quanto il 3DS mostra davvero. Un secondo subito prima del fotogramma
         // dopo dice se il valore ci arriva scorrendo o a scatto: gli scatti non vanno ammorbiditi.
@@ -227,7 +227,7 @@ public sealed class GlbWriter
             Channel(bone, "rotation", between, parts.Select(p => Row(p.R)).ToArray(), closing.Select(p => Row(p.R)).ToArray(), Row(r0), mirrored);
             Channel(bone, "scale", between, parts.Select(p => Row(p.S)).ToArray(), closing.Select(p => Row(p.S)).ToArray(), Row(s0), mirrored);
         }
-        if (channels.Count == 0) { _notes.Add("animazioni che lasciano tutto fermo, saltate"); return; }
+        if (channels.Count == 0) { _notes.Add("animations that move nothing, skipped"); return; }
         _animations.Add((JsonNode)new JsonObject
         {
             ["name"] = string.IsNullOrEmpty(animation.Name) ? $"anim_{index}" : animation.Name,
@@ -307,8 +307,8 @@ public sealed class GlbWriter
             if (parts.Count > 0 && !string.IsNullOrEmpty(animation.Name)) animations[animation.Name] = parts;
         }
         if (hidden.Length == 0 && animations.Count == 0) return null;
-        if (hidden.Length > 0) _notes.Add("parti nascoste a riposo");
-        if (animations.Count > 0) _notes.Add("parti che compaiono e scompaiono durante le animazioni");
+        if (hidden.Length > 0) _notes.Add("parts hidden at rest");
+        if (animations.Count > 0) _notes.Add("parts that appear and disappear during animations");
         return new JsonObject { ["fps"] = _fps, ["hidden"] = new JsonArray(hidden), ["animations"] = animations };
     }
 
@@ -326,7 +326,7 @@ public sealed class GlbWriter
             var sub = mesh.SubMeshes[s];
             var triangles = Triangulate(sub);
             if (triangles.Count == 0) continue;
-            if (triangles.Max() >= all.Length) throw new InvalidDataException("Un triangolo punta a un vertice che non c'è.");
+            if (triangles.Max() >= all.Length) throw new InvalidDataException("A triangle points to a missing vertex.");
 
             var material = mesh.MaterialIndex < _model.Materials.Count ? _model.Materials[mesh.MaterialIndex] : null;
             if (material?.MaterialParams.FaceCulling == PICAFaceCulling.FrontFace)
@@ -380,7 +380,7 @@ public sealed class GlbWriter
                 {
                     float total = 0;
                     for (int k = 0; k < 4; k++) total += MathF.Max(0, x.Weights[k]);
-                    if (total <= 0) { joints[v * 4] = (ushort)Palette(sub, x.Indices[0]); weights[v * 4] = 1; _notes.Add("vertici senza peso, attaccati al primo osso"); }
+                    if (total <= 0) { joints[v * 4] = (ushort)Palette(sub, x.Indices[0]); weights[v * 4] = 1; _notes.Add("vertices without weight, attached to the first bone"); }
                     else
                         for (int k = 0; k < 4; k++)
                         {
@@ -445,7 +445,7 @@ public sealed class GlbWriter
     private int Palette(H3DSubMesh sub, int index)
     {
         if ((uint)index >= sub.BoneIndicesCount || sub.BoneIndices[index] >= _bind.Length)
-            throw new InvalidDataException("Un vertice punta a un osso che non c'è.");
+            throw new InvalidDataException("A vertex points to a missing bone.");
         return sub.BoneIndices[index];
     }
 
@@ -479,10 +479,10 @@ public sealed class GlbWriter
 
     private static List<ushort> Triangulate(H3DSubMesh sub)
     {
-        var from = sub.Indices ?? throw new InvalidDataException("Parte di modello senza triangoli.");
+        var from = sub.Indices ?? throw new InvalidDataException("Model part without triangles.");
         if (sub.PrimitiveMode == PICAPrimitiveMode.Triangles) return from.Take(from.Length - from.Length % 3).ToList();
         if (sub.PrimitiveMode is not (PICAPrimitiveMode.TriangleStrip or PICAPrimitiveMode.TriangleFan))
-            throw new NotSupportedException("Geometria generata da uno shader.");
+            throw new NotSupportedException("Geometry generated by a shader.");
         var to = new List<ushort>();
         for (int i = 2; i < from.Length; i++)
         {
@@ -515,7 +515,7 @@ public sealed class GlbWriter
         int set = (int)material.MaterialParams.TextureSources[coordinate];
         if (set is < 0 or > 2 || coord.MappingType != H3DTextureMappingType.UvCoordinateMap)
         {
-            _notes.Add("texture proiettate (riflessi), messe con le coordinate normali");
+            _notes.Add("projected textures (reflections), placed with plain coordinates");
             return (0, Matrix4x4.Identity);
         }
         return (set, SkeletonPose.Affine(coord.GetTransform()));
@@ -544,11 +544,11 @@ public sealed class GlbWriter
             pbr["baseColorTexture"] = new JsonObject { ["index"] = _textures.Count };
             _textures.Add((JsonNode)new JsonObject { ["sampler"] = _samplers.Count - 1, ["source"] = image.Image });
             if (!_stages && Enumerable.Range(0, 3).Count(i => material.EnabledTextures[i]) > 1)
-                _notes.Add("materiali con più texture: c'è solo la prima");
+                _notes.Add("materials with several textures: only the first is there");
         }
-        else _notes.Add("materiali senza texture nel file");
+        else _notes.Add("materials without a texture in the file");
         pbr["baseColorFactor"] = Array(Linear(tint.Color.X), Linear(tint.Color.Y), Linear(tint.Color.Z), tint.Color.W);
-        if (!tint.Certain) _notes.Add("materiali dal colore calcolato o animato, lasciati bianchi");
+        if (!tint.Certain) _notes.Add("materials with a computed or animated color, left white");
 
         if (p.AlphaTest.Enabled && p.AlphaTest.Function is PICATestFunc.Greater or PICATestFunc.Gequal && alpha)
         {
@@ -600,7 +600,7 @@ public sealed class GlbWriter
         if (!p.FragmentFlags.HasFlag(H3DFragmentFlags.IsLUTDist0Enabled)) return null;
         var curve = _scene.LUTs.FirstOrDefault(l => l.Name == p.LUTDist0TableName)?.Samplers.FirstOrDefault(s => s.Name == p.LUTDist0SamplerName);
         curve ??= _scene.LUTs.SelectMany(l => l.Samplers).FirstOrDefault(s => s.Name == p.LUTDist0SamplerName || s.Name == p.LUTDist0TableName);
-        if (curve == null) _notes.Add("curva del riflesso mancante");
+        if (curve == null) _notes.Add("missing reflection curve");
         return curve?.Table;
     }
 
@@ -674,7 +674,7 @@ public sealed class GlbWriter
                     or H3DTargetType.MaterialTexCoord1Rot or H3DTargetType.MaterialTexCoord2Rot
                     or H3DTargetType.MaterialTexCoord0Scale or H3DTargetType.MaterialTexCoord1Scale or H3DTargetType.MaterialTexCoord2Scale
                     or H3DTargetType.MaterialMapper0Texture or H3DTargetType.MaterialMapper1Texture or H3DTargetType.MaterialMapper2Texture)))
-                _notes.Add("animazioni di materiali che nessuno esegue ancora: " + string.Join(", ", group.Select(e => e.TargetType).Distinct().Where(t => t is not (H3DTargetType.MaterialDiffuse
+                _notes.Add("material animations nothing plays yet: " + string.Join(", ", group.Select(e => e.TargetType).Distinct().Where(t => t is not (H3DTargetType.MaterialDiffuse
                     or >= H3DTargetType.MaterialTexCoord0Scale and <= H3DTargetType.MaterialTexCoord2Trans or H3DTargetType.MaterialMapper0Texture or H3DTargetType.MaterialMapper1Texture or H3DTargetType.MaterialMapper2Texture))));
             if (moves.Count > 0) tracks[material.Name] = moves;
         }
@@ -796,7 +796,7 @@ public sealed class GlbWriter
 
     private int Accessor(float[] values, string type, int width, bool bounds = false)
     {
-        if (values.Any(v => !float.IsFinite(v))) throw new InvalidDataException("Numeri non validi nel modello.");
+        if (values.Any(v => !float.IsFinite(v))) throw new InvalidDataException("Invalid numbers in the model.");
         var bytes = new byte[values.Length * 4];
         for (int i = 0; i < values.Length; i++) BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * 4), values[i]);
         var accessor = new JsonObject

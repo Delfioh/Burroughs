@@ -49,7 +49,7 @@ public static class Dialogue
 {
     public static Dictionary<int, DialoguePage[]> Parse(ReadOnlySpan<byte> d, Func<int, int, string>? fill = null)
     {
-        if (d.Length < 0x20 || !d[4..].StartsWith("MSG2"u8)) throw new InvalidDataException("Non è un file di testi.");
+        if (d.Length < 0x20 || !d[4..].StartsWith("MSG2"u8)) throw new InvalidDataException("Not a text file.");
         var all = new Dictionary<int, DialoguePage[]>();
         foreach (var (id, from, size) in MessageFile.Rows(d)) all[id] = Pages(d.Slice(from, size), fill);
         return all;
@@ -88,7 +88,7 @@ public static class Dialogue
                     i = end + 2;
                     continue;
                 }
-                if (i + arguments * 2 > b.Length) throw new InvalidDataException("Un codice del testo è troncato.");
+                if (i + arguments * 2 > b.Length) throw new InvalidDataException("A control code of the text is truncated.");
                 if (code == 1) text.Append('\n');
                 else if (code == 2) Close();
                 else if (code == 0x13) (manner, voice) = (U16(b, i), U16(b, i + 4) | U16(b, i + 6) << 16); // 0x002B3934: due numeri da quattro byte

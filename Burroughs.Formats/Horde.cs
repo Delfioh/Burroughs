@@ -42,18 +42,18 @@ public static class Horde
 
     public static HordeFigure[] Parse(ReadOnlySpan<byte> file, float depth = 0)
     {
-        if (file.Length < 16) throw new InvalidDataException("Troppo corto per una schiera.");
+        if (file.Length < 16) throw new InvalidDataException("Too short for a horde.");
         int version = 0;
         foreach (byte c in file.Slice(4, 4))
         {
-            if (c is < (byte)'0' or > (byte)'9') throw new InvalidDataException("Versione della schiera illeggibile.");
+            if (c is < (byte)'0' or > (byte)'9') throw new InvalidDataException("Unreadable horde version.");
             version = version * 10 + c - '0';
         }
-        if (file[10] != 1) throw new InvalidDataException($"Schiera di tipo {file[10]}, atteso 1.");
+        if (file[10] != 1) throw new InvalidDataException($"Horde of type {file[10]}, expected 1.");
         // in testa ci sono i numeri con cui l'ha composta chi disegnava: le figure sono già tutte scritte dopo
         int head = (version >= 1300 ? 0xF0 : 0xD8) + (version >= 1100 ? 4 : 0);
         int at = BinaryPrimitives.ReadUInt16LittleEndian(file[8..]), size = BinaryPrimitives.ReadInt32LittleEndian(file[12..]);
-        if (at < 16 || size < head || at + (long)size > file.Length) throw new InvalidDataException("Schiera troncata.");
+        if (at < 16 || size < head || at + (long)size > file.Length) throw new InvalidDataException("Truncated horde.");
         var all = new HordeFigure[(size - head) / FigureSize];
         for (int i = 0; i < all.Length; i++)
         {

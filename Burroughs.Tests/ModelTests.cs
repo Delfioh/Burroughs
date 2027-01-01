@@ -268,7 +268,7 @@ public class ModelTests
         // Black with everything on: it is not a black material, it is a color that cannot be computed here.
         p.Constant0Color = new SPICA.Math3D.RGBA(0, 0, 0, 255);
         var unsure = GlbWriter.Write(scene);
-        Assert.Contains(unsure.Notes, n => n.Contains("calcolato o animato"));
+        Assert.Contains(unsure.Notes, n => n.Contains("computed or animated"));
     }
 
     /// <summary>Without opacity a vertex is solid; with opacity at zero it is really transparent.</summary>

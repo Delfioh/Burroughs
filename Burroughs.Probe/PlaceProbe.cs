@@ -56,7 +56,7 @@ internal static class PlaceProbe
         Roam(report, files, root, places);
         Signs(report, files, places);
         Mazes(report, files, root, places);
-        report.Line($"Luoghi: {made} zone di {here.Select(f => f.Name[..8]).Distinct().Count()} mappe, {shots} riprese, senza luci proprie {dark}; collisioni e tabelle copiate {walls}; filtri {filters}");
+        report.Line($"Places: {made} areas of {here.Select(f => f.Name[..8]).Distinct().Count()} maps, {shots} camera shots, without lights of their own {dark}; collisions and tables copied {walls}; filters {filters}");
     }
 
     /// <summary>Il protagonista: lo scheletro con le sue animazioni, tutti i vestiti, e quali vanno con quali.</summary>
@@ -75,7 +75,7 @@ internal static class PlaceProbe
         if (files.FirstOrDefault(f => f.Name.Equals("item/ItemTable.tbb", StringComparison.OrdinalIgnoreCase)).Full is { } items) File.Copy(items, Path.Combine(places, "ItemTable.tbb"), true);
         var fits = TableProbe.Executable(root) is { } code ? Outfit.Read(File.ReadAllBytes(code)) : null;
         if (fits != null) using (var file = new StreamWriter(Path.Combine(places, "vesti.txt"))) fits.Save(file);
-        report.Line($"Protagonista: {made} pezzi su {pieces.Length}; quali vanno con quali: {(fits == null ? "non trovato" : "letto nel programma")}");
+        report.Line($"Hero: {made} pieces of {pieces.Length}; which go with which: {(fits == null ? "not found" : "read in the program")}");
     }
 
     /// <summary>I nemici che si vedono in giro: le sagome, chi porta quale, dove nascono e con che regole.</summary>
@@ -98,8 +98,8 @@ internal static class PlaceProbe
         using (var file = new StreamWriter(Path.Combine(places, "zone.txt"))) ZoneName.Save(names, file);
         if (TableProbe.Executable(root) is { } whole && DomainNames.Read(File.ReadAllBytes(whole)) is { } domains)
             using (var file = new StreamWriter(Path.Combine(places, "dominii.txt"))) domains.Save(file);
-        report.Line($"Nomi delle zone: {names.Count}, letti nel programma");
-        report.Line($"Nemici sulla mappa: {made} sagome; chi porta quale: {(kinds == null ? "non trovato" : $"{kinds.All.Count} tipi, letti nel programma")}");
+        report.Line($"Area names: {names.Count}, read in the program");
+        report.Line($"Enemies on the map: {made} shapes; who uses which: {(kinds == null ? "not found" : $"{kinds.All.Count} types, read in the program")}");
     }
 
     /// <summary>Ciò che il gioco mette sopra la mappa: il bollo di chi ti ha visto, i segni delle porte, i cubi del colpo di spada.</summary>
@@ -119,7 +119,7 @@ internal static class PlaceProbe
         // La scheda che il Guanto apre la prima volta in un posto: map/mNNN/mNNN_fast.bam, e per chi non ne ha una m099_fast.
         foreach (var f in files.Where(f => f.Name.StartsWith("map/m", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith("_fast.bam", StringComparison.OrdinalIgnoreCase)))
             if (Convert(f.Full, null, Path.Combine(signs, Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb"))) models++;
-        report.Line($"Segni sulla mappa: {icons} icone, {models} modelli");
+        report.Line($"Map signs: {icons} icons, {models} models");
         string chests = Path.Combine(places, "tesori");
         Directory.CreateDirectory(chests);
         int things = 0;
@@ -127,7 +127,7 @@ internal static class PlaceProbe
             if (Convert(f.Full, null, Path.Combine(chests, Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb"))) things++;
         foreach (string table in new[] { "map/all/ms_takara_Table.tbb", "map/all/TakaraTable.tbb", "map/all/ms_k_enemy_Table.tbb", "map/all/ms_kekai_Table.tbb", "map/all/ms_search_Table.tbb", "map/all/SearchPointTable.tbb", "map/all/MapObjTable.tbb" })
             if (files.FirstOrDefault(f => f.Name.Equals(table, StringComparison.OrdinalIgnoreCase)).Full is { } from) File.Copy(from, Path.Combine(places, Path.GetFileName(table)), true);
-        report.Line($"Tesori: {things} modelli");
+        report.Line($"Treasures: {things} models");
         string crowd = Path.Combine(places, "personaggi");
         Directory.CreateDirectory(crowd);
         int people = 0;
@@ -139,7 +139,7 @@ internal static class PlaceProbe
         }
         if (files.FirstOrDefault(f => f.Name.Equals("map/all/MapNaviTable.tbb", StringComparison.OrdinalIgnoreCase)).Full is { } navi) File.Copy(navi, Path.Combine(places, "MapNaviTable.tbb"), true);
         if (files.FirstOrDefault(f => f.Name.Equals("map/all/MapNpcTable.tbb", StringComparison.OrdinalIgnoreCase)).Full is { } where) File.Copy(where, Path.Combine(places, "MapNpcTable.tbb"), true);
-        report.Line($"Personaggi in piedi sulle mappe: {people} modelli");
+        report.Line($"Characters standing on the maps: {people} models");
     }
 
     /// <summary>I Dominii: le piante dal programma, e i pezzi di corridoio con cui si montano.</summary>
@@ -160,7 +160,7 @@ internal static class PlaceProbe
         things += files.Where(f => f.Name.StartsWith("map/m", StringComparison.OrdinalIgnoreCase) && f.Name.Contains("_blk", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase))
             .Count(f => Convert(f.Full, null, Path.Combine(places, "oggetti", Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb")));
         Plumes(report, files, places);
-        report.Line($"Dominii: {all.Count} piante, {pieces} pezzi di corridoio; oggetti delle mappe: {things}");
+        report.Line($"Domains: {all.Count} floor plans, {pieces} corridor pieces; map objects: {things}");
     }
 
     /// <summary>Vapore, nebbia e insetti posati sulle mappe: i file che la tabella nomina, e le immagini che vogliono (0x002FC16C).</summary>
@@ -174,13 +174,13 @@ internal static class PlaceProbe
         int sheets = 0;
         foreach (string name in spots.Select(s => s.Name).Distinct())
         {
-            if (Of($"effect_editor/{name}.EPL") is not { } file || PlumeSheet.Read(File.ReadAllBytes(file)) is not { } sheet) { report.Line($"Effetto {name}: non letto"); continue; }
+            if (Of($"effect_editor/{name}.EPL") is not { } file || PlumeSheet.Read(File.ReadAllBytes(file)) is not { } sheet) { report.Line($"Effect {name}: not read"); continue; }
             File.Copy(file, Path.Combine(folder, name + ".epl"), true);
             sheets++;
             string picture = $"be_{sheet.Picture + 1:0000}";
             if (Of($"effect/tex/{picture}.stex") is { } image) File.WriteAllBytes(Path.Combine(folder, picture + ".png"), StexImage.Parse(File.ReadAllBytes(image)).ToPng());
         }
-        report.Line($"Effetti posati sulle mappe: {spots.Length} posti, {sheets} effetti");
+        report.Line($"Effects placed on the maps: {spots.Length} spots, {sheets} effects");
     }
 
     private static bool Convert(string from, string? lit, string to)

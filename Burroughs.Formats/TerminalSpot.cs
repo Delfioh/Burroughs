@@ -59,7 +59,7 @@ public sealed record TerminalSpot(int Number, int Map, int Part, int Spot, int W
         {
             if (line.Length == 0) continue;
             var c = line.Split(';', 8);
-            if (c.Length != 8) throw new FormatException($"Terminali: riga incompleta, \"{line}\".");
+            if (c.Length != 8) throw new FormatException($"Terminals: incomplete row, \"{line}\".");
             var n = c.Take(7).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             all.Add(new(n[0], n[1], n[2], n[3], n[4], n[5] != 0, c[7], n[6]));
         }

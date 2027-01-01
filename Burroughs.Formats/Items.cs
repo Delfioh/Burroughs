@@ -41,7 +41,7 @@ public sealed record Item(int Id, string Name, int Skill, int Hp, int Mp, int Hp
 
     public static Item Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0x7C) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un oggetto.");
+        if (r.Length < 0x7C) throw new ArgumentException($"Row of {r.Length} bytes: too short for an item.");
         return new Item(id, GameTables.Text(r[..32]), GameTables.U16(r, 0x62), GameTables.U16(r, 0x64), GameTables.U16(r, 0x66), r[0x68], r[0x69], Cure.Mask(r[0x6A] & 0x7F),
             (r[0x6A] & 0x80) != 0, r[0x6D] is 2 or 3, (r[0x6E] & 1) != 0, r[0x71], GameTables.U16(r, 0x78) | GameTables.U16(r, 0x7A) << 16) { Trade = r[0x6E] >> 4, Shelf = r[0x6F], Afield = r[0x6D] is 1 or 3, Study = GameTables.U16(r, 0x74), Points = GameTables.U16(r, 0x76), Incense = (r[0x6E] & 2) == 0 ? -1 : GameTables.U16(r, 0x60) switch { 31 => 0, 32 => 2, 33 => 1, 34 => 3, 35 => 4, _ => -1 } };
     }
@@ -73,7 +73,7 @@ public sealed record Gear(int Id, string Name, GearKind Kind, int[] Stats, int H
 
     public static Gear Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0xA8) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un equipaggiamento.");
+        if (r.Length < 0xA8) throw new ArgumentException($"Row of {r.Length} bytes: too short for a piece of equipment.");
         var stats = new int[5];
         for (int i = 0; i < 5; i++) stats[i] = (sbyte)r[0x61 + i];
         var resist = new Resistance[Resistance.Count];

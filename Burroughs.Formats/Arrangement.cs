@@ -75,18 +75,18 @@ public sealed class Arrangement
 
     public static Arrangement Parse(ReadOnlySpan<byte> file)
     {
-        if (file.Length < 16) throw new InvalidDataException("Troppo corto per una disposizione.");
+        if (file.Length < 16) throw new InvalidDataException("Too short for an arrangement.");
         int version = 0;
         foreach (byte c in file.Slice(4, 4))
         {
-            if (c is < (byte)'0' or > (byte)'9') throw new InvalidDataException("Versione della disposizione illeggibile.");
+            if (c is < (byte)'0' or > (byte)'9') throw new InvalidDataException("Unreadable arrangement version.");
             version = version * 10 + c - '0';
         }
         int at = BinaryPrimitives.ReadUInt16LittleEndian(file[8..]);
         int size = BinaryPrimitives.ReadInt32LittleEndian(file[12..]);
-        if (file[10] != 1) throw new InvalidDataException($"Disposizione di tipo {file[10]}, atteso 1.");
+        if (file[10] != 1) throw new InvalidDataException($"Arrangement of type {file[10]}, expected 1.");
         // il gioco toglie sempre i 280 byte della telecamera dal conto, anche quando poi non li legge
-        if (at < 16 || size < CameraSize || at + (long)size > file.Length) throw new InvalidDataException("Disposizione troncata.");
+        if (at < 16 || size < CameraSize || at + (long)size > file.Length) throw new InvalidDataException("Truncated arrangement.");
 
         Vector3 opening = default, shift = default;
         int slides = 0;

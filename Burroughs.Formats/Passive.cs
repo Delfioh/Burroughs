@@ -48,7 +48,7 @@ public sealed record Passive(int Id, int Element, int Effect, int Endure, int Pr
 
     public static Passive Read(ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0x3C) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un'abilità passiva.");
+        if (r.Length < 0x3C) throw new ArgumentException($"Row of {r.Length} bytes: too short for a passive skill.");
         uint bits = (uint)(GameTables.U16(r, 0x38) | GameTables.U16(r, 0x3A) << 16);
         int protects = (bits >> 22 & 1) != 0 ? 1 << 9 : 0; // 0x0022AAAC: il bit 22 è la casella 9, dal 24 in poi quelle da 11
         for (int i = 0; i < 6; i++) if ((bits >> 24 + i & 1) != 0) protects |= 1 << 11 + i;

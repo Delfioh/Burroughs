@@ -16,22 +16,22 @@ internal static class TableProbe
         foreach (var f in files.Where(f => f.Name.EndsWith(".tbb", StringComparison.OrdinalIgnoreCase)))
         {
             try { tables[f.Name] = TbcrFile.Parse(File.ReadAllBytes(f.Full)); }
-            catch (InvalidDataException e) { if (++bad <= 5) report.Line($"  non letta: {f.Name}: {e.Message}"); }
+            catch (InvalidDataException e) { if (++bad <= 5) report.Line($"  not read: {f.Name}: {e.Message}"); }
         }
-        report.Line($"File .tbb letti: {tables.Count}, non letti: {bad}");
+        report.Line($".tbb files read: {tables.Count}, not read: {bad}");
 
-        report.Line("Misure delle righe, lette nel codice e trovate nel file:");
+        report.Line("Row sizes, read in the code and found in the file:");
         int same = 0;
         foreach (var k in GameTables.Known)
         {
-            string found = !tables.TryGetValue(k.File, out var file) ? "file assente"
-                : k.Table >= file.Tables.Count ? $"sottotabella assente (ce ne sono {file.Tables.Count})"
-                : file.Tables[k.Table].RowSize == k.RowSize ? $"uguale, {file.Tables[k.Table].RowCount} righe"
-                : $"DIVERSA: {file.Tables[k.Table].RowSize}, {file.Tables[k.Table].RowCount} righe";
+            string found = !tables.TryGetValue(k.File, out var file) ? "file missing"
+                : k.Table >= file.Tables.Count ? $"subtable missing (there are {file.Tables.Count})"
+                : file.Tables[k.Table].RowSize == k.RowSize ? $"same, {file.Tables[k.Table].RowCount} rows"
+                : $"DIFFERENT: {file.Tables[k.Table].RowSize}, {file.Tables[k.Table].RowCount} rows";
             if (found.StartsWith("uguale")) same++;
-            report.Line($"  {k.File} [{k.Table}] {k.What}, {k.RowSize} byte: {found}");
+            report.Line($"  {k.File} [{k.Table}] {k.What}, {k.RowSize} bytes: {found}");
         }
-        report.Line($"Uguali: {same} su {GameTables.Known.Count}");
+        report.Line($"Same: {same} of {GameTables.Known.Count}");
 
         string folder = Path.Combine(to, "tabelle");
         Directory.CreateDirectory(folder);
@@ -43,7 +43,7 @@ internal static class TableProbe
                 (names, races) = (GameTables.Names(index), GameTables.Races(index));
             string Name(int id) => id < names.Length ? names[id].Name : "";
             var (good, used) = GameTables.Check(demons, (Demon d) => d.Plausible);
-            report.Line($"Demoni con livello, statistiche e resistenze possibili: {good} su {used}");
+            report.Line($"Demons with plausible level, stats and resistances: {good} of {used}");
             Csv(Path.Combine(folder, "demoni.csv"),
                 "id;nome;razza;livello;hp_base;mp_base;hp_per_livello;mp_per_livello;forza;destrezza;magia;agilita;fortuna;" +
                 "fisico;pistola;fuoco;ghiaccio;elettricita;forza_el;luce;buio;abilita",
@@ -54,7 +54,7 @@ internal static class TableProbe
         if (Find(tables, "battle/NKMBaseTable.tbb", 1, 0xA8) is { } enemies)
         {
             var sheets = Rows(enemies).Select(i => EnemySheet.Read(i, enemies.Row(i))).ToArray();
-            report.Line($"Schede dei nemici con valori possibili: {sheets.Count(e => e.Plausible)} su {sheets.Length}");
+            report.Line($"Enemy records with plausible values: {sheets.Count(e => e.Plausible)} of {sheets.Length}");
             Csv(Path.Combine(folder, "nemici.csv"), "id;livello;pv;pm;forza;destrezza;magia;agilita;fortuna;attacco;percento;colpi;precisione;icone",
                 sheets.Select(e => $"{e.Id};{e.Level};{e.Hp};{e.Mp};{string.Join(';', e.Stats)};{e.Strike.Power};{e.Strike.Percent};{e.Strike.MinHits}-{e.Strike.MaxHits};{e.Strike.Accuracy};{e.Icons}"));
         }
@@ -63,32 +63,32 @@ internal static class TableProbe
         if (Find(tables, "battle/SkillData.tbb", 0, 0x31) is { } skills)
         {
             var (good, used) = GameTables.Check(skills, (Skill s) => s.Plausible);
-            report.Line($"Abilità attive con valori possibili: {good} su {used}");
+            report.Line($"Active skills with plausible values: {good} of {used}");
             Csv(Path.Combine(folder, "abilita.csv"), "id;nome_interno;mp;tipo;bersaglio;elemento;potenza;precisione;stato;probabilita_stato",
                 Rows(skills).Select(i => Skill.Read(i + 1, skills.Row(i))).Select(s =>
                     $"{s.Id};{s.Name};{s.MpCost};{s.Kind};{s.Reach};{s.Element};{s.Power};{s.Accuracy};{s.Ailment};{s.AilmentChance}"));
         }
-        report.Line("Valori in tabelle/demoni.csv e tabelle/abilita.csv: si controllano a occhio con il compendio.");
+        report.Line("Values in tabelle/demoni.csv and tabelle/abilita.csv: check them by eye against the compendium.");
     }
 
     /// <summary>Quando arriva il colpo di ogni azione, con quali effetti e quali suoni.</summary>
     private static void FindStaging(Report report, string root, string to)
     {
         string? data = new[] { root, Path.Combine(root, "romfs") }.Select(r => Path.Combine(r, "battle", "Skill2EffectData.bin")).FirstOrDefault(File.Exists);
-        if (data == null || Executable(root) is not { } code || StagingBook.Read(File.ReadAllBytes(code), File.ReadAllBytes(data)) is not { } book) { report.Line("Regia delle azioni: manca battle/Skill2EffectData.bin o il programma, i colpi avranno tutti lo stesso tempo."); return; }
+        if (data == null || Executable(root) is not { } code || StagingBook.Read(File.ReadAllBytes(code), File.ReadAllBytes(data)) is not { } book) { report.Line("Staging of the actions: battle/Skill2EffectData.bin or the program is missing, all hits will have the same timing."); return; }
         using (var file = new StreamWriter(Path.Combine(to, "battaglia", "tabelle", "regia.txt"))) book.Save(file);
-        report.Line($"Regia delle azioni: {book.Count} fra nostre e loro, {book.SoundCount} effetti con i loro suoni");
+        report.Line($"Staging of the actions: {book.Count} between the party's and the enemies', {book.SoundCount} effects with their sounds");
     }
 
     /// <summary>Potenziamenti e difficoltà stanno nel programma, non nelle tabelle.</summary>
     private static void FindNumbers(Report report, string root, string to)
     {
-        if (Executable(root) is not { } code) { report.Line("Numeri della battaglia: manca exefs/code.bin, il visore userà delle stime. Lo scrive smt4-extract <rom> <cartella> --only code"); return; }
-        if (BattleNumbers.Read(File.ReadAllBytes(code)) is not { } numbers) { report.Line("Numeri della battaglia: non dove li cerca il codice USA 1.0."); return; }
+        if (Executable(root) is not { } code) { report.Line("Battle numbers: exefs/code.bin is missing, the viewer will use estimates. Write it with smt4-extract <rom> <folder> --only code"); return; }
+        if (BattleNumbers.Read(File.ReadAllBytes(code)) is not { } numbers) { report.Line("Battle numbers: not where the USA 1.0 code looks for them."); return; }
         string folder = Path.Combine(to, "battaglia", "tabelle");
         Directory.CreateDirectory(folder);
         using (var file = new StreamWriter(Path.Combine(folder, "numeri.txt"))) numbers.Save(file);
-        report.Line("Numeri della battaglia, letti nel programma:");
+        report.Line("Battle numbers, read in the program:");
         using var text = new StringWriter();
         numbers.Save(text);
         foreach (string line in text.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries)) report.Line("  " + line.TrimEnd());

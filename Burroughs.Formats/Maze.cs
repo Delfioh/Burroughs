@@ -272,7 +272,7 @@ public sealed class Maze
             if (line.Split('\t') is not { Length: 15 } w) continue;
             var n = w.Take(13).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             var (shapes, cells) = (Convert.FromHexString(w[13]), Convert.FromHexString(w[14]));
-            if (shapes.Length != 32 || cells.Length != n[1] * n[2]) throw new InvalidDataException($"Dominio {n[0]}: pianta di misura sbagliata.");
+            if (shapes.Length != 32 || cells.Length != n[1] * n[2]) throw new InvalidDataException($"Domain {n[0]}: floor plan of the wrong size.");
             all.Add(new Maze
             {
                 Number = n[0], Width = n[1], Depth = n[2], Start = (n[3], n[4]), Facing = n[5],

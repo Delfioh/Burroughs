@@ -19,7 +19,7 @@ public static class Options
     private static void Set<[MustBeVariant] T>(string name, T value)
     {
         File.SetValue(Part, name, Variant.From(value));
-        if (File.Save(Kept) is not Error.Ok and var error) GD.PrintErr($"Le opzioni non si tengono: {error}");
+        if (File.Save(Kept) is not Error.Ok and var error) GD.PrintErr($"The options cannot be saved: {error}");
     }
 
     /// <summary>La seconda levetta gira la telecamera. Se no lo schema è quello del 3DS: L, R, e tutti e due insieme.</summary>
@@ -55,7 +55,7 @@ public static class Options
     };
     public static string Version => (string)ProjectSettings.GetSetting("application/config/version");
     /// <summary>Cosa è acceso davvero, per chi legge i fotogrammi sul telefono.</summary>
-    public static string Told => $"{Version}, {Pace.Name}, animazioni fluide {(Fluid ? "sì" : "no")}, filtro {(RedrawsModels ? Filters[2] : Redraws ? Filters[1] : Filters[0])}, 3D al {Relief.Now * 100:0}%{(Size > 0 ? "" : " (auto)")}";
+    public static string Told => $"{Version}, {Pace.Name}, smooth animation {(Fluid ? "on" : "off")}, filter {(RedrawsModels ? Filters[2] : Redraws ? Filters[1] : Filters[0])}, 3D al {Relief.Now * 100:0}%{(Size > 0 ? "" : " (auto)")}";
 
     /// <summary>Velocità e verso contano solo se la levetta c'è.</summary>
     public static bool Works(int i) => i switch { 1 => Pace.Smooth, 5 or 6 => Glides, _ => true };

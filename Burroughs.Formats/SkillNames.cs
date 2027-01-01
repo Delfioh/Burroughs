@@ -31,7 +31,7 @@ public static class SkillNames
                     var rows = Collect(code, Enumerable.Range(0, count).Select(i => (long)start + i * (long)stride)
                         .Select(at => at > 0 && at < code.Length && code[at - 1] != 0 ? -1 : at));
                     if (rows.Length < 100) continue;
-                    how = $"{rows.Length} in una tabella a 0x{LoadedAt + start:X8}, righe da {stride} byte{(wide ? ", caratteri doppi" : "")}";
+                    how = $"{rows.Length} in a table at 0x{LoadedAt + start:X8}, rows of {stride} bytes{(wide ? ", double-width characters" : "")}";
                     return rows;
                 }
                 // oppure un elenco di indirizzi
@@ -43,12 +43,12 @@ public static class SkillNames
                     if (list < 0 || At(code, list) is not (>= 0 and var before) || before >= code.Length || !code.AsSpan((int)before).StartsWith(first)) continue;
                     var rows = Collect(code, Enumerable.Range(0, count).Select(i => At(code, list + i * 4)));
                     if (rows.Length < 100) continue;
-                    how = $"{rows.Length} da un elenco di indirizzi a 0x{LoadedAt + list:X8}{(wide ? ", caratteri doppi" : "")}";
+                    how = $"{rows.Length} from a list of addresses at 0x{LoadedAt + list:X8}{(wide ? ", double-width characters" : "")}";
                     return rows;
                 }
             }
         }
-        how = "non trovati";
+        how = "not found";
         return Array.Empty<string>();
     }
 

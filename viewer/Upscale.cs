@@ -33,24 +33,24 @@ public static class Upscale
             ivec2 at = ivec2(floor(spot));
             vec2 in_ = fract(spot), out_ = 1.0 - in_;
             soft *= 0.6;
-            // Prima solo i nove più vicini: in mezzo a una tinta unita, o nel vuoto attorno a una figura, si finisce qui.
+            // First only the nine nearest: inside a flat color, or in the void around a figure, it ends here.
             vec4 a = picked(from, at + ivec2(-1, -1), most), b = picked(from, at + ivec2(0, -1), most), c = picked(from, at + ivec2(1, -1), most);
             vec4 d = picked(from, at + ivec2(-1, 0), most), e = picked(from, at, most), f = picked(from, at + ivec2(1, 0), most);
             vec4 g = picked(from, at + ivec2(-1, 1), most), h = picked(from, at + ivec2(0, 1), most), i = picked(from, at + ivec2(1, 1), most);
             vec4 away = vec4(apart(e, b), apart(e, d), apart(e, f), apart(e, h)), bias = vec4(apart(e, a), apart(e, c), apart(e, g), apart(e, i));
             if (max(max(max(away.x, away.y), max(away.z, away.w)), max(max(bias.x, bias.y), max(bias.z, bias.w))) < 0.004) return texelFetch(from, clamp(at, ivec2(0), most), 0);
-            // Le sfumature: ogni vicino conta quanto è vicino e quanto somiglia, così i colori scorrono e i bordi no.
+            // Gradients: each neighbor counts by how near and how similar it is, so colors flow and edges do not.
             vec2 low = max(0.5 - in_, 0.0), high = max(in_ - 0.5, 0.0), rest = 1.0 - low - high;
             vec4 like = exp(-away * away * 90.0), alike = exp(-bias * bias * 90.0);
             vec4 near = vec4(rest.x * low.y, low.x * rest.y, high.x * rest.y, rest.x * high.y) * like, corner = vec4(low.x * low.y, high.x * low.y, low.x * high.y, high.x * high.y) * alike;
             vec4 now = e * (1.0 - dot(near, vec4(1.0)) - dot(corner, vec4(1.0))) + b * near.x + d * near.y + f * near.z + h * near.w + a * corner.x + c * corner.y + g * corner.z + i * corner.w;
-            // Un bordo in diagonale c'è solo se da una parte e dall'altra qualcosa cambia davvero.
+            // There is a diagonal edge only if something really changes on both sides.
             if (max(max(away.x, away.y), max(away.z, away.w)) > 0.02) {
                 vec4 a1 = picked(from, at + ivec2(-1, -2), most), b1 = picked(from, at + ivec2(0, -2), most), c1 = picked(from, at + ivec2(1, -2), most);
                 vec4 a0 = picked(from, at + ivec2(-2, -1), most), c4 = picked(from, at + ivec2(2, -1), most), d0 = picked(from, at + ivec2(-2, 0), most), f4 = picked(from, at + ivec2(2, 0), most);
                 vec4 g0 = picked(from, at + ivec2(-2, 1), most), i4 = picked(from, at + ivec2(2, 1), most);
                 vec4 g5 = picked(from, at + ivec2(-1, 2), most), h5 = picked(from, at + ivec2(0, 2), most), i5 = picked(from, at + ivec2(1, 2), most);
-                // Un punto dello schermo sta in un quarto solo: basta l'angolo da quella parte, e i due accanto per le linee più piatte.
+                // A screen pixel lies in one quarter only: the corner on that side is enough, plus the two beside it for flatter lines.
                 if (in_.x + in_.y > 0.7) now = bent(now, e, b, c, d, f, g, h, i, f4, i4, h5, i5, in_, soft);
                 if (out_.y + in_.x > 0.7) now = bent(now, e, d, a, h, b, i, f, c, b1, c1, f4, c4, vec2(out_.y, in_.x), soft);
                 if (out_.x + out_.y > 0.7) now = bent(now, e, h, g, f, d, c, b, a, d0, a0, b1, a1, out_, soft);

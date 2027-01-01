@@ -11,11 +11,11 @@ public static class TmxImage
 
     public static byte[] ToPng(ReadOnlySpan<byte> data)
     {
-        if (data.Length < Head || !data[8..].StartsWith("TMX0"u8) || data[0x16] != 0x14) throw new InvalidDataException("Non è una TMX a 4 bit.");
+        if (data.Length < Head || !data[8..].StartsWith("TMX0"u8) || data[0x16] != 0x14) throw new InvalidDataException("Not a 4-bit TMX.");
         int width = BinaryPrimitives.ReadUInt16LittleEndian(data[0x12..]), height = BinaryPrimitives.ReadUInt16LittleEndian(data[0x14..]);
         var palette = data.Slice(Head, Colours * 4);
         var pixels = data[(Head + Colours * 4)..];
-        if (pixels.Length < width * height / 2) throw new InvalidDataException("TMX troncata.");
+        if (pixels.Length < width * height / 2) throw new InvalidDataException("Truncated TMX.");
         var rgba = new byte[width * height * 4];
         for (int i = 0; i < width * height; i++)
         {

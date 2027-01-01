@@ -12,13 +12,13 @@ namespace Burroughs.Probe;
 public static class Program
 {
     private const string Usage = """
-        uso: burroughs-sonda <cartella di smt4-extract> [--uscita <cartella>] [--modello <testo>] [--quanti <n>] [--solo <testo>]
+        usage: Burroughs.Probe <smt4-extract folder> [--uscita <folder>] [--modello <text>] [--quanti <n>] [--ffmpeg <path>] [--solo <text>]
 
-          --uscita    dove scrivere rapporto, CSV e modelli (predefinita: ./uscita)
-          --modello   converte solo i modelli con questo testo nel percorso
-          --quanti    quanti modelli convertire (predefinito: 12)
-          --ffmpeg    dove sta ffmpeg, per convertire i filmati: senza, si saltano
-          --solo      fa una prova sola, quella col testo nel titolo (luoghi, battaglia...)
+          --uscita    where to write report, CSV and models (default: ./uscita)
+          --modello   converts only the models with this text in their path
+          --quanti    how many models to convert (default: 12)
+          --ffmpeg    where ffmpeg is, to convert the movies: without it they are skipped
+          --solo      runs a single check, the one with this text in its title (luoghi, battaglia...)
         """;
 
     public static int Main(string[] args)
@@ -36,26 +36,26 @@ public static class Program
             else if (args[i] == "--ffmpeg" && more) films = args[++i];
             else if (args[i] == "--quanti" && more && int.TryParse(args[i + 1], out int n) && n >= 0) { many = n; i++; }
             else if (from == null && !args[i].StartsWith("--")) from = args[i];
-            else { Console.Error.WriteLine($"Non capisco \"{args[i]}\".\n\n{Usage}"); return 2; }
+            else { Console.Error.WriteLine($"I do not understand \"{args[i]}\".\n\n{Usage}"); return 2; }
         }
         if (from == null) { Console.Error.WriteLine(Usage); return 2; }
 
         string root = Directory.Exists(Path.Combine(from, "romfs")) ? Path.Combine(from, "romfs") : from;
         if (!Directory.Exists(Path.Combine(root, "battle")))
         {
-            Console.Error.WriteLine($"In {root} non trovo la cartella battle.\n" +
-                "Prima serve: smt4-extract <rom> <cartella> --only raw");
+            Console.Error.WriteLine($"No battle folder in {root}.\n" +
+                "First run: smt4-extract <rom> <folder> --only raw");
             return 1;
         }
 
         Directory.CreateDirectory(to);
         var report = new Report();
-        report.Line("Sonda SMT IV, prove per la versione C#");
-        report.Line("Conteggi, nomi di file e, in fondo, l'intestazione di pochi file: niente immagini, testi o suoni del gioco.");
+        report.Line("SMT IV probe, checks for the C# version");
+        report.Line("Counts, file names and, at the end, the header of a few files: no pictures, texts or sounds of the game.");
         var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Select(f => (Full: f, Name: Path.GetRelativePath(root, f).Replace('\\', '/')))
             .OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
-        report.Line($"File nel RomFS: {files.Length}");
+        report.Line($"Files in the RomFS: {files.Length}");
 
         // Una prova che va storta non deve togliere le altre.
         Run("1. TABELLE", () => TableProbe.Run(report, files, root, to));
@@ -77,7 +77,7 @@ public static class Program
 
         string path = Path.Combine(to, single == null ? "rapporto.txt" : "rapporto-parte.txt");
         File.WriteAllText(path, report.ToString(), new UTF8Encoding(true));
-        Console.WriteLine($"\nRapporto: {Path.GetFullPath(path)}");
+        Console.WriteLine($"\nReport: {Path.GetFullPath(path)}");
         return 0;
 
         void Run(string title, Action probe)
@@ -85,7 +85,7 @@ public static class Program
             if (single != null && !title.Contains(single, StringComparison.OrdinalIgnoreCase)) return;
             report.Title(title);
             try { probe(); }
-            catch (Exception e) { report.Line($"PROVA INTERROTTA: {e.GetType().Name}: {e.Message}"); }
+            catch (Exception e) { report.Line($"CHECK INTERRUPTED: {e.GetType().Name}: {e.Message}"); }
         }
     }
 }

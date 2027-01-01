@@ -28,7 +28,7 @@ public sealed class CtrFont
 
     public static CtrFont Parse(ReadOnlySpan<byte> d)
     {
-        if (d.Length < 0x34 || !d.StartsWith("CFNT"u8)) throw new InvalidDataException("Non è un carattere del 3DS.");
+        if (d.Length < 0x34 || !d.StartsWith("CFNT"u8)) throw new InvalidDataException("Not a 3DS font.");
         int at = U16(d, 6), line = 0, defaultAdvance = 0;
         int cellWidth = 0, cellHeight = 0, columns = 0, rows = 0, width = 0, height = 0;
         var sheets = new List<byte[]>();
@@ -38,7 +38,7 @@ public sealed class CtrFont
         {
             var tag = d.Slice(at, 4);
             int size = I32(d, at + 4);
-            if (size < 8 || at + (long)size > d.Length) throw new InvalidDataException("Carattere troncato.");
+            if (size < 8 || at + (long)size > d.Length) throw new InvalidDataException("Truncated font.");
             var b = d.Slice(at, size);
             if (tag.SequenceEqual("FINF"u8)) { line = b[9]; defaultAdvance = b[0x0E]; }
             else if (tag.SequenceEqual("TGLP"u8))
@@ -46,11 +46,11 @@ public sealed class CtrFont
                 (cellWidth, cellHeight) = (b[8], b[9]);
                 int sheetSize = I32(b, 0x0C), count = U16(b, 0x10), format = U16(b, 0x12) & 0x7FFF, start = I32(b, 0x1C);
                 (columns, rows, width, height) = (U16(b, 0x14), U16(b, 0x16), U16(b, 0x18), U16(b, 0x1A));
-                if (format != A8 || width * height != sheetSize || width % 8 != 0 || height % 8 != 0) throw new InvalidDataException($"Fogli di tipo {format} da {width}x{height}: non previsti.");
+                if (format != A8 || width * height != sheetSize || width % 8 != 0 || height % 8 != 0) throw new InvalidDataException($"Sheets of type {format}, {width}x{height}: not supported.");
                 for (int i = 0; i < count; i++)
                 {
                     long from = start + (long)i * sheetSize;
-                    if (start < 0 || from + sheetSize > d.Length) throw new InvalidDataException("Mancano dei fogli.");
+                    if (start < 0 || from + sheetSize > d.Length) throw new InvalidDataException("Some sheets are missing.");
                     sheets.Add(Untile(d.Slice((int)from, sheetSize), width, height));
                 }
             }
@@ -69,7 +69,7 @@ public sealed class CtrFont
             }
             at += size;
         }
-        if (sheets.Count == 0 || columns * rows == 0) throw new InvalidDataException("Il carattere non ha fogli.");
+        if (sheets.Count == 0 || columns * rows == 0) throw new InvalidDataException("The font has no sheets.");
         var glyphs = new Dictionary<int, Glyph>();
         foreach (var (code, index) in codes)
         {

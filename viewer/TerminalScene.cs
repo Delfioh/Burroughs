@@ -38,7 +38,7 @@ public partial class TerminalScene : Node3D
     /// <summary>Ci si va, se la sonda l'ha preparato.</summary>
     public static bool Open(Node from, int number)
     {
-        if (!File.Exists(Path.Combine(Folder, "terminali.txt"))) { GD.PrintErr("Mancano i terminali: serve la sonda con --solo terminali."); return false; }
+        if (!File.Exists(Path.Combine(Folder, "terminali.txt"))) { GD.PrintErr("The terminals are missing: run the probe with --solo terminali."); return false; }
         Story.Terminal = number;
         from.GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, "res://Terminal.tscn");
         return true;
@@ -71,7 +71,7 @@ public partial class TerminalScene : Node3D
         }
         catch (Exception e) when (e is IOException or InvalidDataException or FormatException or IndexOutOfRangeException)
         {
-            GD.PrintErr($"Non trovo il terminale: {e.Message}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract> --solo terminali");
+            GD.PrintErr($"Terminal not found: {e.Message}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder> --solo terminali");
             SetProcess(false);
             return;
         }
@@ -92,7 +92,7 @@ public partial class TerminalScene : Node3D
     private void Stand()
     {
         string places = Where.Part("luoghi"), lights = Path.Combine(Folder, "luci.json");
-        if (!File.Exists(lights) || !File.Exists(Path.Combine(places, "vesti.txt"))) { GD.PrintErr("Nel terminale manca Flynn: va rifatta la sonda con --solo terminali."); return; }
+        if (!File.Exists(lights) || !File.Exists(Path.Combine(places, "vesti.txt"))) { GD.PrintErr("Flynn is missing in the terminal: run the probe again with --solo terminali."); return; }
         AddChild(_flynn = Hero.Bare(places));
         var bones = GlbScene.Skeletons(_flynn).First();
         foreach (string piece in Hero.Pieces(places, Party.Hero?.Worn.Select(g => g.Id).ToArray() ?? Hero.Uniform)) Hero.Put(places, piece, bones);

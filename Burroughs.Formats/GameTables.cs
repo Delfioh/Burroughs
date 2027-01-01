@@ -16,23 +16,23 @@ public static class GameTables
 {
     public static readonly IReadOnlyList<KnownTable> Known = new KnownTable[]
     {
-        new("battle/NKMBaseTable.tbb", 0, 148, "demoni"),
-        new("battle/NKMBaseTable.tbb", 1, 168, "demoni, gruppo 1"),
-        new("battle/SkillData.tbb", 0, 104, "abilità attive"),
-        new("battle/SkillData.tbb", 1, 60, "abilità passive"),
-        new("unite/UniteTable.tbb", 1, 4, "fusioni, gruppo 1"),
-        new("unite/UniteTable.tbb", 2, 4, "fusioni per razza"),
-        new("unite/UniteTable.tbb", 4, 28, "fusioni speciali"),
-        new("unite/InheritTable.tbb", 1, 4, "eredità"),
-        new("item/ItemTable.tbb", 0, 88, "oggetti"),
-        new("item/ItemTable.tbb", 1, 128, "consumabili"),
-        new("item/ItemTable.tbb", 2, 168, "equipaggiamento"),
-        new("item/ItemTable.tbb", 3, 60, "oggetti, gruppo 3"),
-        new("item/ItemTable.tbb", 4, 48, "oggetti, gruppo 4"),
-        new("item/ItemTable.tbb", 5, 44, "oggetti, gruppo 5"),
-        new("item/GauntletAppTable.tbb", 0, 64, "app del Gauntlet"),
-        new("battle/DevilDNA.tbb", 0, 116, "DNA, gruppo 0"),
-        new("battle/DevilDNA.tbb", 1, 96, "DNA, gruppo 1"),
+        new("battle/NKMBaseTable.tbb", 0, 148, "demons"),
+        new("battle/NKMBaseTable.tbb", 1, 168, "demons, group 1"),
+        new("battle/SkillData.tbb", 0, 104, "active skills"),
+        new("battle/SkillData.tbb", 1, 60, "passive skills"),
+        new("unite/UniteTable.tbb", 1, 4, "fusions, group 1"),
+        new("unite/UniteTable.tbb", 2, 4, "fusions by race"),
+        new("unite/UniteTable.tbb", 4, 28, "special fusions"),
+        new("unite/InheritTable.tbb", 1, 4, "inheritance"),
+        new("item/ItemTable.tbb", 0, 88, "items"),
+        new("item/ItemTable.tbb", 1, 128, "consumables"),
+        new("item/ItemTable.tbb", 2, 168, "equipment"),
+        new("item/ItemTable.tbb", 3, 60, "items, group 3"),
+        new("item/ItemTable.tbb", 4, 48, "items, group 4"),
+        new("item/ItemTable.tbb", 5, 44, "items, group 5"),
+        new("item/GauntletAppTable.tbb", 0, 64, "Gauntlet apps"),
+        new("battle/DevilDNA.tbb", 0, 116, "DNA, group 0"),
+        new("battle/DevilDNA.tbb", 1, 96, "DNA, group 1"),
     };
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed record Formation(int Id, int[] Demons)
 {
     public static Formation Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 24) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un gruppo.");
+        if (r.Length < 24) throw new ArgumentException($"Row of {r.Length} bytes: too short for a group.");
         var demons = new List<int>();
         for (int i = 0; i < 6; i++) if (GameTables.U16(r, 12 + i * 2) is var d and not 0) demons.Add(d);
         return new Formation(id, demons.ToArray()) { Relief = r.Length >= 0x1C ? GameTables.U16(r, 0x18) : 0, Next = r.Length >= 0x1C ? GameTables.U16(r, 0x1A) : 0 };
@@ -232,7 +232,7 @@ public sealed record Formation(int Id, int[] Demons)
 
     public static Formation ReadEvent(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 32) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un incontro.");
+        if (r.Length < 32) throw new ArgumentException($"Row of {r.Length} bytes: too short for an encounter.");
         var demons = new List<int>();
         for (int i = 0; i < 6; i++) if (GameTables.U16(r, 20 + i * 2) is var d and not 0) demons.Add(d);
         return new Formation(id, demons.ToArray()) 
@@ -303,7 +303,7 @@ public sealed record Demon(int Id, int Race, int Level, int Hp, int Mp, int HpPe
 
     public static Demon Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < MinRow) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un demone.");
+        if (r.Length < MinRow) throw new ArgumentException($"Row of {r.Length} bytes: too short for a demon.");
         var stats = new int[5];
         for (int i = 0; i < 5; i++) stats[i] = GameTables.U16(r, 0x1A + i * 2);
         var skills = new int[8];
@@ -418,7 +418,7 @@ public sealed record EnemySheet(int Id, int Level, int Hp, int Mp, int[] Stats, 
     public int Doomed { get; init; }
     public static EnemySheet Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0x48) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un nemico.");
+        if (r.Length < 0x48) throw new ArgumentException($"Row of {r.Length} bytes: too short for an enemy.");
         var stats = new int[5];
         for (int i = 0; i < 5; i++) stats[i] = GameTables.U16(r, 0x0C + i * 2);
         var resist = new Resistance[Resistance.Count];
@@ -476,7 +476,7 @@ public sealed record Skill(int Id, string Name, int MpCost, int Kind, Reach Reac
 {
     public static Skill Read(int id, ReadOnlySpan<byte> r)
     {
-        if (r.Length < 0x31) throw new ArgumentException($"Riga da {r.Length} byte: troppo corta per un'abilità.");
+        if (r.Length < 0x31) throw new ArgumentException($"Row of {r.Length} bytes: too short for a skill.");
         int bits = GameTables.U16(r, 0x28) | GameTables.U16(r, 0x2A) << 16;
         var reach = ReachOf(bits >> 5 & 15);
         var skill = new Skill(id, GameTables.Text(r[..32]), r[0x22], r[0x23], reach, bits >> 12 & 31, GameTables.U16(r, 0x2C), r[0x2E], r[0x2F], r[0x30])

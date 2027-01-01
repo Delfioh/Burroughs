@@ -82,7 +82,7 @@ public sealed record BattleNumbers(float[] Power, float[] Agility, Difficulty[] 
             else if (words[0] == "agilita") agility = v;
             else if (words[0] == "difficolta" && v.Length is 6 or 7) levels.Add(new Difficulty(v[0], v[1], v[2], v[3], v[4], v[5], v.Length > 6 ? v[6] : 1)); // sei: i file scritti prima
         }
-        if (power.Length != 7 || agility.Length != 7 || levels.Count == 0) throw new InvalidDataException("numeri della battaglia incompleti.");
+        if (power.Length != 7 || agility.Length != 7 || levels.Count == 0) throw new InvalidDataException("incomplete battle numbers.");
         return new BattleNumbers(power, agility, levels.ToArray(), false);
     }
 }

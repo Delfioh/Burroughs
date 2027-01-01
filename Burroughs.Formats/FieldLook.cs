@@ -103,7 +103,7 @@ public sealed record FieldLook(int Filter, int FilterBlend, float FilterShown, i
     public static FieldLook Of(ReadOnlySpan<byte> table, int zone, int? instead = null)
     {
         int row = instead ?? BinaryPrimitives.ReadInt32LittleEndian(table[(ZonesAt + zone * 8 + 4)..]);
-        if (row is < 0 or >= Rows) throw new ArgumentOutOfRangeException(nameof(zone), $"La zona {zone} chiede la riga {row}.");
+        if (row is < 0 or >= Rows) throw new ArgumentOutOfRangeException(nameof(zone), $"Area {zone} asks for row {row}.");
         return Read(table.Slice(row * RowSize, RowSize));
     }
 

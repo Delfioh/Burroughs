@@ -36,29 +36,29 @@ internal static class ScriptProbe
             if (script.EmbeddedMessageBytes > 0) messages++;
         }
 
-        report.Line($"Script .bf letti: {all.Scripts}, non letti: {errors.Values.Sum(e => e.Count)}");
+        report.Line($".bf scripts read: {all.Scripts}, not read: {errors.Values.Sum(e => e.Count)}");
         foreach (var (message, e) in errors.OrderByDescending(e => e.Value.Count).Take(8))
-            report.Line($"  {e.Count} volte: {message} (primo: {e.First})");
+            report.Line($"  {e.Count} times: {message} (first: {e.First})");
         if (all.Scripts == 0) return;
-        report.Line($"Procedure: {all.Procedures}, istruzioni: {all.Instructions}");
-        report.Line($"Etichette per misura: {string.Join(", ", labels.Select(l => $"{l.Key} byte in {l.Value}"))}; " +
-            $"big endian: {big}; con testi incorporati: {messages}");
-        report.Line($"Comandi nativi usati davvero: {all.Calls.Count} (il gioco ne registra {ScriptCensus.NativeCommands})");
+        report.Line($"Procedures: {all.Procedures}, instructions: {all.Instructions}");
+        report.Line($"Labels by size: {string.Join(", ", labels.Select(l => $"{l.Key} bytes in {l.Value}"))}; " +
+            $"big endian: {big}; with texts inside: {messages}");
+        report.Line($"Native commands really used: {all.Calls.Count} (the game registers {ScriptCensus.NativeCommands})");
         foreach (var (name, c) in groups)
         {
             var steps = c.Path();
             int At(int percent) => steps.First(p => p.Scripts * 100L >= c.Scripts * (long)percent).Commands;
-            report.Line($"  {name}: {c.Scripts} script, {c.Calls.Count} comandi diversi (metà degli script con {At(50)}, il 90% con {At(90)})");
+            report.Line($"  {name}: {c.Scripts} scripts, {c.Calls.Count} different commands (half of the scripts with {At(50)}, 90% with {At(90)})");
         }
 
-        report.Line("Quanti comandi servono perché gli script girino per intero:");
+        report.Line("How many commands are needed for the scripts to run whole:");
         var path = all.Path();
         foreach (int percent in new[] { 10, 25, 50, 75, 90, 100 })
         {
             var step = path.First(p => p.Scripts * 100L >= all.Scripts * (long)percent);
-            report.Line($"  {percent}% degli script: {step.Commands} comandi");
+            report.Line($"  {percent}% of the scripts: {step.Commands} commands");
         }
-        report.Line("I 60 comandi usati da più script (numero: script, chiamate):");
+        report.Line("The 60 commands used by most scripts (number: scripts, calls):");
         foreach (var row in all.ByUse().Take(60).Chunk(6))
             report.Line("  " + string.Join("  ", row.Select(c => $"{c.Command:X3}: {c.Scripts}, {c.Calls}")));
 

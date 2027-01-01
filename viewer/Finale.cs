@@ -36,7 +36,7 @@ public partial class Finale : Node3D
     {
         GD.Print("la storia è finita");
         bool ready = File.Exists(Path.Combine(Folder, "clearSave.bf")) && File.Exists(Path.Combine(Folder, "credit", "staff001.png"));
-        if (!ready) { GD.PrintErr("Mancano i titoli di coda: serve la sonda con --solo interfaccia."); Story.Leave(); }
+        if (!ready) { GD.PrintErr("The credits are missing: run the probe with --solo interfaccia."); Story.Leave(); }
         from.SetProcess(false);
         from.GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, ready ? "res://Finale.tscn" : "res://Title.tscn");
     }
@@ -59,7 +59,7 @@ public partial class Finale : Node3D
         }
         catch (Exception e) when (e is IOException or InvalidDataException)
         {
-            GD.PrintErr($"Non trovo il finale: {e.Message}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract> --solo interfaccia");
+            GD.PrintErr($"Ending not found: {e.Message}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder> --solo interfaccia");
             Leave();
             return;
         }

@@ -45,11 +45,11 @@ public sealed class NkdwFile
 
     public static NkdwFile Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsNkdw(data) || data.Length < HeaderSize) throw new InvalidDataException("Non è un file NKDW.");
+        if (!IsNkdw(data) || data.Length < HeaderSize) throw new InvalidDataException("Not a NKDW file.");
         int textures = U16(data, 4), poses = U16(data, 6), keys = U16(data, 12), animations = U16(data, 14);
         long parts = BinaryPrimitives.ReadUInt32LittleEndian(data[8..]);
         long need = HeaderSize + textures * 32L + parts * 40 + poses * 4L + keys * 24L + animations * 4L;
-        if (need > data.Length) throw new InvalidDataException($"File da {data.Length} byte, ne servono {need}.");
+        if (need > data.Length) throw new InvalidDataException($"File of {data.Length} bytes, {need} needed.");
 
         int at = HeaderSize;
         var names = new string[textures];
@@ -67,13 +67,13 @@ public sealed class NkdwFile
                 U16(r, 32), r[34], r[35], r[37] != 0);
         }
         var posed = new NkdwPart[poses][];
-        for (int i = 0; i < poses; i++, at += 4) posed[i] = Range(all, U16(data, at), U16(data, at + 2), "posa", i);
+        for (int i = 0; i < poses; i++, at += 4) posed[i] = Range(all, U16(data, at), U16(data, at + 2), "pose", i);
         var keyed = new NkdwKey[keys];
         for (int i = 0; i < keys; i++, at += 24)
         {
             var r = data.Slice(at, 24);
             keyed[i] = new NkdwKey(U16(r, 0), U16(r, 4), F32(r, 8), F32(r, 12), F32(r, 16), F32(r, 20));
-            if (keyed[i].Pose >= poses) throw new InvalidDataException($"La chiave {i} chiede la posa {keyed[i].Pose}, che non c'è.");
+            if (keyed[i].Pose >= poses) throw new InvalidDataException($"Key {i} asks for pose {keyed[i].Pose}, which does not exist.");
         }
         var animated = new NkdwKey[animations][];
         for (int i = 0; i < animations; i++, at += 4) animated[i] = Range(keyed, U16(data, at), U16(data, at + 2), "animazione", i);
@@ -93,7 +93,7 @@ public sealed class NkdwFile
     public NkdwKey At(int animation, double ticks)
     {
         var keys = Animations[animation];
-        if (keys.Length == 0) throw new InvalidOperationException("Animazione vuota.");
+        if (keys.Length == 0) throw new InvalidOperationException("Empty animation.");
         int length = keys[^1].Time;
         double now = length > 0 ? ticks % length : 0;
         var shown = keys[0];
@@ -267,7 +267,7 @@ public sealed class NkdwFile
 
     private static T[] Range<T>(T[] from, int start, int count, string what, int index)
     {
-        if (start + count > from.Length) throw new InvalidDataException($"La {what} {index} esce dalla tabella.");
+        if (start + count > from.Length) throw new InvalidDataException($"The {what} {index} is outside the table.");
         return from.AsSpan(start, count).ToArray();
     }
 

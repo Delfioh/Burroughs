@@ -60,6 +60,6 @@ public static class Where
     }
 
     /// <summary>Che cosa dire a chi ha il programma e non i dati.</summary>
-    public static string Plea => "Mancano i dati del gioco, che qui dentro non ci sono e non ci possono stare.\nSi estraggono dalla propria copia (csharp/README.md) e la cartella uscita va in uno di questi posti:\n"
+    public static string Plea => "The game data is missing: it is not included, and cannot be.\nIt is extracted from your own copy (README.md), and the folder uscita goes in one of these places:\n"
         + string.Join("\n", Bases().Where(b => b != "").Select(b => "  " + Path.GetFullPath(Path.Combine(b, "uscita"))).Distinct());
 }

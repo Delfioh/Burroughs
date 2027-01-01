@@ -102,10 +102,10 @@ public sealed class Flw0File
 
     public static Flw0File Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsFlw0(data)) throw new InvalidDataException("Non è uno script FLW0.");
+        if (!IsFlw0(data)) throw new InvalidDataException("Not a FLW0 script.");
         bool big = !LooksLittle(data);
         int count = I32(data, 16, big);
-        if (count is < 0 or > 64) throw new InvalidDataException($"FLW0 con {count} sezioni.");
+        if (count is < 0 or > 64) throw new InvalidDataException($"FLW0 with {count} sections.");
 
         Label[] procedures = Array.Empty<Label>(), jumps = Array.Empty<Label>();
         Instruction[] code = Array.Empty<Instruction>();
@@ -119,7 +119,7 @@ public sealed class Flw0File
             {
                 // Le stringhe mancanti non impediscono di leggere il codice.
                 if (type == 4) continue;
-                throw new InvalidDataException($"Sezione {type} fuori dal file.");
+                throw new InvalidDataException($"Section {type} outside the file.");
             }
             var body = data.Slice(at, size * n);
             switch (type)
@@ -129,7 +129,7 @@ public sealed class Flw0File
                 case 2: code = ReadCode(body, size, big); break;
                 case 3: message = body.Length; break;
                 case 4: texts = data[at..].ToArray(); break; // la lunghezza scritta può essere più corta: e531 dice 48 e ne usa 120
-                default: throw new InvalidDataException($"Sezione di tipo {type} sconosciuto.");
+                default: throw new InvalidDataException($"Section of unknown type {type}.");
             }
         }
         return new Flw0File
@@ -145,7 +145,7 @@ public sealed class Flw0File
 
     private static Label[] ReadLabels(ReadOnlySpan<byte> body, int size, int count, bool big)
     {
-        if (count > 0 && size < 9) throw new InvalidDataException($"Etichette da {size} byte.");
+        if (count > 0 && size < 9) throw new InvalidDataException($"Labels of {size} bytes.");
         var labels = new Label[count];
         for (int i = 0; i < count; i++)
         {
@@ -159,18 +159,18 @@ public sealed class Flw0File
 
     private static Instruction[] ReadCode(ReadOnlySpan<byte> body, int size, bool big)
     {
-        if (size != 4) throw new InvalidDataException($"Istruzioni da {size} byte invece di 4.");
+        if (size != 4) throw new InvalidDataException($"Instructions of {size} bytes instead of 4.");
         var code = new List<Instruction>(body.Length / 4);
         for (int at = 0; at < body.Length; at += 4)
         {
             ushort op = U16(body, at, big), operand = U16(body, at + 2, big);
-            if (op >= OpCount) throw new InvalidDataException($"Istruzione {op} sconosciuta alla posizione {at / 4}.");
+            if (op >= OpCount) throw new InvalidDataException($"Unknown instruction {op} at position {at / 4}.");
             uint wide = 0;
             int index = at / 4;
             if ((Op)op is Op.PushI or Op.PushF)
             {
                 at += 4;
-                if (at >= body.Length) throw new InvalidDataException("Codice troncato dopo un PUSH.");
+                if (at >= body.Length) throw new InvalidDataException("Code truncated after a PUSH.");
                 wide = unchecked((uint)I32(body, at, big));
             }
             code.Add(new Instruction(index, (Op)op, operand, wide));
@@ -183,7 +183,7 @@ public sealed class Flw0File
 
     private static int I32(ReadOnlySpan<byte> s, int at, bool big)
     {
-        if (at < 0 || at + 4 > s.Length) throw new InvalidDataException("File troncato.");
+        if (at < 0 || at + 4 > s.Length) throw new InvalidDataException("Truncated file.");
         return big ? BinaryPrimitives.ReadInt32BigEndian(s[at..]) : BinaryPrimitives.ReadInt32LittleEndian(s[at..]);
     }
 }

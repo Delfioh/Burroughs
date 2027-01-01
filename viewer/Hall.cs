@@ -35,7 +35,7 @@ public partial class Hall : SubViewportContainer
         string folder = Path.Combine(all, "rito");
         if (Viewer.Blind || !File.Exists(Path.Combine(folder, Room + ".glb")) || !File.Exists(Path.Combine(folder, Keeper + ".glb")) || !File.Exists(Path.Combine(folder, Room + ".telecamera.json"))) return null;
         try { return new Hall(folder); }
-        catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"Niente sala di Mido: {e.Message}"); return null; }
+        catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"No Mido's hall: {e.Message}"); return null; }
     }
 
     /// <summary>Durante i risultati di una fusione Mido non c'è (visto in Pocky).</summary>

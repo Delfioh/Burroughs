@@ -72,7 +72,7 @@ public partial class Rite : SubViewportContainer
         if (!File.Exists(Path.Combine(folder, name + ".glb")) || !File.Exists(Path.Combine(folder, name + ".telecamera.json"))) return null;
         string Figure(int demon) => Path.Combine(all, "battaglia", "nemici", $"en{Party.PictureOf(demon):000}.bin");
         try { return new Rite(folder, name, new RiteCourse(demons.Length, stray), demons.Select(Figure).ToArray(), Figure(child)) { Ring = ring, Silence = silence }; }
-        catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"Niente rito: {e.Message}"); return null; }
+        catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"No ritual: {e.Message}"); return null; }
     }
 
     public override void _Process(double delta)

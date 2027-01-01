@@ -24,7 +24,7 @@ internal static class ModelProbe
         foreach (var f in candidates)
         {
             // SPICA segnala i file che non capisce con eccezioni di ogni tipo: qui interessa contarle, non fermarsi.
-            if (++done % 100 == 0) Console.WriteLine($"  ...{done} modelli su {candidates.Length}");
+            if (++done % 100 == 0) Console.WriteLine($"  ...{done} models of {candidates.Length}");
             H3D? scene;
             try
             {
@@ -33,7 +33,7 @@ internal static class ModelProbe
                 if (parts.Count > 1) joined++;
                 if (parts.Count == 0)
                 {
-                    string head = $"\"{Report.Printable(data, 4)}\", {(data.Length < 256 ? "meno di 256 byte" : "più di 256 byte")}";
+                    string head = $"\"{Report.Printable(data, 4)}\", {(data.Length < 256 ? "less than 256 bytes" : "more than 256 bytes")}";
                     heads[head] = heads.GetValueOrDefault(head) + 1;
                 }
                 scene = CgfxFile.Open(data);
@@ -65,16 +65,16 @@ internal static class ModelProbe
             folders[top] = (count.Files + 1, count.Animated + (moves ? 1 : 0));
         }
 
-        report.Line($"File .bam e .bcmdl: {candidates.Length}. Letti: {read}, senza modello: {empty}, non letti: {candidates.Length - read - empty}");
-        report.Line($"Modelli: {models}, convertiti in GLB: {converted}, con più di un osso: {skinned}");
-        report.Line($"Animazioni scheletriche: {animations}; file con sole animazioni: {animationsOnly}; modelli che si muovono: {usable.Count(u => u.Animations > 0)}");
-        if (joined > 0) report.Line($"File con più CGFX dentro: {joined}");
-        foreach (var (head, n) in heads) report.Line($"  senza CGFX, {n} volte: comincia con {head}");
+        report.Line($".bam and .bcmdl files: {candidates.Length}. Read: {read}, without a model: {empty}, not read: {candidates.Length - read - empty}");
+        report.Line($"Models: {models}, converted to GLB: {converted}, with more than one bone: {skinned}");
+        report.Line($"Skeletal animations: {animations}; files with animations only: {animationsOnly}; models that move: {usable.Count(u => u.Animations > 0)}");
+        if (joined > 0) report.Line($"Files with several CGFX inside: {joined}");
+        foreach (var (head, n) in heads) report.Line($"  without CGFX, {n} times: starts with {head}");
         foreach (var (what, e) in errors.OrderByDescending(e => e.Value.Count).Take(10))
-            report.Line($"  errore, {e.Count} volte: {what} (primo: {e.First})");
-        if (notes.Count > 0) report.Line("Differenze dal gioco, in quanti modelli:");
+            report.Line($"  error, {e.Count} times: {what} (first: {e.First})");
+        if (notes.Count > 0) report.Line("Differences from the game, in how many models:");
         foreach (var (note, n) in notes) report.Line($"  {n}: {note}");
-        report.Line("Cartelle (file, di cui animati):");
+        report.Line("Folders (files, of which animated):");
         foreach (var (name, c) in folders) report.Line($"  {name}: {c.Files}, {c.Animated}");
 
         // Uno per cartella, cominciando da quelle della battaglia: servono esempi diversi, non sei volte lo stesso tipo.
@@ -87,16 +87,16 @@ internal static class ModelProbe
             .ThenBy(g => g[0].Folder, StringComparer.Ordinal).ToList();
         var chosen = new List<Found>();
         for (int turn = 0; byFolder.Any(g => g.Count > turn); turn++) chosen.AddRange(byFolder.Where(g => g.Count > turn).Select(g => g[turn]));
-        if (chosen.Count == 0) { report.Line(only == null ? "Nessun modello da esportare." : $"Nessun modello con \"{only}\" nel percorso."); return; }
+        if (chosen.Count == 0) { report.Line(only == null ? "No model to export." : $"No model with \"{only}\" in its path."); return; }
         string outDir = Path.Combine(to, "modelli");
         Directory.CreateDirectory(outDir);
-        report.Line("Scritti in modelli/, da guardare con il visore:");
+        report.Line("Written to modelli/, to look at with the viewer:");
         foreach (var a in chosen.Take(many))
         {
             var glb = GlbWriter.Write(CgfxFile.Open(File.ReadAllBytes(a.Full))!);
             string name = Path.ChangeExtension(a.Name, null).Replace('/', '_') + ".glb";
             File.WriteAllBytes(Path.Combine(outDir, name), glb.Data);
-            report.Line($"  {name}: {glb.Triangles} triangoli, {glb.Bones} ossa, {glb.Animations} animazioni");
+            report.Line($"  {name}: {glb.Triangles} triangles, {glb.Bones} bones, {glb.Animations} animations");
         }
 
         void Fail(string when, Exception e, string file)

@@ -16,7 +16,7 @@ public sealed partial class Watch : Logger
     public static void Begin() => OS.AddLogger(new Watch());
 
     /// <summary>Vuoto finché va tutto bene.</summary>
-    public static string Refused => _refused == 0 ? "" : $", la scheda video ha rifiutato {_refused} cose: {_first}";
+    public static string Refused => _refused == 0 ? "" : $", the video card refused {_refused} things: {_first}";
 
     // arriva da qualunque filo: niente nodi, e niente che possa scrivere un altro errore
     public override void _LogError(string function, string file, int line, string code, string rationale, bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> scriptBacktraces)

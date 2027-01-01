@@ -43,7 +43,7 @@ public partial class Event : Node3D
         }
         catch (Exception e) when (e is IOException or InvalidDataException or FormatException)
         {
-            GD.PrintErr($"Non trovo gli eventi: {e.Message}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract>");
+            GD.PrintErr($"Events not found: {e.Message}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder>");
             SetProcess(false);
             return;
         }

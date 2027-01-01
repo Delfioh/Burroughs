@@ -13,23 +13,23 @@ internal static class InterfaceProbe
     /// <summary>I nomi inglesi delle abilità stanno solo nel programma del gioco, che smt4-extract scrive accanto ai file.</summary>
     private static void FindNames(Report report, string root, string folder)
     {
-        if (TableProbe.Executable(root) is not { } code) { report.Line("Nomi delle abilità: manca exefs/code.bin. Lo scrive smt4-extract <rom> <cartella> --only code"); return; }
+        if (TableProbe.Executable(root) is not { } code) { report.Line("Skill names: exefs/code.bin is missing. Write it with smt4-extract <rom> <folder> --only code"); return; }
         var names = SkillNames.Find(File.ReadAllBytes(code), 500, out string how);
         report.Line($"Nomi delle abilità: {how}{(names.Length > 0 ? $". Per controllo: 10 {names.ElementAtOrDefault(9)}, 19 {names.ElementAtOrDefault(18)}, 28 {names.ElementAtOrDefault(27)}, 81 {names.ElementAtOrDefault(80)}" : "")}");
         if (names.Length > 0) File.WriteAllLines(Path.Combine(folder, "nomi_abilita.txt"), names);
         if (Phrase(File.ReadAllBytes(code), Unfused) is { } unfused) File.WriteAllText(Path.Combine(folder, "mai_fuso.txt"), unfused);
-        else report.Line("Storia delle fusioni: la frase per chi non è nato da una fusione non è dove la mette la versione USA 1.0");
+        else report.Line("Fusion history: the sentence for those not born from a fusion is not where USA 1.0 has it");
         string? touch = Phrase(File.ReadAllBytes(code), TouchMe);
         if (touch != null) File.WriteAllText(Path.Combine(folder, "guanto.txt"), touch);
-        else report.Line("Guanto da toccare: la scritta non è dove la mette la versione USA 1.0");
+        else report.Line("Gauntlet to touch: the text is not where USA 1.0 has it");
         if (Plain(File.ReadAllBytes(code), Beaten) is { } beaten) File.WriteAllText(Path.Combine(folder, "comincia_nemico.txt"), beaten);
-        else report.Line("Il nemico comincia: la scritta non è dove la mette la versione USA 1.0");
+        else report.Line("Enemy goes first: the text is not where USA 1.0 has it");
         var said = Murmurs(File.ReadAllBytes(code));
         if (said.Length > 0) File.WriteAllLines(Path.Combine(folder, "burroughs.txt"), said);
-        else report.Line("Che cosa dice Burroughs sul campo: le frasi non sono dove le mette la versione USA 1.0");
+        else report.Line("What Burroughs says in the field: the sentences are not where USA 1.0 has them");
         var counts = Counted.Select(at => Phrase(File.ReadAllBytes(code), at)).ToArray();
         if (counts.All(c => c != null)) File.WriteAllLines(Path.Combine(folder, "contati.txt"), counts!);
-        else report.Line("Quanti ne mancano a un incarico: le frasi non sono dove le mette la versione USA 1.0");
+        else report.Line("How many are left for a quest: the sentences are not where USA 1.0 has them");
     }
 
     /// <summary>Quanti ne mancano a un incarico, nell'ordine di TallyKind (accanto a 0x002E8558 e 0x002E876C).</summary>
@@ -132,9 +132,9 @@ internal static class InterfaceProbe
         // Le luci di Flynn in piedi, dal fabbro e in Equip.
         if (files.FirstOrDefault(f => f.Name == "status/status.bcenv").Full is { } lamps && CgfxFile.Open(File.ReadAllBytes(lamps)) is { } air && StageLight.Read(air, figures: true) is { } light)
             File.WriteAllText(Path.Combine(folder, "status", "luci.json"), light.ToJson().ToJsonString());
-        else report.Line("Luci di status: non lette");
-        report.Line($"Caratteri letti: {fonts}");
-        report.Line($"Famiglie di ritagli: {read} su {all}, ritagli {parts}, gruppi {groups}");
-        report.Line($"Per i menu: {converted} texture su {textures}; ritagli che escono dalla loro texture: {outside}");
+        else report.Line("Status lights: not read");
+        report.Line($"Fonts read: {fonts}");
+        report.Line($"Clip families: {read} of {all}, clips {parts}, groups {groups}");
+        report.Line($"For the menus: {converted} textures of {textures}; clips reaching outside their texture: {outside}");
     }
 }

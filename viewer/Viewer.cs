@@ -40,7 +40,7 @@ public partial class Viewer : Node3D
         if (Directory.Exists(folder)) _files.AddRange(Directory.GetFiles(folder, "*.glb").OrderBy(f => f, StringComparer.Ordinal));
         if (_files.Count == 0)
         {
-            _label.Text = $"Nessun .glb in {folder}\nPrima serve la sonda: dotnet run --project Burroughs.Probe -- <cartella di smt4-extract>";
+            _label.Text = $"No .glb in {folder}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder>";
             GD.PrintErr(_label.Text);
             return;
         }
@@ -72,7 +72,7 @@ public partial class Viewer : Node3D
         _clips.Clear();
 
         _model = GlbScene.Load(_files[_file], out var error);
-        if (_model == null) { _label.Text = $"{Path.GetFileName(_files[_file])}: non si carica ({error})"; GD.PrintErr(_label.Text); return; }
+        if (_model == null) { _label.Text = $"{Path.GetFileName(_files[_file])}: does not load ({error})"; GD.PrintErr(_label.Text); return; }
         AddChild(_model);
 
         _player = GlbScene.Player(_model);
@@ -113,8 +113,8 @@ public partial class Viewer : Node3D
             _player.Play(_clips[_clip]);
         }
         _label.Text = $"{Path.GetFileName(_files[_file])}  ({_file + 1}/{_files.Count})\n" +
-            (_clips.Count > 0 ? $"{_clips[_clip]}  ({_clip + 1}/{_clips.Count})" : "nessuna animazione") +
-            "\n\nsinistra/destra: modello   su/giù: animazione   spazio: ferma il giro   mouse: gira e avvicina   B: battaglia";
+            (_clips.Count > 0 ? $"{_clips[_clip]}  ({_clip + 1}/{_clips.Count})" : "no animation") +
+            "\n\nleft/right: model   up/down: animation   space: stop turning   mouse: turn and zoom   B: battle";
     }
 
     public override void _Process(double delta)

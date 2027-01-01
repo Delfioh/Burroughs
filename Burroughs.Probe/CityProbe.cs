@@ -41,7 +41,7 @@ internal static class CityProbe
                 shots++;
             }
         }
-        report.Line($"Città: {scenes} plastici e segni, {shots} riprese, {scripts} script e testi");
+        report.Line($"Towns: {scenes} models and signs, {shots} camera shots, {scripts} scripts and texts");
         Tavern(report, files, Path.Combine(to, "taverna"));
         string shops = Path.Combine(to, "negozi");
         Directory.CreateDirectory(shops);
@@ -116,6 +116,6 @@ internal static class CityProbe
                 for (int i = 0; i < set.Cameras.Count; i++, shots++)
                     File.WriteAllText(Path.Combine(folder, $"{pub}_{i}.telecamera.json"), JsonSerializer.Serialize(TitleProbe.Camera(set.Cameras[i], i < set.CameraAnimations.Count ? set.CameraAnimations[i] : null)));
         }
-        report.Line($"Taverna: {scenes} modelli, {shots} riprese, {copied} script, testi e tabelle");
+        report.Line($"Tavern: {scenes} models, {shots} camera shots, {copied} scripts, texts and tables");
     }
 }

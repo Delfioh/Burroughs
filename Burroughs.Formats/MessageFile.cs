@@ -17,7 +17,7 @@ public static class MessageFile
 
     public static Dictionary<int, string> Parse(ReadOnlySpan<byte> d, Func<int, int, string>? fill = null)
     {
-        if (d.Length < 0x20 || !d[4..].StartsWith("MSG2"u8)) throw new InvalidDataException("Non è un file di testi.");
+        if (d.Length < 0x20 || !d[4..].StartsWith("MSG2"u8)) throw new InvalidDataException("Not a text file.");
         var all = new Dictionary<int, string>();
         foreach (var (id, from, size) in Rows(d)) all[id] = Read(d.Slice(from, size), fill);
         return all;
@@ -30,13 +30,13 @@ public static class MessageFile
     internal static List<(int Id, int From, int Size)> Rows(ReadOnlySpan<byte> d)
     {
         int count = I32(d, 0x10), at = I32(d, 0x14), end = d.Length;
-        if (count < 0 || at < 0 || at + (long)count * 16 > d.Length) throw new InvalidDataException("File di testi troncato.");
+        if (count < 0 || at < 0 || at + (long)count * 16 > d.Length) throw new InvalidDataException("Truncated text file.");
         var rows = new List<(int, int, int)>();
         for (int i = 0; i < count || at + (i + 1) * 16 <= end; i++)
         {
             int id = I32(d, at + i * 16), size = I32(d, at + i * 16 + 4), from = I32(d, at + i * 16 + 8);
             if (size <= 0) continue;
-            if (from < 0 || from + (long)size > d.Length) throw new InvalidDataException($"Il testo {id} esce dal file.");
+            if (from < 0 || from + (long)size > d.Length) throw new InvalidDataException($"Text {id} runs past the end of the file.");
             if (from >= at) end = Math.Min(end, from);
             rows.Add((id, from, size));
         }

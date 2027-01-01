@@ -33,6 +33,6 @@ internal static class RiteProbe
             File.WriteAllText(Path.Combine(folder, Path.GetFileNameWithoutExtension(name) + ".telecamera.json"), JsonSerializer.Serialize(shot));
             shots++;
         }
-        report.Line($"Rito: {scenes} scene e {shots} telecamere");
+        report.Line($"Ritual: {scenes} scenes and {shots} cameras");
     }
 }

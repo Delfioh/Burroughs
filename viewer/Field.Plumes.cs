@@ -52,7 +52,7 @@ void fragment() {
         if (_maze != null || Wide || !File.Exists(table)) return;
         var here = PlumeSpot.ReadAll(TbcrFile.Parse(File.ReadAllBytes(table))).Where(s => s.Map == _map && s.Part == _zone).Take(PlumeSpot.Most).ToArray();
         if (here.Length == 0) return;
-        if (!Directory.Exists(effects)) { GD.Print("mancano gli effetti posati sulla mappa: va rilanciata la sonda, --solo luoghi"); return; }
+        if (!Directory.Exists(effects)) { GD.Print("the effects placed on the map are missing: run the probe again, --solo luoghi"); return; }
         var dice = new System.Random((int)Viewer.Luck);
         foreach (var spot in here)
         {

@@ -48,7 +48,7 @@ public sealed class MotionPack
 
     public static MotionPack Parse(ReadOnlySpan<byte> d, Spot spot)
     {
-        if (d.Length != spot.Size) throw new InvalidDataException("Non è il pacco di moti che ci si aspetta.");
+        if (d.Length != spot.Size) throw new InvalidDataException("Not the expected motion pack.");
         var places = new (Stretch, Stretch)[spot.Places / PlaceSize];
         for (int i = 0; i < places.Length; i++)
         {
@@ -66,7 +66,7 @@ public sealed class MotionPack
         }
         var (seen, scales) = (Stretches(d.Slice(spot.Places, spot.Seen)), Stretches(d.Slice(spot.Places + spot.Seen, spot.Scales)));
         if (rows.Length == 0 || rows[^1].Place != -1 || rows.Any(b => b.Place < -3 || b.Seen < -3 || b.Scale < -3 || b.Place >= places.Length || b.Seen >= seen.Length || b.Scale >= scales.Length))
-            throw new InvalidDataException("Un moto nomina un tratto che non c'è.");
+            throw new InvalidDataException("A motion names a missing segment.");
         // un moto finisce alla riga che ha -1 al primo posto (0x002BF030), e quella riga la leggono anche gli altri due
         var moves = rows.Select((b, i) => (b, Of: rows.Take(i).Count(x => x.Place == -1))).GroupBy(x => x.Of, x => x.b).Select(g => g.ToArray()).ToArray();
         return new() { Places = places, Seen = seen, Scales = scales, Moves = moves };
@@ -79,7 +79,7 @@ public sealed class MotionPack
         {
             var r = d.Slice(i * StretchSize, StretchSize);
             all[i] = new(BinaryPrimitives.ReadSingleLittleEndian(r), BinaryPrimitives.ReadSingleLittleEndian(r[4..]), BinaryPrimitives.ReadUInt16LittleEndian(r[8..]), r[10] != 0);
-            if (!float.IsFinite(all[i].From) || !float.IsFinite(all[i].To)) throw new InvalidDataException("Un tratto senza numeri.");
+            if (!float.IsFinite(all[i].From) || !float.IsFinite(all[i].To)) throw new InvalidDataException("A segment without numbers.");
         }
         return all;
     }

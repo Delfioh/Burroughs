@@ -34,7 +34,7 @@ public sealed class Map4File
 
     public static Map4File Parse(ReadOnlySpan<byte> data)
     {
-        if (!IsMap4(data) || data.Length < 0x40) throw new InvalidDataException("Non è un file MAP4.");
+        if (!IsMap4(data) || data.Length < 0x40) throw new InvalidDataException("Not a MAP4 file.");
         var vertices = Vectors(data, 0);
         var normals = Vectors(data, 1);
         var floors = new List<Map4Face>();
@@ -55,7 +55,7 @@ public sealed class Map4File
             uint a = U32(r, 0), b = U32(r, 4), c = U32(r, 8), d = U32(r, 12), n = U32(r, 16);
             bool whole = corners == 3 ? d == uint.MaxValue : d < vertices;
             if (Math.Max(a, Math.Max(b, c)) >= vertices || !whole || n >= normals)
-                throw new InvalidDataException($"Tabella {table}, faccia {i}: vertice o normale che non c'è.");
+                throw new InvalidDataException($"Table {table}, face {i}: missing vertex or normal.");
             to.Add(new Map4Face((int)a, (int)b, (int)c, (int)d, (int)n, U32(r, 20)));
         }
     }
@@ -73,7 +73,7 @@ public sealed class Map4File
     private static ReadOnlySpan<byte> Table(ReadOnlySpan<byte> data, int index, int row, out int count)
     {
         uint at = U32(data, 0x10 + index * 8), n = U32(data, 0x14 + index * 8);
-        if (n > 0 && at + (long)n * row > data.Length) throw new InvalidDataException($"La tabella {index} esce dal file.");
+        if (n > 0 && at + (long)n * row > data.Length) throw new InvalidDataException($"Table {index} runs past the end of the file.");
         count = (int)n;
         return n == 0 ? default : data.Slice((int)at, (int)n * row);
     }
