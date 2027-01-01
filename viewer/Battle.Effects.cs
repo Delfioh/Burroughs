@@ -11,45 +11,45 @@ using Point3 = System.Numerics.Vector3;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Gli effetti di battle/effect e la telecamera che li segue. Che cosa si apre, dove e quando lo dice la regia; come si muove lo dice
-/// <see cref="EffectPlay"/>, provato contro Pocky rettangolo per rettangolo.
+/// The effects of battle/effect and the camera that follows them. What opens, where and when is said by the staging; how it moves is said by
+/// <see cref="EffectPlay"/>, checked against the original rectangle by rectangle.
 /// </summary>
 public partial class Battle
 {
-    /// <summary>Sui nemici gli effetti sono ingranditi 5,6 volte (0x003D9C28); sui ritratti e davanti alla telecamera no.</summary>
+    /// <summary>On enemies effects are enlarged 5.6 times (0x003D9C28); on the portraits and in front of the camera they are not.</summary>
     private const float OnFoes = 5.6f, Closer = 2;
     private const double EffectStep = 1 / 60.0;
-    /// <summary>Sui ritratti un'unità sono 32 pixel dello schermo di sotto, dal centro del ritratto (0x001AA5A0).</summary>
+    /// <summary>On the portraits one unit is 32 pixels of the bottom screen, from the center of the portrait (0x001AA5A0).</summary>
     private const float SeatPixels = 32;
-    /// <summary>Dove stanno i quattro riquadri sullo schermo di sotto, dal suo centro (0x003DD94C).</summary>
+    /// <summary>Where the four panels are on the bottom screen, from its center (0x003DD94C).</summary>
     private static readonly Vector2[] SeatsAt = { new(-2.975f, 0.6f), new(-1, 0.6f), new(0.975f, 0.6f), new(2.95f, 0.6f) };
-    /// <summary>Gli effetti senza un bersaglio stanno a dieci unità dal punto guardato, verso di noi (0x003DDA68).</summary>
+    /// <summary>Effects without a target are ten units from the point looked at, toward us (0x003DDA68).</summary>
     private static readonly Vector3 InView = new(0, 6.3f, 10);
     private const string Arrival = "Move_on_c", Swarming = "Move_onG_c", Defeat = "Dead_eyes";
-    /// <summary>Un nemico arriva: dopo quanti passi dal vortice si comincia a vedere (uno prima in una schiera) e in quanti prende corpo (tabella 0x00439A20: 4 e 5, 3 e 4, più i due che il vortice ci mette ad aprirsi); dopo quanti la terra trema, per quanti e di quanto.</summary>
+    /// <summary>An enemy arrives: how many steps after the vortex it starts to be seen (one earlier in a horde) and in how many it takes shape (table 0x00439A20: 4 and 5, 3 and 4, plus the two the vortex takes to open); after how many the ground shakes, for how many and by how much.</summary>
     private const int SwarmsIn = 4, ArrivesEvery = 4, Appears = 6, SwarmAppears = 5, AppearsIn = 5, LandsAfter = 6, LandsFor = 3, StruckFor = 10;
-    /// <summary>La vista dell'azione si scioglie in quella ferma in 7 passi (misurato in Pocky).</summary>
+    /// <summary>The action's view dissolves into the still one in 7 steps (measured in the original).</summary>
     private const int SettlesIn = 7;
     private const float LandsBy = 0.16f, StruckBy = 0.5f;
 
     private readonly Dictionary<string, EffectFile> _effects = new();
     private readonly Dictionary<string, Texture2D> _effectPictures = new();
-    private readonly List<(EffectPlay Play, int Seat)> _plays = new(); // sul ritratto di chi, -1 se sta nella scena, -2 se ci sta sopra il bagliore, -3 su tutto lo schermo di sotto
+    private readonly List<(EffectPlay Play, int Seat)> _plays = new(); // on whose portrait, -1 if in the scene, -2 if the glow is over it, -3 on the whole bottom screen
     private readonly Dictionary<object, double> _arrivals = new();
-    /// <summary>Chi arriva: un nemico, o una sola figura della sua schiera.</summary>
+    /// <summary>Who arrives: an enemy, or a single figure of its horde.</summary>
     private static object Comer(Stander one) => one.Of > 0 ? one.Sprite : one.Who;
     private const int InScene = -1, OverGlow = -2, Below = -3;
     private EffectBoard _scene, _spills;
-    private readonly EffectBoard[] _seats = { new(), new(), new(), new(), new() }; // i quattro riquadri e la finestrella di chi si porta
+    private readonly EffectBoard[] _seats = { new(), new(), new(), new(), new() }; // the four panels and the small window of the one brought along
     private const int GuestSeat = 4;
     private double _effectClock;
     private readonly SceneTint _tint = new();
     private Point3 _tinted = SceneTint.Still;
-    /// <summary>I materiali del fondale che si tengono le luci dei mostri: la tinta non li tocca.</summary>
+    /// <summary>The backdrop materials that keep the monsters' lights: the tint does not touch them.</summary>
     private IReadOnlyList<string> _litByFoes = Array.Empty<string>();
     private readonly TextureRect _last = new() { Visible = false, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore };
 
-    // la telecamera durante un'azione
+    // the camera during an action
     private CameraMove[] _moves = Array.Empty<CameraMove>();
     private Vector3 _aim;
     private CameraAim _watched;
@@ -61,7 +61,7 @@ public partial class Battle
 
     private void PrepareEffects(CanvasLayer menus)
     {
-        _layers[2].AddChild(_last); // sopra il bagliore, che nella foto c'è già
+        _layers[2].AddChild(_last); // above the glow, which is already in the photo
         PrepareFalls();
         PrepareDepth();
         foreach (string sphere in new[] { Reflects, Absorbs }) EffectOf(sphere);
@@ -88,7 +88,7 @@ public partial class Battle
         return _effectPictures[name] = good ? ImageTexture.CreateFromImage(image) : null;
     }
 
-    /// <summary>Chi si apre sui riquadri, o senza un posto suo, la scena non la colora (0x003D9BD4).</summary>
+    /// <summary>What opens on the panels, or has no place of its own, does not color the scene (0x003D9BD4).</summary>
     private static bool Tints(EffectPlace place) =>
         place is not (EffectPlace.ActorSeat or EffectPlace.TargetSeat or EffectPlace.Nowhere or EffectPlace.ViewToo or EffectPlace.ViewAgain or EffectPlace.FirstSeat);
 
@@ -100,20 +100,20 @@ public partial class Battle
         Traced.Note($"effetto {name}");
     }
 
-    /// <summary>Tutto quello che l'azione fa vedere, contato dal passo in cui comincia.</summary>
-    /// <param name="line">In che ordine: su chi rimanda o assorbe il colpo l'effetto dell'azione non si apre, si apre la sfera (<see cref="Lands"/>).</param>
+    /// <summary>Everything the action shows, counted from the step at which it starts.</summary>
+    /// <param name="line">In what order: on those that repel or drain the hit the action's effect does not open, the sphere opens instead (<see cref="Lands"/>).</param>
     private void Show(Staging staging, int from, Fighter who, IReadOnlyList<Fighter> targets, IReadOnlyList<Queued> line)
     {
         Open(staging.Effects, from, who, line, InScene, staging.Every);
         var foes = targets.Where(t => t.Enemy).ToArray();
         foreach (var veil in staging.Filters.Where(v => v.Always)) Later(from + veil.Step, () => Veil(veil));
-        if (staging.Camera.Length == 0 || foes.Length == 0 || who.Enemy || _auto != AutoMode.Off) return; // con la battaglia automatica si resta di lato (visto in Pocky)
+        if (staging.Camera.Length == 0 || foes.Length == 0 || who.Enemy || _auto != AutoMode.Off) return; // with auto-battle the view stays on the side (seen in the original)
         Later(from, () =>
         {
-            // quanto si inclina dipende da quanto il bersaglio era di lato un attimo prima
+            // how much it tilts depends on how far to the side the target was a moment before
             _aim = Chest(foes[0], false) ?? Vector3.Zero;
             var size = GetViewport().GetVisibleRect().Size;
-            float aside = (_camera.UnprojectPosition(_aim).X - size.X / 2) * 240 / size.Y; // in pixel dello schermo del 3DS
+            float aside = (_camera.UnprojectPosition(_aim).X - size.X / 2) * 240 / size.Y; // in pixels of the 3DS screen
             _tilt = Math.Min(1, Math.Abs(aside) / 150) * (_aim.X > 0 ? -1 : 1);
             var shape = _field.FirstOrDefault(e => e.Who == foes[0]);
             _watched = new CameraAim(new Point3(_aim.X, _aim.Y, _aim.Z), shape == null ? 0 : shape.At.Z > 7.5f ? 1 : shape.At.Z < -10 ? 2 : 0, shape?.Of > 0);
@@ -123,7 +123,7 @@ public partial class Battle
 
     private static bool OnTarget(EffectPlace place) => place is EffectPlace.Target or EffectPlace.TargetFeet or EffectPlace.TargetSeat;
 
-    /// <param name="every">Quanti passi fra un bersaglio e il successivo: gli effetti su di loro si aprono uno alla volta (0x003D45B4, misurato in Pocky).</param>
+    /// <param name="every">How many steps between one target and the next: the effects on them open one at a time (0x003D45B4, measured in the original).</param>
     private void Open(StagedEffect[] effects, int from, Fighter who, IReadOnlyList<Queued> line, int layer, int every)
     {
         foreach (var effect in effects)
@@ -139,7 +139,7 @@ public partial class Battle
                 if (effect.Place is not (EffectPlace.Actor or EffectPlace.ActorFeet or EffectPlace.ActorSeat))
                 {
                     if (effect.Place is EffectPlace.Nowhere) Start(effect.File, Vector3.Zero, 1, Below);
-                    else if (effect.Place is EffectPlace.ViewToo or EffectPlace.ViewAgain) Start(effect.File, InView + Drift, 1, Below); // lo stesso punto, ma sullo schermo di sotto
+                    else if (effect.Place is EffectPlace.ViewToo or EffectPlace.ViewAgain) Start(effect.File, InView + Drift, 1, Below); // the same point, but on the bottom screen
                     else if (effect.Place is EffectPlace.FirstSeat) Start(effect.File, Vector3.Zero, 1, 0);
                     else if (effect.Place is EffectPlace.View) Start(effect.File, InView + Drift, OnFoes, layer, true);
                     else Start(effect.File, Vector3.Zero, effect.Place is EffectPlace.Camera ? 1 : OnFoes, layer, Tints(effect.Place));
@@ -150,7 +150,7 @@ public partial class Battle
         }
     }
 
-    /// <summary>La sfera di chi riflette e quella di chi assorbe (voce 9 della coda, 0x00345738; nomi a 0x004006B0). Hanno il loro suono, 0x1CD e 0x1CE, nella tabella degli effetti.</summary>
+    /// <summary>The sphere of one who reflects and that of one who drains (queue entry 9, 0x00345738; names at 0x004006B0). They have their own sound, 0x1CD and 0x1CE, in the effects table.</summary>
     private const string Reflects = "ef_e_ref", Absorbs = "ef_e_abs";
     private void Bounce(ActionResult result, int[] after)
     {
@@ -163,7 +163,7 @@ public partial class Battle
             });
     }
 
-    /// <summary>Subito, o fra qualche passo.</summary>
+    /// <summary>At once, or in a few steps.</summary>
     private void Soon(int steps, Action what) { if (steps > 0) Later(steps, what); else what(); }
 
     private void StartOn(string name, Fighter f, bool feet, bool tints = false, bool near = false)
@@ -172,10 +172,10 @@ public partial class Battle
         if (f.Enemy) { if (Chest(f, feet) is { } at) Start(name, at, tints || near ? OnFoes * Nearness(f) : OnFoes, InScene, tints); }
         else if (f == _guest) Start(name, Vector3.Zero, 1, GuestSeat, tints);
         else if (seat is >= 0 and < 4) Start(name, Vector3.Zero, 1, seat, tints);
-        else if (seat < 0 && Party.Squad.Contains(f)) Start(name, Vector3.Zero, 1, Below, tints); // chi è in riserva non ha un riquadro: in mezzo (visto in Pocky con Samarecarm)
+        else if (seat < 0 && Party.Squad.Contains(f)) Start(name, Vector3.Zero, 1, Below, tints); // one in the stock has no panel: in the middle (seen in the original with Samarecarm)
     }
 
-    /// <summary>Su una schiera, e su chi sta nella fila davanti, l'effetto è grande quanto è lontano il bersaglio (0x002249C0): a schermo resta uguale.</summary>
+    /// <summary>On a horde, and on those in the front row, the effect is as big as the target is far (0x002249C0): on screen it stays the same.</summary>
     private float Nearness(Fighter f)
     {
         if (!_field.Any(e => e.Who == f && (e.Of > 0 || e.At.Z > 7.5f)) || Chest(f, true) is not { } feet) return 1;
@@ -183,7 +183,7 @@ public partial class Battle
     }
     private float Nearness(Vector3 at) => _camera.GlobalPosition.DistanceTo(at) / _camera.GlobalPosition.Length();
 
-    /// <summary>Il petto di un nemico, dove si aprono gli effetti: due unità davanti alla figura. Di una schiera, il suo centro (0x0023CE64); i piedi, quelli del capofila.</summary>
+    /// <summary>An enemy's chest, where effects open: two units in front of the figure. For a horde, its center (0x0023CE64); the feet are those of the front one.</summary>
     private Vector3? Chest(Fighter f, bool feet)
     {
         if (_field.FirstOrDefault(e => e.Who == f) is not { Sprite: var sprite } one) return null;
@@ -192,10 +192,10 @@ public partial class Battle
         return new Vector3(one.At.X, one.At.Y + up, one.At.Z + Closer);
     }
 
-    /// <summary>Il posto dal cui lato si guarda: di chi sceglie, di chi agisce e, finita l'azione, di chi tocca dopo. -1 da davanti, quando tocca ai nemici.</summary>
+    /// <summary>The seat from whose side we look: of the one choosing, of the one acting and, once the action is over, of the one whose turn comes next. -1 from the front, when it is the enemies' turn.</summary>
     private int _beside = -1;
 
-    /// <summary>La telecamera passa dal lato di un altro, e ciò che si vedeva si scioglie sopra.</summary>
+    /// <summary>The camera moves to another one's side, and what was seen dissolves over it.</summary>
     private void Beside(int seat)
     {
         if (_formations[_group].Centred) seat = -1;
@@ -203,7 +203,7 @@ public partial class Battle
         _beside = seat;
     }
 
-    /// <summary>L'azione è finita: la telecamera è già dal lato di chi tocca dopo, anche se si è vinto.</summary>
+    /// <summary>The action is over: the camera is already on the side of the one whose turn comes next, even if the battle is won.</summary>
     private void Settle(Fighter who)
     {
         Beside(who.Enemy || who.Guest || _icons.Total <= 0 ? -1 : Array.IndexOf(_party, _again ? who : _rounds.After(who)));
@@ -211,8 +211,8 @@ public partial class Battle
     }
 
     /// <summary>
-    /// Se dopo l'azione può parlare uno script, la telecamera aspetta che abbia deciso: quando lui vuole la scena di fronte la dissolvenza è una sola, verso il fronte
-    /// (visto in Pocky; 0x00345FB0 aspetta i numeri, poi 0x003C7988). Se in tre passi non l'ha chiesta va dal lato di chi tocca dopo, come sempre.
+    /// If a script may speak after the action, the camera waits for it to decide: when the script wants the scene from the front there is a single fade, toward the front
+    /// (seen in the original; 0x00345FB0 waits for the numbers, then 0x003C7988). If it has not asked for it within three steps, the camera goes to the side of the one whose turn comes next, as always.
     /// </summary>
     private Action _owed;
     private bool Owes(Fighter who)
@@ -243,12 +243,12 @@ public partial class Battle
     private void Settle()
     {
         _moves = Array.Empty<CameraMove>();
-        _veils.Clear(); // resta nella foto che si scioglie
+        _veils.Clear(); // stays in the photo that is dissolving
         _tint.Leave();
-        if (_dying is { Over: true }) _dying = null; // la telecamera era rimasta dove l'aveva lasciata lui
+        if (_dying is { Over: true }) _dying = null; // the camera had stayed where the boss death left it
     }
 
-    /// <summary>Il campo com'è adesso, col suo bagliore ma senza menu e scritte: si ridisegna una volta di nascosto.</summary>
+    /// <summary>The field as it is now, with its glow but without menus and captions: it is redrawn once, unseen.</summary>
     private Image Photograph()
     {
         if (DisplayServer.GetName() == "headless") return null;
@@ -256,21 +256,21 @@ public partial class Battle
         RenderingServer.ForceDraw(false);
         var seen = GetViewport().GetTexture().GetImage();
         _layers[0].Visible = true;
-        RenderingServer.ForceDraw(false); // altrimenti per un fotogramma resta a video la foto
+        RenderingServer.ForceDraw(false); // otherwise the photo stays on screen for one frame
         return seen;
     }
 
     private void Shake(float by, int steps) => Shake(by, by, steps);
     private void Shake(float across, float up, int steps) => (_shakesBy, _shakesFor, _shakes) = (new Vector2(across, up), steps, 0);
 
-    /// <summary>I nemici arrivano uno dopo l'altro, dentro una macchia verde.</summary>
+    /// <summary>Enemies arrive one after the other, inside a green blot.</summary>
     private void Arrive(int from)
     {
         _arrivals.Clear();
         if (EffectOf(Arrival) == null) return;
         int k = 0;
         foreach (var foe in _battle.Side(true)) if (!_field.Any(e => e.Who == foe && e.Of > 0)) Arrive(foe, from + k++ * ArrivesEvery);
-        // Di una schiera ogni figura arriva per conto suo, una a passo, da quella più vicina al mezzo; un effetto più svelto, e la terra non trema (0x0023FD38, 0x00439A20, 0x0019D6CC; misurato in Pocky).
+        // In a horde each figure arrives on its own, one per step, starting from the one nearest the middle; a faster effect, and the ground does not shake (0x0023FD38, 0x00439A20, 0x0019D6CC; measured in the original).
         var swarm = _field.Where(e => e.Of > 0).ToArray();
         var order = Horde.Coming(swarm.Select(e => e.Look).ToArray());
         for (int i = 0; i < order.Length; i++)
@@ -285,11 +285,11 @@ public partial class Battle
     {
         if (EffectOf(Arrival) == null) return;
         _arrivals[foe] = -(at + Appears);
-        Later(at, () => StartOn(Arrival, foe, false, near: true)); // lo stesso lavoro delle schiere (0x00240660), su cui la grandezza è confrontata con Pocky
+        Later(at, () => StartOn(Arrival, foe, false, near: true)); // the same job as for hordes (0x00240660), on which the size is compared with the original
         Later(at + LandsAfter, () => Shake(LandsBy, LandsFor));
     }
 
-    /// <summary>Quanto si vede un nemico che sta arrivando.</summary>
+    /// <summary>How much an arriving enemy is seen.</summary>
     private float Arrived(Stander one) => _arrivals.TryGetValue(Comer(one), out double since) ? (float)Mathf.Clamp(since / AppearsIn, 0, 1) : 1;
 
     private void ForgetEffects()
@@ -354,16 +354,16 @@ public partial class Battle
             Vector2? On(Point3 p) => place.Value.Space * (place.Value.Centre + new Vector2(p.X, -p.Y) * SeatPixels);
             _seats[i].Show(_plays.Where(p => p.Seat == i && place != null).SelectMany(p => p.Play.Quads()), On, EffectPicture);
             if (i == GuestSeat) continue;
-            // ciò che copre tutto lo schermo di sotto: di ogni riquadro si vede il suo pezzo
+            // what covers the whole bottom screen: each panel shows its own piece of it
             bool first = place != null && Enumerable.Range(0, i).All(k => _menu.SeatOf(k)?.Shown != place.Value.Shown);
             _seats[i].Show(_plays.Where(p => p.Seat == Below && first).SelectMany(p => p.Play.Quads()), p => On(new Point3(p.X - SeatsAt[_menu.Slot(i)].X, p.Y - SeatsAt[_menu.Slot(i)].Y, 0)), EffectPicture, false);
         }
     }
 
-    /// <summary>Di quanto l'incontro tiene spostata la telecamera, adesso.</summary>
+    /// <summary>By how much the encounter keeps the camera shifted, right now.</summary>
     private Vector3 Drift => _opening.Lerp(_shift, (float)Math.Min(1, _since / _slides));
 
-    /// <summary>Mette la telecamera dove deve stare adesso.</summary>
+    /// <summary>Puts the camera where it has to be now.</summary>
     private void Look()
     {
         var view = BattleCamera.Presets[_view];

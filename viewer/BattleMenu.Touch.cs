@@ -8,22 +8,22 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Il dito sul menu di battaglia, come sullo schermo di sotto del 3DS: appoggiandolo ci si porta il cursore, con un tocco breve si decide (<see cref="Tapping"/>). Vale anche col mouse.
-/// Comandi, righe, frecce dell'elenco, riquadri della squadra e quadratino della barra sono del gioco (0x0019AD5C, 0x0019C7F4, 0x002F171C). Nostro: i nemici si toccano dove stanno, che a schermo singolo la
-/// loro griglia non c'è, e un altro comando si tocca anche con l'elenco aperto.
+/// The finger on the battle menu, as on the bottom screen of the 3DS: putting it down moves the cursor there, a short tap decides (<see cref="Tapping"/>). Works with the mouse too.
+/// Commands, rows, list arrows, party panels and the little square of the bar are the game's (0x0019AD5C, 0x0019C7F4, 0x002F171C). Ours: enemies are touched where they are, since on a single screen their
+/// grid is not there, and another command can be touched even with the list open.
 /// </summary>
 public partial class BattleMenu
 {
     private enum Spot { None, Command, Row, Up, Down, Close, Seat, Foe }
     private const int CloseSquare = 289, UpArrow = 123, DownArrow = 124;
 
-    /// <summary>Chi c'è sotto un punto della finestra, fra i nemici.</summary>
+    /// <summary>Which enemy is under a point of the window.</summary>
     public Func<Vector2, Fighter> Struck = _ => null;
 
     private readonly Tapping _tapping = new();
     private (Spot What, int Which) _under;
 
-    /// <summary>Vero se il dito (o il mouse) riguarda il menu.</summary>
+    /// <summary>True if the finger (or the mouse) concerns the menu.</summary>
     private bool Touches(InputEvent e)
     {
         if (Fingers.Point(e) is not var (at, how)) return false;
@@ -48,7 +48,7 @@ public partial class BattleMenu
         }
     }
 
-    /// <summary>Tenendo il dito su una freccia l'elenco continua a scorrere.</summary>
+    /// <summary>Holding the finger on an arrow the list keeps scrolling.</summary>
     private void Scrolls()
     {
         if (!_tapping.Down || _under.What is not (Spot.Up or Spot.Down) || Now != Page.Skills || !Ready) return;
@@ -91,7 +91,7 @@ public partial class BattleMenu
         }
     }
 
-    /// <summary>Il cursore va dov'è il dito.</summary>
+    /// <summary>The cursor goes where the finger is.</summary>
     private void Point()
     {
         switch (_under.What)
@@ -108,7 +108,7 @@ public partial class BattleMenu
     {
         switch (_under.What)
         {
-            case Spot.Command when Now == Page.Skills: Leave(0); break; // il suo: l'elenco si chiude, come con B
+            case Spot.Command when Now == Page.Skills: Leave(0); break; // its own: the list closes, as with B
             case Spot.Command when Now == Page.Commands: Choose(CommandsOf(Actor)[_command]); break;
             case Spot.Row when Now == Page.Skills: Aim(); break;
             case Spot.Seat or Spot.Foe when Now == Page.Target: Confirm(); break;

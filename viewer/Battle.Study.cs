@@ -10,8 +10,8 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Ciò che si guarda a metà turno senza spenderlo: X che cosa hanno addosso tutti, Y le schede, con l'App Demon Analyze (0x0019AA60: tasti 9 e 10, provati in Pocky). Valgono sulla
-/// striscia dei comandi e negli elenchi, non mentre si mira.
+/// What can be looked at in mid-turn without spending it: X what everyone has on them, Y the sheets, with the Demon Analyze App (0x0019AA60: keys 9 and 10, tried in the original). They work on the
+/// command strip and in the lists, not while aiming.
 /// </summary>
 public partial class Battle
 {
@@ -20,7 +20,7 @@ public partial class Battle
     private EffectsPanel _worn;
     private StatusChoice _status;
 
-    /// <summary>L, R, X e Y rispondono.</summary>
+    /// <summary>L, R, X and Y respond.</summary>
     private bool Spare => _auto == AutoMode.Off && _menu is { Ready: true, Now: BattleMenu.Page.Commands or BattleMenu.Page.Skills };
 
     private bool Studies(InputEvent e)
@@ -68,11 +68,11 @@ public partial class Battle
         }).ToArray());
     }
 
-    /// <summary>I disegni di una schiera, nell'ordine in cui li elenca il suo file.</summary>
+    /// <summary>The drawings of a horde, in the order in which its file lists them.</summary>
     private IEnumerable<int> ArtsOf(int demon) => Path.Combine(_placeFolder, "..", "schiere", _hordes[demon]) is var file && File.Exists(file) ? Horde.Parse(File.ReadAllBytes(file)).Select(f => f.Art) : Array.Empty<int>();
 }
 
-/// <summary>La finestra "Status" di Y: i nemici o i propri. È quella di Sort, con un altro titolo (righe 10 e 9 di SortMenuTable).</summary>
+/// <summary>The "Status" window of Y: the enemies or our own. It is the Sort one, with another title (rows 10 and 9 of SortMenuTable).</summary>
 public partial class StatusChoice : Node2D
 {
     private static readonly SortKey[] Keys = { SortKey.Enemy, SortKey.Demon };
@@ -94,7 +94,7 @@ public partial class StatusChoice : Node2D
 
     public void Open() => (_menu, _time, Visible) = (new SortMenu(Keys, new Dictionary<int, int>(), 0), 0, true);
     public bool Move(int by) => _menu.Move(by);
-    /// <summary>Vero i nemici, falso i propri; null se si sta ancora aprendo.</summary>
+    /// <summary>True the enemies, false our own; null if it is still opening.</summary>
     public bool? Pick() => _menu.Ready ? _menu.Keys[_menu.Row] == SortKey.Enemy : null;
 
     public override void _Process(double delta)
@@ -109,7 +109,7 @@ public partial class StatusChoice : Node2D
         if (_menu == null) return;
         var view = GetViewportRect().Size;
         float zoom = view.Y / 240;
-        DrawRect(new Rect2(Vector2.Zero, view), new Color(0, 0, 0, 0.6f)); // il velo del foglio è largo quanto lo schermo basso: qui copre tutto
+        DrawRect(new Rect2(Vector2.Zero, view), new Color(0, 0, 0, 0.6f)); // the sheet's veil is as wide as the bottom screen: here it covers everything
         DrawSetTransform(new Vector2((view.X - 320 * zoom) / 2, 0), 0, new Vector2(zoom, zoom));
         _panel.Draw(this, _menu, 0, true);
         _text.Draw(this, _panel.HelpOf(_menu), _said, Colors.White, Colors.Black);

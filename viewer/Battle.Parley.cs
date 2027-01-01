@@ -10,12 +10,12 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Parlare con un nemico: ciò che la trattativa può chiedere alla battaglia, e quanto costa.</summary>
+/// <summary>Talking to an enemy: what the negotiation can ask of the battle, and how much it costs.</summary>
 public partial class Battle
 {
-    /// <summary>In campo stanno Flynn e tre demoni.</summary>
+    /// <summary>On the field are Flynn and three demons.</summary>
     private const int Fielded = Burroughs.Play.Playthrough.Fielded;
-    /// <summary>Quanti demoni si possono avere: otto all'inizio, poi le App.</summary>
+    /// <summary>How many demons can be owned: eight at the start, then the Apps.</summary>
     internal static int Followers => Story.Now.StockSize;
     private Negotiation _parley;
     private int _pot;
@@ -40,7 +40,7 @@ public partial class Battle
         };
     }
 
-    /// <summary>Lo script conduce tutto; alla fine dice quanto è costato (0x003CFB78).</summary>
+    /// <summary>The script runs everything; at the end it says how much it cost (0x003CFB78).</summary>
     private async System.Threading.Tasks.Task Bargain(Fighter who, Fighter foe, ParleyKind kind)
     {
         var battle = _battle;
@@ -60,7 +60,7 @@ public partial class Battle
         Spend(end.Cost switch { ParleyCost.TwoIcons => Outcome.Missed, ParleyCost.HalfIcon => Outcome.Weak, ParleyCost.All => Outcome.Reflected, _ => Outcome.Normal });
     }
 
-    /// <summary>Uno dei nostri si era smarrito e ci ha ritrovati: parla, torna con noi, e non si combatte (`stray_Main` di talk.bf).</summary>
+    /// <summary>One of ours had gone astray and has found us again: they talk, rejoin us, and there is no fight (`stray_Main` of talk.bf).</summary>
     private async System.Threading.Tasks.Task Welcome()
     {
         var battle = _battle;
@@ -75,18 +75,18 @@ public partial class Battle
         if (battle != _battle || !IsInsideTree()) return;
         GD.Print($"tornato: {_strayed.Name}, squadra {string.Join(", ", Party.Squad.Select(f => f.Name))}");
         (_strayed, _over, _ending) = (null, true, Ending.Fled);
-        if (_call != null) Leave(); else _choices.Text = "Tornato.\nInvio: ancora con la stessa squadra.";
+        if (_call != null) Leave(); else _choices.Text = "Back.\nEnter: again with the same party.";
     }
 
-    /// <summary>Chi si è presentato al posto dei nemici.</summary>
+    /// <summary>Who turned up in place of the enemies.</summary>
     private Fighter _strayed;
 
-    /// <summary>Non è costato niente: tocca ancora a chi ha parlato.</summary>
+    /// <summary>It cost nothing: it is still the turn of the one who talked.</summary>
     private bool _again;
 
     private const int TakesHp = 0x185, TakesMp = 0x1B5, Mends = 0x1C1, Struckly = 1, Healed = 9, HealEvery = 5, Curable = 0x3E0;
 
-    /// <summary>Le parole di un nemico tolgono PV o PM: il numero esce sul ritratto come per un colpo (0x002553EC).</summary>
+    /// <summary>An enemy's words take away HP or MP: the number comes out on the portrait as for a hit (0x002553EC).</summary>
     private void Takes(Fighter f, int hp, int mp, int after = 0)
     {
         var was = (f.Hp, f.Mp);
@@ -94,13 +94,13 @@ public partial class Battle
         _menu?.Counts(f, f.Hp - was.Hp, f.Mp - was.Mp, Struckly, after);
     }
 
-    /// <summary>Le parole di un nemico ridanno PV e PM, in centesimi del massimo (0x0027E1A0). Con <paramref name="cures"/> passano anche gli stati.</summary>
+    /// <summary>An enemy's words give back HP and MP, in hundredths of the maximum (0x0027E1A0). With <paramref name="cures"/> the ailments go away too.</summary>
     private void Restores(IEnumerable<Fighter> who, int hpPercent, int mpPercent, bool cures)
     {
         int nth = 0;
         foreach (var f in who.Where(f => f.Standing))
         {
-            // Chi è marchiato ne riprende uno solo, come in battaglia (0x002F1358, 0x002F7FBC); uno dopo l'altro, ogni cinque passi.
+            // One who is marked gets back only one, as in battle (0x002F1358, 0x002F7FBC); one after the other, every five steps.
             int Of(int most, int percent) => f.Has((int)Ailment.Third) ? Math.Min(1, most * percent / 100) : most * percent / 100;
             var was = (f.Hp, f.Mp);
             (f.Hp, f.Mp) = (Math.Min(f.MaxHp, f.Hp + Of(f.MaxHp, hpPercent)), Math.Min(f.MaxMp, f.Mp + Of(f.MaxMp, mpPercent)));
@@ -111,7 +111,7 @@ public partial class Battle
         }
     }
 
-    /// <summary>Il campo, visto da chi tratta. I nemici si contano nell'ordine in cui sono entrati.</summary>
+    /// <summary>The field, as seen by the one negotiating. Enemies are counted in the order they entered.</summary>
     private sealed class Table : IParley
     {
         private readonly Battle _b;
@@ -128,8 +128,8 @@ public partial class Battle
         public int Between(int a, int b) => _b._battle.Random.Between(a, b);
         public int DemonOf(int foe) => Foe(foe)?.Demon ?? -1;
         /// <summary>
-        /// Una Orda parla tutta insieme, e lo script (begin_ChkTalkNg) chiude subito la trattativa. Il gioco legge un byte (0x0030B5F8) che non abbiamo ritrovato in
-        /// memoria; che le Orde rispondano di sì è misurato in Pocky con la Grudge Horde, e nello script conta solo se è zero.
+        /// A Horde talks all together, and the script (begin_ChkTalkNg) closes the negotiation at once. The game reads a byte (0x0030B5F8) that we have not found again in
+        /// memory; that Hordes answer yes is measured in the original with the Grudge Horde, and in the script it only matters whether it is zero.
         /// </summary>
         public int Crowd(int foe) => DemonOf(foe) is >= 0 and var d && d < _b._hordes.Length && _b._hordes[d] != null ? 1 : 0;
         public bool Ails(int foe, int ailment) => Foe(foe)?.Has(ailment) ?? false;
@@ -162,7 +162,7 @@ public partial class Battle
         public void Pay(int macca) => Story.Macca = Math.Max(0, Story.Macca + macca);
         public int Count(int item) => _b._items.TryGetValue(item, out var i) ? _b._bag.GetValueOrDefault(i) : 0;
         public void Give(int item, int many) { if (_b._items.TryGetValue(item, out var i)) _b._bag[i] = Math.Clamp(_b._bag.GetValueOrDefault(i) + many, 0, i.Most); }
-        /// <summary>I PV e i PM che chi tratta si prende da Flynn si vedono e si sentono come un colpo (0x002F7948, 0x002F7A90; misurati in Pocky).</summary>
+        /// <summary>The HP and MP that the one negotiating takes from Flynn are seen and heard like a hit (0x002F7948, 0x002F7A90; measured in the original).</summary>
         public void Lose(int hp, int mp)
         {
             _b.Takes(Flynn, hp, mp);
@@ -198,12 +198,12 @@ public partial class Battle
         public void Slay(int member)
         {
             if (Mine(member) is not { } f) return;
-            // Subito, con la frase che lo dice; la croce arriva dopo 25 passi, poi il riquadro si svuota (0x002176EC, 0x002508C0; misurato in Pocky).
+            // At once, with the line that says so; the cross arrives after 25 steps, then the panel empties (0x002176EC, 0x002508C0; measured in the original).
             f.Hp = 0;
             GD.Print($"il nemico si prende la vita di {f.Name}");
             _b._sounds?.Play(Snatches);
             _b._menu?.Reddens();
-            if (!_b._party.Contains(f)) { _b.Shake(StruckBy, StockShakes); return; } // dalla riserva si trema e basta, più a lungo (0x002177D4)
+            if (!_b._party.Contains(f)) { _b.Shake(StruckBy, StockShakes); return; } // from the stock it only shakes, for longer (0x002177D4)
             _b._menu?.Lights(f, Struckly);
             _b.Shake(StruckBy, SnatchShakes);
             _b.Mourn(Beats.CrossSoon);

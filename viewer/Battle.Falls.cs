@@ -9,19 +9,19 @@ using Burroughs.Formats;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Come cade un nemico: a ogni elemento la sua morte, un modello di battle/dead_effect col disegno del demone al posto del segnaposto (0x003DE10C, 0x003DB198),
-/// e davanti a tutti, sotto numeri e menu, il velo dell'azione che l'ha ucciso. Senza un modo suo svanisce, nero.
+/// How an enemy falls: each element has its own death, a battle/dead_effect model with the demon's drawing in place of the placeholder (0x003DE10C, 0x003DB198),
+/// and in front of everyone, under numbers and menus, the veil of the action that killed it. Without a way of its own it fades to black.
 /// </summary>
 public partial class Battle
 {
-    /// <summary>In quanti passi svanisce chi cade senza un modo suo (0x00226948).</summary>
+    /// <summary>In how many steps one who falls without a way of its own fades out (0x00226948).</summary>
     private const int DiesIn = 16;
-    /// <summary>La botta (tipo 9) la muove il programma, non il modello: vedi <see cref="Flight"/>.</summary>
+    /// <summary>The blow (type 9) is moved by the program, not by the model: see <see cref="Flight"/>.</summary>
     private const int Struck = 9;
 
     private readonly List<ScreenFilter> _veils = new();
     private readonly VeilBoard _veil = new() { ZIndex = (int)RenderingServer.CanvasItemZMax };
-    /// <summary>Il campo appena prima dei veli, per quello che ne rovescia i colori.</summary>
+    /// <summary>The field just before the veils, for the one that inverts its colors.</summary>
     private readonly BackBufferCopy _seen = new() { CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = (int)RenderingServer.CanvasItemZMax, Visible = false };
     private readonly Dictionary<string, Texture2D> _veilPictures = new();
     private double _veilClock;
@@ -29,9 +29,9 @@ public partial class Battle
     private readonly Camera3D _pitCamera = new();
     private readonly TextureRect _pitView = new() { ZIndex = 999, MouseFilter = Control.MouseFilterEnum.Ignore, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha } };
     private readonly List<Falling> _falling = new();
-    /// <summary>Chi è a zero ma non è ancora caduto: si vede come prima.</summary>
+    /// <summary>Those at zero but not yet fallen: they look as before.</summary>
     private readonly HashSet<Stander> _doomed = new();
-    /// <summary>Chi ha avuto una morte sua: il suo disegno non torna.</summary>
+    /// <summary>Those who had a death of their own: their drawing does not come back.</summary>
     private readonly HashSet<Stander> _shattered = new();
 
     private sealed class Falling
@@ -52,16 +52,16 @@ public partial class Battle
         _pitView.Texture = _pit.GetTexture();
         _pitView.Visible = false;
         _stage.AddChild(_pitView);
-        // il velo è l'ultima cosa sul campo, anche dopo il bagliore: il bordo rovesciato misura 255 meno quello che c'era a video
+        // the veil is the last thing on the field, even after the glow: the inverted border measures 255 minus what was on screen
         _glow.AddSibling(_seen);
         _seen.AddSibling(_veil);
     }
 
     /// <summary>
-    /// Che cosa succede a chi non ha retto il colpo appena arrivato. Una schiera cade una figura alla volta, ognuna col suo ritardo e il suo modello (0x003DE10C);
-    /// se regge, cadono allo stesso modo quelle che perde (0x002553EC).
+    /// What happens to those who did not survive the hit that just landed. A horde falls one figure at a time, each with its own delay and its own model (0x003DE10C);
+    /// if it survives, the figures it loses fall the same way (0x002553EC).
     /// </summary>
-    /// <param name="field">Le figure che erano in campo, e <paramref name="waits"/> quanti passi aspetta ognuna.</param>
+    /// <param name="field">The figures that were on the field, and <paramref name="waits"/> how many steps each one waits.</param>
     private void Bury(Staging staging, Skill skill, IReadOnlyList<Fighter> hit, Stander[] field, int[] waits, bool brief = false)
     {
         bool horde = field.Any(e => e.Of > 0);
@@ -83,15 +83,15 @@ public partial class Battle
             Later(wave.Key, () =>
             {
                 all = all.Where(_doomed.Contains).ToArray();
-                if (brief) foreach (var one in all) _doomed.Remove(one); // sparisce di colpo
+                if (brief) foreach (var one in all) _doomed.Remove(one); // disappears at once
                 else if (all.Length > 0) Fall(all, _formations[_group].Fades ? 0 : skill?.Death ?? 0);
             });
         }
     }
 
     /// <summary>
-    /// Finito lo script della sua caduta, chi era rimasto in piedi e non è morto in 3D cade come tutti: un passo dopo il suono, il nero e la sfumatura, e trentaquattro passi dopo la
-    /// battaglia va avanti (misurato in Pocky sugli incontri 57 e 113, anche con un altro nemico ancora vivo).
+    /// Once the script of its fall is over, one who was left standing and did not die in 3D falls like everyone: one step after the sound, the black and the fade, and thirty-four steps later the
+    /// battle goes on (measured in the original on encounters 57 and 113, also with another enemy still alive).
     /// </summary>
     private async System.Threading.Tasks.Task<bool> Falls(Fighter foe)
     {
@@ -108,10 +108,10 @@ public partial class Battle
     }
     private const int LastFall = 34;
 
-    /// <summary>Il comando prepara il ritratto della figura e aspetta che sia pronto prima di far partire il modello (0x0034417C): misurati due passi.</summary>
+    /// <summary>The command prepares the figure's portrait and waits for it to be ready before starting the model (0x0034417C): two steps measured.</summary>
     private const int Modelled = 2;
 
-    /// <summary>Chi cade nello stesso passo fa un rumore solo: sentito in Pocky.</summary>
+    /// <summary>Those who fall in the same step make a single noise: heard in the original.</summary>
     private void Fall(Stander[] all, int kind)
     {
         var look = _book?.DeathOf(kind) ?? new DeathLook(0, 0, 0, 0, FoeFalls);
@@ -136,7 +136,7 @@ public partial class Battle
         var pivot = new Node3D();
         pivot.AddChild(model);
         _pit.AddChild(pivot);
-        // il quadrato attorno alla figura, col punto a terra dov'è il combattente: il modello è largo e alto uno, e nasce dal lato basso
+        // the square around the figure, with the ground point where the fighter is: the model is one wide and one tall, and rises from the bottom side
         var ground = one.Sprite.Ground;
         var foot = new Vector3((square.GetCenter().X - ground.X) * unit, (ground.Y - square.End.Y) * unit, 0);
         float side = square.Size.X * unit;
@@ -151,10 +151,10 @@ public partial class Battle
         Pose(fall);
     }
 
-    /// <summary>Attorno a che punto cade ogni disegno che non cade attorno al suo centro.</summary>
+    /// <summary>Around which point each drawing falls, for those that do not fall around their center.</summary>
     private Dictionary<int, (int X, int Y)> _centres;
 
-    /// <summary>Quanto è grande un pixel della figura.</summary>
+    /// <summary>How big a pixel of the figure is.</summary>
     private static float UnitOf(Stander one) => one.Of > 0 ? one.Look.Scale : BattleCamera.UnitsPerPixel(one.At.Z);
 
     private static void Pose(Falling fall)
@@ -192,7 +192,7 @@ public partial class Battle
         _falling.RemoveAll(f => f.Since >= f.Lasts);
     }
 
-    /// <summary>Si chiama a telecamera già a posto.</summary>
+    /// <summary>Called with the camera already in place.</summary>
     private void DrawFalls()
     {
         Vector2 Before(System.Numerics.Vector2 p) => _camera.UnprojectPosition(_camera.ToGlobal(new Vector3(p.X, p.Y, -ScreenFilter.Ahead)));
@@ -218,8 +218,8 @@ public partial class Battle
     }
 
     /// <summary>
-    /// Il volo di chi prende una botta: gira attorno a un punto a caso del corpo e parte in su, di lato e verso il fondo, che lo tira sempre più forte.
-    /// La partenza è in 0x0034A218, ogni passo in 0x0034AFEC, i numeri in 0x0034A444.
+    /// The flight of one who takes a blow: it spins around a random point of the body and leaves upward, sideways and toward the back, which pulls it harder and harder.
+    /// The start is in 0x0034A218, each step in 0x0034AFEC, the numbers in 0x0034A444.
     /// </summary>
     private sealed class Flight
     {

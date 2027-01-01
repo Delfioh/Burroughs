@@ -8,19 +8,19 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Dopo la vittoria: la schermata dei risultati, il livello di Flynn e i suoi punti.</summary>
+/// <summary>After the victory: the results screen, Flynn's level and points.</summary>
 public partial class Battle
 {
     internal const int MostMacca = 9_999_999;
     private BattleResult _result;
     private (Spoils Spoils, IReadOnlyList<Gain> Gains)? _booty;
-    /// <summary>Che cosa, di ciò che si è trovato, non si era mai avuto.</summary>
+    /// <summary>Which of the things found had never been owned before.</summary>
     private HashSet<int> _fresh = new();
-    /// <summary>Si stanno guardando i risultati: ancora non si torna sulla mappa.</summary>
+    /// <summary>The results are on screen: no return to the map yet.</summary>
     private bool _celebrates;
 
-    /// <summary>I signori dei Domini, Omoikane e Michizane, vinti, lasciano il campo nel fumo bianco, e la mappa ne riaffiora (0x001B652C).</summary>
-    /// <returns>Falso se intanto la battaglia non c'è più.</returns>
+    /// <summary>The Domain lords, Omoikane and Michizane, once beaten, leave the field in white smoke, and the map surfaces from it (0x001B652C).</summary>
+    /// <returns>False if the battle is gone in the meantime.</returns>
     private async System.Threading.Tasks.Task<bool> Dissolves()
     {
         string script = Path.Combine(_all, "battaglia", "risultati", "btlfade");
@@ -40,7 +40,7 @@ public partial class Battle
         var (spoils, gains) = _booty!.Value;
         bool Gone() => battle != _battle || !IsInsideTree();
         _celebrates = true;
-        // chi era rimasto in piedi sparisce di colpo, appena si lascia il campo (visto in Pocky)
+        // whoever was left standing disappears at once, as soon as the field is left (seen in the original)
         foreach (var one in _field.Where(e => _awaits.Contains(e.Who))) one.There = 0;
         _awaits.Clear();
         _choices.Text = "";

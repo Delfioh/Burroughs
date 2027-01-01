@@ -10,34 +10,34 @@ using Burroughs.Formats;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// I menu della battaglia. Si disegnano nelle coordinate dello schermo inferiore del 3DS (320x240), nei posti che i ritagli
-/// del gioco stesso indicano, e poi ogni pezzo va dove dice la disposizione a schermo singolo di Pocky.
+/// The battle menus. They are drawn in the coordinates of the 3DS bottom screen (320x240), in the places that the game's own clips
+/// indicate, and then each piece goes where the single-screen layout says.
 /// </summary>
 public partial class BattleMenu : Node2D
 {
-    /// <summary>Che cosa fare: un'abilità, un oggetto, la fuga, o l'attacco normale, di spada o di pistola.</summary>
+    /// <summary>What to do: a skill, an item, fleeing, or the normal attack, with sword or gun.</summary>
     public sealed record Order(Skill Skill = null, Item Item = null, bool Gun = false, bool Flee = false, ParleyKind? Talk = null, bool Swap = false, bool Fuse = false);
 
-    /// <summary>Una riga dell'elenco. <paramref name="Number"/>: i PM che costa, o quanti ne restano.</summary>
+    /// <summary>A row of the list. <paramref name="Number"/>: the MP it costs, or how many are left.</summary>
     private sealed record Choice(string Name, int Icon, int? Number, bool Grey, Reach Reach, int Element, string Help, Order Order);
 
     public enum Page { Quiet, Commands, Skills, Target }
 
-    /// <summary>Un comando di BattleComTable: 1 Skill, 2 DDS Skill, 3 Item, 4 Talk, 5 Swap, 6 Flee, 7 Fusion, 8 Next.</summary>
-    /// <param name="Flag">La bandiera senza la quale non si vede, 0 se c'è sempre (0x0025F2C0).</param>
+    /// <summary>A command of BattleComTable: 1 Skill, 2 DDS Skill, 3 Item, 4 Talk, 5 Swap, 6 Flee, 7 Fusion, 8 Next.</summary>
+    /// <param name="Flag">The flag without which it is not seen, 0 if it is always there (0x0025F2C0).</param>
     private sealed record Command(int Id, string Help, int Flag, bool Loose);
 
-    // Numeri dei ritagli in battlelow
+    // Clip numbers in battlelow
     private const int PartySlots = 54, PanelFrame = 1, HpLabel = 6, MpLabel = 7, HpBar = 8, MpBar = 9, NamePlace = 28, HpDigits = 29, MpDigits = 33, LevelPlate = 5, LevelDigits = 37,
         PortraitPlace = 51, PortraitBack = 455, ActiveFrame = 86, Button = 221, ButtonLit = 222, FirstIcon = 239, FirstLitIcon = 247, SevenButtons = 386, EightButtons = 393,
         Row = 114, RowNamePlace = 139, RowIconPlace = 140, RowDigits = 131, LitRow = 150, LitNamePlace = 168, LitIconPlace = 169, LitDigits = 160, Bar = 284, BarName = 302, BarIcon = 303, BarDigits = 294;
-    // Etichette: Skill, DDS Skill, Item, Talk, Swap, Flee, Next, Fusion
+    // Labels: Skill, DDS Skill, Item, Talk, Swap, Flee, Next, Fusion
     private const int FirstLabel = 223, FirstLitLabel = 231;
-    /// <summary>L'elenco si apre accanto a chi agisce: tre gruppi di sei posti.</summary>
+    /// <summary>The list opens next to the one acting: three groups of six places.</summary>
     private static readonly int[] RowsBeside = { 179, 194, 187, 179 };
     private const int RowsShown = 6;
-    // In buttleup, lo schermo superiore
-    // Danni: i posti di cifre e parole, nove ritagli per ogni riquadro della squadra e poi nove attorno a un nemico
+    // In buttleup, the top screen
+    // Damage: the places of digits and words, nine clips for each party panel and then nine around an enemy
     private const int WordPlaces = 471, DigitPlaces = 475, PlacesEach = 9, EnemyPlaces = 4, DamageDigits = 113, HealDigits = 123, MpDamageDigits = 133, MpHealDigits = 143, UnitPlaces = 473, KindPlaces = 474, SmirkWord = 523;
     private const int TurnMine = 0, TurnTheirs = 1, TurnSlots = 11, CostBar = 15, Tag = 54, TagRight = 81, TagLeft = 82, TurnFigure = 4, HalfFigure = 6, HalfVeil = 7, HaloMine = 129, HaloTheirs = 130, RingMine = 2, FlashMine = 135, FlashTheirs = 136, FigureSlots = 31, PlayerRibbon = 9, EnemyRibbon = 10;
 
@@ -52,7 +52,7 @@ public partial class BattleMenu : Node2D
     private double _time;
 
     private IReadOnlyList<Fighter> _side = Array.Empty<Fighter>();
-    /// <summary>I nostri. Se cambiano mentre qualcuno agisce, <see cref="Active"/> resta su di lui; se è lui ad andarsene, sul posto che c'è ancora: Lucifer e il vento rimandano in riserva anche il quarto.</summary>
+    /// <summary>Ours. If they change while someone is acting, <see cref="Active"/> stays on them; if it is the one acting who leaves, on a place that is still there: Lucifer and the wind send the fourth back to the stock too.</summary>
     public IReadOnlyList<Fighter> Party
     {
         get => _side;
@@ -67,28 +67,28 @@ public partial class BattleMenu : Node2D
     public Skill[] Skills = Array.Empty<Skill>();
     public Page Now { get; private set; }
     /// <summary>
-    /// Dov'è finito un ritratto: il suo centro nello schermo di sotto del 3DS, come da lì si passa alla finestra, e il pezzo di finestra
-    /// che mostra quello schermo. Null se non si vede.
+    /// Where a portrait has ended up: its center on the 3DS bottom screen, how to go from there to the window, and the piece of window
+    /// that shows that screen. Null if it is not visible.
     /// </summary>
     public (Vector2 Centre, Transform2D Space, Rect2 Shown)? SeatOf(int seat)
     {
         var centre = _low.Place(PartySlots + Slot(seat)).Position + _low.Place(PortraitPlace).GetCenter();
         return _pieces.FirstOrDefault(p => p.Seats && p.Holds(centre)) is { } piece ? (centre, piece.Space, piece.GetGlobalRect()) : null;
     }
-    /// <summary>Lo stesso per la finestrella di chi si porta: lì sotto non c'è un riquadro che tagli, e gli effetti si vedono interi.</summary>
+    /// <summary>The same for the small window of the one brought along: there is no panel there to cut it off, and the effects are seen whole.</summary>
     public (Vector2 Centre, Transform2D Space, Rect2 Shown)? CompanyAt =>
         _company is { Visible: true } pane && pane.Middle() is var (centre, space) ? (centre, space, GetViewportRect()) : null;
-    /// <summary>EMPTY, e il velo del posto vuoto: misura e forza prese dalle foto di Pocky.</summary>
+    /// <summary>EMPTY, and the veil of the empty seat: size and strength taken from photos of the original.</summary>
     private const int EmptySign = 27, EmptyPlace = 53;
     private const float EmptyLight = 0.4f;
     private static readonly Vector2 EmptySize = new(77, 128);
     public int Active { get => _active; set => (_active, _unmarked) = (value, false); }
     private int _active;
 
-    /// <summary>Il posto di uno accanto a Flynn. Chi se ne va lo lascia vuoto, e gli altri non si spostano (visto in Pocky).</summary>
+    /// <summary>The place of one next to Flynn. One who leaves leaves it empty, and the others do not move (seen in the original).</summary>
     public Func<Fighter, int> PostOf = _ => -1;
     private readonly int[] _slots = { 0, 1, 2, 3 };
-    /// <summary>In quale dei quattro riquadri sta il numero <paramref name="i"/> della squadra; dopo l'ultimo, i riquadri vuoti.</summary>
+    /// <summary>In which of the four panels party number <paramref name="i"/> is; after the last one, the empty panels.</summary>
     public int Slot(int i) => i is >= 0 and < 4 ? _slots[i] : i;
     private void Settle()
     {
@@ -98,78 +98,78 @@ public partial class BattleMenu : Node2D
         for (int i = 0; i < 4; i++) left.Remove(_slots[i] = known ? i < posts.Length ? posts[i] : left.Except(posts).First() : i);
     }
     public TurnIcons Icons;
-    /// <summary>Da quando ci sono le icone di questo turno, e da quando se ne va la striscia. Infinito: non ancora.</summary>
+    /// <summary>Since when this turn's icons have been there, and since when the strip has been leaving. Infinity: not yet.</summary>
     private double _enters = double.PositiveInfinity, _retires = double.PositiveInfinity;
-    /// <summary>Le icone date in più (0x001E0CDC): crescono tutte insieme, senza bagliori.</summary>
+    /// <summary>The extra icons given (0x001E0CDC): they grow all together, without glows.</summary>
     private readonly double[] _given = new double[10];
     private bool _ribbon;
 
-    /// <summary>Comincia un turno: le icone entrano una per volta, con la striscia di chi tocca.</summary>
+    /// <summary>A turn begins: the icons come in one at a time, with the strip of whose turn it is.</summary>
     public void Enters(bool theirs)
     {
         (_enters, _retires, _ribbon) = (_time, double.PositiveInfinity, theirs);
         Array.Fill(_given, double.NegativeInfinity);
     }
-    /// <summary>Da quando entrano i riquadri della squadra; infinito, non ancora.</summary>
+    /// <summary>Since when the party panels have been coming in; infinity, not yet.</summary>
     private double _seated = double.NegativeInfinity;
-    /// <summary>Scivolano da destra in dieci passi, uno ogni tre (0x0028C0B8; misurato in Pocky). A schermo singolo se ne vede solo l'arrivo: qui compaiono allora.</summary>
+    /// <summary>They slide in from the right in ten steps, one every three (0x0028C0B8; measured in the original). On a single screen only the arrival is seen: here they appear then.</summary>
     private const int SeatsIn = 10, SeatsEvery = 3;
     public void Seats(bool come) => _seated = come ? _time : double.PositiveInfinity;
-    /// <summary>Comincia una battaglia: ancora nessuno ha la mano.</summary>
+    /// <summary>A battle begins: nobody has had the hand yet.</summary>
     public void Unturned() => (_enters, Icons) = (double.PositiveInfinity, new TurnIcons(0, 0));
-    /// <summary>Le icone sono finite: fra tanti secondi la striscia se ne va.</summary>
+    /// <summary>The icons are used up: in this many seconds the strip leaves.</summary>
     public void Retires(double after) => _retires = _time + Math.Max(0, after);
     private int Since(double when) => (int)Math.Clamp((_time - when) * 30 + 1.01, -9999, 9999);
-    /// <summary>Chi combatte accanto alla squadra, se c'è.</summary>
+    /// <summary>Who fights alongside the party, if anyone.</summary>
     public Fighter Guest;
-    /// <summary>La faccina di un ospite che non è un demone.</summary>
+    /// <summary>The small face of a partner who is not a demon.</summary>
     public int GuestFace;
     private readonly GuestPane _company;
     public bool EnemyTurn { get => _theirs; set => (_theirs, _acting) = (value, false); }
     private bool _theirs;
-    /// <summary>La battaglia va da sola: sui riquadri si vede di chi è il turno.</summary>
+    /// <summary>The battle goes on by itself: the panels show whose turn it is.</summary>
     public AutoMode Auto;
-    /// <summary>Si sta scappando, o provando a farlo: gli altri restano velati, senza alone su chi scappa (visto in Pocky, 31/12).</summary>
+    /// <summary>We are fleeing, or trying to: the others stay veiled, with no halo on the one fleeing (seen in the original).</summary>
     public bool Leaving;
     private bool Alone => Leaving || Acting && !_kindly;
-    /// <summary>Uno dei nostri sta agendo: resta segnato lui, e gli altri velati se non è una cosa fatta ai compagni (0x001E0924, e misurato).</summary>
+    /// <summary>One of ours is acting: they stay marked, and the others veiled unless it is something done to companions (0x001E0924, and measured).</summary>
     private bool Acting => Now == Page.Quiet && !EnemyTurn && !_unmarked && (Auto != AutoMode.Off || _acting);
     private bool _acting, _kindly, _unmarked;
-    /// <summary>Uno script toglie il segno da chi sta agendo (0x003253D8, 0x0025CEE4); quando ha finito di parlare il segno torna (0x003C7A20, visto col Minotaur).</summary>
+    /// <summary>A script takes the mark off whoever is acting (0x003253D8, 0x0025CEE4); when it has finished speaking the mark comes back (0x003C7A20, seen with the Minotaur).</summary>
     public void Unmark(bool off = true) => _unmarked = off;
-    /// <summary>Quanto sono uscite a destra le icone del turno, da 0 a 1.</summary>
+    /// <summary>How far the turn icons have gone out to the right, from 0 to 1.</summary>
     public Func<float> Aside = () => 0;
-    /// <summary>I nemici tra cui scegliere, e dove sta la testa di ognuno nella finestra.</summary>
+    /// <summary>The enemies to choose among, and where each one's head is in the window.</summary>
     public IReadOnlyList<Fighter> Enemies => AllEnemies.Where(f => f.Standing).ToArray();
     public IReadOnlyList<Fighter> AllEnemies = Array.Empty<Fighter>();
-    /// <summary>Dove escono i numeri di un nemico; col vero, il posto di Block! e Miss!, che non si scostano (0x00344F2C).</summary>
+    /// <summary>Where an enemy's numbers come out; with true, the place of Block! and Miss!, which do not move aside (0x00344F2C).</summary>
     public Func<Fighter, bool, Vector2> NumbersOf = (_, _) => Vector2.Zero;
-    /// <summary>Lo stesso punto (0x0023CE64) porta Smirk! (0x003461F8), il segno di chi si mira (0x00229308, 0x00229490) e la linea della targhetta.</summary>
+    /// <summary>The same point (0x0023CE64) carries Smirk! (0x003461F8), the mark of the one aimed at (0x00229308, 0x00229490) and the line of the name plate.</summary>
     private Vector2 ChestOf(Fighter foe) => NumbersOf(foe, true);
-    /// <summary>Gli oggetti che si hanno, con quanti ne restano.</summary>
+    /// <summary>The items one has, with how many are left.</summary>
     public IReadOnlyDictionary<Item, int> Bag = new Dictionary<Item, int>();
-    /// <summary>Che cosa ha scelto chi agisce, e su chi. Senza bersagli vuol dire "passa".</summary>
+    /// <summary>What the one acting has chosen, and on whom. No targets means "pass".</summary>
     public event Action<Fighter, Order, IReadOnlyList<Fighter>> Chosen;
     public event Action<string> Said;
-    /// <summary>Swap: chi entra e chi esce si sceglie in un'altra schermata.</summary>
+    /// <summary>Swap: who comes in and who goes out is chosen on another screen.</summary>
     public Action Swaps;
-    /// <summary>Ciò che arriva anche alla riserva: il bersaglio si sceglie dal pannello della squadra. Che cosa si usa, e il suo nome.</summary>
+    /// <summary>What reaches the stock too: the target is chosen from the party panel. What is used, and its name.</summary>
     public Action<Order, string> Reaches;
-    /// <summary>I demoni che non sono in campo, caduti compresi.</summary>
+    /// <summary>The demons that are not on the field, fallen ones included.</summary>
     public Func<IReadOnlyList<Fighter>> Reserve = Array.Empty<Fighter>;
     private IEnumerable<Fighter> Within(bool beyond) => beyond ? Party.Concat(Reserve()) : Party;
-    /// <summary>Se da qui si scappa, chi c'è in riserva e quante icone restano.</summary>
+    /// <summary>Whether one can flee from here, who is in the stock and how many icons are left.</summary>
     public Func<Odds> Odds;
-    /// <summary>Fusion: lo stesso, per la fusione a due (App Demon Fusion Lite).</summary>
+    /// <summary>Fusion: the same, for the two-demon fusion (Demon Fusion Lite App).</summary>
     public Action Fuses;
     private const int FusionLite = 27;
-    /// <summary>Quanto è probabile fuggire. null: da questa battaglia non si può, e il gioco scrive 0.</summary>
+    /// <summary>How likely fleeing is. null: not possible from this battle, and the game writes 0.</summary>
     public Func<int?> FleeChance = () => null;
 
-    /// <summary>Su chi è puntato il cursore, se si sta scegliendo un bersaglio.</summary>
+    /// <summary>Who the cursor is pointed at, if a target is being chosen.</summary>
     public Fighter Pointed => Now == Page.Target && !Wide && Aimable is { Count: > 0 } all ? all[Math.Min(_target, all.Count - 1)] : null;
 
-    /// <summary>Chi prende tutti si conferma comunque (misurato con Maragi): lampeggiano tutti, ognuno col suo segno.</summary>
+    /// <summary>One that hits everyone is confirmed all the same (measured with Maragi): they all blink, each with its mark.</summary>
     public bool Aims(Fighter f) => Now == Page.Target && (Wide ? AtFoes && Enemies.Contains(f) || !AtFoes && Party.Contains(f) && Served(f) || Picked.Reach is Reach.Everyone : f == Pointed);
     private bool Wide => Picked?.Reach is not (Reach.OneFoe or Reach.OneAlly);
     private bool AtFoes => Picked?.Reach is Reach.OneFoe or Reach.AllFoes or Reach.RandomFoes or Reach.Everyone;
@@ -177,19 +177,19 @@ public partial class BattleMenu : Node2D
     public Func<Fighter, string> RaceOf = _ => "";
 
     private int _command, _skill, _top, _target;
-    /// <summary>L'elenco aperto è la borsa.</summary>
+    /// <summary>The open list is the bag.</summary>
     private bool _bag;
     private Choice Picked => Choices is { Count: > 0 } all ? all[Math.Min(_skill, all.Count - 1)] : null;
     private bool AtFriends => Picked?.Reach is Reach.OneAlly;
-    /// <summary>Tra chi si sceglie: i nemici, o tutta la squadra. Il cursore passa anche da chi non ne ha bisogno (misurato), ma lì A non fa niente (0x0019C5DC).</summary>
+    /// <summary>Among whom one chooses: the enemies, or the whole party. The cursor also goes over those who do not need it (measured), but there A does nothing (0x0019C5DC).</summary>
     private IReadOnlyList<Fighter> Aimable => AtFriends ? Party : Enemies;
-    /// <summary>Se a questo compagno serve ciò che si è scelto (0x0033FF9C): con "tutti" si tinge e lo riceve solo chi è in questa maschera (0x0021853C).</summary>
+    /// <summary>Whether this companion needs what has been chosen (0x0033FF9C): with "all" only those in this mask are tinted and receive it (0x0021853C).</summary>
     private bool Served(Fighter p) => Picked.Order.Item is { Skill: 0 } item ? BattleRules.Helps(item, p) : Picked.Order.Skill is { } s ? BattleRules.Helps(s, p) : p.Standing;
 
-    /// <summary>L'elenco aperto è quello di Talk: ogni proposta ha la sua App (0x0025E02C).</summary>
+    /// <summary>The open list is Talk's: each offer has its App (0x0025E02C).</summary>
     private bool _talk;
     public bool Talks;
-    /// <summary>Un incontro con la bandiera 24.</summary>
+    /// <summary>An encounter with flag 24.</summary>
     public bool Rooted;
     private readonly Choice[] _offers;
     private const int FirstOffer = Burroughs.Play.Playthrough.Scout, OffersMade = 6, TalkShown = 1034;
@@ -200,7 +200,7 @@ public partial class BattleMenu : Node2D
     private IReadOnlyList<Choice> Listed() => _talk ? Offers : _bag ? Items() : Moves();
 
     /// <summary>
-    /// Mentre si disegna non cambia niente, quindi elenchi e comandi si fanno una volta per fotogramma: li chiedono tutti i riquadri, più volte l'uno, ed erano metà del nostro tempo in battaglia (31/12).
+    /// While drawing nothing changes, so lists and commands are built once per frame: all the panels ask for them, several times each, and they were half of our time in battle.
     /// </summary>
     private bool _paints;
     private IReadOnlyList<Choice> _choicesNow;
@@ -246,7 +246,7 @@ public partial class BattleMenu : Node2D
                 if (table.Row(i)[1] != 0) to.Add(new Command(table.Row(i)[0], GameTables.TextOf(table.Row(i)[3..]), BitConverter.ToUInt16(table.Row(i)[0x5C..]), table.Row(i)[0x5B] != 0));
         _offers = Enumerable.Range(0, Math.Min(OffersMade, commands.Tables[2].RowCount)).Select(i =>
         {
-            var row = commands.Tables[2].Row(i); // le proposte a un demone: numero, nome, aiuto
+            var row = commands.Tables[2].Row(i); // the offers to a demon: number, name, help
             return new Choice(GameTables.TextOf(row[1..]), 51, null, false, Reach.OneFoe, 17, GameTables.TextOf(row[19..]), new Order(Talk: (ParleyKind)row[0]));
         }).ToArray();
         _book = SkillBook.Of(folder);
@@ -255,32 +255,32 @@ public partial class BattleMenu : Node2D
         AddChild(_busts = new Piece.Leaf(DrawBust));
         AddChild(_bustHalo = new Piece.Leaf(DrawBustHalo) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });
     }
-    /// <summary>Mentre si sceglie, chi non agisce si vede a metà (misurato: 0,506). Scegliendo un compagno no.</summary>
+    /// <summary>While choosing, those not acting are seen at half strength (measured: 0.506). Not when choosing a companion.</summary>
     private bool Dims => HushStep > Beats.HushLasts + 4 && (Alone || _talking || Now != Page.Quiet && Settled && !(Now == Page.Target && !AtFoes));
 
-    /// <summary>Che cosa sta comparendo sopra qualcuno: un numero, una parola o tutti e due.</summary>
+    /// <summary>What is appearing over someone: a number, a word or both.</summary>
     private sealed record Notice(Fighter Who, int Hp, int Word, double From, double To, bool Mp = false);
     private static readonly Color MpHurt = new(0x7658DBFF), MpHealed = new(0x72E027FF);
     private const int FlashPlaces = 70, LostBar = 12, GainedBar = 13, GainedMp = 16;
-    private const int Framed = 66, FramedTimes = 76; // le cifre piccole col bordo: serie 2 di 0x002BE16C
+    private const int Framed = 66, FramedTimes = 76; // the small digits with a border: series 2 of 0x002BE16C
     private const double NoticeLasts = Banners.NumberStays / 30.0;
     private readonly List<Notice> _notices = new();
 
-    /// <summary>I lampi sui riquadri: di chi, con quali colori, da quando.</summary>
+    /// <summary>The flashes on the panels: on whom, with which colors, since when.</summary>
     private readonly List<(Fighter Who, int Hue, double From)> _flashes = new();
-    /// <summary>I colori, da <see cref="StagingBook.FlashAt"/>.</summary>
+    /// <summary>The colors, from <see cref="StagingBook.FlashAt"/>.</summary>
     public Func<int, int, (int R, int G, int B)> FlashAt = (_, _) => default;
-    /// <summary>I PV che si vedevano, quelli di prima dell'ultimo cambio e quando è successo.</summary>
+    /// <summary>The HP that were shown, those before the last change and when it happened.</summary>
     private readonly Dictionary<Fighter, (int Now, int Was, double From)> _seen = new();
-    /// <summary>I PV e i PM scritti sul riquadro nell'ultimo quadro, e quelli che ci restano finché non arriva il colpo.</summary>
+    /// <summary>The HP and MP written on the panel in the last frame, and those that stay there until the hit arrives.</summary>
     private readonly Dictionary<Fighter, (int Hp, int Mp)> _shown = new();
     private readonly List<(Fighter Who, double Until, int Hp, int Mp)> _late = new();
     private (int Hp, int Mp) Shown(Fighter f) => _late.Where(l => l.Who == f && l.Until > _time).Select(l => ((int, int)?)(l.Hp, l.Mp)).FirstOrDefault() ?? (f.Hp, f.Mp);
 
-    /// <summary>Fa comparire com'è andata. Restituisce quanti secondi serve guardarlo.</summary>
-    /// <param name="flash">Il lampo dell'azione, contato dal colpo.</param>
-    /// <param name="after">Di quanti passi aspetta ogni colpo (<see cref="Staging.NumberWaits"/>); se manca, tre in più per ognuno già preso.</param>
-    /// <param name="words">Quanti passi dopo il colpo parte la parola, o prima se negativo.</param>
+    /// <summary>Shows how it went. Returns how many seconds are needed to watch it.</summary>
+    /// <param name="flash">The action's flash, counted from the hit.</param>
+    /// <param name="after">By how many steps each hit waits (<see cref="Staging.NumberWaits"/>); if missing, three more for each one already taken.</param>
+    /// <param name="words">How many steps after the hit the word starts, or before if negative.</param>
     public double Tell(ActionResult result, SeatFlash? flash = null, int[] after = null, int words = 0, int pays = 0)
     {
         double latest = _time;
@@ -289,13 +289,13 @@ public partial class BattleMenu : Node2D
         var bodies = new Dictionary<Fighter, (int Hp, int Mp)>();
         void Counts(Fighter on, int hp, int mp, double from)
         {
-            // sul riquadro PV e PM cambiano un passo prima che compaia il numero (misurato in Pocky con Maragion, foto a ogni passo)
+            // on the panel HP and MP change one step before the number appears (measured in the original with Maragion, a photo at every step)
             if (bodies.TryGetValue(on, out var had) || _shown.TryGetValue(on, out had))
             {
                 if ((hp | mp) != 0) _late.Add((on, from - 1 / 30.0, had.Hp, had.Mp));
                 bodies[on] = (Math.Clamp(had.Hp + hp, 0, on.MaxHp), Math.Clamp(had.Mp + mp, 0, on.MaxMp));
             }
-            // Prima i PV, poi i PM al loro posto (misurato in Pocky, 12 passi dopo)
+            // First HP, then MP in their place (measured in the original, 12 steps later)
             double next = hp != 0 ? from + Banners.MpAfter / 30.0 : from;
             if (hp != 0) _notices.Add(new Notice(on, hp, 0, from, mp != 0 ? next : from + NoticeLasts));
             if (mp != 0) _notices.Add(new Notice(on, mp, 0, next, next + NoticeLasts, true));
@@ -308,23 +308,23 @@ public partial class BattleMenu : Node2D
             int nth = struck[hit.On] = struck.TryGetValue(hit.On, out int before) ? before + 1 : 0;
             double at = _time + (after?[i] ?? nth * 3) / 30.0, seen = at + Banners.NumberComes / 30.0;
             latest = Math.Max(latest, seen);
-            // Le parole del gioco: Critical!, Weak!, Block!, Miss!
-            int word = hit.Outcome switch { Outcome.Critical => 467, Outcome.Weak => 468, Outcome.Blocked => 469, // chi riflette o assorbe ha la sua sfera, e nessuna parola (0x003CD74C, visto in Pocky)
+            // The game's words: Critical!, Weak!, Block!, Miss!
+            int word = hit.Outcome switch { Outcome.Critical => 467, Outcome.Weak => 468, Outcome.Blocked => 469, // one who reflects or drains has its own sphere, and no word (0x003CD74C, seen in the original)
                 Outcome.Missed => 470, _ => 0 };
             Counts(hit.On, hit.Hp, hit.Mp, seen);
             if (word != 0) _notices.Add(new Notice(hit.On, 0, word, Says(at), seen + NoticeLasts));
             if (flash is { } f && hit.Hp != 0 && (hit.On == Guest || Party.Contains(hit.On))) _flashes.Add((hit.On, f.Hue, at + Math.Max(0, f.Step) / 30.0));
         }
-        // chi paga coi suoi PV li perde all'ultima mossa della regia, senza numero (0x003D5564)
+        // one who pays with their own HP loses them at the last move of the staging, without a number (0x003D5564)
         if (result.Paid is { } paid && pays > 0 && (bodies.TryGetValue(paid.On, out var full) || _shown.TryGetValue(paid.On, out full))) _late.Add((paid.On, _time + pays / 30.0, full.Hp, full.Mp));
         foreach (var f in result.Smirks) { (_smirks[f], _grins) = (latest + 0.7, true); _quiet.Remove(f); }
         return latest - _time + Banners.Settles / 30.0 + (result.Smirks.Count > 0 ? 0.7 : 0);
     }
 
-    /// <summary>Quanti secondi mancano perché svanisca l'ultimo numero: fino ad allora la telecamera resta dov'è (0x00345FB0).</summary>
+    /// <summary>How many seconds are left before the last number fades: until then the camera stays where it is (0x00345FB0).</summary>
     public double NumbersLeft => Math.Max(0, _notices.Where(n => n.Hp != 0).Select(n => n.To - _time).DefaultIfEmpty(0).Max());
 
-    /// <summary>Disegna gli avvisi di uno, con le cifre e le parole nei posti <paramref name="group"/>.</summary>
+    /// <summary>Draws one's notices, with the digits and words in the places <paramref name="group"/>.</summary>
     private void DrawNotices(CanvasItem on, Fighter f, int group, Vector2 at, Vector2? still = null)
     {
         foreach (var n in _notices)
@@ -337,7 +337,7 @@ public partial class BattleMenu : Node2D
             {
                 var digits = new List<int>();
                 for (int v = Math.Abs(n.Hp); v > 0 && digits.Count < 5; v /= 10) digits.Add(v % 10);
-                // Rosso DAMAGE, giallo RECOVERY; il viola e il verde sono dei PM. Le cifre si appoggiano a HP e crescono ognuna attorno al suo centro.
+                // Red DAMAGE, yellow RECOVERY; purple and green are the MP ones. The digits lean against HP and each grows around its own center.
                 int last = group * PlacesEach;
                 var late = at + new Vector2(Grows(Banners.Late), 0);
                 bool hurt = n.Hp < 0;
@@ -355,26 +355,26 @@ public partial class BattleMenu : Node2D
             var word = _low.Place(n.Word).Size;
             float scale = Math.Min(1, 72 / word.X) * Grows(Banners.Shrunk);
             var middle = _low.Place(WordPlaces + group * PlacesEach).GetCenter();
-            if (group == EnemyPlaces && n.Word is 467 or 468) middle.X = _low.Place(WordPlaces + group * PlacesEach).Position.X + 32; // Weak! e Critical! si appoggiano a sinistra
+            if (group == EnemyPlaces && n.Word is 467 or 468) middle.X = _low.Place(WordPlaces + group * PlacesEach).Position.X + 32; // Weak! and Critical! are aligned to the left
             _low.Draw(on, n.Word, new Rect2((n.Word is 469 or 470 ? still ?? at : at) + middle - word * scale / 2, word * scale), tint);
         }
     }
 
-    // Smirk, e gli altri stati sul riquadro
+    // Smirk, and the other states on the panel
 
-    /// <summary>Da quando ognuno ha lo Smirk, o da quando si vede che ce l'ha.</summary>
+    /// <summary>Since when each one has had the Smirk, or since it is seen that they have it.</summary>
     private readonly Dictionary<Fighter, double> _smirks = new();
     private const int SmirkBurst = 527, SmirkPlace = 457, FirstStatePlace = 39, StatesShown = 6, StateBack = 9, StateCount = 11;
     private static readonly Color Lit = new(0xFFB416FF);
-    /// <summary>Quanto lascia passare il foglio che accende il ritratto (panel_32; misurato, 0,54).</summary>
+    /// <summary>How much the sheet that lights up the portrait lets through (panel_32; measured, 0.54).</summary>
     private const float GlowLight = 0.54f;
 
-    /// <summary>Gli viene adesso: per guardarlo senza aspettare il caso.</summary>
+    /// <summary>It comes to them now: to watch it without waiting for chance.</summary>
     public void Smirks(Fighter f) { (_smirks[f], _grins) = (_time, true); _quiet.Remove(f); }
-    /// <summary>In automatica si vede solo il ritratto cambiare colore, poco dopo il colpo.</summary>
+    /// <summary>In auto only the portrait is seen changing color, shortly after the hit.</summary>
     public void SmirksQuietly(Fighter f) { _smirks[f] = _time + Banners.BriefGrins / 30.0; _quiet.Add(f); }
     private readonly HashSet<Fighter> _quiet = new();
-    /// <summary>Uno Smirk arrivato e non ancora suonato.</summary>
+    /// <summary>A Smirk that has arrived and not sounded yet.</summary>
     private bool _grins;
     public Action<int> Hears;
 
@@ -385,28 +385,28 @@ public partial class BattleMenu : Node2D
         return _quiet.Contains(f) && step > 0 ? step + SmirkMark.Settled - 1 : step;
     }
 
-    /// <summary>Chi l'aveva già quando si è cominciato a guardare ha già finito di mostrarlo; chi non ce l'ha più, a scritta passata, si dimentica.</summary>
+    /// <summary>One who already had it when watching began has already finished showing it; one who no longer has it, once the caption is over, is forgotten.</summary>
     private void FollowSmirks()
     {
         if (_time >= _halves) { _halves = double.PositiveInfinity; Hears?.Invoke(Banners.HalfSound); }
-        // Il suono è di quando lo si riceve (0x0034617C).
+        // The sound is from when it is received (0x0034617C).
         if (_grins && _smirks.Values.Any(from => from <= _time && from > _time - 0.5)) { _grins = false; Hears?.Invoke(SmirkMark.Sound); }
         foreach (var f in Party.Concat(AllEnemies))
             if (Smirked(f) is not { } step) { if (f.Smirking) _smirks[f] = _time - SmirkMark.Settled / 30.0; }
             else if (!f.Smirking && step >= SmirkMark.Settled || !f.Standing) { _smirks.Remove(f); _quiet.Remove(f); }
     }
 
-    /// <summary>Gli stati di uno dei miei, nell'ordine del gioco: 1 è chi è caduto. Lo Smirk c'è da quando la sua scritta è arrivata.</summary>
+    /// <summary>The states of one of mine, in the game's order: 1 is the fallen one. The Smirk is there from when its caption has arrived.</summary>
     private int[] Signs(Fighter f) => StatesOf(f).Where(s => s != 1 || !_falls.TryGetValue(f, out var fall) || _time >= fall.Cross).Where(s => s != (int)Ailment.Smirk || SmirkMark.Signed(Smirked(f) ?? SmirkMark.Settled)).ToArray();
     internal static IEnumerable<int> StatesOf(Fighter f) => Enumerable.Range(1, StateCount - 1).Where(s => s == 1 ? f.Fallen : (f.Ailments & 1 << s) != 0);
 
-    /// <summary>La tinta che il gioco mette al ritratto per ogni stato (0x002B0788); con più d'uno, a turno.</summary>
+    /// <summary>The tint the game gives the portrait for each state (0x002B0788); with more than one, in turn.</summary>
     private static readonly uint[] Tints = { 0xFFFFFFFF, 0x5A5A5AFF, 0xFFFFFFFF, 0xFF5400FF, 0xFFFFFFFF, 0xB252CEFF, 0xF721F9FF, 0x52DEE7FF, 0xEFD629FF, 0x7E620CFF, 0xFFFFFFFF };
     internal static Color TintOf(Fighter f, int step) => TintOf(StatesOf(f).ToArray(), step);
     private static Color TintOf(int[] states, int step) => states is { Length: > 0 } all ? TintOf(all[SmirkMark.Shift(step, all.Length)]) : Colors.White;
     internal static Color TintOf(int state) => new(Tints[state]);
 
-    /// <summary>La scritta dello Smirk, e una colonna con le icone degli stati (0x00261398).</summary>
+    /// <summary>The Smirk caption, and a column with the state icons (0x00261398).</summary>
     private void DrawStates(CanvasItem on, Fighter f, Vector2 at)
     {
         if (Smirked(f) is { } step)
@@ -432,7 +432,7 @@ public partial class BattleMenu : Node2D
         if (light > 0) _low.Draw(on, SmirkWord, new Rect2(centre - size / 2, size), new Color(1, 1, 1, light));
     }
 
-    /// <summary>Lo scoppio: due volte, come nel gioco, e sommato.</summary>
+    /// <summary>The burst: twice, as in the game, and additive.</summary>
     private void DrawBurst(CanvasItem on, Fighter f, Vector2 centre, Vector2 zoom)
     {
         if (Smirked(f) is not { } step || SmirkMark.Burst(step, f.Enemy) is not { Light: > 0 } burst) return;
@@ -443,8 +443,8 @@ public partial class BattleMenu : Node2D
     }
 
     /// <summary>
-    /// Se il pezzo di schermo che si sta disegnando mostra un riquadro solo, quale. Sul 3DS i riquadri stanno di fianco e l'alone di uno tocca quello accanto; qui stanno uno sotto l'altro, e quel bordo
-    /// diventava una riga verde nel posto di un altro (visto sul telefono, 1/1).
+    /// If the piece of screen being drawn shows a single panel, which one. On the 3DS the panels sit side by side and one's halo touches the next; here they are stacked, and that border
+    /// became a green line in another one's place (seen on a phone).
     /// </summary>
     private int? _only;
     private bool Here(int slot) => _only is not { } only || only == slot;
@@ -455,7 +455,7 @@ public partial class BattleMenu : Node2D
         return Enumerable.Range(0, 4).MinBy(k => Math.Abs(_low.Place(PartySlots + k).Position.X + EmptySize.X / 2 - middle));
     }
 
-    /// <summary>Sopra i riquadri, sommati: gli scoppi, e il giallo di chi ha lo Smirk.</summary>
+    /// <summary>Above the panels, additive: the bursts, and the yellow of those with the Smirk.</summary>
     private void DrawGlows(CanvasItem on)
     {
         for (int i = 0; i < Party.Count && i < 4; i++)
@@ -473,7 +473,7 @@ public partial class BattleMenu : Node2D
     private bool ToFriends => Now == Page.Target && !AtFoes;
     private const int AimTint = 459, AimHalo = 74, AimPlaces = 82, ActorPlaces = 90;
 
-    /// <summary>Scegliendo fra i compagni: una cornice ferma a chi agisce; su chi è indicato un verde fermo e un alone che batte (0x0025CEE4).</summary>
+    /// <summary>Choosing among companions: a still frame on the one acting; on the one indicated a still green and a pulsing halo (0x0025CEE4).</summary>
     private void DrawAims(CanvasItem on)
     {
         for (int k = 0; k < 4 && Active is >= 0 and < 4 && Here(Slot(Active)); k++) _low.Draw(on, ActiveFrame + k, _low.Place(ActorPlaces + Slot(Active)).Position);
@@ -485,7 +485,7 @@ public partial class BattleMenu : Node2D
         }
     }
 
-    /// <summary>L'alone che batte, anche su chi agisce (0x0025F538). Mentre agisce il gioco usa quello alto, 78-81 (0x002DC0B8): i nostri riquadri non si allungano.</summary>
+    /// <summary>The pulsing halo, also on the one acting (0x0025F538). While they act the game uses the tall one, 78-81 (0x002DC0B8): our panels do not stretch.</summary>
     private void DrawHalo(CanvasItem on, int slot)
     {
         if (!Here(slot)) return;
@@ -501,8 +501,8 @@ public partial class BattleMenu : Node2D
     }
 
     /// <summary>
-    /// Tocca a chi agisce adesso: il menu si apre già nell'elenco di Skill, su Attack. La prima volta di ogni turno nostro la
-    /// striscia dei comandi entra da destra; fra uno e l'altro dei miei cambia e basta (misurato in Pocky, 0x0019CA50).
+    /// It is the turn of the one acting now: the menu opens already in the Skill list, on Attack. The first time in each of our turns the
+    /// command strip comes in from the right; between one of mine and the next it just changes (measured in the original, 0x0019CA50).
     /// </summary>
     public void Begin(bool enters)
     {
@@ -512,20 +512,20 @@ public partial class BattleMenu : Node2D
         List(false, false);
     }
 
-    /// <summary>Da quando la striscia dei comandi entra, e da quando l'elenco compare.</summary>
+    /// <summary>Since when the command strip has been coming in, and since when the list has been appearing.</summary>
     private double _came = double.NegativeInfinity, _listed = double.NegativeInfinity;
     private static int Since(double then, double now) => double.IsNegativeInfinity(then) ? int.MaxValue / 2 : (int)((now - then) * 30 + 0.01);
     private int Came => Since(_came, _time);
     private int ListedFor => Since(_listed, _time);
-    /// <summary>La striscia è entrata tutta.</summary>
+    /// <summary>The strip has come in completely.</summary>
     private bool Settled => Came >= Beats.Entered(CommandsOf(Actor).Count);
-    /// <summary>L'elenco si vede tutto, e risponde.</summary>
+    /// <summary>The list is seen in full, and responds.</summary>
     private bool Listening => Settled && ListedFor >= Beats.Listed(Math.Min(RowsShown, Choices.Count));
 
-    /// <summary>Si aspetta una scelta, e i tasti rispondono.</summary>
+    /// <summary>A choice is awaited, and the keys respond.</summary>
     public bool Ready => Now != Page.Quiet && Settled && (Now != Page.Skills || Listening);
 
-    /// <summary>Dov'era il cursore in ogni elenco: finché tocca allo stesso, il gioco se lo ricorda (misurato).</summary>
+    /// <summary>Where the cursor was in each list: as long as it is the same one's turn, the game remembers it (measured).</summary>
     private readonly (int Skill, int Top)[] _places = new (int, int)[3];
     private int Shelf => _talk ? 2 : _bag ? 1 : 0;
 
@@ -539,7 +539,7 @@ public partial class BattleMenu : Node2D
         Open(Page.Skills);
     }
 
-    /// <summary>Dall'elenco ai comandi: a quello di prima con B, a quello accanto con destra e sinistra.</summary>
+    /// <summary>From the list to the commands: to the previous one with B, to the one next to it with right and left.</summary>
     private void Leave(int step)
     {
         _places[Shelf] = (_skill, _top);
@@ -548,25 +548,25 @@ public partial class BattleMenu : Node2D
         Open(Page.Commands);
     }
 
-    /// <summary>DDS Skill e Fusion arrivano più avanti nella storia: finché non ci sono, il gioco non li mostra (visto in Pocky).</summary>
-    /// <remarks>Item solo a chi sa usarne (0x00292BB8). Talk sparisce negli incontri con la bandiera 24 (+0x5B della tabella, 0x0025F2F8).</remarks>
+    /// <summary>DDS Skill and Fusion arrive later in the story: until they are there, the game does not show them (seen in the original).</summary>
+    /// <remarks>Item only to those who can use items (0x00292BB8). Talk disappears in encounters with flag 24 (+0x5B of the table, 0x0025F2F8).</remarks>
     private IReadOnlyList<Command> CommandsOf(Fighter f) => !_paints ? Offered(f) : f == Actor ? _commandsNow ??= Offered(f) : Offered(f);
     private IReadOnlyList<Command> Offered(Fighter f) => (f.Hero ? _heroCommands : _demonCommands).Where(c => c.Id != 2 && (c.Id != 3 || f.Handles()) && !(c.Loose && Rooted) && (c.Id != 7 || Fuses != null && Bought(FusionLite)) && (c.Flag == 0 || Raised(c.Flag))).ToArray();
     private Skill[] SkillsOf(Fighter f) => f.Skills.Where(s => s < Skills.Length && Skills[s] != null).Select(s => Skills[s]).ToArray();
 
-    /// <summary>I suoni dei tasti: ci si muove, si entra in un elenco, si decide, si torna indietro. Visti passare in Pocky.</summary>
+    /// <summary>The key sounds: moving, entering a list, deciding, going back. Seen going by in the original.</summary>
     public const int Shifts = 0x16C, Decides = 0x16D, Leaves = 0x16E;
-    /// <summary>L e R, da una linguetta all'altra (0x0018844C Equip, 0x0018F560 Status, 0x001955BC e 0x001AFB08 incarichi, 0x0022FBC0 negozi).</summary>
+    /// <summary>L and R, from one tab to another (0x0018844C Equip, 0x0018F560 Status, 0x001955BC and 0x001AFB08 quests, 0x0022FBC0 shops).</summary>
     public const int Tabs = 0x16F;
     public Action<int> Heard;
 
-    /// <summary>Vero se il tasto era per il menu.</summary>
+    /// <summary>True if the key was for the menu.</summary>
     public bool Handle(InputEvent e)
     {
         var (page, at) = (Now, (_command, _skill, _target));
         bool ours = Touches(e) || Take(e);
         if (!ours || page == Page.Quiet) return ours;
-        // Andare avanti suona sempre come una decisione; passare al comando accanto come uno spostamento, anche dall'elenco (0x0019C8D4, 0x0029F868).
+        // Going forward always sounds like a decision; moving to the command next to it like a movement, even from the list (0x0019C8D4, 0x0029F868).
         if (Now == page || page == Page.Skills && Now == Page.Commands && _command != at._command) { if (at != (_command, _skill, _target)) Heard?.Invoke(Shifts); }
         else Heard?.Invoke(Now != Page.Quiet && Now < page ? Leaves : Decides);
         return true;
@@ -579,14 +579,14 @@ public partial class BattleMenu : Node2D
         bool ok = e.IsActionPressed("ui_accept") && e is not InputEventKey { Keycode: Key.Space };
         bool back = e.IsActionPressed("ui_cancel") || e is InputEventKey { Pressed: true, Keycode: Key.Backspace };
         int step = right || down ? 1 : left || up ? -1 : 0, across = right ? 1 : left ? -1 : 0, along = down ? 1 : up ? -1 : 0;
-        if (!Ready) return true; // sta ancora entrando
+        if (!Ready) return true; // it is still coming in
         switch (Now)
         {
             case Page.Commands:
                 var commands = CommandsOf(Actor);
                 if (across != 0) _command = Rolling.Turn(_command, across, commands.Count);
                 else if (ok) Choose(commands[_command]);
-                else if (back && _command > 0) _command = 0; // B riporta su Skill, e lì non fa più niente (visto in Pocky)
+                else if (back && _command > 0) _command = 0; // B takes back to Skill, and there it does nothing more (seen in the original)
                 else return false;
                 break;
             case Page.Skills:
@@ -598,7 +598,7 @@ public partial class BattleMenu : Node2D
                 else return false;
                 break;
             case Page.Target:
-                if (step != 0) { if (!Wide) _target = Mathf.PosMod(_target + step, Aimable.Count); } // la targhetta non si riapre: 0x002EB24C
+                if (step != 0) { if (!Wide) _target = Mathf.PosMod(_target + step, Aimable.Count); } // the name plate does not reopen: 0x002EB24C
                 else if (back) { Now = Page.Skills; Arrange(); }
                 else if (ok) Confirm();
                 else return false;
@@ -611,23 +611,23 @@ public partial class BattleMenu : Node2D
     private void Choose(Command c)
     {
         bool talk = c.Id == 4 && Talks;
-        if (talk && Offers.Length == 0) { Said?.Invoke("Per parlare serve un'App: Burroughs, App, Scout"); return; }
+        if (talk && Offers.Length == 0) { Said?.Invoke("Talking needs an App: Burroughs, App, Scout"); return; }
         if (c.Id == 1 || talk) List(false, talk);
         else if (c.Id == 3)
         {
-            if (Items().Length == 0) { Said?.Invoke("La borsa è vuota"); return; }
+            if (Items().Length == 0) { Said?.Invoke("The bag is empty"); return; }
             List(true, false);
         }
-        else if (c.Id == 6) Chosen?.Invoke(Actor, new Order(Flee: true), Array.Empty<Fighter>()); // si sceglie sempre, anche con "Chance of escape: 0%"
+        else if (c.Id == 6) Chosen?.Invoke(Actor, new Order(Flee: true), Array.Empty<Fighter>()); // it can always be chosen, even with "Chance of escape: 0%"
         else if (c.Id == 5) Swaps?.Invoke();
         else if (c.Id == 7) Fuses?.Invoke();
         else if (c.Id == 8) Chosen?.Invoke(Actor, null, Array.Empty<Fighter>());
-        else Said?.Invoke("Questo comando non c'è ancora");
+        else Said?.Invoke("This command is not available yet");
     }
 
     private void Aim()
     {
-        if (Picked.Grey) { Heard?.Invoke(Leaves); Said?.Invoke(_bag || Picked.Number <= Actor.Mp ? "Adesso non serve a nessuno" : "PM insufficienti"); return; }
+        if (Picked.Grey) { Heard?.Invoke(Leaves); Said?.Invoke(_bag || Picked.Number <= Actor.Mp ? "Nobody needs it now" : "Not enough MP"); return; }
         if (Reaches != null && Picked.Order is var order && (order.Skill?.Beyond ?? order.Item is { Revives: true, Everyone: false }))
         {
             _places[Shelf] = (_skill, _top);
@@ -635,7 +635,7 @@ public partial class BattleMenu : Node2D
             return;
         }
         _target = Math.Min(_target, Math.Max(0, Aimable.Count - 1));
-        // Con Flynn a terra, chi toglie uno stato parte dal primo demone a cui serve (0x002185E4).
+        // With Flynn down, what removes an ailment starts from the first demon that needs it (0x002185E4).
         if (AtFriends && Picked.Order.Skill is { Kind: 3, Cures: not 0 } && Party.Any(p => p.Hero && p.Fallen) && Party.ToList().FindIndex(p => !p.Hero && Served(p)) is >= 0 and var first) _target = first;
         (Now, _aimed) = (Page.Target, _time);
         Arrange();
@@ -655,20 +655,20 @@ public partial class BattleMenu : Node2D
         Chosen?.Invoke(Actor, Picked.Order, targets);
     }
 
-    // Disposizione
+    // Layout
 
     private string Kind => Now switch { Page.Target when AtFoes => "target", Page.Quiet when _talking || _told => "parley", Page.Quiet => "action", _ => "battle" };
 
     private bool _talking;
-    /// <summary>Si parla con un nemico: la squadra si vede, 28 punti più in alto e spenta tranne chi parla; le icone dei turni no (`parley` in config/hud_layouts.txt, 0x001F417C; visto in Pocky).</summary>
+    /// <summary>Talking to an enemy: the party is seen, 28 pixels higher and dimmed except who is talking; the turn icons are not (`parley` in config/hud_layouts.txt, 0x001F417C; seen in the original).</summary>
     public bool Talking { get => _talking; set { _talking = value; Arrange(); } }
     private bool _told;
-    /// <summary>Uno script dice qualcosa: la squadra sta dov'è nelle trattative, ma resta segnato chi stava agendo (visto in Pocky col Minotaur).</summary>
+    /// <summary>A script says something: the party stays where it is in negotiations, but the one who was acting stays marked (seen in the original with the Minotaur).</summary>
     public bool Told { get => _told; set { if (_told == value) return; _told = value; Arrange(); } }
-    /// <summary>Uno script ha tolto la striscia e le icone del turno (21D, 0x0028C214): i ritratti restano.</summary>
+    /// <summary>A script has taken away the strip and the turn icons (21D, 0x0028C214): the portraits stay.</summary>
     public bool Bare;
 
-    /// <summary>Un numero e un lampo sul riquadro di uno dei nostri, senza un'azione: la trattativa.</summary>
+    /// <summary>A number and a flash on the panel of one of ours, without an action: the negotiation.</summary>
     public void Counts(Fighter on, int hp, int mp, int hue, int after = 0)
     {
         double at = _time + after / 30.0, next = hp != 0 && mp != 0 ? at + Banners.MpAfter / 30.0 : at;
@@ -676,11 +676,11 @@ public partial class BattleMenu : Node2D
         if (mp != 0) _notices.Add(new Notice(on, mp, 0, next, next + NoticeLasts, true));
         Lights(on, hue, after);
     }
-    /// <summary>Una parola sul riquadro di uno dei nostri, senza un'azione.</summary>
+    /// <summary>A word on the panel of one of ours, without an action.</summary>
     public void Says(Fighter on, int word) => _notices.Add(new Notice(on, 0, word, _time, _time + NoticeLasts));
     public void Lights(Fighter on, int hue, int after = 0) => _flashes.Add((on, hue, _time + after / 30.0));
 
-    /// <summary>Un velo rosso sui riquadri per tre passi: la trattativa si prende una vita (0x003DDDF8, misurato in Pocky; lì copre tutto lo schermo basso).</summary>
+    /// <summary>A red veil over the panels for three steps: the negotiation takes a life (0x003DDDF8, measured in the original; there it covers the whole bottom screen).</summary>
     public void Reddens() => _reddens = _time;
     private double _reddens = double.NegativeInfinity;
 
@@ -730,14 +730,14 @@ public partial class BattleMenu : Node2D
         foreach (var (slot, c) in _crossings.ToArray()) if (c.How is Crossing.In or Crossing.Empties && Beats.SeatStill(Since(c.From, _time))) _crossings.Remove(slot);
         FollowSmirks();
         Scrolls();
-        foreach (var p in _pieces) { p.Settle(); p.Visible = Aside() <= 0; } // a schermo singolo: sul 3DS il menu sta sotto e il pannello sopra
+        foreach (var p in _pieces) { p.Settle(); p.Visible = Aside() <= 0; } // on a single screen: on the 3DS the menu is below and the panel above
         Refresh();
     }
 
-    /// <summary>Quanto è grande un pixel del 3DS nella finestra.</summary>
+    /// <summary>How big a 3DS pixel is in the window.</summary>
     private float Pixel => GetViewportRect().Size.Y / 240;
 
-    /// <summary>Un pezzo della disposizione: ritaglia lo schermo inferiore e lo appoggia sulla finestra.</summary>
+    /// <summary>A piece of the layout: it clips the bottom screen and lays it on the window.</summary>
     private partial class Piece : Control
     {
         private readonly BattleMenu _menu;
@@ -779,8 +779,8 @@ public partial class BattleMenu : Node2D
         {
             if (!_menu.IsInsideTree()) return;
             var part = new Rect2(_where.X, _where.Y, _where.Width, _where.Height);
-            // "fit": conta solo ciò che c'è disegnato, che resta attaccato al suo angolo
-            if (_where.Fit) part = _menu.ListArea(); // tutto l'elenco: Pocky ne taglia il fondo a 92 punti e lo ridisegna, piccolo, insieme ai pulsanti
+            // "fit": only what is drawn counts, and it stays attached to its corner
+            if (_where.Fit) part = _menu.ListArea(); // the whole list: the original cuts its bottom at 92 pixels and redraws it, small, together with the buttons
             float pixel = _menu.Pixel, scale = _where.Scale * pixel;
             var window = _menu.GetViewportRect().Size;
             Size = part.Size;
@@ -794,7 +794,7 @@ public partial class BattleMenu : Node2D
         public bool Holds(Vector2 at) => new Rect2(_where.X, _where.Y, _where.Width, _where.Height).HasPoint(at);
         public Transform2D Space => _inside.GetGlobalTransform();
 
-        /// <summary>Un foglio in più sopra il riquadro, col suo modo di mescolarsi.</summary>
+        /// <summary>One more sheet above the panel, with its own blend mode.</summary>
         public partial class Leaf : Node2D
         {
             private readonly Action<CanvasItem> _draw;
@@ -823,9 +823,9 @@ public partial class BattleMenu : Node2D
         }
     }
 
-    // Schermo inferiore
+    // Bottom screen
 
-    /// <summary>Chi è appena caduto: il suo riquadro, e quando gli compare la croce. Resta a svanire anche dopo che ha lasciato la squadra.</summary>
+    /// <summary>Who has just fallen: their panel, and when the cross appears on it. It stays to fade even after they have left the party.</summary>
     private readonly Dictionary<Fighter, (int Slot, double Cross)> _falls = new();
     public void Falls(Fighter f, int after)
     {
@@ -833,8 +833,8 @@ public partial class BattleMenu : Node2D
         if (at is >= 0 and < 4) _falls.TryAdd(f, (Slot(at), _time + after / 30.0));
     }
     /// <summary>
-    /// Una battaglia nuova: di quella di prima non resta niente. Chi perde e torna indietro ritrova la squadra della fotografia, che sono altri; il Flynn caduto di prima, che non se ne va mai da sé,
-    /// restava disegnato sopra a quello vivo (visto sul telefono, 1/1).
+    /// A new battle: nothing of the previous one is left. One who loses and goes back finds the party of the snapshot, which are other objects; the fallen Flynn from before, who never leaves by himself,
+    /// stayed drawn on top of the living one (seen on a phone).
     /// </summary>
     public void Anew()
     {
@@ -848,14 +848,14 @@ public partial class BattleMenu : Node2D
         _notices.Clear();
     }
 
-    /// <summary>I due che si fondono svaniscono come chi è caduto, senza la croce, e il posto resta vuoto (0x0019CE30, col suo suono; misurato in Pocky).</summary>
+    /// <summary>The two that fuse vanish like one who has fallen, without the cross, and the seat stays empty (0x0019CE30, with its sound; measured in the original).</summary>
     private readonly HashSet<Fighter> _melts = new();
     public void Melts(Fighter f)
     {
         _melts.Add(f);
         Falls(f, 0);
     }
-    /// <summary>Che cosa succede a un riquadro durante un cambio.</summary>
+    /// <summary>What happens to a panel during a switch.</summary>
     public enum Crossing { Out, Blank, In, Empties, Sinks }
     private readonly Dictionary<int, (Crossing How, double From)> _crossings = new();
     public void Crosses(int slot, Crossing how) => _crossings[slot] = (how, _time);
@@ -875,7 +875,7 @@ public partial class BattleMenu : Node2D
     }
     private float Left(Fighter f) => !f.Hero && _falls.TryGetValue(f, out var fall) ? Fluent.Of(Beats.Fallen, Past(fall.Cross)) : 1;
 
-    /// <summary>Chi ha un riquadro: la squadra, e chi se ne sta andando. Il primo numero è il posto nella squadra, -1 se non c'è più.</summary>
+    /// <summary>Who has a panel: the party, and whoever is leaving. The first number is the place in the party, -1 if no longer in it.</summary>
     private IEnumerable<(int At, Fighter Who, int Slot)> Seated() => Party.Take(4).Select((f, i) => (i, f, Slot(i))).Concat(_falls.Where(g => !Party.Contains(g.Key)).Select(g => (-1, g.Key, g.Value.Slot)));
 
     private void DrawParty(CanvasItem on)
@@ -883,7 +883,7 @@ public partial class BattleMenu : Node2D
         foreach (var (i, f, slot) in Seated())
         {
             var at = _low.Place(PartySlots + slot).Position;
-            if (SpriteSheet.Hidden(new Rect2(at, EmptySize + new Vector2(0, EmptySize.Y)).Grow(12))) continue; // ogni riquadro ne fa vedere uno
+            if (SpriteSheet.Hidden(new Rect2(at, EmptySize + new Vector2(0, EmptySize.Y)).Grow(12))) continue; // each panel shows only one of them
             var (down, there) = Crossed(slot, false);
             if (Left(f) * there <= 0) continue;
             at.Y += down * EmptySize.Y;
@@ -895,7 +895,7 @@ public partial class BattleMenu : Node2D
             var (hp, mp) = Shown(f);
             bool low = f.Low(hp);
             var seen = _seen.GetValueOrDefault(f, (hp, hp, double.NegativeInfinity));
-            // quanto costerebbe ciò che si sta scegliendo (visto in Pocky); certe abilità si pagano coi PV (0x0019B69C)
+            // how much what is being chosen would cost (seen in the original); some skills are paid with HP (0x0019B69C)
             var spell = i == Active && Now is (Page.Skills or Page.Target) && Picked?.Order is { Skill: { } asked, Item: null } ? asked : null;
             int cost = spell != null ? Math.Min(f.CostOf(spell), f.Mp) : 0, blood = spell is { Dies: true } ? f.Hp : spell is { Exhausts: true } ? f.Hp - 1 : 0;
             var gain = ToFriends && Aims(f) ? BattleRules.Gain(Party[Active], Picked.Order.Skill, Picked.Order.Item, f) : default;
@@ -911,7 +911,7 @@ public partial class BattleMenu : Node2D
             DrawNumber(on, f.Level, LevelDigits, 2, at, 0);
             DrawStates(on, f, at);
         }
-        // I posti vuoti: un velo bianco e la scritta. Non si spengono mentre si sceglie (visto in Pocky).
+        // The empty seats: a white veil and the caption. They do not dim while choosing (seen in the original).
         Show(1);
         var taken = Seated().Where(s => Left(s.Who) > 0).Select(s => s.Slot).ToHashSet();
         for (int slot = 0; slot < 4; slot++)
@@ -929,13 +929,13 @@ public partial class BattleMenu : Node2D
         if (Since(_reddens) is >= 1 and < 4) on.DrawRect(new Rect2(0, 0, 320, 240), new Color(158 / 255f, 21 / 255f, 0, 0.67f));
     }
 
-    /// <summary>Per ultimi, sopra tutti i riquadri: i loro posti sono già sullo schermo intero.</summary>
+    /// <summary>Last, above all the panels: their places are already on the whole screen.</summary>
     private void DrawPartyNotices(CanvasItem on)
     {
         foreach (var (_, f, slot) in Seated()) DrawNotices(on, f, slot, Vector2.Zero);
     }
 
-    /// <summary>Il riquadro di chi è colpito o curato si accende: metà del colore, sommata a ciò che c'è (0x00261EF0).</summary>
+    /// <summary>The panel of one who is hit or healed lights up: half the color, added to what is there (0x00261EF0).</summary>
     private void DrawFlashes(CanvasItem on)
     {
         foreach (var (_, f, slot) in Seated())
@@ -948,13 +948,13 @@ public partial class BattleMenu : Node2D
         return new Color(r / 510f, g / 510f, b / 510f);
     }
 
-    // Tocca a chi si porta: lo schermo di sotto si spegne, tranne la sua finestrella, e di un ospite della storia passa il ritratto
+    // The turn of the one brought along: the bottom screen dims, except their small window, and for a story partner the portrait passes by
 
     private double _hushed = double.NegativeInfinity;
     private string _bust;
-    /// <param name="bust">Il suo ritratto in "stbustup"; null se non se ne vede uno, come per la candela che si consuma.</param>
-    /// <summary>In automatica niente velo né ritratto: l'evidenza passa dalla squadra alla sua finestrella (visto in Pocky).</summary>
+    /// <summary>In auto no veil and no portrait: the highlight passes from the party to their small window (seen in the original).</summary>
     public bool GuestActs;
+    /// <param name="bust">Their portrait in "stbustup"; null if none is seen, as for the candle that burns away.</param>
     public void Hushes(string bust = null) => (_hushed, _bust, _acting) = (_time, bust, false);
     private double HushTime => _hushed < 0 ? 999 : Math.Min(999, (_time - _hushed) * 30 + 0.01) + 1;
     private int HushStep => _hushed < 0 ? 999 : (int)Math.Min(999, (_time - _hushed) * 30 + 0.01) + 1;
@@ -965,7 +965,7 @@ public partial class BattleMenu : Node2D
         return Beats.Bust((int)step) == null ? null : Beats.Bust((int)step + 1) == null ? Beats.Bust((int)step) : Fluent.Of(k => { var (away, seen) = Beats.Bust(k).Value; return ((float)away, seen); }, step);
     }
     private readonly Node2D _busts, _bustHalo;
-    /// <summary>Dove passa il ritratto: accanto alla colonna della squadra e più piccolo, il posto è nostro. Sul 3DS sta sopra la finestrella, dove da noi si combatte.</summary>
+    /// <summary>Where the portrait passes: next to the party column and smaller, the place is ours. On the 3DS it is above the small window, where for us the fighting happens.</summary>
     private static readonly Vector2 BustAt = new(112, 100);
     private const float BustScale = 0.62f;
     private void SeatBust(CanvasItem on) => on.DrawSetTransform((BustAt - _low.Place(BustBack).Position * BustScale) * Pixel, 0, Vector2.One * BustScale * Pixel);
@@ -977,7 +977,7 @@ public partial class BattleMenu : Node2D
         SeatBust(on);
         var (at, seen) = (new Vector2(bust.Away, 0), new Color(1, 1, 1, bust.Seen));
         void Draws(int id) { var laid = _low.Laid(id); _low.Draw(on, id, new Rect2(laid.Position + at, laid.Size), seen); }
-        on.DrawRect(new Rect2(_low.Laid(BustBack).Position + at, _low.Laid(BustBack).Size), seen); // sommato a ciò che c'è, e a schermo è sempre bianco (visto in Pocky)
+        on.DrawRect(new Rect2(_low.Laid(BustBack).Position + at, _low.Laid(BustBack).Size), seen); // added to what is there, and on screen it is always white (seen in the original)
         var window = _low.Laid(BustWindow);
         _portraits.DrawPortrait(on, _bust, new Rect2(window.Position + at, window.Size), seen, new Vector2(8, 8));
         for (int k = 0; k < 4; k++) Draws(BustFrame + k);
@@ -994,9 +994,9 @@ public partial class BattleMenu : Node2D
         if (PortraitOf(f) is { } name) _portraits.DrawPortrait(on, name, window, TintOf(Signs(f), Step));
     }
 
-    /// <summary>I ritagli delle barre sono larghi due pixel e si stirano: il riquadro ne lascia liberi 69.</summary>
+    /// <summary>The bar clips are two pixels wide and get stretched: the panel leaves 69 free.</summary>
     /// <remarks>
-    /// Quando i PV cambiano, il pezzo perso resta arancione, o verde quello guadagnato: fermo per dieci passi, poi in dieci se ne va (0x002BEAE4).
+    /// When HP change, the lost piece stays orange, or the gained one green: still for ten steps, then it goes away in ten (0x002BEAE4).
     /// </remarks>
     private void DrawBar(CanvasItem on, int track, int fill, Vector2 at, int now, int max, int was = -1, double since = double.NegativeInfinity, int cost = 0, int gain = 0)
     {
@@ -1011,10 +1011,10 @@ public partial class BattleMenu : Node2D
         if (old < full) { Fill(GainedBar, old, full); full = old + Cut((full - old) * gone / 10); }
         Fill(fill, 0, full);
         if (cost > 0) Fill(CostBar, Long(now - cost), full);
-        if (gain > 0) Fill(track == MpBar ? GainedMp : GainedBar, full, Math.Max(full + 1, Long(now + gain))); // ciò che tornerebbe, almeno un pixel (0x002BEBFC)
+        if (gain > 0) Fill(track == MpBar ? GainedMp : GainedBar, full, Math.Max(full + 1, Long(now + gain))); // what would come back, at least one pixel (0x002BEBFC)
     }
 
-    /// <summary>Il prezzo in PM, o di un oggetto quanti ce n'è: col "×" davanti e quattro posti più in là (0x0025DF34, 0x0025ED08).</summary>
+    /// <summary>The price in MP, or for an item how many there are: with the "×" in front and four places further on (0x0025DF34, 0x0025ED08).</summary>
     private void Amount(CanvasItem on, int number, Vector2 at, int digits)
     {
         if (!_bag) { DrawNumber(on, number, digits, 4, at, Framed); return; }
@@ -1022,7 +1022,7 @@ public partial class BattleMenu : Node2D
         _numbers.Draw(on, FramedTimes, at + _low.Place(digits + 7).Position);
     }
 
-    /// <summary>Un numero nei suoi posti, da destra: unità, decine, centinaia.</summary>
+    /// <summary>A number in its places, from the right: units, tens, hundreds.</summary>
     private void DrawNumber(CanvasItem on, int value, int firstPlace, int places, Vector2 at, int firstDigit, Color? tint = null)
     {
         for (int i = 0; i < places; i++, value /= 10)
@@ -1034,15 +1034,15 @@ public partial class BattleMenu : Node2D
 
     private void DrawMenus(CanvasItem on, bool list)
     {
-        // Con un bersaglio dei nostri i pulsanti restano, fermi come con l'elenco aperto (visto in Pocky); per un nemico c'è la griglia (0x002F159C) e non si vedono.
+        // With one of ours as target the buttons stay, still as with the list open (seen in the original); for an enemy there is the grid (0x002F159C) and they are not seen.
         if (!list && (Now is Page.Commands or Page.Skills || Now == Page.Target && !AtFoes)) DrawCommands(on, Now != Page.Commands);
         if (list && Now == Page.Skills) DrawSkills(on);
         if (Now == Page.Target) DrawPicked(on);
     }
 
-    /// <summary>A che passo del gioco siamo: i battiti (<see cref="Beats"/>) contano questi.</summary>
+    /// <summary>Which game step we are at: the beats (<see cref="Beats"/>) count these.</summary>
     private int Step => (int)Clock;
-    /// <summary>I passi, con la parte che manca al prossimo: solo per disegnare (<see cref="Fluent"/>).</summary>
+    /// <summary>The steps, with the part still to go to the next one: only for drawing (<see cref="Fluent"/>).</summary>
     private double Clock => _time * 30;
     private double Past(double then) => double.IsNegativeInfinity(then) ? int.MaxValue / 2 : (_time - then) * 30 + 0.01;
     private double MarkedFor => (_time - _aimed) * 30 - Beats.AimWaits;
@@ -1052,14 +1052,14 @@ public partial class BattleMenu : Node2D
     private void DrawCommands(CanvasItem on, bool asleep)
     {
         var commands = CommandsOf(Actor);
-        // il gioco ha due file di posti, una per numeri dispari e una per numeri pari, tutte e due centrate
+        // the game has two rows of places, one for odd numbers and one for even ones, both centered
         int first = FirstButton(commands.Count);
         for (int i = 0; i < commands.Count; i++)
         {
             var at = _low.Place(first + i).Position + new Vector2(Fluent.Of(k => Beats.Enters(k, i), Past(_came)), 0);
             int look = commands[i].Id switch { 7 => 7, 8 => 6, var id => id - 1 };
             bool lit = i == _command && Settled;
-            // Con l'elenco aperto il pulsante resta giù e non batte più (misurato).
+            // With the list open the button stays down and no longer pulses (measured).
             float glow = lit && !asleep ? 1 + Fluent.Of(Beats.Lit, Clock) : 1;
             if (lit && !asleep) at.Y -= Fluent.Of(Beats.Lift, Clock);
             _low.Draw(on, lit ? ButtonLit : Button, at, new Color(glow, glow, glow));
@@ -1073,14 +1073,14 @@ public partial class BattleMenu : Node2D
         if (Now != Page.Skills) return new Rect2();
         var area = _low.Place(RowsBeside[Math.Min(Slot(Active), 3)]);
         int shown = Math.Min(RowsShown, Choices.Count);
-        return new Rect2(area.Position.X - 9, area.Position.Y - 8, Choices.Count > RowsShown ? 170 : 164, shown * 16 + 14); // la barra sporge di qualche punto
+        return new Rect2(area.Position.X - 9, area.Position.Y - 8, Choices.Count > RowsShown ? 170 : 164, shown * 16 + 14); // the bar sticks out by a few pixels
     }
 
     private void DrawSkills(CanvasItem on)
     {
         var all = Choices;
         int first = RowsBeside[Math.Min(Slot(Active), 3)];
-        for (int pass = 0; pass < 2; pass++) // la riga scelta è più alta e copre le vicine: per ultima
+        for (int pass = 0; pass < 2; pass++) // the chosen row is taller and covers its neighbors: last
             for (int i = 0; i < RowsShown && _top + i < all.Count; i++)
             {
                 bool lit = _top + i == _skill && Listening;
@@ -1098,7 +1098,7 @@ public partial class BattleMenu : Node2D
                     _low.Draw(on, LitRow + 2, new Rect2(at + new Vector2(16, 0), 132, 30));
                     _low.Draw(on, LitRow + 1, at);
                     _low.Draw(on, LitRow + 3, at);
-                    int line = LitRow + (_tapping.Down && _under == (Spot.Row, _skill) ? 5 : 4); // verde finché ci si tiene sopra il dito (visto in Pocky)
+                    int line = LitRow + (_tapping.Down && _under == (Spot.Row, _skill) ? 5 : 4); // green while the finger is held on it (seen in the original)
                     _low.Draw(on, line, at);
                     _low.DrawShine(on, LitRow + 6, line, at, Fluent.Of(Beats.BattleShine, Clock, 60));
                     _low.Draw(on, LitRow + 7, at);
@@ -1121,7 +1121,7 @@ public partial class BattleMenu : Node2D
                 }
             }
         Show(1);
-        if (all.Count > RowsShown && Listening) // frecce e barra, insieme alla riga scelta (0x0025EFCC, 0x00290C38); coi tasti restano bianche
+        if (all.Count > RowsShown && Listening) // arrows and bar, together with the chosen row (0x0025EFCC, 0x00290C38); with the keys they stay white
         {
             var at = _low.Place(first + RowsShown).Position;
             for (int k = 123; k <= 127; k++) if (k is not (125 or 126)) _low.Draw(on, k, at);
@@ -1132,7 +1132,7 @@ public partial class BattleMenu : Node2D
         void Grade(Choice s, Vector2 at) { if (s.Order?.Skill is { } skill && !_bag) SkillBook.Grade(on, _icons, _numbers, Actor, skill.Id, at); }
     }
 
-    /// <summary>Quanto si vede ciò che si disegna da qui in poi.</summary>
+    /// <summary>How much of what is drawn from here on is seen.</summary>
     private void Show(float seen) => (_low.Seen, _numbers.Seen, _icons.Seen, _portraits.Seen, _text.Seen, _small.Seen, _tall.Seen) = (seen, seen, seen, seen, seen, seen, seen);
 
     private void DrawPicked(CanvasItem on)
@@ -1140,7 +1140,7 @@ public partial class BattleMenu : Node2D
         _low.Draw(on, Bar, Vector2.Zero);
         _low.Draw(on, Bar + 1, Vector2.Zero);
         _low.Draw(on, Bar + 2, Vector2.Zero);
-        _low.Draw(on, 289, Vector2.Zero); // il quadratino per chiudere (0x002F173C)
+        _low.Draw(on, 289, Vector2.Zero); // the little square to close (0x002F173C)
         _icons.Draw(on, Picked.Icon, _low.Place(BarIcon).Position);
         if (Picked.Order?.Skill is { } skill && !_bag) SkillBook.Grade(on, _icons, _numbers, Actor, skill.Id, _low.Place(BarIcon).Position);
         _tall.Draw(on, Picked.Name, _low.Place(BarName).Position, Colors.White);
@@ -1152,21 +1152,21 @@ public partial class BattleMenu : Node2D
     private void DrawHelp(CanvasItem on)
     {
         string help = Now == Page.Commands ? CommandsOf(Actor)[_command].Help.Replace("%d", $"{FleeChance() ?? 0}").Replace('％', '%') : Picked?.Help ?? "";
-        _tall.Draw(on, help, _said, Colors.White, Colors.Black); // in 14, come nel menu del campo; bianco e bordato perché qui il riquadro chiaro non c'è
+        _tall.Draw(on, help, _said, Colors.White, Colors.Black); // in 14, as in the field menu; white with an outline because here the light panel is not there
     }
-    /// <summary>Dove comincia l'aiuto: il pezzo 29 dei tasti, lo stesso del menu del campo.</summary>
+    /// <summary>Where the help starts: piece 29 of the keys, the same as the field menu's.</summary>
     private readonly Vector2 _said;
 
     private string NameOf(Skill s) => _book.NameOf(s);
 
-    /// <summary>Che cosa scrivere sull'etichetta mentre si agisce, e con che segno davanti.</summary>
+    /// <summary>What to write on the label while acting, and with what sign in front.</summary>
     public string TitleOf(Fighter who, Skill s, Order o) => o?.Item?.Name ?? (s != null ? NameOf(s) : who.Hero ? o?.Gun == true ? "Shoot" : "Attack" : SkillBook.BlowOf(who.Strike.Element));
     public int SignOf(Fighter who, Skill s, Order o) => s != null ? IconOf(s) : o?.Item != null ? 47 : SkillBook.SignOf((o?.Gun == true && who.Gun is { } gun ? gun : who.Strike).Element);
 
     private string HelpOf(Skill s) => _book.HelpOf(s);
     private static int IconOf(Skill s) => SkillBook.SignOf(s);
 
-    // Schermo superiore: icone Press Turn, cursore, affinità
+    // Top screen: Press Turn icons, cursor, affinities
 
     private partial class Overlay : Node2D
     {
@@ -1183,7 +1183,7 @@ public partial class BattleMenu : Node2D
 
     private (int From, int To, double At) _spent;
 
-    /// <summary>Le icone oltre quelle rimaste se ne vanno: prima erano <paramref name="had"/>.</summary>
+    /// <summary>The icons beyond those left go away: before there were <paramref name="had"/>.</summary>
     public void Spent(TurnIcons had)
     {
         _spent = (Icons.Total, had.Total, _time);
@@ -1192,19 +1192,19 @@ public partial class BattleMenu : Node2D
         if (Icons.Halved(had)) _halves = _time + Banners.IconWaits / 30.0;
     }
 
-    /// <summary>Quando ogni icona è diventata mezza: da lì conta il suo giro.</summary>
     private double _aimed;
-    /// <summary>Quando deve suonare l'icona che diventa mezza.</summary>
+    /// <summary>When the icon becoming half has to sound.</summary>
     private double _halves = double.PositiveInfinity;
+    /// <summary>When each icon became half: its turning counts from there.</summary>
     private readonly double[] _halved = new double[10];
 
     private double Since30(double when) => (_time - when) * 30;
     private Beats.IconEntry Entering(int i) => Options.Fluid ? Beats.IconEnters(Since30(_enters) + 1.01 - i * Beats.IconEvery) : Beats.IconEnters(Since(_enters) - i * Beats.IconEvery);
 
-    /// <summary>Da quanti passi l'icona comincia a diventare mezza.</summary>
+    /// <summary>For how many steps the icon has been starting to become half.</summary>
     private int Turned(int icon) => (int)((_time - _halved[icon]) * 30) - Banners.IconWaits;
 
-    /// <summary>Il lampo di chi diventa mezza: si somma a ciò che c'è sotto.</summary>
+    /// <summary>The flash of the one becoming half: it adds to what is below.</summary>
     private void DrawHalving(CanvasItem on)
     {
         float pixel = Pixel;
@@ -1216,7 +1216,7 @@ public partial class BattleMenu : Node2D
             on.DrawSetTransform(icon, EnemyTurn ? -flash.Turn : flash.Turn, new Vector2(pixel, pixel) * flash.Scale);
             _up.Draw(on, EnemyTurn ? FlashTheirs : FlashMine, Vector2.Zero, new Color(1, 1, 1, flash.Light));
         }
-        for (int i = 0, entered = Since(_enters); entered > 0 && i < Icons.Total && i < 10; i++) // i bagliori di chi entra
+        for (int i = 0, entered = Since(_enters); entered > 0 && i < Icons.Total && i < 10; i++) // the glows of those coming in
         {
             var entry = Entering(i);
             var at = new Vector2(GetViewportRect().Size.X - (400 - 120 * Aside()) * pixel, 0) + _up.Place(TurnSlots + i).GetCenter() * pixel;
@@ -1234,11 +1234,11 @@ public partial class BattleMenu : Node2D
     }
 
     private int Marked => (int)((_time - _aimed) * 30) - Beats.AimWaits;
-    /// <summary>Il puntatore sui nemici si vede.</summary>
+    /// <summary>The pointer on the enemies is seen.</summary>
     private bool Marking => Now == Page.Target && AtFoes && Marked >= 0;
     public bool Marks(Fighter foe) => Marking && Aims(foe);
 
-    /// <summary>La targhetta sta su un foglio suo, ritagliato: si srotola dal corpo in fuori.</summary>
+    /// <summary>The name plate is on a sheet of its own, clipped: it unrolls from the body outward.</summary>
     private void DrawTagSheet(CanvasItem on)
     {
         var sheet = on.GetCanvasItem();
@@ -1267,12 +1267,12 @@ public partial class BattleMenu : Node2D
         }
         if (!Marking || Enemies.Count == 0) return;
         int type = Picked.Order.Skill?.Kind ?? 0;
-        foreach (var foe in Enemies.Where(Aims).Take(5)) // il gioco ne segna cinque al massimo (0x002293B0)
+        foreach (var foe in Enemies.Where(Aims).Take(5)) // the game marks five at most (0x002293B0)
         {
             var (kind, pierced) = BattleRules.Facing(foe, Picked.Element, type, Actor);
             var (mark, word) = Beats.Aim(Known(foe), kind, pierced, foe.Smirking, foe.HpPercent < 20, Step);
             var body = ChestOf(foe) / pixel;
-            // Sotto il segno, lo scudo: solo se è lui a riflettere (0x002295D8). Si vede anche di chi non si conosce.
+            // Under the mark, the shield: only if it is what reflects (0x002295D8). It is seen also on those one does not know.
             if (kind == 3 && (type == 0 ? foe.Tetrakarn : foe.Makarakarn))
             {
                 var (light, turn) = Fluent.Of(k => { var (lit, by) = Beats.Shield(k); return (lit, (float)by); }, MarkedFor);
@@ -1284,16 +1284,16 @@ public partial class BattleMenu : Node2D
         }
     }
 
-    /// <summary>L'angolo in alto a destra: di chi è il turno e quante icone gli restano. Prima che cominci un turno non c'è niente.</summary>
+    /// <summary>The top right corner: whose turn it is and how many icons they have left. Before a turn begins there is nothing.</summary>
     private void DrawIcons(Node2D on, float pixel, int entered)
     {
-        // i posti sono per uno schermo largo 400: qui si resta attaccati al lato destro
+        // the places are for a screen 400 wide: here we stay attached to the right side
         on.DrawSetTransform(new Vector2(GetViewportRect().Size.X - (400 - 120 * Aside()) * pixel, 0), 0, new Vector2(pixel, pixel));
         var (aside, above) = Beats.RibbonOut(Math.Max(Beats.RibbonTakes + 1 - Fluent.Step(Since30(_enters) + 1.01), Fluent.Step(Math.Clamp(Since30(_retires), -9999, 9999) + 0.01)));
         if (aside < 50) _up.Draw(on, _ribbon ? EnemyRibbon : PlayerRibbon, new Vector2(aside, above));
         Beats.IconEntry Entry(int i) => Entering(i);
         float Given(int i) => Math.Clamp(Fluent.Step(Math.Clamp(Since30(_given[i]) + 1.01, -9999, 9999)) / 4f, 0, 1);
-        // Le mezze sono le ultime (0x001F52E8): figurina ferma, un velo che va e viene, un altro rombo per metà del giro, e un anello che si allarga.
+        // The half ones are the last (0x001F52E8): a still figure, a veil that comes and goes, another rhombus for half of the round, and a ring that widens.
         for (int i = 0; i < Icons.Total && i < 10; i++)
         {
             var icon = _up.Place(TurnSlots + i).GetCenter();
@@ -1313,7 +1313,7 @@ public partial class BattleMenu : Node2D
                 if (light > 0) Grown(halo, scale, light);
             }
         }
-        for (int i = 0; i < Icons.Total && i < 10; i++) // davanti a tutto: gli aloni dei vicini non le coprono
+        for (int i = 0; i < Icons.Total && i < 10; i++) // in front of everything: the neighbors' halos do not cover them
         {
             if (Entry(i) is not { Figure: true } entry) continue;
             int figure = entry.Still || i >= Icons.Whole && Turned(i) >= Beats.HalfStarts ? HalfFigure : TurnFigure + Beats.Pose(Step);
@@ -1330,7 +1330,7 @@ public partial class BattleMenu : Node2D
         }
     }
 
-    /// <summary>Livello, razza e nome di chi si mira, dalla parte dove c'è posto, e la linea che lo raggiunge (0x002EB39C, 0x00342B54, 0x00343094).</summary>
+    /// <summary>Level, race and name of the one aimed at, on the side where there is room, and the line that reaches them (0x002EB39C, 0x00342B54, 0x00343094).</summary>
     private void DrawTag(CanvasItem on, Fighter target, float pixel)
     {
         float wide = GetViewportRect().Size.X / pixel - 400;
@@ -1339,10 +1339,10 @@ public partial class BattleMenu : Node2D
         var at = _up.Place(right ? TagRight : TagLeft).Position;
         at = new Vector2(right ? at.X + wide : at.X, _up.Place(TagLeft).Position.Y);
         var end = new Vector2(right ? at.X : at.X + _up.Place(TagLeft).Size.X, at.Y + 10);
-        // esce dritta per 16 pixel, poi va al corpo; se è più larga che alta, il gomito si sposta finché l'ultimo tratto è a 45 gradi
+        // it goes out straight for 16 pixels, then goes to the body; if it is wider than tall, the elbow moves until the last stretch is at 45 degrees
         float knee = end.X + (right ? -16 : 16), high = Math.Abs(end.Y - body.Y);
         if (Math.Abs(knee - body.X) > high) knee = body.X + (right ? high : -high);
-        var ink = new Color(target.HpPercent < 20 ? 0xD81010FF : 0x72E027FF); // i colori dei ritagli 107 e 110
+        var ink = new Color(target.HpPercent < 20 ? 0xD81010FF : 0x72E027FF); // the colors of clips 107 and 110
         on.DrawPolyline(new[] { body, new Vector2(knee, end.Y), end }, ink, 1);
         at.Y += Fluent.Of(Beats.Sway, MarkedFor);
         _up.Draw(on, Tag, at);

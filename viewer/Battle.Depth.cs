@@ -7,8 +7,8 @@ using Godot;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Chi copre chi. Nel gioco effetti e nemici stanno nella stessa scena e la profondità la prova la GPU; qui sono disegni in fila, quindi ogni rettangolo guarda le sagome di chi è più
-/// vicino e lì non si disegna. Gli effetti si posano sopra il bagliore: misurato in Pocky, dove i veli rossi del soffio non si allargano.
+/// Who covers whom. In the game effects and enemies are in the same scene and the GPU tests depth; here they are drawings in a row, so each rectangle looks at the silhouettes of those
+/// nearer and does not draw there. The effects are laid over the glow: measured in the original, where the red veils of the breath do not spread.
 /// </summary>
 public partial class Battle
 {
@@ -24,7 +24,7 @@ public partial class Battle
         _under.AddSibling(_scene = new EffectBoard { ZIndex = _glow.ZIndex, Cover = _cover.GetTexture() });
     }
 
-    /// <summary>Chi non è ancora arrivato non copre niente. Quanti nemici ha dietro un rettangolo; null se nessuno gli sta davanti, e allora non serve guardare.</summary>
+    /// <summary>Those who have not arrived yet cover nothing. How many enemies a rectangle has behind it; null if nobody is in front of it, and then there is no need to look.</summary>
     private Func<EffectQuad, int?> Behind()
     {
         float Away(Vector3 at) => -_camera.ToLocal(at).Z;

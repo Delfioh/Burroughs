@@ -10,15 +10,15 @@ using Burroughs.Formats;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// La morte dei boss: il colpo li lascia in piedi, e quando lo script lo chiede il disegno passa addosso a un modello che si crepa, aspetta e va in pezzi.
-/// I tempi e le misure li tiene <see cref="BossDying"/>.
+/// Boss deaths: the hit leaves them standing, and when the script asks for it the drawing moves onto a model that cracks, waits and falls to pieces.
+/// Timings and measures are held by <see cref="BossDying"/>.
 /// </summary>
 public partial class Battle
 {
-    /// <summary>Il lampo bianco del colpo che lo abbatte: due passi dopo, per due passi, su 255 (0x003DE1F8).</summary>
+    /// <summary>The white flash of the hit that brings it down: two steps later, for two steps, out of 255 (0x003DE1F8).</summary>
     private const int BlinksAfter = 2, Blinks = 2, BlinkCovers = 0xC0;
 
-    /// <summary>Chi è caduto ma resta in piedi finché lo script non lo fa morire.</summary>
+    /// <summary>Those who have fallen but stay standing until the script makes them die.</summary>
     private readonly HashSet<Fighter> _awaits = new();
     private BossDeath[] _bosses;
     private BossDying _dying;
@@ -29,7 +29,7 @@ public partial class Battle
     private double _dyingClock;
 
     /// <summary>
-    /// Il gioco non ha un segno per loro: è un nemico (0x003DE1E8, bit 0x10 del combattente) e lo script della battaglia ha un momento per la sua caduta (0x0027E658).
+    /// The game has no mark for them: it is an enemy (0x003DE1E8, bit 0x10 of the fighter) and the battle script has a moment for its fall (0x0027E658).
     /// </summary>
     private bool AwaitsDeath(Fighter f, int at)
     {
@@ -48,7 +48,7 @@ public partial class Battle
             _bosses ??= File.Exists(table) ? BossDeath.ReadAll(File.ReadAllBytes(table)) : Array.Empty<BossDeath>();
             _who = _foes.FirstOrDefault(f => f.Demon == demon);
             var how = _bosses.FirstOrDefault(b => b.Boss == boss && b.Demon == demon);
-            if (_who == null || how == null) { (_dying, _who) = (null, null); return true; } // senza una riga sua svanisce come gli altri, finito lo script
+            if (_who == null || how == null) { (_dying, _who) = (null, null); return true; } // without a row of its own it fades away like the others, once the script is over
             _dying = new BossDying(how, Lasts(how), _tremor);
             _dyingClock = 0;
             _shattered.UnionWith(_field.Where(e => e.Who == _who));
@@ -58,10 +58,10 @@ public partial class Battle
         return _dying.Heeded;
     }
 
-    /// <summary>Quanto durano le tre animazioni, dai file del gioco: anche senza grafica lo script deve aspettare lo stesso tempo.</summary>
+    /// <summary>How long the three animations last, from the game files: even without graphics the script must wait the same time.</summary>
     private static int[] Lasts(BossDeath how) => how.Model is BossDeath.Big or BossDeath.Small ? new[] { 58, 45, 104 } : new[] { 100, 45, 300 };
 
-    /// <summary>I tre modelli, uno sopra l'altro, col disegno del boss addosso: se ne vede uno per volta.</summary>
+    /// <summary>The three models, one on top of the other, with the boss's drawing on them: one is seen at a time.</summary>
     private void Dress(BossDeath how, string falls)
     {
         if (DisplayServer.GetName() == "headless" || _field.FirstOrDefault(e => e.Who == _who) is not { } one) return;

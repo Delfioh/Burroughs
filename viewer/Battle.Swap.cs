@@ -9,18 +9,18 @@ using Burroughs.Play;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Chi entra e chi esce a metà battaglia, e la battaglia che va avanti da sola.</summary>
+/// <summary>Who comes in and who goes out in the middle of a battle, and the battle that goes on by itself.</summary>
 public partial class Battle
 {
-    /// <summary>Il pannello della squadra, lo stesso del menu del campo.</summary>
+    /// <summary>The party panel, the same as the field menu's.</summary>
     private CampMenu _bench;
     private Fighter[] _posted = Array.Empty<Fighter>();
-    /// <summary>Il pannello copre i comandi: quelli del gioco escono di scena prima che entri.</summary>
+    /// <summary>The panel covers the commands: the game's ones leave the scene before it comes in.</summary>
     private bool _covered;
 
     private void Swap()
     {
-        if (_bench == null) return; // si apre anche quando in riserva non c'è nessuno: visto in Pocky
+        if (_bench == null) return; // it opens even when there is nobody in the stock: seen in the original
         var who = _menu.Actor;
         _posted = Party.Posts.ToArray();
         _menu.Open(BattleMenu.Page.Quiet);
@@ -31,14 +31,14 @@ public partial class Battle
         });
     }
 
-    /// <summary>Due della squadra, anche dalla riserva, ne fanno uno che entra subito.</summary>
+    /// <summary>Two of the party, also from the stock, make one that comes in at once.</summary>
     private void Fuse()
     {
         if (_bench == null) return;
         var who = _menu.Actor;
         _posted = Party.Posts.ToArray();
         _menu.Open(BattleMenu.Page.Quiet);
-        if (Party.Squad.Count(f => !f.Hero) < 2) _choices.Text = "Per una fusione servono due demoni"; // il pannello si apre lo stesso
+        if (Party.Squad.Count(f => !f.Hero) < 2) _choices.Text = "A fusion needs two demons"; // the panel opens anyway
         _bench.Merge(done =>
         {
             if (done) Act(who, new BattleMenu.Order(Fuse: true), Array.Empty<Fighter>());
@@ -47,8 +47,8 @@ public partial class Battle
     }
 
     /// <summary>
-    /// Ciò che si può usare anche su chi sta in riserva si sceglie dal pannello della squadra: rialzare un caduto, e chiamare un demone con Sabbatma o Invitation, che è
-    /// come Swap ma costa un'azione (misurato in Pocky; 0x0028D5C4).
+    /// What can be used also on those in the stock is chosen from the party panel: reviving a fallen one, and calling a demon with Sabbatma or Invitation, which is
+    /// like Swap but costs an action (measured in the original; 0x0028D5C4).
     /// </summary>
     private void Summons(BattleMenu.Order order, string name)
     {
@@ -60,7 +60,7 @@ public partial class Battle
         else _bench.Raise(name, order.Item, order.Skill, who, on => { if (on != null) Act(who, order, new[] { on }); else Back(); });
     }
 
-    /// <summary>Il pilota, come farebbe chiunque: con un posto vuoto e qualcuno in piedi in riserva, Flynn usa Swap.</summary>
+    /// <summary>The pilot, as anyone would: with an empty seat and someone standing in the stock, Flynn uses Swap.</summary>
     private bool Fills()
     {
         if (!_menu.Actor.Hero || Party.Posts.ToList().IndexOf(null) is not (>= 0 and var seat) || Party.Squad.Where(f => !f.Hero && f.Standing && f.HpPercent > 30 && !Party.Posts.Contains(f)).MaxBy(f => f.Level) is not { } fresh) return false;
@@ -71,21 +71,21 @@ public partial class Battle
         return true;
     }
 
-    /// <summary>Chi è chiamato da Sabbatma o Invitation prende il suo posto: si vede come uno Swap.</summary>
+    /// <summary>One who is called by Sabbatma or Invitation takes their place: it looks like a Swap.</summary>
     private async System.Threading.Tasks.Task<Fighter> Answers(Fighter who, System.Collections.Generic.IReadOnlyList<Fighter> targets)
     {
         if (_bench?.Called is not { Who: { } fresh } call || !targets.Contains(fresh)) return who;
         var now = _posted = Party.Posts.ToArray();
         now = now.ToArray();
-        now[call.Seat] = now[call.Seat] == fresh ? null : fresh; // chi sta già lì torna in riserva, e il posto resta vuoto
-        return await Crosses(who, "chiamata", now, () => Party.Post(fresh, call.Seat)); // solo allora: Invitation lo ha appena rialzato
+        now[call.Seat] = now[call.Seat] == fresh ? null : fresh; // whoever is already there goes back to the stock, and the seat stays empty
+        return await Crosses(who, "chiamata", now, () => Party.Post(fresh, call.Seat)); // only then: Invitation has only just revived it
     }
 
-    private const string SummonCircle = "summon_on"; // 0x004362D4, coi suoi suoni
+    private const string SummonCircle = "summon_on"; // 0x004362D4, with its sounds
 
     /// <summary>
-    /// Il cambio come si vede (misurato in Pocky): chi lascia il posto scende, il cerchio si apre sul riquadro e chi arriva ci sale dentro. Restituisce chi conta come
-    /// "quello che ha agito".
+    /// The switch as it is seen (measured in the original): the one leaving the place goes down, the circle opens on the panel and the one arriving rises into it. Returns who counts as
+    /// "the one who acted".
     /// </summary>
     private async System.Threading.Tasks.Task<Fighter> Crosses(Fighter who, string how, Fighter[] now, Action seats = null, bool sinks = false)
     {
@@ -113,7 +113,7 @@ public partial class Battle
         return who;
     }
 
-    /// <summary>Swap costa quanto passare (0x003D49C4: ordine 9, costo 11). L'etichetta dice "Summon", o "Return" se il posto resta vuoto.</summary>
+    /// <summary>Swap costs as much as passing (0x003D49C4: order 9, cost 11). The label says "Summon", or "Return" if the seat stays empty.</summary>
     private async System.Threading.Tasks.Task<Fighter> Changes(Fighter who)
     {
         var battle = _battle;
@@ -126,14 +126,14 @@ public partial class Battle
     }
 
     /// <summary>
-    /// La fusione costa come un'azione qualunque (0x003D49C4: ordine 13). Sul pannello un cerchio verde si apre su uno dei genitori, i due svaniscono, e il figlio è chiamato nel
-    /// posto scelto con l'etichetta "Summon"; prende anche il turno di chi ci stava (misurato in Pocky). Restituisce chi conta come "quello che ha agito".
+    /// A fusion costs like any action (0x003D49C4: order 13). On the panel a green circle opens on one of the parents, the two vanish, and the child is called into the
+    /// chosen seat with the "Summon" label; it also takes the turn of whoever was there (measured in the original). Returns who counts as "the one who acted".
     /// </summary>
     private async System.Threading.Tasks.Task<Fighter> Merges(Fighter who)
     {
         var battle = _battle;
         bool Gone() => battle != _battle || !IsInsideTree();
-        _banner.ZIndex = 2; // sul 3DS è sull'altro schermo: qui sta sopra al pannello
+        _banner.ZIndex = 2; // on the 3DS it is on the other screen: here it sits above the panel
         Later(Beats.MeltLabel, () => _banner.Label("Demon Fusion", lasts: Banners.LabelStays));
         Later(Beats.MeltSpends, () => Spend(Outcome.Normal));
         await Steps(Beats.MeltCloses);
@@ -169,7 +169,7 @@ public partial class Battle
         }, sinks: true);
     }
 
-    /// <summary>Chi è cambiato nei tre posti rispetto a prima entra e esce anche dalla battaglia.</summary>
+    /// <summary>Those who changed in the three seats compared with before also enter and leave the battle.</summary>
     private Fighter Replace(Fighter who, string how)
     {
         var now = Party.Posts.ToArray();
@@ -180,7 +180,7 @@ public partial class Battle
             if (fresh == old) continue;
             _battle.Relieve(old, fresh);
             _rounds.Relieve(old, fresh);
-            if (fresh != null) _choices.Text = old == null ? $"Entra {fresh.Name}" : $"{fresh.Name} prende il posto di {old.Name}";
+            if (fresh != null) _choices.Text = old == null ? $"{fresh.Name} comes in" : $"{fresh.Name} takes the place of {old.Name}";
             GD.Print($"{how}: {old?.Name ?? "vuoto"} -> {fresh?.Name ?? "vuoto"}");
             if (who == old && fresh != null) who = fresh;
         }
@@ -189,9 +189,9 @@ public partial class Battle
         return who;
     }
 
-    // ---- chi arriva a metà battaglia
+    // ---- who arrives in the middle of a battle
 
-    /// <summary>Un nemico in più. null se non ne abbiamo la figura.</summary>
+    /// <summary>One more enemy. null if we do not have its figure.</summary>
     private Fighter Enters(int demon, Func<EnemySprite, Vector3> where)
     {
         if (demon <= 0 || demon >= _sheets.Length || !File.Exists(ArtOf(demon))) return null;
@@ -206,12 +206,12 @@ public partial class Battle
         return f;
     }
 
-    /// <summary>Chi è chiamato dal nemico che sta agendo, quando parte il colpo.</summary>
+    /// <summary>Who is called by the acting enemy, when the hit starts.</summary>
     private int _called;
 
     /// <summary>
-    /// I rinforzi (abilità 141, 0x003D1600, 0x003C1470 e 0x0034417C): uno solo, nel primo vuoto, con la stessa macchia verde di chi arriva all'inizio, e subito
-    /// in fila. Sette passi dopo il colpo (0x00439A38).
+    /// Reinforcements (skill 141, 0x003D1600, 0x003C1470 and 0x0034417C): only one, in the first gap, with the same green blot as those arriving at the start, and at once
+    /// in line. Seven steps after the hit (0x00439A38).
     /// </summary>
     private void Reinforce()
     {
@@ -229,8 +229,8 @@ public partial class Battle
     }
 
     /// <summary>
-    /// La 127 (0x003D0F48): escono tutti i demoni in campo ed entrano i tre di livello più alto fra quelli in piedi, chi era in campo compreso; a parità, prima la
-    /// razza col numero più basso. Restituisce chi conta come "quello che ha agito".
+    /// Skill 127 (0x003D0F48): all the demons on the field leave and the three highest-level ones among those standing come in, including those that were on the field; on a tie, the
+    /// race with the lowest number first. Returns who counts as "the one who acted".
     /// </summary>
     private Fighter Recall(Fighter who)
     {
@@ -248,7 +248,7 @@ public partial class Battle
         return at >= 0 && now[at] != null ? now[at] : who;
     }
 
-    /// <summary>Uno dei nostri torna in riserva e il suo posto resta vuoto, come per chi è portato via dal vento (0x002465C0, che serve a tutti e due).</summary>
+    /// <summary>One of ours goes back to the stock and their seat stays empty, as for one carried off by the wind (0x002465C0, which serves both).</summary>
     private void Send(Fighter demon)
     {
         int seat = Party.Posts.ToList().IndexOf(demon);
@@ -264,7 +264,7 @@ public partial class Battle
     }
 
     /// <summary>
-    /// I nostri caduti se ne vanno in riserva, morti, e il posto resta vuoto; Flynn resta a terra (misurato in Pocky). Sul riquadro la croce e la dissolvenza vanno per conto loro.
+    /// Our fallen go to the stock, dead, and the seat stays empty; Flynn stays on the ground (measured in the original). On the panel the cross and the fade go their own way.
     /// </summary>
     private void Bury()
     {
@@ -272,16 +272,16 @@ public partial class Battle
         foreach (var f in _party.Where(f => f is { Hero: false, Guest: false, Fallen: true }).ToArray()) Send(f);
     }
 
-    /// <summary>Dal colpo che l'ha fatto cadere, il riquadro conta i passi fino alla croce.</summary>
-    /// <param name="late">Quanto dopo il primo colpo gli è arrivato il suo.</param>
+    /// <summary>From the hit that made them fall, the panel counts the steps up to the cross.</summary>
+    /// <param name="late">How long after the first hit theirs arrived.</param>
     private void Mourn(int after = Beats.CrossComes, Func<Fighter, int> late = null) { foreach (var f in _party) if (f is { Fallen: true }) _menu?.Falls(f, after + (late?.Invoke(f) ?? 0)); }
 
-    // ---- da sola
+    // ---- by itself
 
     private AutoMode _auto;
 
     /// <summary>
-    /// R la fa partire, L lo stesso cercando i punti deboli se c'è l'App Auto-Pinpoint, B la ferma (0x001B5054: tasti 8 e 7, provati in Pocky). Con la bandiera 1317 non si può (0x003ADCD8).
+    /// R starts it, L does the same looking for weak points if the Auto-Pinpoint App is there, B stops it (0x001B5054: keys 8 and 7, tried in the original). With flag 1317 it is not possible (0x003ADCD8).
     /// </summary>
     private bool Automates(InputEvent e)
     {
@@ -298,7 +298,7 @@ public partial class Battle
         return Automate(side > 0 ? AutoMode.Plain : AutoMode.Pinpoint);
     }
 
-    /// <summary>L'App che fa cercare i punti deboli.</summary>
+    /// <summary>The App that makes it look for weak points.</summary>
     private const int AutoPinpoint = 16;
     private const int NoAuto = 1317;
 
@@ -316,7 +316,7 @@ public partial class Battle
         return true;
     }
 
-    /// <summary>Un respiro, e B fa in tempo a fermarla; poi agisce.</summary>
+    /// <summary>A breath, and B has time to stop it; then it acts.</summary>
     private async System.Threading.Tasks.Task ActAlone(Fighter who)
     {
         var battle = _battle;

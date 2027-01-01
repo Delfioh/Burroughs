@@ -12,19 +12,19 @@ using Burroughs.Play;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// La schermata "Battle Result" e la scheda LEVEL UP. I posti vengono dai ritagli del gioco (tex/levelupresult e tex/status, dove rettangoli vuoti
-/// segnano cifre e ritratti); la scheda è disposta su uno schermo solo come in Pocky (config/hud_layouts.txt, sezione levelup). Che cosa succede e quando lo dice
-/// <see cref="ResultCourse"/>; il disegno è 0x003B35A8 per lo schermo alto e 0x003B6150 per quello basso, dove sta la riserva.
+/// The "Battle Result" screen and the LEVEL UP card. The places come from the game's clips (tex/levelupresult and tex/status, where empty rectangles
+/// mark digits and portraits); the card is laid out on a single screen as in the original (config/hud_layouts.txt, levelup section). What happens and when is said by
+/// <see cref="ResultCourse"/>; the drawing is 0x003B35A8 for the top screen and 0x003B6150 for the bottom one, where the stock is.
 /// </summary>
 public partial class BattleResult : Node2D
 {
     public const int AppPointsPerLevel = 10;
-    /// <param name="Portrait">Il nome del ritratto in stbustup.</param>
-    /// <param name="Risen">Come si annuncia che è salito.</param>
-    /// <param name="Picture">Il ritratto per la faccina.</param>
+    /// <param name="Portrait">The name of the portrait in stbustup.</param>
+    /// <param name="Risen">How it is announced that they have gone up.</param>
+    /// <param name="Picture">The portrait for the small face.</param>
     public sealed record Member(string Name, string Risen, string Portrait, ResultCard Card, Fighter Who, int Picture);
-    /// <summary>Un oggetto trovato.</summary>
-    /// <param name="Fresh">Non se ne era mai avuto uno.</param>
+    /// <summary>An item found.</summary>
+    /// <param name="Fresh">One had never been owned before.</param>
     public sealed record Found(string Name, int Icon, int Many, bool Fresh);
 
     private enum Page { Closed, Tally, Level, Points }
@@ -34,7 +34,7 @@ public partial class BattleResult : Node2D
     private const int FullBar = 20, Halo = 21, Band = 26, BandAt = 47, FirstDigit = 46, FirstState = 285, StatesShown = 6, StateBack = 9, StateLasts = 0x30;
     private const int SmallDigits = 0, Plus = 10, Comma = 12, Times = 13, Slash = 15, LevelDigits = 163, GainDigits = 153;
     private static readonly Color Lime = new(0.45f, 0.88f, 0.15f), Orange = new(0.96f, 0.6f, 0), Grey = new(0.35f, 0.35f, 0.35f), Green = new(0, 0.52f, 0);
-    private static readonly int[] AffinityWords = { 80, 75, 79, 76, 77, 78 }; // normale, annulla, debole, riflette, assorbe, resiste
+    private static readonly int[] AffinityWords = { 80, 75, 79, 76, 77, 78 }; // normal, null, weak, repel, drain, resist
 
     private const int OkWord = 23, ResetWord = 71, EqualWord = 127, AllotWord = 138;
     private readonly SpriteSheet _sheet, _status, _numbers, _portraits, _keys, _icons, _faces;
@@ -47,12 +47,12 @@ public partial class BattleResult : Node2D
     private Page _page;
     private double _passed;
     private int _steps, _leaving = -1;
-    private Member[] _members = Array.Empty<Member>(); // per posto: uno vuoto è nullo
+    private Member[] _members = Array.Empty<Member>(); // by place: an empty one is null
     private Member[] _reserve = Array.Empty<Member>(), _all = Array.Empty<Member>();
     private Found[] _items = Array.Empty<Found>();
     private ResultCourse _course;
     private Of _of;
-    /// <summary>Da dove viene l'esperienza: cambiano i titoli, e solo dopo una battaglia la schermata suona quando compare.</summary>
+    /// <summary>Where the experience comes from: the titles change, and only after a battle does the screen make a sound when it appears.</summary>
     public enum Of { Battle, Quest, Fusion }
     private TaskCompletionSource _done;
 
@@ -63,10 +63,10 @@ public partial class BattleResult : Node2D
     private bool _allots;
 
     public bool Open => _page != Page.Closed || Demon is { Open: true };
-    /// <summary>La pagina di un demone che cresce; niente se la sonda non ha preparato i suoi testi.</summary>
+    /// <summary>The page of a demon that grows; nothing if the probe has not prepared its texts.</summary>
     public DemonPage Demon { get; private set; }
     public Action<int> Heard, Hums;
-    /// <summary>Un suono che gira finché non lo si ferma: quello dei numeri che corrono.</summary>
+    /// <summary>A sound that loops until it is stopped: the one of the running numbers.</summary>
     public Func<int, int> Rings;
     public Action<int> Silences;
     private int _ring;
@@ -90,11 +90,11 @@ public partial class BattleResult : Node2D
         _helps = Enumerable.Range(0, table.RowCount).Select(i => System.Text.Encoding.ASCII.GetString(table.Row(i)).TrimEnd('\0')).ToArray();
     }
 
-    /// <summary>I risultati, finché chi gioca non li chiude.</summary>
-    /// <param name="members">Chi è in campo, per posto: uno vuoto è nullo.</param>
-    /// <param name="reserve">Gli altri demoni della lista.</param>
-    /// <param name="order">Tutti, nell'ordine in cui li si annuncia.</param>
-    /// <param name="purse">Il denaro di prima; il guadagno ci scorre dentro.</param>
+    /// <summary>The results, until the player closes them.</summary>
+    /// <param name="members">Who is on the field, by place: an empty one is null.</param>
+    /// <param name="reserve">The other demons of the list.</param>
+    /// <param name="order">All of them, in the order in which they are announced.</param>
+    /// <param name="purse">The money from before; the gain flows into it.</param>
     public Task Tally(Member[] members, Member[] reserve, Member[] order, Found[] items, int purse, int won, Of of = Of.Battle)
     {
         (_members, _reserve, _all, _items, _of) = (members, reserve, order, items, of);
@@ -102,8 +102,8 @@ public partial class BattleResult : Node2D
         return Show(Page.Tally);
     }
 
-    /// <summary>La scheda di Flynn: il gioco parla, poi si distribuiscono i punti e si conferma.</summary>
-    /// <returns>Quanti punti a ogni caratteristica.</returns>
+    /// <summary>Flynn's card: the game speaks, then the points are placed and confirmed.</summary>
+    /// <returns>How many points to each stat.</returns>
     public async Task<int[]> Rise(Fighter hero, (int Hp, int Mp) was, int next, int levels, Func<string, int, Task<int>> tell)
     {
         (_hero, _was, _next, _allotment, _allots) = (hero, was, next, new Allotment(hero.Stats, levels * Growth.PointsPerLevel), false);
@@ -121,7 +121,7 @@ public partial class BattleResult : Node2D
         return _allotment.Added;
     }
 
-    /// <summary>I punti App, sopra alla stessa scheda, e poi via tutto.</summary>
+    /// <summary>The App points, over the same card, and then everything goes.</summary>
     public async Task Points(int had, int added, Func<string, int, Task<int>> tell)
     {
         (_points, _added, _page, _steps) = (had, added, Page.Points, 0);
@@ -131,7 +131,7 @@ public partial class BattleResult : Node2D
         await _done.Task;
     }
 
-    /// <summary>A che passo è: continua a contare anche mentre se ne va.</summary>
+    /// <summary>Which step it is at: it keeps counting even while it is leaving.</summary>
     internal int Passed => _course == null ? 0 : _course.Passed + Math.Max(0, _course.Left);
 
     private Task Show(Page page)
@@ -152,10 +152,10 @@ public partial class BattleResult : Node2D
         if (Fingers.Compares(e)) { Hear("ui_y"); GetViewport().SetInputAsHandled(); }
     }
 
-    /// <summary>Quanto conta ogni caratteristica per chi gioca da sé di spada: Forza e Agilità, e delle altre un po'.</summary>
+    /// <summary>How much each stat counts for someone who fights with the sword on their own: Strength and Agility, and of the others a little.</summary>
     private static readonly float[] Weights = { 4, 1, 1, 3, 1 };
-    /// <summary>Un tasto alla volta: i punti vanno a quella rimasta più indietro. Tutti nella Forza si picchia forte, ma si è colpiti sempre.</summary>
-    /// <returns>Se c'erano punti da dare.</returns>
+    /// <summary>One key at a time: the points go to the one that has fallen furthest behind. All into Strength and one hits hard, but is always getting hit.</summary>
+    /// <returns>Whether there were points to give.</returns>
     internal bool Allot()
     {
         if (_page != Page.Level || !_allots || Demon is { Open: true } || _allotment.Left == 0) return false;
@@ -164,7 +164,7 @@ public partial class BattleResult : Node2D
         return true;
     }
 
-    /// <summary>Il tasto di chi vuole andare avanti senza guardare: per il pilota e le prove.</summary>
+    /// <summary>The key of one who wants to go on without looking: for the pilot and the tests.</summary>
     public string Guess() => Demon is { Open: true } ? Demon.Guess() : "ui_accept";
 
     public void Hear(string action)
@@ -186,7 +186,7 @@ public partial class BattleResult : Node2D
 
     private void Sound(IReadOnlyList<int> all) { foreach (int one in all) Heard?.Invoke(one); }
 
-    /// <summary>I numeri che corrono hanno un suono che gira: si ferma con loro.</summary>
+    /// <summary>The running numbers have a looping sound: it stops with them.</summary>
     private void Hum()
     {
         bool runs = _page == Page.Tally && _course.Counting;
@@ -235,14 +235,14 @@ public partial class BattleResult : Node2D
 
     private delegate void Placer(float x, float y, float scale = 1);
 
-    /// <summary>Un ritaglio largo quanto lo schermo del 3DS, stirato fino ai bordi del nostro.</summary>
+    /// <summary>A clip as wide as the 3DS screen, stretched to the edges of ours.</summary>
     private static Rect2 Wide(SpriteSheet sheet, int id, float beyond) => sheet.Laid(id) is var r ? new Rect2(-22 - beyond, r.Position.Y, 444 + beyond * 2, r.Size.Y) : default;
 
-    /// <summary>Dove sta il pannello mentre entra ed esce.</summary>
+    /// <summary>Where the panel is while it comes in and goes out.</summary>
     private float Shift(float beyond) => _course.Shift * (400 + beyond * 2) / 400;
 
     /// <summary>
-    /// Lo sfondo dei ritratti si somma alla scena invece di coprirla (misurato). Sta sotto al pannello, che ne lascia passare metà: per questo è il doppio.
+    /// The background of the portraits is added to the scene instead of covering it (measured). It is under the panel, which lets half of it through: that is why it is double.
     /// </summary>
     private partial class Glow : Node2D
     {
@@ -310,8 +310,8 @@ public partial class BattleResult : Node2D
     private const int NewBack = 63;
     private static readonly Color Ink = new(0x323232FF), Earned = new(0x007800FF), Nothing = new(0x787878FF);
 
-    // La riserva: sul 3DS sta nello schermo basso, quattro carte per riga. Pocky a schermo singolo ne prevede una striscia a metà grandezza (config/hud_layouts.txt, "results").
-    // Nostra: la striscia sotto il titolo, dove non copre l'avviso; se le carte sono più di quante ce ne stanno, a pagine.
+    // The stock: on the 3DS it is on the bottom screen, four cards per row. The original on a single screen provides for a strip of them at half size (config/hud_layouts.txt, "results").
+    // Ours: the strip under the title, where it does not cover the notice; if there are more cards than fit, in pages.
     private const int ReserveBack = 86, ReserveFace = 100, ReserveFrame = 91, ReserveNext = 92, ReserveBar = 95, ReserveFull = 96, ReserveHalo = 97, ReserveBand = 98, ReserveWords = 99, ReserveDigits = 101, ReserveState = 300;
     private const float ReserveSize = 0.5f, ReserveTop = 21, ReserveFrom = 4, ReserveTo = 256, ReservePitch = 38, ReservePage = 60;
 
@@ -328,7 +328,7 @@ public partial class BattleResult : Node2D
         }
     }
 
-    /// <summary>La carta di chi è in riserva (0x003B6150).</summary>
+    /// <summary>The card of one in the stock (0x003B6150).</summary>
     private void Reserve(CanvasItem on, Member m)
     {
         var card = m.Card;
@@ -344,11 +344,11 @@ public partial class BattleResult : Node2D
         if (card.Light > 0) _sheet.Draw(on, ReserveWords, new Vector2(0, card.WordsDrop(12)), new Color(1, 1, 1, card.Light));
     }
 
-    /// <summary>Chi ha più di uno stato li mostra a turno.</summary>
+    /// <summary>One with more than one state shows them in turn.</summary>
     private int Turn(int states) => states < 2 ? 0 : _course.Passed / StateLasts % states;
     private Color Worn(int[] states) => states.Length == 0 ? Colors.White : BattleMenu.TintOf(states[Turn(states.Length)]);
 
-    /// <summary>Ciò che si somma: il lampo sulle righe, la fascia di chi sale, e nella riserva anche l'alone.</summary>
+    /// <summary>What is additive: the flash on the rows, the band of one who goes up, and in the stock also the halo.</summary>
     private void Shine()
     {
         if (_page != Page.Tally) return;
@@ -376,7 +376,7 @@ public partial class BattleResult : Node2D
         });
     }
 
-    /// <summary>La fascia verde, che si apre in verticale attorno al suo posto; sulle carte piccole non ne esce.</summary>
+    /// <summary>The green band, which opens vertically around its place; on the small cards it does not go outside them.</summary>
     private void Sweep(int band, int place, ResultCard card, float tall, bool inside)
     {
         var (height, seen) = card.Sweep;
@@ -418,13 +418,13 @@ public partial class BattleResult : Node2D
         _sheet.Draw(this, 28, drop, new Color(1, 1, 1, card.Light));
     }
 
-    /// <summary>Il guadagno: le cifre stanno al centro della carta e crescono dal loro mezzo.</summary>
+    /// <summary>The gain: the digits are in the center of the card and grow from their middle.</summary>
     private void Gain(Placer at, float x, float y, ResultCard card)
     {
         var (scale, alpha) = card.GainAt();
         if (alpha <= 0) return;
         string digits = $"{card.Gain}";
-        // Ognuna cresce attorno al suo centro.
+        // Each grows around its own center.
         for (int i = 0; i < digits.Length; i++)
         {
             at(x + 38.5f + (i - (digits.Length - 1) / 2f) * 12, y + 27, scale);
@@ -432,7 +432,7 @@ public partial class BattleResult : Node2D
         }
     }
 
-    /// <summary>Un numero nei suoi posti, da destra.</summary>
+    /// <summary>A number in its places, from the right.</summary>
     private void Number(long value, SpriteSheet sheet, int firstPlace, int font, Vector2 at, Color ink)
     {
         for (int i = 0; i == 0 || value > 0; i++, value /= 10) _numbers.Draw(this, font + (int)(value % 10), at + sheet.Place(firstPlace + i).Position, ink);
@@ -440,7 +440,7 @@ public partial class BattleResult : Node2D
 
     private void Sheet(Placer at, float beyond)
     {
-        // La scheda resta anche sotto ai punti App: lì i passi ricominciano, ma è già arrivata.
+        // The card also stays under the App points: there the steps start over, but it has already arrived.
         int t = _page == Page.Points ? 1000 : _steps;
         float fade = _leaving >= 0 ? 1 - _leaving / (float)(Leaves + 1) : 1, haze = Math.Min(1, t / 10f) * fade;
         float In(int from) => Math.Clamp((from + 6 - t) / 6f, 0, 1) is var x ? x * x : 0;
@@ -455,7 +455,7 @@ public partial class BattleResult : Node2D
         _small.Draw(this, "Samurai", _status.Place(29).Position, seen);
         _small.Draw(this, _hero.Name, _status.Place(30).Position, seen);
 
-        // Livello, esperienza, PV e PM: rimpiccioliti in alto a sinistra; le resistenze accanto.
+        // Level, experience, HP and MP: shrunk at the top left; the resistances next to them.
         const float small = 0.59f, tiny = 0.555f;
         at(-beyond - wide * In(14) + 4 - 4 * small, 38 - 37 * small, small);
         _status.Draw(this, 31, new Rect2(4, 38, 50, 17), seen, new Rect2(26, 0, 50, 17));
@@ -493,14 +493,14 @@ public partial class BattleResult : Node2D
         _status.Draw(this, 189, new Rect2(_status.Laid(189).Position + new Vector2(1.5f, 1), _status.Laid(189).Size), seen);
         _status.Draw(this, 188, _status.Laid(188), seen);
         if (_page != Page.Level || !_allots) return;
-        // I tasti dello schermo di sotto, posti 3, 4 e 5 (righe 0x63 e 0xBC di ButtonHelpTable), senza riquadri e nell'angolo, come in Pocky a schermo singolo.
+        // The keys of the bottom screen, places 3, 4 and 5 (rows 0x63 and 0xBC of ButtonHelpTable), without boxes and in the corner, as in the original on a single screen.
         const float keys = 0.75f;
         at(396 + beyond - 318 * keys, 236 - 239 * keys, keys);
         foreach (var (slot, letter, word) in new[] { (20, 13, EqualWord), (21, 12, ResetWord), (22, 11, _allotment.Left == 0 ? OkWord : AllotWord) })
             foreach (int id in new[] { 5, letter, word }) _keys.Draw(this, id, _keys.Place(slot).Position, seen);
     }
 
-    /// <summary>L'elenco che sul 3DS sta nello schermo di sotto: ogni caratteristica prima e dopo, e che cosa fa quella scelta.</summary>
+    /// <summary>The list that on the 3DS is on the bottom screen: each stat before and after, and what that choice does.</summary>
     private void Stats(Placer at, float x)
     {
         const float scale = 0.67f;

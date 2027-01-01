@@ -9,8 +9,8 @@ using Burroughs.Formats;
 namespace Burroughs.Viewer;
 
 /// <summary>
-/// Lo script di una battaglia della storia: chi si fa avanti a parlare, le istruzioni, ciò che succede a un certo punto. La battaglia lo
-/// chiama nei momenti che dice ProTable e aspetta che abbia finito.
+/// The script of a story battle: who steps forward to speak, the instructions, what happens at a certain point. The battle calls it
+/// at the moments ProTable says and waits for it to finish.
 /// </summary>
 public partial class BattleTale : Node
 {
@@ -20,7 +20,7 @@ public partial class BattleTale : Node
     private readonly ColorRect _veil = new() { Color = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly NearFace _face;
     private const double Tick = 1 / 30.0;
-    /// <summary>Con un demone in primo piano la scena resta al 46%, dietro alle istruzioni all'80%, e le icone restano accese (misurato).</summary>
+    /// <summary>With a demon in the foreground the scene stays at 46%, behind the instructions at 80%, and the icons stay lit (measured).</summary>
     private const float Darkest = 0.54f, Dimmed = 0.2f;
 
     private string _name;
@@ -33,20 +33,20 @@ public partial class BattleTale : Node
     private enum Press { None = 0, Act = 1, Up = 2, Down = 4 }
 
     public BattleCues Cues { get; } = new();
-    /// <summary>I disegni dei demoni per numero: lo stesso della battaglia.</summary>
+    /// <summary>The demons' drawings by number: the same as the battle's.</summary>
     public Func<int, int> PictureOf { get; set; } = d => d;
     public bool Running => _done != null;
-    /// <summary>C'è una frase a schermo.</summary>
+    /// <summary>There is a line of text on screen.</summary>
     public bool Says => _director.Stage.Message != null;
-    /// <summary>Per le prove: a quale passo fermarsi, contando solo quelli in cui lo script comanda; e se premere A da solo.</summary>
+    /// <summary>For the tests: at which step to stop, counting only those in which the script is in charge; and whether to press A by itself.</summary>
     public int Passed { get; private set; }
     public static int? Until => int.TryParse(Viewer.Argument("fermo"), out int n) ? n : null;
     public string At => _director.At;
-    /// <summary>Chi gli script mettono in piedi sul campo.</summary>
+    /// <summary>Those the scripts stand up on the field.</summary>
     public System.Collections.Generic.IEnumerable<StageFigure> Front => _director.Stage.Shown.Where(f => f.Kind == FigureKind.InWorld);
 
     public BattleTale() { }
-    /// <param name="all">La cartella uscita.</param>
+    /// <param name="all">The uscita folder.</param>
     public BattleTale(string all)
     {
         _folder = Path.Combine(all, "battaglia", "storia");
@@ -60,7 +60,7 @@ public partial class BattleTale : Node
 
     public override void _Ready() => AddChild(_director);
 
-    /// <summary>Ciò che sta fra i nemici, bagliore compreso, e il menu.</summary>
+    /// <summary>What sits among the enemies, glow included, and the menu.</summary>
     public void Behind(CanvasLayer layer)
     {
         layer.AddChild(_shade);
@@ -73,22 +73,22 @@ public partial class BattleTale : Node
     private readonly Storm _storm;
     private Becoming _becoming;
 
-    /// <summary>Chi sta davanti si trasforma: la luce, e quando si riapre c'è l'altro.</summary>
+    /// <summary>The one in front transforms: the light, and when it opens again there is the other one.</summary>
     public System.Threading.Tasks.Task Transforms(int into) => _becoming.Shine(() => Cues.Becomes(into));
 
-    /// <summary>Un demone insegna: attorno gli si alza il vortice.</summary>
+    /// <summary>A demon teaches: the vortex rises around them.</summary>
     public void Whispers(bool on)
     {
         if (_storm == null) return;
         _storm.Leans = Aside;
         if (on) _storm.Rise(); else _storm.Fall();
     }
-    /// <summary>Il vortice c'è ancora: dopo la fine ci mette tredici passi a svanire.</summary>
+    /// <summary>The vortex is still there: after the end it takes thirteen steps to fade.</summary>
     public bool Whispering => _storm is { Turns: true };
     private const float Aside = 110;
 
-    /// <summary>Uno della squadra si fa avanti, e ci resta anche se ha altro da dire; nessuno: se ne va.</summary>
-    /// <param name="aside">Accanto c'è un elenco: si fa più in là, come in Pocky.</param>
+    /// <summary>One of the party steps forward, and stays even if they have more to say; nobody: they leave.</summary>
+    /// <param name="aside">There is a list beside: they move further over, as in the original.</param>
     public void Steps(int? demon, bool aside = false)
     {
         if (demon != null) _face.Leans = aside ? Aside : 0;
@@ -107,19 +107,19 @@ public partial class BattleTale : Node
     }
     private const int EnemiesEnter = 0x241;
 
-    /// <summary>Esegue la procedura di quel momento, se ce n'è una.</summary>
+    /// <summary>Runs the procedure of that moment, if there is one.</summary>
     public bool Has(BattleMoment when, int? fallen = null) => Hooks(when, fallen).Any();
 
     /// <summary>
-    /// Lo script ha qualcosa da dire quando cade lui: allora il colpo non lo fa cadere, resta in piedi col lampo bianco e la morte tocca allo script (0x003DE10C chiede a 0x0027E658
-    /// se c'è un momento 5 per quel demone, con una procedura che esiste). Vale anche per i ventiquattro incontri in cui la morte in 3D (249) non la chiede nessuno.
+    /// The script has something to say when this one falls: then the hit does not make them fall, they stay standing with the white flash and their death is up to the script (0x003DE10C asks 0x0027E658
+    /// whether there is a moment 5 for that demon, with a procedure that exists). It applies also to the twenty-four encounters in which nobody asks for the 3D death (249).
     /// </summary>
     public bool Mourns(int demon) => Hooks(BattleMoment.Fallen, demon).Any(h => _knows.Contains(h.Procedure));
     private HashSet<string> _knows = new();
 
     private IEnumerable<BattleHook> Hooks(BattleMoment when, int? fallen) => _hooks.Where(h => h.When == when && (fallen == null || h.Demon == null || h.Demon == fallen));
 
-    /// <param name="fallen">Chi è appena caduto: le procedure scritte per un altro non lo riguardano.</param>
+    /// <param name="fallen">Who has just fallen: the procedures written for another do not concern them.</param>
     public async System.Threading.Tasks.Task Play(BattleMoment when, int? fallen = null)
     {
         foreach (var hook in Hooks(when, fallen).ToArray()) await Play(hook.Procedure);
@@ -127,7 +127,7 @@ public partial class BattleTale : Node
 
     public System.Threading.Tasks.Task Play(string procedure)
     {
-        // La tabella ne nomina qualcuna che nello script non c'è (gli incontri 180 e 186 e uno di prova): il gioco non la trova e va avanti (0x00291018, 0x002971E4).
+        // The table names some that are not in the script (encounters 180 and 186 and a test one): the game does not find them and goes on (0x00291018, 0x002971E4).
         if (!_knows.Contains(procedure)) return System.Threading.Tasks.Task.CompletedTask;
         _director.StartInBattle(Path.Combine(_folder, _name), procedure);
         var ended = new System.Threading.Tasks.TaskCompletionSource();
@@ -135,8 +135,8 @@ public partial class BattleTale : Node
         return ended.Task;
     }
 
-    /// <summary>Una procedura della schermata dei risultati; restituisce ciò che risponde.</summary>
-    /// <param name="value">Il numero che i testi dicono.</param>
+    /// <summary>A procedure of the results screen; returns what it answers.</summary>
+    /// <param name="value">The number the texts say.</param>
     public async System.Threading.Tasks.Task<int> Tell(string path, string procedure, int value = 0, bool aside = false, string lines = null, Func<int, int, string> fill = null)
     {
         _director.Aside = aside;
@@ -144,29 +144,29 @@ public partial class BattleTale : Node
         var ended = new System.Threading.Tasks.TaskCompletionSource();
         _done = ended.SetResult;
         await ended.Task;
-        if (_director.Stage.Message == null) _director.Aside = false; // se una frase resta, resta anche dov'è
+        if (_director.Stage.Message == null) _director.Aside = false; // if a line stays, it also stays where it is
         return _director.Answered;
     }
 
-    /// <summary>Il riquadro dei soldi se ne va, prima che la scena si spenga: se no resterebbe fermo dov'è, sopra alla mappa.</summary>
+    /// <summary>The money panel leaves before the scene switches off: otherwise it would stay still where it is, over the map.</summary>
     public async System.Threading.Tasks.Task Purse()
     {
         for (int i = 0; i < 60 && IsInsideTree() && _director.Stage.Tag != null; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    /// <summary>Ciò che era rimasto scritto se ne va.</summary>
+    /// <summary>What was left written goes away.</summary>
     public void Hush() { _director.Stage.Settle(); _director.Aside = false; _director.Redraw(); }
-    /// <summary>La battaglia va a dormire, questa finestra no: il bianco in cui svanisce un signore di un Dominio restava sopra alla mappa e alle scene dopo. Da lì in poi lo apre la mappa.</summary>
+    /// <summary>The battle goes to sleep, this window does not: the white into which a Domain lord fades stayed over the map and the scenes after. From there on the map opens it.</summary>
     public void Uncover() { _director.Stage.Cover(false); _director.Redraw(); }
     public string ThingName(int item) => _director.ThingName(item);
-    /// <summary>L'oggetto che un demone porta: lo script lo chiede e lo dà.</summary>
+    /// <summary>The item a demon carries: the script asks for it and gives it.</summary>
     public int Present { set => _director.Stage.Offering = value; }
 
     private static DemonVoices _cries;
-    // Il gioco tira dallo stesso caso delle regole; qui è a parte, perché un suono non deve cambiare una battaglia.
+    // The game draws from the same randomness as the rules; here it is separate, because a sound must not change a battle.
     private readonly Burroughs.Battle.GameRandom _throat = new(Viewer.Luck);
 
-    /// <summary>Il verso di un demone, a caso fra quelli della sua razza (0x002954CC).</summary>
+    /// <summary>A demon's cry, at random among those of its race (0x002954CC).</summary>
     public void Cry(int demon, int kind)
     {
         string file = Path.Combine(_folder, "..", "tabelle", "devilVoceTable.tbb");
@@ -174,7 +174,7 @@ public partial class BattleTale : Node
         if (_cries.Pick(Party.Roster?.KinOf(demon) ?? 0, kind, _throat.UpTo) is > 0 and var voice) _director.Stage.Voice?.Invoke(voice, 1);
     }
 
-    /// <summary>Una trattativa, dall'inizio alla fine.</summary>
+    /// <summary>A negotiation, from start to end.</summary>
     public async System.Threading.Tasks.Task Talk(Negotiation with, string folder, string procedure = Negotiation.Procedure)
     {
         with.Cry = Cry;
@@ -187,13 +187,13 @@ public partial class BattleTale : Node
         _director.Stage.Settle();
     }
 
-    /// <summary>L'evento che lo script ha chiesto per quando si torna sulla mappa.</summary>
+    /// <summary>The event the script has asked for, for when we are back on the map.</summary>
     public string Then() => _director.Stage.TakeArrival()?.Procedure;
 
-    /// <summary>Il pilota legge e risponde come nelle scene.</summary>
+    /// <summary>The pilot reads and answers as in the scenes.</summary>
     internal void Read(Pilot pilot) => pilot.Talk(_director, () => _press |= Press.Act, by => _press |= by > 0 ? Press.Down : Press.Up);
 
-    /// <summary>Per le prove: un tasto dato da programma.</summary>
+    /// <summary>For the tests: a key given by program.</summary>
     public void Hear(string action) => _press |= action switch { "ui_accept" => Press.Act, "ui_up" => Press.Up, "ui_down" => Press.Down, _ => Press.None };
 
     public override void _UnhandledInput(InputEvent e)

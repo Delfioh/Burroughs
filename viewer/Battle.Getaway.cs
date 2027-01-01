@@ -9,7 +9,7 @@ namespace Burroughs.Viewer;
 
 public partial class Battle
 {
-    /// <summary>A che passo della fuga si è, e com'è andata. null: nessuno scappa.</summary>
+    /// <summary>Which step the escape is at, and how it went. null: nobody is running away.</summary>
     private (double Step, bool Away)? _flight;
 
     private void Fly(double delta)
@@ -19,7 +19,7 @@ public partial class Battle
 
     private (float Back, float Wider) Retreat => _flight is { } f ? Getaway.Camera((float)f.Step, f.Away) : default;
 
-    /// <summary>La scena della fuga, con Flee o con la 137: passano tutt'e due di qui, e tutt'e due contano nel Play Log (0x003CA838, 0x003CA8B0). False se intanto la battaglia è cambiata.</summary>
+    /// <summary>The escape scene, with Flee or with skill 137: both go through here, and both count in the Play Log (0x003CA838, 0x003CA8B0). False if the battle has changed in the meantime.</summary>
     private async Task<bool> Flee(bool away)
     {
         var battle = _battle;
@@ -41,13 +41,13 @@ public partial class Battle
     }
 
     /// <summary>
-    /// Da qui non si scappa (0x003CA704, bit 0x40000 di +0xE0): il menu si chiude, esce l'avviso e si torna a scegliere con la stessa persona, senza
-    /// spendere niente. Negli incontri con la bandiera 24 il gioco non guarda, e ci si prova a vuoto. Tempi misurati in Pocky.
+    /// No escaping from here (0x003CA704, bit 0x40000 of +0xE0): the menu closes, the notice comes up and the same person chooses again, without
+    /// spending anything. In encounters with flag 24 the game does not check, and the attempt fails. Timings measured in the original.
     /// </summary>
     private async Task Barred()
     {
         var battle = _battle;
-        _menu.Leaving = true; // gli altri restano velati fino a quando si torna a scegliere (visto in Pocky)
+        _menu.Leaving = true; // the others stay veiled until the choice comes back (seen in the original)
         await Wait(Getaway.Refuses / 30.0);
         if (battle == _battle && IsInsideTree())
         {
@@ -58,7 +58,7 @@ public partial class Battle
         if (battle == _battle && IsInsideTree()) _menu.Begin(true);
     }
 
-    /// <summary>Per le prove: la fuga con l'esito voluto.</summary>
+    /// <summary>For the tests: the escape with the wanted outcome.</summary>
     private async Task Try(bool away)
     {
         if (await Flee(away) && away && await Tell(BattleMoment.Fled)) Away();

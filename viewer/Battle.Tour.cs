@@ -6,13 +6,13 @@ using Godot;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Prova di resistenza: gioca un incontro dopo l'altro come il pilota e scrive com'è finito. Non è del gioco.</summary>
+/// <summary>Stress test: plays one encounter after another as the pilot does and writes how it ended. Not part of the game.</summary>
 public partial class Battle
 {
-    /// <summary>A che livello si fa la squadra di prova, al posto di --livello.</summary>
+    /// <summary>What level the test party is made, in place of --livello.</summary>
     private int? _lift;
 
-    /// <summary>Nella storia contano gli script, vittoria compresa: i nostri reggono, e dal terzo turno basta un colpo.</summary>
+    /// <summary>In story encounters the scripts matter, victory included: ours hold out, and from the third turn one hit is enough.</summary>
     private void Prop(int least)
     {
         if (_battle == null || _over) return;
@@ -20,13 +20,13 @@ public partial class Battle
         if (_battle.Turn >= 3) foreach (var f in _foes.Where(f => f.Hp > 1)) f.Hp = 1;
     }
 
-    /// <summary>Il tasto di prova "regge": lo stesso sostegno finché la battaglia dura, con chi decide lasciato libero (il pilota, o chi gioca).</summary>
+    /// <summary>The "regge" (holds out) test key: the same support for as long as the battle lasts, with the deciding left free (to the pilot, or to whoever is playing).</summary>
     private async System.Threading.Tasks.Task Hold()
     {
         for (var battle = _battle; battle == _battle && !_over && IsInsideTree(); await Wait(0.1)) Prop(9999);
     }
 
-    /// <summary>Sei istanti di un'abilità in fila, in piccolo, con --foto: per guardarle tutte a fogli.</summary>
+    /// <summary>Six instants of a skill in a row, small, with --foto: to look at them all in sheets.</summary>
     private async System.Threading.Tasks.Task Strip(int id)
     {
         if (Viewer.Argument("foto") is not { } to) return;
@@ -42,8 +42,8 @@ public partial class Battle
         strip.SavePng($"{to.Replace(".png", "")}-{id:000}.png");
     }
 
-    /// <summary>Ogni abilità lanciata una volta da noi e una da un nemico, ognuna in una battaglia fresca: effetti, suoni, scritte e quello che viene dopo.</summary>
-    /// <param name="range">Da che numero a quale, compresi: "1-99".</param>
+    /// <summary>Every skill cast once by us and once by an enemy, each in a fresh battle: effects, sounds, captions and what comes after.</summary>
+    /// <param name="range">From which number to which, inclusive: "1-99".</param>
     private async System.Threading.Tasks.Task Showcase(string range)
     {
         var ends = range.Split('-').Select(int.Parse).ToArray();
@@ -59,7 +59,7 @@ public partial class Battle
                 try
                 {
                     ShowGroup(_group);
-                    async System.Threading.Tasks.Task<bool> Rests() // il comando torna a chi gioca, o la battaglia è finita
+                    async System.Threading.Tasks.Task<bool> Rests() // the command returns to the player, or the battle is over
                     {
                         for (; steps < 5 * 120; steps++)
                         {
@@ -82,7 +82,7 @@ public partial class Battle
                         _menu.Open(BattleMenu.Page.Quiet);
                         var on = _rounds.Anyone(who, skill, _battle);
                         if (on.Count == 0) how = "nessun bersaglio";
-                        else if (!theirs) { Trouble.Watch(Strip(id)); Act(who, new BattleMenu.Order(skill), on); how = await Rests() ? "" : "BLOCCATO dopo"; } // vale come il suo turno: poi tocca agli altri
+                        else if (!theirs) { Trouble.Watch(Strip(id)); Act(who, new BattleMenu.Order(skill), on); how = await Rests() ? "" : "BLOCCATO dopo"; } // it counts as their turn: then the others go
                         else if (await System.Threading.Tasks.Task.WhenAny(Resolve(who, skill, on), Wait(60)) is { } first) { await first; how = _menu.Now == BattleMenu.Page.Quiet ? "" : "BLOCCATO dopo"; }
                     }
                 }
@@ -94,21 +94,21 @@ public partial class Battle
         Viewer.Close(GetTree());
     }
 
-    /// <param name="range">Da che posto dell'elenco a quale, compresi: "0-99".</param>
+    /// <param name="range">From which position in the list to which, inclusive: "0-99".</param>
     private async System.Threading.Tasks.Task Tour(string range)
     {
         var ends = range.Split('-').Select(int.Parse).ToArray();
         for (int at = ends[0]; at <= Math.Min(ends[^1], _formations.Count - 1); at++)
         {
             var group = _formations[at];
-            // una squadra appena sopra i nemici: né finita al primo colpo, né persa
+            // a party just above the enemies: neither finished at the first hit, nor lost
             _lift = Math.Clamp(group.Demons.Select(d => d > 0 && d < _sheets.Length ? _sheets[d].Level : 1).DefaultIfEmpty(1).Max() + 4, 5, 99);
             (Party.Squad, _over) = (Array.Empty<Fighter>(), false);
             string how = "";
-            _tours = true; // anche qui, dove nessuno ci ha chiamati, la scena davanti al fondale vuoto si gioca
+            _tours = true; // here too, where nobody has called us, the scene in front of the empty backdrop is played
             try { ShowGroup(at); if (_prelude is { } later) { _prelude = null; Trouble.Watch(Preface(later)); } } catch (Exception e) { how = $"non si apre: {e.Message}"; }
             const int Most = 5 * 300;
-            int steps = 0; // da un quinto di secondo
+            int steps = 0; // in fifths of a second
             for (; how == "" && steps < Most; steps++)
             {
                 await Wait(0.2);
@@ -119,7 +119,7 @@ public partial class Battle
                 else if (Asking is { } who) Decide(who.Hero ? 1 : 0);
                 else if (_battle.Turn >= 12 && _menu is { Now: BattleMenu.Page.Commands or BattleMenu.Page.Skills, Ready: true } && _skills.FirstOrDefault(s => s?.Name == "megidolon") is { } sure)
                 {
-                    // chi respinge i colpi fisici non cadrebbe mai: questa non la respinge nessuno
+                    // one that repels physical hits would never fall: nobody repels this one
                     _menu.Open(BattleMenu.Page.Quiet);
                     Act(_menu.Actor, new BattleMenu.Order(sure), _rounds.Anyone(_menu.Actor, sure, _battle));
                 }

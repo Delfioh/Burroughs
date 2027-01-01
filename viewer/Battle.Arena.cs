@@ -7,7 +7,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Viewer;
 
-/// <summary>Ciò che gli script della storia fanno a chi combatte.</summary>
+/// <summary>What the story scripts do to those who are fighting.</summary>
 public partial class Battle
 {
     private sealed class Arena : IArena
@@ -30,7 +30,7 @@ public partial class Battle
             _b.Takes(Flynn, hp, mp);
             _b._sounds?.Play(hp > 0 ? TakesHp : TakesMp); // 0x002F7948, 0x002F7A90
         }
-        /// <summary>Uno dopo l'altro, ogni otto passi; il suono è uno (0x00300668, 0x003006E4).</summary>
+        /// <summary>One after the other, every eight steps; the sound is a single one (0x00300668, 0x003006E4).</summary>
         private const int DrainEvery = 8, Blocks = 0x1EA, Sticks = 0x1BD;
         public void Drain(Func<ParleyHero, (int Hp, int Mp)> much) 
         {
@@ -49,7 +49,7 @@ public partial class Battle
         {
             var on = Those(seat).ToArray();
             if (on.Length == 0 || _b._book?.Of(up ? "commonUp" : "commonDw", !on[0].Enemy) is not { } staging) return;
-            var line = on.Select(f => new Queued(f, false)).ToArray(); // anche qui uno alla volta (0x001B1944, 0x003128C8)
+            var line = on.Select(f => new Queued(f, false)).ToArray(); // here too one at a time (0x001B1944, 0x003128C8)
             _b.Sing(staging, 0, line);
             _b.Open(staging.Effects, 0, on[0], line, InScene, staging.Every);
         }
