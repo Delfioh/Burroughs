@@ -1,80 +1,71 @@
-# Architettura
+# Architecture
 
-## I progetti
+## Projects
 
-| Progetto | Che cosa fa | Dipende da |
+| Project | What it does | Depends on |
 |---|---|---|
-| `Burroughs.Formats` | legge i file del gioco: tabelle, script, disegni, collisioni, suoni, testi | niente |
-| `Burroughs.Battle` | regole della battaglia, turni, crescita, IA | Formats |
-| `Burroughs.Field` | a piedi: passo, muri, telecamera, nemici, passaggi | Formats, Battle |
-| `Burroughs.Events` | macchina degli script, comandi, dialoghi, città, taverna, trattative | Formats |
-| `Burroughs.Play` | una partita: squadra, bandiere, borsa, incarichi, forzieri, soldi, salvataggi | Formats, Battle, Field, Events |
-| `Burroughs.Models` | da CGFX a GLB, shader e luci dei materiali | SPICA |
-| `Burroughs.Probe` | la sonda: converte il dump in `uscita` e ne fa un rapporto | Formats, Battle, Events, Models |
-| `Burroughs.Tests` | prove con file finti, il dump non serve | tutti tranne il visore |
-| `viewer` | il progetto Godot | Formats, Battle, Field, Events, Play |
+| `Burroughs.Formats` | reads the game's files: tables, scripts, drawings, collisions, sounds, texts | nothing |
+| `Burroughs.Battle` | battle rules, turns, growth, AI | Formats |
+| `Burroughs.Field` | on foot: steps, walls, camera, enemies, passages | Formats, Battle |
+| `Burroughs.Events` | the script machine, commands, dialogue, towns, tavern, negotiation | Formats |
+| `Burroughs.Play` | a playthrough: party, flags, bag, quests, chests, money, saves | Formats, Battle, Field, Events |
+| `Burroughs.Models` | from CGFX to GLB, shaders and lights of the materials | SPICA |
+| `Burroughs.Probe` | the converter: turns the dump into `uscita` and writes a report | Formats, Battle, Events, Models |
+| `Burroughs.Tests` | tests on made-up files; the dump is not needed | everything except the viewer |
+| `viewer` | the Godot project | Formats, Battle, Field, Events, Play |
 
-**Regola che tiene in piedi tutto: solo `viewer` conosce Godot.** Regole, tempi e stato stanno negli altri, in C# puro: per questo si
-possono provare in un secondo e far girare decine di migliaia di battaglie senza grafica.
+**Only `viewer` knows about Godot.** Rules, timing and state live in the other projects, in plain C#. This is why they can be tested in a second and why tens of thousands of battles can run without graphics.
 
-`third_party/SPICA` è di pubblico dominio. Le modifiche ai suoi sorgenti sono elencate in `third_party/README.md`: vanno aggiornate lì.
+`third_party/SPICA` is in the public domain. Changes to its sources are listed in `third_party/README.md` and must be kept up to date there.
 
-## Da dove passano i dati
+## Where the data goes
 
 ```
-.3ds ──smt4-extract──> romfs + code.bin ──Burroughs.Probe──> uscita/ ──viewer──> schermo
-                                                          │
-                                     Burroughs.Formats li rilegge quando servono
+.3ds ──tools/extract──> romfs + code.bin ──Burroughs.Probe──> uscita/ ──viewer──> screen
+                                                           │
+                                      Burroughs.Formats reads them when needed
 ```
 
-Il visore non apre mai la ROM. Le tabelle del gioco (`.tbb`), gli script (`.bf`) e i testi (`.mbm`) sono copiati così come sono e letti da
-`Burroughs.Formats`; modelli, texture e filmati sono convertiti dalla sonda. Ciò che sta nel programma e non nei file (numeri della battaglia,
-sagome dei nemici, piante dei Domini, nomi delle zone, tabella dei comandi) la sonda lo ricava da `code.bin` e lo scrive in file di testo.
+The viewer never opens the ROM. Game tables (`.tbb`), scripts (`.bf`) and texts (`.mbm`) are copied as they are and read by `Burroughs.Formats`. Models, textures and movies are converted. Some things are in the program rather than in the files: battle constants, enemy shapes, Domain layouts, zone names, the command table. The converter takes them from `code.bin` and writes them as text files.
 
-## Il tempo
+## Time
 
-Il gioco ragiona a **trenta passi al secondo**. Le classi con un metodo `Step` o `Tick` avanzano di un passo e non sanno niente di
-fotogrammi. Le scene accumulano il tempo vero, fanno i passi che servono e sfumano fra l'ultimo e il precedente, così a 60 fotogrammi il
-movimento è fluido ma le regole restano quelle.
+The game thinks in **thirty steps a second**. Classes with a `Step` or `Tick` method advance by one step and know nothing about frames. Scenes accumulate real time, run the steps that are due and blend between the last two, so movement is smooth at 60 frames while the rules stay the same.
 
-Le durate nel codice sono quindi in passi, non in secondi.
+Durations in the code are therefore in steps, not in seconds.
 
-## Il caso
+## Chance
 
-`GameRandom` è il generatore del gioco: stesso seme, stessi numeri. Nella battaglia **l'ordine dei tiri fa parte della regola**: un tiro in
-più o in meno, anche a vuoto, sposta tutti quelli dopo e i confronti con Pocky saltano. Non spostare una chiamata a `UpTo` o `Between` senza
-rifarli.
+`GameRandom` is the game's generator: same seed, same numbers. In battle **the order of the draws is part of the rule**. One draw more or less, even with no effect, shifts all those after it, and comparisons with the original fail. Do not move a call to `UpTo` or `Between` without repeating them.
 
-## Le scene e lo stato
+## Scenes and state
 
 ```
 Title ──New Game──> Event ──> Field <──> City
                                 │
-                                └── Battle (figlia di Field, non una scena a parte)
+                                └── Battle (a child of Field, not a separate scene)
 ```
 
-- `Director` esegue gli script sopra a qualunque scena. Lo usano `Event`, `Field`, `City` e, per gli script di battaglia, `BattleTale`.
-- `EventStage` è ciò che gli script hanno messo in scena; `EventView` lo disegna.
-- `Playthrough` (in `Burroughs.Play`) è la partita: tutto ciò che resta da una scena all'altra. New Game e Load Game ne creano una nuova, ed è vera (`Playing`, si salva) solo dopo `Begin` o `Resume`: una scena provata da sola non lo diventa. `Story` e
-  `Party` (in `viewer/Story.cs`) dicono solo quale si sta giocando.
+- `Director` runs scripts on top of any scene. It is used by `Event`, `Field`, `City` and, for battle scripts, by `BattleTale`.
+- `EventStage` is what the scripts have put on stage; `EventView` draws it.
+- `Playthrough` (in `Burroughs.Play`) is the playthrough: everything that lasts from one scene to the next. New Game and Load Game create a new one, and it counts as real (`Playing`, it can be saved) only after `Begin` or `Resume`. A scene opened by itself for a test never becomes real. `Story` and `Party` (in `viewer/Story.cs`) only say which one is being played.
 
-| Che cosa | Va nel salvataggio |
+| What | Saved |
 |---|---|
-| nome, bandiere, incarichi, compagni, squadra con PV, PM, esperienza e abilità, borsa, macca, punti App, affetti | sì |
-| forzieri aperti e cristalli, debito con Caronte, sconfitte, difficoltà, tempo giocato, incontro prenotato, posto | sì |
-| viaggio in corso, evento dopo la battaglia, scontro chiesto da uno script | no: durano un cambio di scena |
+| name, flags, quests, companions, party with HP, MP, experience and skills, bag, macca, App points, affinities | yes |
+| opened chests and crystals, debt to Charon, defeats, difficulty, time played, booked encounter, position | yes |
+| trip in progress, event after the battle, battle asked by a script | no: they last for one scene change |
 
-`FlagSet` tiene le bandiere e un numero di versione che cresce a ogni cambiamento: chi disegna la mappa guarda quello.
+`FlagSet` holds the flags and a version number that grows with every change. Whoever draws the map watches that number.
 
-**La fotografia.** Prima di ogni incontro e di ogni evento la mappa mette da parte tutta la partita, come il gioco (`0x00276488`). Chi perde e
-paga Caronte torna lì, bandiere comprese (`Playthrough.Rewind`, `0x00285F14`): perso uno scontro della storia, l'evento si può rifare.
+**The snapshot.** Before every encounter and every event the map puts the whole playthrough aside, as the game does (`0x00276488`). Those who lose and pay Charon go back to it, flags included (`Playthrough.Rewind`, `0x00285F14`), so a lost story battle can be attempted again.
 
-`Story.Underway` dice se si sta giocando la storia o provando una scena da sola: è vero se la partita è cominciata (`Playing`) o c'è già una bandiera alzata.
+`Story.Underway` says whether the story is being played or a scene is being tried alone. It is true if the playthrough has begun (`Playing`) or a flag is already raised.
 
-## Come si aggiunge una cosa
+## Adding something
 
-1. Leggere la regola nel codice del gioco e annotarne l'indirizzo.
-2. Scriverla nel progetto senza Godot, con una prova su dati finti.
-3. Se serve un file nuovo, farlo preparare alla sonda, non al visore.
-4. Confrontarla con Pocky, dallo stesso stato salvato. Dire com'è stata verificata.
-5. Solo alla fine disegnarla in `viewer`.
+1. Read the rule in the game's program and write down its address.
+2. Write it in a project without Godot, with a test on made-up data.
+3. If a new file is needed, have the converter prepare it, not the viewer.
+4. Compare it with the original, from the same saved state. Say how it was verified.
+5. Only then draw it in `viewer`.
