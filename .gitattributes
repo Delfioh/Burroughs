@@ -1,0 +1,2 @@
+# gli script sh devono restare con LF anche su Windows, se no Git Bash non li legge
+*.sh text eol=lf

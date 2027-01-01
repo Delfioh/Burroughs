@@ -1,0 +1,13 @@
+[package]
+name = "smt4-extract"
+version = "0.1.0"
+edition = "2021"
+description = "Unpacks your own dump of Shin Megami Tensei IV for Burroughs"
+license = "MIT"
+publish = false
+
+[dependencies]
+zakuro-fs = { git = "https://github.com/fearkov/zakuro", tag = "v0.2.32" }
+rayon = "1"
+
+[workspace]

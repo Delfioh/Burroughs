@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Da CGFX a GLB. Serve solo a convertire: il gioco legge i GLB e non dipende da qui. -->
+  <PropertyGroup>
+    <!-- SPICA si dichiara solo per Windows, ma lo è solo la parte con le Bitmap, che qui non si usa -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../third_party/SPICA/SPICA.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Burroughs.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project>
+  <!-- NativeAOT: si passa con -p:CustomAfterMicrosoftCommonProps. GodotSharp non si tiene intero: con tutti i suoi 43.000 metodi 8 GB di memoria non bastano. -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <DisableUnsupportedError>true</DisableUnsupportedError>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <!-- Il LINQ veloce incrocia ogni struct con ogni altro: 464.000 metodi su 623.000 (01/01), e la tabella dei nomi passava il massimo di .NET. Quello piccolo c'è dal 10. -->
+    <UseSizeOptimizedLinq>true</UseSizeOptimizedLinq>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <StripSymbols>false</StripSymbols>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Burroughs.Viewer" />
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)nativo.xml" />
+    <IlcArg Include="--parallelism:1" />
+  </ItemGroup>
+</Project>

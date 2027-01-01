@@ -1,0 +1,41 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Burroughs"
+config/version="0.1.21"
+config/quit_on_go_back=false
+run/main_scene="res://Title.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+
+[autoload]
+
+TouchPad="*res://touch/TouchPad.cs"
+Fingers="*res://Fingers.cs"
+Meter="*res://Meter.cs"
+Pilot="*res://Pilot.cs"
+Monkey="*res://Monkey.cs"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[dotnet]
+
+project/assembly_name="Burroughs.Viewer"
+project/solution_directory="esporta"
+
+[rendering]
+
+; Il 3DS mescola le trasparenze sui colori come sono scritti: qui lo fa solo questo motore, gli altri usano lo spazio lineare.
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+anti_aliasing/quality/msaa_3d=2
+; Android le chiede per esportare; qui non cambia niente, le texture arrivano dai dati.
+textures/vram_compression/import_etc2_astc=true

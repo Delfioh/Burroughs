@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Godot;
+using Burroughs.Battle;
+using Burroughs.Events;
+using Burroughs.Formats;
+
+namespace Burroughs.Viewer;
+
+/// <summary>
+/// La morte dei boss: il colpo li lascia in piedi, e quando lo script lo chiede il disegno passa addosso a un modello che si crepa, aspetta e va in pezzi.
+/// I tempi e le misure li tiene <see cref="BossDying"/>.
+/// </summary>
+public partial class Battle
+{
+    /// <summary>Il lampo bianco del colpo che lo abbatte: due passi dopo, per due passi, su 255 (0x003DE1F8).</summary>
+    private const int BlinksAfter = 2, Blinks = 2, BlinkCovers = 0xC0;
+
+    /// <summary>Chi è caduto ma resta in piedi finché lo script non lo fa morire.</summary>
+    private readonly HashSet<Fighter> _awaits = new();
+    private BossDeath[] _bosses;
+    private BossDying _dying;
+    private Fighter _who;
+    private Node3D _coffin;
+    private readonly List<Node3D> _forms = new();
+    private Vector3 _rests;
+    private double _dyingClock;
+
+    /// <summary>
+    /// Il gioco non ha un segno per loro: è un nemico (0x003DE1E8, bit 0x10 del combattente) e lo script della battaglia ha un momento per la sua caduta (0x0027E658).
+    /// </summary>
+    private bool AwaitsDeath(Fighter f, int at)
+    {
+        if (_tale?.Mourns(f.Demon) != true || !Told) return false;
+        _awaits.Add(f);
+        Later(at + BlinksAfter, () => _tale.Cues.Blink(Blinks, BlinkCovers / 255f));
+        return true;
+    }
+
+    private bool BossDies(int demon, int boss)
+    {
+        if (_dying == null || _who?.Demon != demon)
+        {
+            Bare();
+            string falls = Path.Combine(_all, "battaglia", "morti"), table = Path.Combine(falls, "boss.tbb");
+            _bosses ??= File.Exists(table) ? BossDeath.ReadAll(File.ReadAllBytes(table)) : Array.Empty<BossDeath>();
+            _who = _foes.FirstOrDefault(f => f.Demon == demon);
+            var how = _bosses.FirstOrDefault(b => b.Boss == boss && b.Demon == demon);
+            if (_who == null || how == null) { (_dying, _who) = (null, null); return true; } // senza una riga sua svanisce come gli altri, finito lo script
+            _dying = new BossDying(how, Lasts(how), _tremor);
+            _dyingClock = 0;
+            _shattered.UnionWith(_field.Where(e => e.Who == _who));
+            Dress(how, falls);
+            Traced.Note($"muore {_who.Name} modello {how.Model}");
+        }
+        return _dying.Heeded;
+    }
+
+    /// <summary>Quanto durano le tre animazioni, dai file del gioco: anche senza grafica lo script deve aspettare lo stesso tempo.</summary>
+    private static int[] Lasts(BossDeath how) => how.Model is BossDeath.Big or BossDeath.Small ? new[] { 58, 45, 104 } : new[] { 100, 45, 300 };
+
+    /// <summary>I tre modelli, uno sopra l'altro, col disegno del boss addosso: se ne vede uno per volta.</summary>
+    private void Dress(BossDeath how, string falls)
+    {
+        if (DisplayServer.GetName() == "headless" || _field.FirstOrDefault(e => e.Who == _who) is not { } one) return;
+        var frame = one.Sprite.Frame;
+        var (x, y, side) = how.Square(frame.Position.X, frame.Position.Y, frame.Size.X, frame.Size.Y);
+        var (picture, square) = one.Sprite.Portrait(new Vector2(x, y).Floor(), (int)Math.Ceiling(side));
+        float unit = BattleCamera.UnitsPerPixel(one.At.Z);
+        var ground = one.Sprite.Ground;
+        _coffin = new Node3D();
+        _rests = one.At + new Vector3((square.GetCenter().X - ground.X) * unit, (ground.Y - square.End.Y) * unit, 0);
+        _coffin.Position = _rests;
+        _coffin.Scale = new Vector3(square.Size.X * unit, square.Size.X * unit, frame.Size.X * unit * 0.5f);
+        _pit.AddChild(_coffin);
+        for (int k = 1; k <= 3; k++)
+        {
+            if (GlbScene.Load(Path.Combine(falls, $"{how.Model}_{k}.glb"), out _) is not { } model) continue;
+            _coffin.AddChild(model);
+            GlbScene.StandIn(model, picture);
+            model.Visible = false;
+            _forms.Add(model);
+            if (GlbScene.Player(model) is { } player && player.GetAnimationList() is { Length: > 0 } clips) { player.Play(clips[0]); player.SpeedScale = 0; }
+        }
+        Pose();
+    }
+
+    private void Pose()
+    {
+        if (_coffin == null) return;
+        _coffin.Position = _rests + new Vector3(_dying.Figure.X, _dying.Figure.Y, 0);
+        for (int k = 0; k < _forms.Count; k++)
+        {
+            _forms[k].Visible = k == (int)_dying.Now;
+            if (!_forms[k].Visible) continue;
+            double at = Math.Max(0, _dying.At) / 30.0;
+            if (GlbScene.Motion(_forms[k]) is { } motion) motion.Pinned = at;
+            if (GlbScene.Player(_forms[k]) is { } player && player.CurrentAnimation != "") player.Seek(Math.Min(at, player.CurrentAnimationLength), true);
+        }
+    }
+
+    private void MoveBoss(double delta)
+    {
+        if (_dying == null || _dying.Over) return;
+        for (_dyingClock = Math.Min(_dyingClock + delta, 0.2); _dyingClock >= 1 / 30.0 && !_dying.Over; _dyingClock -= 1 / 30.0)
+        {
+            var (sound, flash) = _dying.Step();
+            if (sound != 0) _sounds.Play(sound);
+            if (flash is { } f && Chest(_who, false) is { } chest) Start(f.File, chest + new Vector3(f.Across, f.Up, 0), OnFoes);
+        }
+        if (_dying.Over) Bare(); else Pose();
+    }
+
+    private void Bare()
+    {
+        _coffin?.QueueFree();
+        _coffin = null;
+        _forms.Clear();
+    }
+
+    private void ForgetBoss()
+    {
+        Bare();
+        _awaits.Clear();
+        (_dying, _who) = (null, null);
+    }
+
+    private sealed class Deathbed : IDeathbed
+    {
+        private readonly Battle _b;
+        public Deathbed(Battle b) => _b = b;
+        public bool Dies(int demon, int boss) => _b.BossDies(demon, boss);
+        public void Lets() => _b._dying?.Let();
+        public bool Over => _b._dying?.Over ?? true;
+    }
+}

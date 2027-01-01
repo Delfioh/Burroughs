@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>burroughs-sonda</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- SPICA si dichiara solo per Windows, ma lo è solo la parte con le Bitmap, che qui non si usa -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Burroughs.Formats/Burroughs.Formats.csproj" />
+    <ProjectReference Include="../Burroughs.Battle/Burroughs.Battle.csproj" />
+    <ProjectReference Include="../Burroughs.Models/Burroughs.Models.csproj" />
+    <ProjectReference Include="../Burroughs.Events/Burroughs.Events.csproj" />
+  </ItemGroup>
+</Project>

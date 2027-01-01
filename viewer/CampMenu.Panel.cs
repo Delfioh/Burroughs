@@ -1,0 +1,175 @@
+using System;
+using System.Linq;
+using Burroughs.Battle;
+using Burroughs.Events;
+using Burroughs.Play;
+using Godot;
+
+namespace Burroughs.Viewer;
+
+/// <summary>
+/// Il pannello di Party e Stock, grande e rimpicciolito. Y passa dall'uno all'altro (0x0026D910) ovunque ci sia il pannello, e la scelta resta anche a menu chiuso (misurato in Pocky); se finisca nel
+/// salvataggio non è letto. Le caselle cambiano misura subito e scivolano al posto nuovo in otto passi (0x002939A4); quelle delle altre pagine vengono dai lati, o ci vanno.
+/// </summary>
+public partial class CampMenu
+{
+    private const int ZoomOut = 37, ZoomIn = 38; // scritte del foglio dei tasti
+    // Ritagli di "partypanel" per le caselle piccole (0x0025165C)
+    private const int SmallSeats = 87, SmallEmpty = 77, SmallLit = 62, SmallFace = 81, SmallFrame = 64, SmallParty = 75, SmallLevel = 63, SmallDigit = 82, SmallCursor = 79, ActsFrame = 15, SmallActs = 78, TurnLeft = 36, TurnRight = 37;
+    private static readonly Color SmallInk = new(0x292929FF);
+
+    private static bool _shrunk;
+    private int _zoomed = -SquadGrid.Slides, _wasOn;
+
+    private void Zoom()
+    {
+        _wasOn = Sheet;
+        _shrunk = !_shrunk;
+        _sheet = _seat < 4 + SquadGrid.PageSize ? 0 : 1;
+        _zoomed = Now;
+        _heard(BattleMenu.Decides);
+    }
+
+    /// <summary>Dove sta una casella: a grandezza normale quelle delle altre pagine sono uno schermo più in là (0x0023E590).</summary>
+    private Rect2 SpotOf(int seat, bool small, int page)
+    {
+        var big = new SquadGrid(Grid.Capacity, small);
+        int own = big.PageOf(seat, page);
+        var spot = _panel.Place((small ? SmallSeats : Seats) + (seat < 4 ? seat : 4 + seat - big.First(own)));
+        spot.Position += new Vector2(Math.Sign(own - page) * (small ? 0 : 400), 0);
+        return spot;
+    }
+
+    private int _sheet;
+
+    private static SquadGrid Grid => new(Math.Max(Story.Now.StockSize, Demons.Length), _shrunk);
+    /// <summary>La pagina dello Stock: quella del cursore, o l'ultima vista se è accanto a Flynn.</summary>
+    private int Sheet => _sheet = Grid.PageOf(_seat, _sheet);
+
+    /// <summary>Se si sta guardando il pannello, e Y lo rimpicciolisce.</summary>
+    private bool Zooms => !Occupied && _sorting == null && !Paged && (_page is Page.Status or Page.Summon or Page.Target ? _page != Page.Status || _leafed == All : Strip != null && !OfCathedral(_page));
+
+    private void DrawSquad()
+    {
+        // Sotto la striscia dei comandi intestazioni e riquadri sono a mezza forza, posti vuoti compresi (misurato in Pocky: 165 contro 206).
+        bool awake = Strip == null;
+        var tint = new Color(1, 1, 1, awake ? 1 : 0.5f);
+        var grid = Grid;
+        int page = Sheet;
+        if (_shrunk) foreach (int k in new[] { 84, 85, 86 }) _panel.Draw(this, k, Vector2.Zero); // mai smorzata: viene prima (0x00212588)
+        else
+        {
+            foreach (int k in new[] { 30, 31, 32, 33, 34, 35 }) _panel.Draw(this, k, Vector2.Zero, tint);
+            Number(Demons.Length, 43, 2, Vector2.Zero, Orange * tint);
+            _panel.Draw(this, 40, Vector2.Zero, tint);
+            Number(grid.Capacity, grid.Capacity < 10 ? 42 : 41, 2, Vector2.Zero, Orange * tint);
+            if (grid.Pages > 1) { _panel.Draw(this, TurnLeft, Vector2.Zero, tint); _panel.Draw(this, TurnRight, Vector2.Zero, tint); }
+        }
+        bool slides = Now - _zoomed < SquadGrid.Slides;
+        for (int place = 0; place < 4 + (slides ? grid.Capacity : grid.Shown(page)); place++)
+        {
+            int seat = place < 4 || slides ? place : place - 4 + grid.First(page);
+            var spot = SpotOf(seat, _shrunk, page);
+            if (slides) spot.Position = SpotOf(seat, !_shrunk, _wasOn).Position.Lerp(spot.Position, (Now - _zoomed) / (float)SquadGrid.Slides);
+            var at = spot.Position;
+            if (awake && !slides) Tappable(Touchable.Seat, seat, spot);
+            bool aimed = awake && _sorting == null && Now >= _shows && (_page == Page.Target && ForAll ? At(seat) != null && !Doubled(seat) : seat == _seat);
+            var who = At(seat);
+            float force = !awake || Dim(seat) ? 0.5f : 1;
+            if (_shrunk)
+            {
+                DrawSmall(who, at, spot.Size, aimed, Marked(seat), who != null && Doubled(seat), place < 4, force, _lodging && Weds(seat));
+                continue;
+            }
+            if (who == null)
+            {
+                DrawSeat(at, aimed || seat == _first && _page == Page.Summon, force);
+                if (seat < 4) _panel.Draw(this, 14, at, new Color(1, 1, 1, force));
+                if (aimed) _panel.Draw(this, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
+                continue;
+            }
+            DrawMember(who, at, aimed, Marked(seat), Doubled(seat), _lodging && Weds(seat), force);
+        }
+        if (_melting < 0) DrawActor();
+    }
+
+    private const int Fuses = 148, SmallFuses = 149, MagicCircle = 152;
+
+    private const int MeltSound = 0x1E1;
+    private int _melted = -1;
+    private void Melting()
+    {
+        if (_melting < 0 || _melted == _melting || Now - _melting < Beats.MeltCircle) return;
+        _melted = _melting;
+        _heard(MeltSound);
+    }
+
+    /// <summary>
+    /// Il pannello si fa buio e su uno dei due, il primo nell'ordine dello Stock, si apre il cerchio verde (0x001C7694): due strati del ritaglio 152, uno che cresce ancora
+    /// mentre sfuma e uno fermo.
+    /// </summary>
+    private void DrawMelting()
+    {
+        int step = Now - _melting;
+        DrawRect(new Rect2(0, 0, 320, 221), new Color(0, 0, 0, 0.6f * Beats.MeltDark(step)));
+        var (seen, first, second) = Beats.Melting(step - Beats.MeltCircle);
+        int seat = Enumerable.Range(4, Demons.Length).FirstOrDefault(Weds);
+        if (seen <= 0 || seat == 0) return;
+        var (spot, laid) = (SpotOf(seat, _shrunk, Sheet), _panel.Laid(MagicCircle));
+        var middle = spot.Position + spot.Size / 2;
+        foreach (float grown in new[] { first, second })
+            _panel.Draw(this, MagicCircle, new Rect2(middle + laid.Position * grown, laid.Size * grown), new Color(1, 1, 1, seen));
+    }
+
+    /// <summary>Chi adesso non si può scegliere è a mezza forza. Quando si cura, chi non ne ha bisogno (misurato in Pocky).</summary>
+    private bool Dim(int seat) => At(seat) == null ? DimEmpty(seat) : Refused(seat);
+
+    /// <summary>
+    /// Un posto vuoto: chiamando un demone è spento in riserva e acceso accanto a Flynn (0x0028AD34), scegliendo chi fondere sempre (0x0026CC2C), curando accanto a Flynn sempre (0x0028B0A4).
+    /// In riserva invece, curando, segue Flynn: il gioco chiede se la cura serve a "nessuno", e per lui nessuno e Flynn sono lo stesso numero (0x0028B21C).
+    /// </summary>
+    private bool DimEmpty(int seat) => _page switch { Page.Summon => Merges || seat >= 4, Page.Target => seat < 4 || Refused(0), _ => false };
+
+    private bool Refused(int seat) => At(seat) is { } who && (_page == Page.Target ? Doubled(seat) || Picked is { } line && !Serves(line, who) : _page == Page.Summon && (Lies(seat) || Calls(seat) || (Merges ? _lodging && seat >= 4 && !Weds(seat) : Doubled(seat) && !Returns(seat)) || seat == 0 && !_himself));
+
+    /// <summary>La cornice di chi ha il turno, sotto a quella del cursore.</summary>
+    private void DrawActor() { if (_acts >= 0 && _page is Page.Summon or Page.Target) _panel.Draw(this, _shrunk ? SmallActs : ActsFrame, _panel.Place((_shrunk ? SmallSeats : Seats) + _acts).Position); }
+
+    /// <summary>Il viso, il livello e le due barre, senza nome né numeri. Il fondo si somma a ciò che c'è sotto, e chi è scelto ha sotto anche il verde (0x00251784, ritagli 61 e 62).</summary>
+    private void DrawSmall(Fighter f, Vector2 at, Vector2 size, bool aimed, bool chosen, bool doubled, bool beside, float force, bool fuses = false)
+    {
+        var tint = new Color(1, 1, 1, force);
+        DrawGround(new Rect2(at, size));
+        if (aimed || chosen) _panel.Draw(this, SmallLit, at, tint);
+        DrawRect(new Rect2(at, size), Upscale.Summed(SeatGrey, force));
+        if (f == null) { if (beside) _panel.Draw(this, SmallEmpty, at, tint); }
+        else
+        {
+            DrawFace(f, at + _panel.Place(SmallFace).Position, doubled ? 0.32f : force); // 0x0025193C
+            _panel.Draw(this, SmallFrame, at, tint);
+            if (fuses) _panel.Draw(this, SmallFuses, at, tint);
+            else if (doubled) _panel.Draw(this, SmallParty, at, tint);
+            else
+            {
+                _panel.Draw(this, SmallLevel, at, tint);
+                for (int v = f.Level, k = 0; k < 2 && v > 0; k++, v /= 10) _numbers.Draw(this, Small + v % 10, at + _panel.Place(SmallDigit + k).Position, SmallInk * tint);
+                foreach (int k in new[] { 65, 66, 67 }) _panel.Draw(this, k, at, tint);
+                var (gain, cost) = Forecast(f, aimed);
+                Bar(at, f.Low(Math.Min(f.MaxHp, f.Hp + gain)) ? 70 : 68, 71, f.Hp, Math.Min(f.MaxHp, f.Hp + gain), f.MaxHp, tint);
+                Bar(at, 72, 73, Math.Max(0, f.Mp - cost), f.Mp, f.MaxMp, tint);
+                DrawSign(f, at, SmallSign, tint);
+                if (_healed.TryGetValue(f, out double when) && _time - when < 0.6) DrawRect(new Rect2(at, size), new Color(0.3f, 0.9f, 1, (float)(0.6 - (_time - when))));
+            }
+        }
+        if (aimed && _melting < 0) _panel.Draw(this, SmallCursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
+    }
+
+    private void Bar(Vector2 at, int fill, int more, int now, int then, int most, Color tint)
+    {
+        var place = _panel.Laid(fill);
+        if (most <= 0) return;
+        float a = place.Size.X * now / most, b = place.Size.X * then / most;
+        if (a > 0) _panel.Draw(this, fill, new Rect2(at + place.Position, a, place.Size.Y), tint);
+        if (b > a) _panel.Draw(this, more, new Rect2(at + _panel.Laid(more).Position + new Vector2(a, 0), b - a, place.Size.Y), tint);
+    }
+}

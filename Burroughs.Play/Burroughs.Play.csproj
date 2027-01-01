@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Una partita dall'inizio alla fine: ciò che resta fra una scena e l'altra, e i salvataggi. Niente Godot: si prova come il resto. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Burroughs.Formats\Burroughs.Formats.csproj" />
+    <ProjectReference Include="..\Burroughs.Battle\Burroughs.Battle.csproj" />
+    <ProjectReference Include="..\Burroughs.Field\Burroughs.Field.csproj" />
+    <ProjectReference Include="..\Burroughs.Events\Burroughs.Events.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- La logica del controller sta in una cartella sola, da copiare com'è: qui se ne prende il pezzo senza Godot. -->
+    <Compile Include="../viewer/touch/TouchBoard.cs" Link="TouchBoard.cs" />
+    <Compile Include="../viewer/touch/PadPair.cs" Link="PadPair.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Burroughs.Play/Burroughs.Play.csproj" />
+    <ProjectReference Include="../Burroughs.Formats/Burroughs.Formats.csproj" />
+    <ProjectReference Include="../Burroughs.Battle/Burroughs.Battle.csproj" />
+    <ProjectReference Include="../Burroughs.Field/Burroughs.Field.csproj" />
+    <ProjectReference Include="../Burroughs.Events/Burroughs.Events.csproj" />
+    <ProjectReference Include="../Burroughs.Models/Burroughs.Models.csproj" />
+    <ProjectReference Include="../Burroughs.Probe/Burroughs.Probe.csproj" />
+  </ItemGroup>
+</Project>
