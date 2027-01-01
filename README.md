@@ -116,7 +116,7 @@ dotnet build viewer
 godot --path viewer
 ```
 
-On Windows, `play.bat` does both, and converts any data that a newer version needs. Set the `GODOT` variable to the path of the Godot executable.
+On Windows, `play.bat` does both. Set the `GODOT` variable to the path of the Godot executable. If you also set `GAME` to the folder written in step 1, it converts again when a newer version needs more data.
 
 ### 4. Tests
 
@@ -165,6 +165,7 @@ On a phone the controls appear at the first touch.
 | `viewer` | the Godot project: scenes, drawing, sound, input |
 | `Burroughs.Tests` | automatic tests |
 | `tools/extract` | the unpacker |
+| `config` | where the lower screen goes on a single screen |
 | `android`, `coverage` | build scripts for Android; line coverage |
 | `docs` | guides, starting from [docs/architecture.md](docs/architecture.md) |
 

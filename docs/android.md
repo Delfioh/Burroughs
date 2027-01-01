@@ -23,8 +23,8 @@ Start and Select together show the frame rate, the version and the options in us
 | | How C# runs | Size |
 |---|---|---|
 | plain export | Mono compiles while playing: short pauses the first time something happens | about 103 MB |
-| `apk_veloce.sh` | Mono, with the code compiled ahead of time for arm64 | about 164 MB |
-| `apk_nativo.sh` | NativeAOT: one native library, no Mono | about 36 MB |
+| `apk_fast.sh` | Mono, with the code compiled ahead of time for arm64 | about 164 MB |
+| `apk_native.sh` | NativeAOT: one native library, no Mono | about 36 MB |
 
 They play the same. With the same save and the same seed, the log of the automatic player is identical line by line.
 
@@ -44,23 +44,23 @@ godot --headless --path viewer --export-release Android Burroughs.apk
 **Ahead of time with Mono** (Linux, with clang, lld, llvm-strip, zipalign):
 
 ```
-bash android/apk_veloce.sh Burroughs.apk out
+bash android/apk_fast.sh Burroughs.apk out
 ```
 
 **NativeAOT** (Linux, with the .NET SDK 10 and the Android NDK's or a free `bionic` toolchain, as explained at the top of the script):
 
 ```
-bash android/apk_nativo.sh Burroughs.apk out
+bash android/apk_native.sh Burroughs.apk out
 ```
 
 .NET 10 is used only here, through `-p:Native=1`. Its `UseSizeOptimizedLinq` avoids about 464,000 generated methods, with which the compiler ran out of memory or exceeded the size of a table.
 
-`android/androide.sh` runs the C# code of an APK without a phone, in qemu with Android's own C library. It shows a crash and its message; it does not test graphics, sound or anything in Java.
+`android/run_without_phone.sh` runs the C# code of an APK without a phone, in qemu with Android's own C library. It shows a crash and its message; it does not test graphics, sound or anything in Java.
 
 ## Rules that keep the native build working
 
 - No reflection, no `JsonSerializer` without a context, no `Reflection.Emit`. `dotnet build viewer -p:IsAotCompatible=true` must give no warnings. Saves use a reader generated at compile time (`SavedJson`).
-- Godot looks up the field `NativeName` by name in each of its classes. `nativo.xml` keeps the compiler from removing it; without it no script is attached.
+- Godot looks up the field `NativeName` by name in each of its classes. `native.xml` keeps the compiler from removing it; without it no script is attached.
 - **Keep an object alive during a long call.** If the last thing done with a Godot object created here is a call, .NET may collect it while Godot is still working on it. Use `GC.KeepAlive` after the call, as `GlbScene.Load` does.
 - Nodes that are kept outside the tree must be freed on exit (`GlbScene.Clear`).
 - Materials, textures and nodes are always created on the main thread. Only files and pictures are read in the background.

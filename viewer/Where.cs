@@ -44,7 +44,7 @@ public static class Where
         : Path.Combine(Part("eventi"), "figure", $"npc{one.Number:000}.bin");
 
     public static string Layout => Viewer.Argument("disposizione")
-        ?? new[] { ProjectSettings.GlobalizePath("res://../../config/hud_layouts.txt"), Path.Combine(Data, "..", "hud_layouts.txt") }.FirstOrDefault(File.Exists) ?? Path.Combine(Data, "..", "hud_layouts.txt");
+        ?? new[] { ProjectSettings.GlobalizePath("res://../config/hud_layouts.txt"), Path.Combine(Data, "..", "hud_layouts.txt") }.FirstOrDefault(File.Exists) ?? Path.Combine(Data, "..", "hud_layouts.txt");
 
     /// <summary>Gli argomenti: quelli della riga di comando e quelli di argomenti.txt.</summary>
     public static IReadOnlyList<string> Said

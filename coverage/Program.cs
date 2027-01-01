@@ -1,10 +1,10 @@
 using Mono.Cecil; using Mono.Cecil.Cil; using Mono.Cecil.Rocks;
-// copre CARTELLA_BIN ELENCO.txt : ogni riga di codice segna quando ci si passa
+// coverage BIN_FOLDER LIST.txt : every line of code marks when it is reached
 string dir=args[0]; int n=0; var list=new List<string>();
 var res=new DefaultAssemblyResolver(); res.AddSearchDirectory(dir); res.AddSearchDirectory(Path.GetDirectoryName(typeof(object).Assembly.Location)!);
 var bytes=Directory.GetFiles(dir,"*.dll").Where(f=>Path.GetFileName(f).StartsWith("Burroughs")||Path.GetFileName(f).StartsWith("viewer",true,null)).ToArray();
 foreach(var f in bytes){
-  if(!File.Exists(Path.ChangeExtension(f,"pdb"))){Console.WriteLine("senza pdb "+f);continue;}
+  if(!File.Exists(Path.ChangeExtension(f,"pdb"))){Console.WriteLine("no pdb "+f);continue;}
   using var a=AssemblyDefinition.ReadAssembly(f,new ReaderParameters{ReadSymbols=true,InMemory=true,AssemblyResolver=res});
   var fm=AssemblyDefinition.ReadAssembly(Path.Combine(dir,"Burroughs.Formats.dll"),new ReaderParameters{InMemory=true,AssemblyResolver=res});
   var m=a.MainModule.Name=="Burroughs.Formats.dll"?a.MainModule.Types.First(t=>t.Name=="Passed").Methods.First(x=>x.Name=="Hit"):fm.MainModule.Types.First(t=>t.Name=="Passed").Methods.First(x=>x.Name=="Hit");

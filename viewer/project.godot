@@ -28,14 +28,14 @@ window/handheld/orientation=4
 [dotnet]
 
 project/assembly_name="Burroughs.Viewer"
-project/solution_directory="esporta"
+project/solution_directory="export"
 
 [rendering]
 
-; Il 3DS mescola le trasparenze sui colori come sono scritti: qui lo fa solo questo motore, gli altri usano lo spazio lineare.
+; The 3DS blends transparency on the colors as they are written. Only this renderer does the same; the others work in linear space.
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 anti_aliasing/quality/msaa_3d=2
-; Android le chiede per esportare; qui non cambia niente, le texture arrivano dai dati.
+; Required to export for Android. It changes nothing here, because textures come from the data.
 textures/vram_compression/import_etc2_astc=true

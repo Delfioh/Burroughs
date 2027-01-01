@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Una partita dall'inizio alla fine: ciò che resta fra una scena e l'altra, e i salvataggi. Niente Godot: si prova come il resto. -->
+  <!-- A playthrough from beginning to end: what lasts between one scene and the next, and the saves. No Godot: tested like the rest. -->
   <ItemGroup>
     <ProjectReference Include="..\Burroughs.Formats\Burroughs.Formats.csproj" />
     <ProjectReference Include="..\Burroughs.Battle\Burroughs.Battle.csproj" />

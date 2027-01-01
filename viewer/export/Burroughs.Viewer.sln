@@ -1,5 +1,5 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Solo per esportare: Godot la cerca col nome dell'assembly (project.godot, solution_directory). Chi compila usa il csproj o ../Burroughs.sln.
+# For exporting only: Godot looks for it by the assembly's name (project.godot, solution_directory). To build, use the csproj or ../Burroughs.sln.
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Burroughs.Viewer", "..\Burroughs.Viewer.csproj", "{5A2B2C1E-7C0D-4F0B-9B77-3C1D0A2E4B71}"
 EndProject
 Global

@@ -4,5 +4,5 @@ public static class Passed
     private static readonly byte[] Seen = new byte[200000];
     private static readonly System.Threading.Timer Clock = new(_ => Tell(), null, 20000, 20000);
     public static void Hit(int n) { Seen[n] = 1; }
-    private static void Tell() { try { var f = System.Environment.GetEnvironmentVariable("COPRE"); if (f != null) System.IO.File.WriteAllBytes(f, Seen); } catch { } }
+    private static void Tell() { try { var f = System.Environment.GetEnvironmentVariable("COVERAGE"); if (f != null) System.IO.File.WriteAllBytes(f, Seen); } catch { } }
 }

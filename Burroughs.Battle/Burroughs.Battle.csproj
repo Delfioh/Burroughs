@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Le regole della battaglia. Niente Godot: si usa uguale nei test, nella sonda e nel gioco. -->
+  <!-- Battle rules. No Godot: used alike in the tests, the converter and the viewer. -->
   <ItemGroup>
     <ProjectReference Include="..\Burroughs.Formats\Burroughs.Formats.csproj" />
   </ItemGroup>

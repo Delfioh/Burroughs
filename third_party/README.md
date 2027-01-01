@@ -1,14 +1,14 @@
 # SPICA
 
-Libreria di https://github.com/gdkchan/SPICA, commit `82acbd6`, solo la cartella `SPICA/` (senza finestre né rendering).
-Pubblico dominio (Unlicense, vedi `SPICA/LICENSE.txt`). I sorgenti sono quelli originali, tranne sei punti:
-`Formats/CtrGfx/Animation/GfxAnimVector.cs` leggeva le tracce a un valore solo e poi le perdeva (assegnava a una variabile sua);
-`Formats/CtrGfx/Animation/GfxAnimation.cs` buttava via l'apertura dell'obiettivo delle telecamere (`ProjectionUpdater.Fovy`);
-`Formats/CtrGfx/Animation/GfxAnimBoolean.cs` leggeva un bit di meno, e i pezzi che un'animazione fa sparire o comparire non
-cambiavano mai (nei file del gioco il cambio è sempre sull'ultimo bit: 700 tracce su 700);
-di nuovo `GfxAnimation.cs` scartava le visibilità scritte per numero di pezzo, `Meshes[12].IsVisible`, che il gioco usa in 847 file;
-`Formats/CtrGfx/Gfx.cs` non riportava quale costante usa ogni passo dei colori (`Constant0Assignment`…`Constant5Assignment`);
-ancora `Gfx.cs` buttava via i numeri scritti accanto ai materiali (il gioco cerca `shadow`, per le ombre).
+Library from https://github.com/gdkchan/SPICA, commit `82acbd6`, only the `SPICA/` folder (no windows and no rendering). Public domain (Unlicense, see `SPICA/LICENSE.txt`). It reads the CGFX models.
 
-Legge i modelli CGFX. Qui le texture passano da `H3DTexture.ToRGBA`, che non usa `System.Drawing` e quindi
-funziona anche fuori da Windows.
+The sources are the original ones except for six changes:
+
+1. `Formats/CtrGfx/Animation/GfxAnimVector.cs` read tracks with a single value and then lost them, because it assigned them to a local variable.
+2. `Formats/CtrGfx/Animation/GfxAnimation.cs` discarded the cameras' field of view (`ProjectionUpdater.Fovy`).
+3. `Formats/CtrGfx/Animation/GfxAnimBoolean.cs` read one bit less, so parts that an animation shows or hides never changed. In the game's files the change is always on the last bit, in 700 tracks out of 700.
+4. `GfxAnimation.cs` also discarded visibilities written by part number, `Meshes[12].IsVisible`, which the game uses in 847 files.
+5. `Formats/CtrGfx/Gfx.cs` did not report which constant each color stage uses (`Constant0Assignment` to `Constant5Assignment`).
+6. `Gfx.cs` also discarded the numbers written next to the materials. The game looks for `shadow`, for the shadows.
+
+Textures go through `H3DTexture.ToRGBA`, which does not use `System.Drawing` and therefore also works outside Windows.

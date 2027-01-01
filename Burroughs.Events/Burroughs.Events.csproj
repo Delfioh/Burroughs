@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Gli eventi: la macchina degli script e i comandi che chiamano. Niente Godot: si prova contro le registrazioni di Pocky. -->
+  <!-- Events: the script machine and the commands it calls. No Godot: it is tested against logs of the original. -->
   <ItemGroup>
     <ProjectReference Include="..\Burroughs.Formats\Burroughs.Formats.csproj" />
   </ItemGroup>

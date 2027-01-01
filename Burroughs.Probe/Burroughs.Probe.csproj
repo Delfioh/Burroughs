@@ -4,7 +4,7 @@
     <AssemblyName>burroughs-sonda</AssemblyName>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- SPICA si dichiara solo per Windows, ma lo è solo la parte con le Bitmap, che qui non si usa -->
+    <!-- SPICA declares itself Windows-only, but only the part with Bitmap is, and it is not used here -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>

@@ -6,6 +6,7 @@ The MIT license in [LICENSE](LICENSE) covers the code written for Burroughs. It 
 |---|---|---|
 | [SPICA](https://github.com/gdkchan/SPICA), by gdkchan, with six changes listed in [third_party/README.md](third_party/README.md) | `third_party/SPICA`, used only by the converter | Unlicense (public domain) |
 | The extractor of smt4-recomp | `tools/extract`, reduced to the two outputs Burroughs needs | MIT, Copyright (c) 2026 felip |
+| The single-screen layout of smt4-recomp | `config/hud_layouts.txt` | MIT, Copyright (c) 2026 felip |
 | [Zakuro](https://github.com/fearkov/zakuro) (`zakuro-fs`) | fetched by Cargo when `tools/extract` is built, not included here | MIT, Copyright (c) 2026 fearkov |
 | [Godot Engine](https://godotengine.org) | not included; needed to build and run | MIT |
 | [ffmpeg](https://ffmpeg.org) | not included; optional, converts the movies | LGPL/GPL |

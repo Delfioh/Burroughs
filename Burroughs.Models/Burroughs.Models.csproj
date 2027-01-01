@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Da CGFX a GLB. Serve solo a convertire: il gioco legge i GLB e non dipende da qui. -->
+  <!-- From CGFX to GLB. Used only for converting: the viewer reads the GLB files and does not depend on this. -->
   <PropertyGroup>
-    <!-- SPICA si dichiara solo per Windows, ma lo è solo la parte con le Bitmap, che qui non si usa -->
+    <!-- SPICA declares itself Windows-only, but only the part with Bitmap is, and it is not used here -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>

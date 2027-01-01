@@ -1,7 +1,7 @@
 bin/
 obj/
 .godot/
-# ciò che esce dal gioco non entra mai nel repo
+# what comes from the game never enters the repository
 /uscita/
 /burroughs-dati.zip
 /tools/extract/target/

@@ -1,0 +1,6 @@
+<linker>
+  <!-- Godot looks up the field NativeName by name in each of its classes (GodotObject.base.cs). If the compiler removes it, no script is attached ("does not inherit from 'Node'"). -->
+  <assembly fullname="GodotSharp">
+    <type fullname="Godot.*"><field name="NativeName" /></type>
+  </assembly>
+</linker>

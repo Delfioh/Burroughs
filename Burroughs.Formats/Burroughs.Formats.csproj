@@ -1,3 +1,3 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Nessuna dipendenza, nemmeno da Godot: si usa uguale da riga di comando, nei test e nel gioco. -->
+  <!-- No dependencies, not even on Godot: used alike from the command line, in the tests and in the viewer. -->
 </Project>

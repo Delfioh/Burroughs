@@ -5,7 +5,7 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <!-- La logica del controller sta in una cartella sola, da copiare com'è: qui se ne prende il pezzo senza Godot. -->
+    <!-- The on-screen controller is a folder that can be copied elsewhere as it is: this takes the part without Godot. -->
     <Compile Include="../viewer/touch/TouchBoard.cs" Link="TouchBoard.cs" />
     <Compile Include="../viewer/touch/PadPair.cs" Link="PadPair.cs" />
   </ItemGroup>

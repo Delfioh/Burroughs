@@ -1,5 +1,5 @@
 <Project>
-  <!-- SPICA com'è: le sue abitudini e i suoi avvisi restano suoi. -->
+  <!-- SPICA as it is: its habits and its warnings stay its own. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
