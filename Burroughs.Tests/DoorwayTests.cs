@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Burroughs.Tests;
 
-/// <summary>Porte, cunicoli e salti. Tabelle e stanza inventate; i tempi e il volo sono quelli misurati in Pocky.</summary>
+/// <summary>Doors, crawlways and jumps. Tables and room are made up; timings and flight are those measured in the original.</summary>
 public class DoorwayTests
 {
     private static byte[] Row(int size, params (int At, object Value)[] fields)
@@ -54,10 +54,10 @@ public class DoorwayTests
         Assert.True(There(50, 60));
         Assert.True(DoorwayRule.Present(door with { Id = 0x81001401 }, rules, _ => false));
         Assert.False(DoorwayRule.Present(door with { Id = 0x01001106 }, rules, _ => false));
-        Assert.True(DoorwayRule.Present(door with { Id = 0x01001106, Kind = DoorwayKind.Seal }, rules, _ => false)); // la 0x12 c'è sempre (0x0027BEBC)
+        Assert.True(DoorwayRule.Present(door with { Id = 0x01001106, Kind = DoorwayKind.Seal }, rules, _ => false)); // type 0x12 is always there (0x0027BEBC)
     }
 
-    [Theory] // e508_15 in Pocky, dai due lati: a (0, 0, -1700), girato di 180
+    [Theory] // e508_15 in the original, from both sides: at (0, 0, -1700), heading 180
     [InlineData(-1622, 180, true)]
     [InlineData(-1740, 0, false)]
     [InlineData(-1850, 0, true)]
@@ -68,7 +68,8 @@ public class DoorwayTests
     {
         var door = new Doorway(0x9815000, 0, 5, 8, DoorwayKind.Event, 0, 0, 0, new(0, 0, -1700), 180, 0);
         Assert.Equal(0, Doorways.Stance(door) % 360);
-        Assert.Equal(astray, Doorways.Astray(door, new(0, 0, z), facing));
+        Assert.Equal(astray, Doorways.Astray(door, 5, new(0, 0, z), facing));
+        Assert.False(Doorways.Astray(door, 35, new(0, 0, z), facing)); // the script has already taken Flynn to another map (e219_01): he must not be placed there
     }
 
     [Fact]
@@ -78,12 +79,12 @@ public class DoorwayTests
         DoorwayRule Rule(int number, int stance, uint id = 0x100) => new(id, 0, 0, "e010_01") { Number = number, Stance = stance };
         bool There(DoorwayRule rule, int active) => DoorwayRule.Present(door, new[] { rule }, _ => false, _ => false, active);
         Assert.True(There(Rule(10, 1), 0));
-        Assert.False(There(Rule(10, 0), 7)); // non c'è finché dura l'incarico
+        Assert.False(There(Rule(10, 0), 7)); // absent while the quest lasts
         Assert.False(There(Rule(10, 1), 7));
-        Assert.True(There(Rule(10, 5), 7)); // c'è, ma respinge
+        Assert.True(There(Rule(10, 5), 7)); // present, but turns you back
         Assert.True(Rule(10, 5).Halted(7));
         Assert.False(Rule(10, 2).Halted(7));
-        Assert.False(Rule(601, 5).Halted(7)); // non è della storia
+        Assert.False(Rule(601, 5).Halted(7)); // not a story one
         Assert.False(Rule(0, 5).Halted(7));
         Assert.False(Rule(10, 5, 0x03303001).Halted(7));
         Assert.False((Rule(10, 5) with { Quest = 7 }).Halted(7));
@@ -121,7 +122,7 @@ public class DoorwayTests
         string Plays(int quest, params int[] on) => rules.First(r => r.Holds(on.Contains, q => q == quest)).Script;
         Assert.Equal("storia", Plays(0));
         Assert.Equal("sua", Plays(112));
-        Assert.Equal("storia", Plays(112, 1280)); // la scena c'è già stata
+        Assert.Equal("storia", Plays(112, 1280)); // the scene has already played
         Assert.False(rules[0].Holds(_ => false));
 
         var all = Omen.ReadAll(table).ToArray();
@@ -130,7 +131,7 @@ public class DoorwayTests
         Assert.True(Says(0, 161, false, 1280));
         Assert.False(Says(0, 0, false, 1280));
         Assert.False(Says(0, 161, false, 1280, 1281));
-        Assert.False(Says(1, 211, true)); // senza bandiere non vale mai
+        Assert.False(Says(1, 211, true)); // without flags it never applies
         Assert.True(Says(2, 0, true));
         Assert.False(Says(2, 0, false));
     }
@@ -159,7 +160,7 @@ public class DoorwayTests
         Assert.True(heap.Falls(new Blade(new(350, -20, 300), 210)));
         Assert.False(heap.Falls(new Blade(new(350, -20, 300), 190)));
         Assert.False(heap.Falls(new Blade(new(450, -20, 300), 270)));
-        Assert.False(heap.Falls(new Blade(new(-150, -20, 300), 90))); // da dietro no
+        Assert.False(heap.Falls(new Blade(new(-150, -20, 300), 90))); // not from behind
     }
 
     [Fact]
@@ -193,13 +194,13 @@ public class DoorwayTests
     {
         var line = new Doorways(new[] { Door(DoorwayKind.Down, new(0, 0, 100)) });
         Assert.NotNull(line.Touched(new(0, 0, 105), new(0, 0, 95), 0));
-        Assert.Null(line.Touched(new(0, 0, 115), new(0, 0, 105), 0)); // già di là
+        Assert.Null(line.Touched(new(0, 0, 115), new(0, 0, 105), 0)); // already past it
         Assert.Null(line.Touched(new(0, 0, 95), new(0, 0, 105), 0));
         Assert.Null(line.Touched(new(160, 0, 105), new(160, 0, 95), 0));
-        Assert.NotNull(line.Touched(new(0, 0, 105), new(0, 0, 95), 180)); // conta da che parte si va, non dove si guarda (0x00281248)
+        Assert.NotNull(line.Touched(new(0, 0, 105), new(0, 0, 95), 180)); // what counts is the direction of movement, not where one looks (0x00281248)
 
         var box = new Doorways(new[] { Door(DoorwayKind.Door, new(0, 0, 100)), Door(DoorwayKind.Room, new(0, 0, 110)) });
-        Assert.Equal(DoorwayKind.Room, box.Touched(new(0, 0, 100), new(0, 0, 100), 80)!.Kind); // vince l'ultimo
+        Assert.Equal(DoorwayKind.Room, box.Touched(new(0, 0, 100), new(0, 0, 100), 80)!.Kind); // the last one wins
         Assert.Equal(DoorwayKind.Door, box.Touched(new(0, 0, 45), new(0, 0, 45), 0)!.Kind);
         Assert.Null(box.Touched(new(0, 0, 35), new(0, 0, 35), 0));
         Assert.Null(box.Touched(new(0, 100, 100), new(0, 100, 100), 0));
@@ -293,7 +294,7 @@ public class DoorwayTests
         Assert.Equal((7u, "scr_elv_01"), Assert.Single(Lift.ReadAll(table).Select(l => (l.Key, l.Value))));
     }
 
-    /// <summary>Quarantuno passi in tutto, in linea retta; si stacca all'undicesimo e si atterra al trentesimo, senza buio e senza che nessuno chieda niente.</summary>
+    /// <summary>Forty-one steps in all, in a straight line: takeoff at the eleventh, landing at the thirtieth, with no fade and no question asked.</summary>
     [Fact]
     public void A_leap_goes_over_the_gap_and_never_asks()
     {
@@ -308,7 +309,7 @@ public class DoorwayTests
         Assert.Equal(new Vector3(0, 0, 900), p.At);
     }
 
-    /// <summary>0x00272ED4: dodici passi fermo nella luce, poi si sale; al buio si è di là, in piedi.</summary>
+    /// <summary>0x00272ED4: twelve steps still in the light, then up; once it is dark one is on the other side, standing.</summary>
     [Fact]
     public void A_pillar_of_light_lifts_whoever_steps_in()
     {
@@ -318,12 +319,12 @@ public class DoorwayTests
         while (!p.Crossing) { p.Step(Press.None); if (!p.Crossing) { high.Add(p.At.Y); Assert.Equal((0f, 100f), (p.At.X, p.At.Z)); } }
         Assert.Equal(111, high.Count);
         Assert.Equal(0, high[11]);
-        Assert.Equal(372.5f, high[11 + 50], 0.5f); // il cinquantesimo numero di 0x0040482C
-        Assert.Equal(896.5f, high[^1], 0.5f); // e l'ultimo
+        Assert.Equal(372.5f, high[11 + 50], 0.5f); // the fiftieth number of 0x0040482C
+        Assert.Equal(896.5f, high[^1], 0.5f); // and the last
         Assert.Equal(Gesture.Stand, p.Gesture);
     }
 
-    /// <summary>0x00272FE4: il varco tira al centro, poi in su; dalle zone a testa in giù la telecamera si rovescia partendo, dalle altre arrivando.</summary>
+    /// <summary>0x00272FE4: the gate pulls to its center, then up. From upside-down areas the camera flips on departure, from the others on arrival.</summary>
     [Theory]
     [InlineData(2, "8 Pulls, 19 Swept, 62 Lands", 0, 180, 67)]
     [InlineData(7, "8 Pulls, 19 Swept, 62 Lands", 180, 0, 42)]
@@ -343,7 +344,7 @@ public class DoorwayTests
             if (p.Crossing) { Assert.Equal((leaving, arriving), (before, p.Roll)); Assert.True(last > 1500); crossed = now; }
             if (p.Noise != Noise.None) heard.Add($"{now} {p.Noise}");
             last = p.At.Y;
-            // Finché tira, lo sguardo gli sta addosso; l'occhio resta indietro, fino a sei di più a ogni passo.
+            // While it pulls, the gaze stays on the figure; the eye lags behind, by up to six more at each step.
             if (crossed == 0 && last > 1000) Assert.InRange(p.Look.Y - last, 0, 200);
             if (crossed == 0 && last > 1000) Assert.InRange(p.Eye.Y - last, -200, 40);
         }
@@ -351,7 +352,7 @@ public class DoorwayTests
         Assert.Equal((free, 0f), (now - 1 - crossed, p.Roll));
     }
 
-    /// <summary>0x002EA4C0: si salta al ventunesimo passo, si sente il vuoto dodici dopo, e al buio pieno tocca allo script.</summary>
+    /// <summary>0x002EA4C0: the jump is at the twenty-first step, the falling sound comes twelve later, and at full dark the script takes over.</summary>
     [Fact]
     public void A_hole_swallows_whoever_jumps_and_hands_over_to_its_script()
     {
@@ -365,7 +366,7 @@ public class DoorwayTests
         {
             if (p.Noise != Noise.None) heard.Add($"{now} {p.Noise}");
             if (dark == 0 && p.Dark > 0) dark = now;
-            if (now == 20) Assert.Equal((0f, -10f), (p.At.Y, MathF.Round(p.At.Z))); // finisce di accostarsi mentre prende lo slancio
+            if (now == 20) Assert.Equal((0f, -10f), (p.At.Y, MathF.Round(p.At.Z))); // still closing in while gathering momentum
             if (now == 25) Assert.Equal(20, p.At.Y);
             p.Step(Press.None);
         }
@@ -373,7 +374,7 @@ public class DoorwayTests
         Assert.Equal((57, 68, 1f, true), (dark, now, p.Dark, p.Crossing));
     }
 
-    /// <summary>0x002D47C8 e 0x002E9B20: la scala è quella con la cima più vicina, ci si attacca al secondo passo e si va di due a passo.</summary>
+    /// <summary>0x002D47C8 and 0x002E9B20: the ladder is the one with the nearest top; one grabs it at the second step and moves by two per step.</summary>
     [Theory]
     [InlineData(DoorwayKind.ClimbFar, Gesture.Ascend, 50, 75, 1, "1 Grips, 13 Rung, 30 Rung, 43 Rung, 51 Rustle")]
     [InlineData(DoorwayKind.DropFar, Gesture.Descend, 158, 64, -1, "1 Grips, 3 Rung, 13 Rung, 30 Rung, 43 Rung")]
@@ -398,7 +399,7 @@ public class DoorwayTests
         Assert.True(p.Through);
     }
 
-    /// <summary>Quando si sente che cosa, passaggio per passaggio, contando i passi da A; e di quanto trema la terra.</summary>
+    /// <summary>Which sound plays when, passage by passage, counting steps from the A press; and how much the ground shakes.</summary>
     [Theory]
     [InlineData(DoorwayKind.Climb, 1, "12 Leaves, 31 Lands", 0)]
     [InlineData(DoorwayKind.Crawl, 1, "2 Rustle, 60 Rustle", 0)]
@@ -415,7 +416,7 @@ public class DoorwayTests
         Assert.Equal(shakes, by);
     }
 
-    /// <summary>Chi cade in un'altra zona atterra piegato, e torna libero dopo quarantadue passi (0x00271E14).</summary>
+    /// <summary>Whoever falls into another area lands crouched, and is free again after forty-two steps (0x00271E14).</summary>
     [Fact]
     public void A_fall_into_another_zone_lands_on_bent_knees()
     {
@@ -441,7 +442,7 @@ public class DoorwayTests
         var eye = p.Eye;
         Until(p, () => p.Asking);
         Assert.Equal(Gesture.LookDown, p.Gesture);
-        Assert.Equal(60, p.At.Z, 0.5f); // quaranta prima del punto
+        Assert.Equal(60, p.At.Z, 0.5f); // forty before the point
         Assert.NotEqual(eye, p.Eye);
         p.Step(Press.Back);
         Assert.Equal(7, Until(p, () => p.Over));
@@ -451,17 +452,17 @@ public class DoorwayTests
     }
 
     [Theory]
-    [InlineData(-20, 0)] // sotto al pavimento: su
+    [InlineData(-20, 0)] // below the floor: up
     [InlineData(40, 0)]
-    [InlineData(150, 150)] // troppo in alto: resta dov'è
+    [InlineData(150, 150)] // too high: stays where it is
     public void Whoever_is_put_down_stands_on_the_floor(float from, float at) =>
         Assert.Equal(at, FieldTests.Room().Rest(new(100, from, 100)).Y, 0.01f);
 
-    /// <summary>0x00280054: un tombino non ha un lato, lo si guarda da dove si è dopo un passo solo di trenta; e la telecamera sale piano piano (0x00307DE4).</summary>
+    /// <summary>0x00280054: a manhole has no side: one faces it from where one is after a single step of thirty, and the camera rises slowly (0x00307DE4).</summary>
     [Theory]
     [InlineData(-300, 90, -270, 90)]
     [InlineData(300, 270, 270, 270)]
-    [InlineData(54, 90, 24, 270)] // l'ha già passato: torna indietro di un passo e si gira
+    [InlineData(54, 90, 24, 270)] // already past it: goes back one step and turns
     [InlineData(-6, 270, 24, 90)]
     public void A_manhole_is_faced_from_wherever_one_is(float x, float heading, float stops, float faces)
     {
@@ -499,7 +500,7 @@ public class DoorwayTests
         Assert.True(p.Through);
     }
 
-    /// <summary>Il salto della zona 2, quota per quota, come sta nella memoria di Pocky.</summary>
+    /// <summary>The jump of area 2, height by height, as found in the memory of the original.</summary>
     [Fact]
     public void A_drop_is_a_real_fall_that_ends_where_the_table_says()
     {
@@ -561,7 +562,7 @@ public class DoorwayTests
         var rows = Row(52, (0, (short)36), (2, (byte)1), (4, (short)7), (6, (short)9), (42, (short)10), (44, (short)-20), (46, (short)30), (48, (short)270), (51, (byte)22));
         "e001_02"u8.CopyTo(rows.AsSpan(8));
         var all = MapPerson.ReadAll(TbcrFile.Parse(Fake.Tbcr((52, rows.Concat(new byte[52]).ToArray())))).ToArray();
-        var one = Assert.Single(all); // la riga vuota non è nessuno
+        var one = Assert.Single(all); // the empty row is nobody
         Assert.Equal(new MapPerson(36, 1, 7, 9, "e001_02", new Vector3(10, -20, 30), 270, 22), one);
         Assert.False(one.Here(_ => false));
         Assert.True(one.Here(f => f == 7));
@@ -574,7 +575,7 @@ public class DoorwayTests
     {
         Passage Posing() => Begin(kind, kind == DoorwayKind.Climb ? Press.Up : Press.Down)!;
         var early = Posing();
-        for (int i = 1; i < 6; i++) { early.Step(Press.Act); Assert.False(early.Asking); } // troppo presto: non conta
+        for (int i = 1; i < 6; i++) { early.Step(Press.Act); Assert.False(early.Asking); } // too early: does not count
         early.Step(Press.None);
         Assert.True(early.Asking);
 

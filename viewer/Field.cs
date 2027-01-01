@@ -558,7 +558,7 @@ public partial class Field : Node3D
         _dared = true;
         bool fell = _caller?.Kind == DoorwayKind.Hole; // dopo un buco ci si ritrova sempre fuori (0x002706E8)
         (_outside, _always) = (_director.Stage.After == EventStage.Footing.Here && !fell ? null : _caller, fell || _director.Stage.After == EventStage.Footing.Outside);
-        _caller = null;
+        _caller = _trodden = null;
     }
 
     /// <summary>Il punto che ha fatto partire lo script di adesso, e quello davanti a cui ci si ritrova dopo il suo scontro (<see cref="EventStage.Footing"/>).</summary>
@@ -801,6 +801,7 @@ public partial class Field : Node3D
         (_tokens, _wanderers, _wander) = (null, null, null);
         (_prowlers, _populate, _area, _ambushes, _unsaved) = (null, null, null, null, true);
         (_paths, _way, _aim) = (null, null, null);
+        _trodden = null; // 0x002819F8
         (_map, _zone, _nearing) = (map, part, 0);
         Enter(_folder);
     }
@@ -959,7 +960,7 @@ public partial class Field : Node3D
         Snap();
         _director.StartAt(_folder, _map, one.Who.Script);
         if (!_director.Running) return false;
-        _caller = null;
+        _caller = _trodden = null;
         Pilot.Now?.Heard.Add(one.Who.Script);
         if (!Wide) _director.Stage.Regard(one.Portrait(_ground, _walker.Body));
         _crowd.Turn(one);
@@ -983,7 +984,7 @@ public partial class Field : Node3D
         GD.Print($"evento {rule.Script} da {door.Id:x8}, Flynn a {_walker.Shown}");
         if (door.Kind == DoorwayKind.Armoury) _director.Stage.Booth = door.ToMap;
         if (_aim?.Id == door.Id && _rides.Contains(_aim)) Knock(door);
-        _caller = door;
+        _caller = _trodden = door;
         if (door.Kind == DoorwayKind.Hole) { (_passage, _below) = (Passage.Begin(door, null, press, _walker, _eye, _ground), rule.Script); return true; }
         if (Dreads(door)) { _asked = door; _eye.Hold(FieldView.Shoulder); _figure.Walk(false); _director.StartOnMap(_folder, "scr_boss_indoor"); }
         else if (door.Darkens) Call(door);
@@ -999,7 +1000,7 @@ public partial class Field : Node3D
     private void Call(Doorway door)
     {
         if (_rules.FirstOrDefault(r => r.Id == door.Id && r.Holds(Raised, Taken)) is not { } rule) return;
-        _caller = door;
+        _caller = _trodden = door;
         (_due, _left) = ((rule.Script, door), Wide ? -ShrinksFirst : 0);
         if (Wide) _token.Be(Token.Mood.Shrinking); else _figure.Walk(false);
     }

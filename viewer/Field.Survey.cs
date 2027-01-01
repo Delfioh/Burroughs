@@ -34,10 +34,16 @@ public partial class Field
         Remember();
     }
 
+    /// <summary>
+    /// The point that started the script. On changing area the game empties its points and forgets this one (0x002819F8), so a script that has taken Flynn elsewhere
+    /// does not move him back anywhere.
+    /// </summary>
+    private Doorway? _trodden;
+
     /// <summary>Chi fa partire l'esame camminando torna sul punto, con la telecamera alle spalle (0x001BD6A8). Solo nei luoghi che aspettano uno script (0x002705F4).</summary>
     private void Straighten()
     {
-        if (_caller is not { } door || Survey.Of(_map) != Survey.How.Told || !Doorways.Astray(door, _walker.Shown, _walker.Facing)) return;
+        if (_trodden is not { } door || Survey.Of(_map) != Survey.How.Told || !Doorways.Astray(door, _map, _walker.Shown, _walker.Facing)) return;
         _walker.Carry(door.At, Doorways.Stance(door));
         _eye = new FieldCamera(_ground, _walker, _walker.Facing, Story.Now.Zoom);
         Godot.GD.Print($"rimesso al suo posto: {_walker.Shown}, girato a {_walker.Facing}");

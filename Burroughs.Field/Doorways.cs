@@ -6,42 +6,42 @@ using Burroughs.Formats;
 
 namespace Burroughs.Field;
 
-/// <summary>I punti di una zona, e quale si sta toccando (0x00280F3C).</summary>
+/// <summary>The trigger points of an area, and which one is being touched (0x00280F3C).</summary>
 public sealed class Doorways
 {
-    /// <summary>Le altezze a cui il gioco misura chi cammina: una per il piano da attraversare, una per la scatola in cui stare.</summary>
+    /// <summary>The heights at which the game measures the walker: one for planes to cross, one for boxes to stand in.</summary>
     private const float CrossHeight = 110, StandHeight = 105;
 
     public IReadOnlyList<Doorway> All { get; }
 
     public Doorways(IEnumerable<Doorway> here) => All = here.ToArray();
 
-    /// <param name="body">Il corpo, non la figura che lo insegue.</param>
-    /// <param name="before">Dov'era al passo prima.</param>
+    /// <param name="body">The body, not the figure that follows it.</param>
+    /// <param name="before">Where it was one step earlier.</param>
     public Doorway? Touched(Vector3 body, Vector3 before, float facing)
     {
         Doorway? found = null;
-        // Il gioco li guarda tutti e tiene l'ultimo.
+        // The game looks at all of them and keeps the last.
         foreach (var door in All)
             if (Crossed(door.Kind) ? Crosses(door, body, before) : (AnyWay(door.Kind) || Away(door, facing)) && Holds(door, body)) found = door;
         return found;
     }
 
-    /// <summary>I punti che contano quando li si oltrepassa, nel verso giusto e guardando dovunque (0x00281160); negli altri basta starci dentro (0x002EAFE4).</summary>
+    /// <summary>Points that count when they are crossed, in the right direction and looking anywhere (0x00281160). For the others it is enough to stand inside (0x002EAFE4).</summary>
     public static bool Crossed(DoorwayKind kind) => (int)kind is 0 or 1 or 2 or 0xA or 0xF or 0x27 or 0x29 or 0x2A or >= 0x38 and <= 0x3B;
 
-    /// <summary>I punti che scattano da qualunque parte si arrivi (0x002E00F0): fra quelli che usiamo, gli eventi.</summary>
+    /// <summary>Points that trigger from whichever side you come (0x002E00F0): among those we use, the events.</summary>
     public static bool AnyWay(DoorwayKind kind) => (int)kind is 0x0E or 0x11 or 0x14 or 0x16 or 0x17 or 0x19 or 0x1F or 0x25 or 0x26 or 0x28 or >= 0x2E and <= 0x37 or 0x3C;
 
     /// <summary>
-    /// Se il Guanto esamina il posto per via di uno script, chi ha calpestato il punto deve starci sopra e guardarlo dal verso giusto: a 150 unità, o girato di più di 60 gradi, ce lo si
-    /// rimette (0x001BD5F4, 0x001BD6A8). Confrontato con Pocky: e508_15, dai due lati.
+    /// When a script starts a gauntlet scan, whoever stepped on the point must stand on it and face it: 150 units away, or turned by more than 60 degrees, they are put back
+    /// on it (0x001BD5F4, 0x001BD6A8). Compared with the original on e508_15, from both sides. A point of another map no longer counts: see 0x002819F8.
     /// </summary>
-    public static bool Astray(Doorway door, Vector3 at, float facing) => MathF.Abs(Turn.Between(facing, Stance(door))) > 60 || Vector3.Distance(at, door.At) >= 150;
-    /// <summary>Come si guarda un punto stando al suo posto: al contrario di come è girato lui.</summary>
+    public static bool Astray(Doorway door, int map, Vector3 at, float facing) => door.Map == map && (MathF.Abs(Turn.Between(facing, Stance(door))) > 60 || Vector3.Distance(at, door.At) >= 150);
+    /// <summary>How one faces a point when standing on it: opposite to its own heading.</summary>
     public static float Stance(Doorway door) => Turn.Whole(door.Facing + 180);
 
-    /// <summary>Negli altri si passa solo guardando dall'altra parte rispetto a lei.</summary>
+    /// <summary>The others are used only when facing opposite to them.</summary>
     private static bool Away(Doorway door, float facing) => MathF.Abs(Turn.Between(Turn.Whole(door.Facing), Turn.Whole(facing))) > 90;
 
     private static (float Side, float Up, float Ahead) Within(Doorway door, Vector3 at, float height) => Within(door.At, door.Facing, at, height);
@@ -59,15 +59,15 @@ public sealed class Doorways
         return ahead >= 0 && Within(door, before, CrossHeight).Ahead < 0 && MathF.Abs(side) <= width / 2 && up >= 0 && up <= height;
     }
 
-    /// <summary>Se con questo passo si oltrepassa una riga per terra, alta due metri (il tipo 0x3A, che mette chi sbuca: 0x0021DC80).</summary>
+    /// <summary>Whether this step crosses a line on the ground, two meters high (type 0x3A, which places those who jump out: 0x0021DC80).</summary>
     internal static bool Passes(Vector3 at, float facing, float width, Vector3 body, Vector3 before, float heading)
     {
         var (side, up, ahead) = Within(at, facing, body, CrossHeight);
         return MathF.Abs(Turn.Between(Turn.Whole(facing), Turn.Whole(heading))) > 90 && ahead >= 0 && Within(at, facing, before, CrossHeight).Ahead < 0 && MathF.Abs(side) <= width / 2 && up >= 0 && up <= 200;
     }
 
-    /// <summary>La griglia dorata che avvisa di un passaggio: accanto a ciò che si attraversa il gioco mette un secondo volume, largo uguale, alto due metri
-    /// in più sopra e sotto e profondo 800, che conta da qualunque parte si guardi (0x0027C0EC, 0x00281770). Nullo lontano da tutti.</summary>
+    /// <summary>The golden grid that announces a passage: next to what is crossed the game puts a second volume, equally wide, two meters
+    /// taller above and below and 800 deep, which counts whichever way one looks (0x0027C0EC, 0x00281770). Null when far from all of them.</summary>
     public Doorway? Warned(Vector3 body)
     {
         Doorway? found = null;
