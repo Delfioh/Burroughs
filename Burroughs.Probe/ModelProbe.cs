@@ -23,7 +23,7 @@ internal static class ModelProbe
             || f.Name.EndsWith(".bcmdl", StringComparison.OrdinalIgnoreCase)).ToArray();
         foreach (var f in candidates)
         {
-            // SPICA segnala i file che non capisce con eccezioni di ogni tipo: qui interessa contarle, non fermarsi.
+            // SPICA reports the files that it does not understand with exceptions of every kind: here they only need counting, not stopping.
             if (++done % 100 == 0) Console.WriteLine($"  ...{done} models of {candidates.Length}");
             H3D? scene;
             try
@@ -77,8 +77,8 @@ internal static class ModelProbe
         report.Line("Folders (files, of which animated):");
         foreach (var (name, c) in folders) report.Line($"  {name}: {c.Files}, {c.Animated}");
 
-        // Uno per cartella, cominciando da quelle della battaglia: servono esempi diversi, non sei volte lo stesso tipo.
-        // Dentro ogni cartella prima chi si muove e ha più ossa.
+        // One per folder, starting from the battle ones: different examples are needed, not six times the same kind. Inside each folder, first those that move and
+        // have more bones.
         var byFolder = usable.Where(a => only == null || a.Name.Contains(only, StringComparison.OrdinalIgnoreCase))
             .GroupBy(a => a.Folder)
             .Select(g => g.OrderByDescending(a => a.Animations > 0).ThenByDescending(a => a.Bones)

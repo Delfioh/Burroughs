@@ -5,8 +5,8 @@ using System.Linq;
 namespace Burroughs.Probe;
 
 /// <summary>
-/// I formati che servono per la battaglia e per Naraku e che nessuno ha documentato: quanti file sono, quanto pesano e
-/// come cominciano. Con tre intestazioni affiancate si capisce quali numeri sono misure e quali posizioni.
+/// The formats needed for battle and Naraku that nobody has documented: how many files there are, how large and how they start. With three headers side by side it
+/// is clear which numbers are sizes and which are positions.
 /// </summary>
 internal static class UnknownProbe
 {
@@ -33,7 +33,7 @@ internal static class UnknownProbe
         {
             var found = files.Where(f => matches(f.Name)).Select(f => (f.Name, f.Full, Size: new FileInfo(f.Full).Length)).ToArray();
             report.Line($"{what}: {found.Length} file" + (found.Length > 0 ? $", from {found.Min(f => f.Size)} to {found.Max(f => f.Size)} bytes" : ""));
-            // Uno piccolo, uno medio, uno grande.
+            // A small one, a medium one, a large one.
             var bySize = found.Where(f => f.Size > 0).OrderBy(f => f.Size).ThenBy(f => f.Name, StringComparer.Ordinal).ToArray();
             foreach (var f in new[] { 0, bySize.Length / 2, bySize.Length - 1 }.Where(i => i >= 0 && i < bySize.Length).Distinct().Select(i => bySize[i]))
             {

@@ -71,7 +71,7 @@ internal static class TableProbe
         report.Line("Values in tabelle/demoni.csv and tabelle/abilita.csv: check them by eye against the compendium.");
     }
 
-    /// <summary>Quando arriva il colpo di ogni azione, con quali effetti e quali suoni.</summary>
+    /// <summary>When the hit of each action lands, with which effects and which sounds.</summary>
     private static void FindStaging(Report report, string root, string to)
     {
         string? data = new[] { root, Path.Combine(root, "romfs") }.Select(r => Path.Combine(r, "battle", "Skill2EffectData.bin")).FirstOrDefault(File.Exists);
@@ -80,7 +80,7 @@ internal static class TableProbe
         report.Line($"Staging of the actions: {book.Count} between the party's and the enemies', {book.SoundCount} effects with their sounds");
     }
 
-    /// <summary>Potenziamenti e difficoltà stanno nel programma, non nelle tabelle.</summary>
+    /// <summary>Buffs and difficulty are in the program, not in the tables.</summary>
     private static void FindNumbers(Report report, string root, string to)
     {
         if (Executable(root) is not { } code) { report.Line("Battle numbers: exefs/code.bin is missing, the viewer will use estimates. Write it with smt4-extract <rom> <folder> --only code"); return; }
@@ -94,7 +94,7 @@ internal static class TableProbe
         foreach (string line in text.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries)) report.Line("  " + line.TrimEnd());
     }
 
-    /// <summary>Il programma del gioco, che smt4-extract scrive accanto ai file. Null se non c'è.</summary>
+    /// <summary>The game's program, which smt4-extract writes next to the files. Null if it is not there.</summary>
     public static string? Executable(string root) =>
         new[] { Path.Combine(root, "exefs", "code.bin"), Path.Combine(root, "..", "exefs", "code.bin") }.FirstOrDefault(File.Exists);
 
@@ -105,5 +105,5 @@ internal static class TableProbe
         Enumerable.Range(0, t.RowCount).Where(i => t.Row(i).IndexOfAnyExcept((byte)0) >= 0);
 
     private static void Csv(string path, string head, IEnumerable<string> rows) =>
-        File.WriteAllLines(path, rows.Prepend(head), new UTF8Encoding(true)); // col BOM Excel legge gli accenti
+        File.WriteAllLines(path, rows.Prepend(head), new UTF8Encoding(true)); // with the BOM, Excel reads accented letters
 }

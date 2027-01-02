@@ -9,13 +9,13 @@ using Burroughs.Formats;
 namespace Burroughs.Probe;
 
 /// <summary>
-/// Le trattative: copia script e battute per il visore, poi parla con ogni demone che si lascia reclutare rispondendo a caso, per vedere
-/// se qualche comando manca e come va a finire. La prima conversazione resta scritta accanto agli altri file.
+/// Negotiations: copies scripts and lines for the viewer, then talks to every demon that can be recruited, answering at random, to see whether some command is
+/// missing and how it ends. The first conversation is written next to the other files.
 /// </summary>
 internal static class ParleyProbe
 {
     private const int Times = 20;
-    /// <summary>Ogni discorso ha la sua App, 46 più il suo numero; con tutte le altre si provano anche i loro effetti.</summary>
+    /// <summary>Each topic has its App, 46 plus its number; with all the others their effects are tried too.</summary>
     private static readonly HashSet<int> TalkApps = Enumerable.Range(46, 27).ToHashSet();
 
     public static void Run(Report report, (string Full, string Name)[] files, string root, string to)
@@ -42,7 +42,7 @@ internal static class ParleyProbe
             if (!sheets[demon].Bit(5) || sheets[demon].Level is < 1 or > 99) continue;
             for (int i = 0; i < Times; i++)
             {
-                // metà delle volte si recluta senza App; l'altra metà si fa il giro degli altri discorsi, con e senza
+                // half of the times it recruits without Apps; the other half goes through the other topics, with and without
                 var kind = i < Times / 2 ? ParleyKind.Scout : (ParleyKind)(i % 6);
                 var parley = new Negotiation(ParleyTables.Read(TbcrFile.Parse(numbers)), sheets, Of) { Apps = i < Times * 3 / 4 ? new() : TalkApps };
                 var world = new Practice(demon, sheets[demon].Level, (uint)(demon * 1000 + i));
@@ -72,7 +72,7 @@ internal static class ParleyProbe
         report.Line(unknown.Count == 0 ? "Unknown commands: none" : $"Unknown commands: {string.Join(" ", unknown.Select(u => $"{u:X3}"))}");
     }
 
-    /// <summary>Un incontro finto: Flynn allo stesso livello del demone, con soldi e oggetti, e posto in squadra.</summary>
+    /// <summary>A fake encounter: Flynn at the demon's level, with money and items, and room in the party.</summary>
     private sealed class Practice : IParley
     {
         private readonly int _demon;

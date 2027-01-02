@@ -12,7 +12,7 @@ using SPICA.Formats.CtrH3D.Camera;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara l'avvio: le tre scene del titolo con le loro luci, la telecamera che le percorre e le voci del menu.</summary>
+/// <summary>Prepares the start: the title's three scenes with their lights, the camera that goes through them and the menu entries.</summary>
 internal static class TitleProbe
 {
     public static void Run(Report report, (string Full, string Name)[] files, string to)
@@ -42,7 +42,10 @@ internal static class TitleProbe
         report.Line($"Title: {scenes} scenes, {shots} cameras, table of entries {(At("TitleTable.tbb") == null ? "missing" : "copied")}");
     }
 
-    /// <summary>Una riga per fotogramma: occhio, mira, e l'alto se la telecamera gira invece di mirare, o se mira stando inclinata (0x002AE18C, 0x001457B8). Il campo non cambia mai.</summary>
+    /// <summary>
+    /// One row per frame: eye, aim, and the up vector if the camera turns instead of aiming, or if it aims while tilted (0x002AE18C, 0x001457B8). The field of view
+    /// never changes.
+    /// </summary>
     internal static Dictionary<string, object> Camera(H3DCamera camera, H3DAnimation? moves)
     {
         var projection = (H3DCameraProjectionPerspective)camera.Projection;
@@ -78,12 +81,12 @@ internal static class TitleProbe
             rows.Add(new[] { stand.X, stand.Y, stand.Z, goal.X, goal.Y, goal.Z, top.X, top.Y, top.Z });
         }
         var view = new Dictionary<string, object> { ["fov"] = projection.FOVY, ["near"] = projection.ZNear, ["far"] = projection.ZFar, ["frames"] = rows };
-        // Quando l'obiettivo si apre o si chiude durante la ripresa, un valore per passo.
+        // When the lens opens or closes during the shot, one value per step.
         if (opening is { Exists: true }) view["fovs"] = Enumerable.Range(0, rows.Count).Select(f => opening.GetFrameValue(f)).ToArray();
         return view;
     }
 
-    /// <summary>La stessa telecamera per una ripresa dei primi piani: mira sempre, e può inclinarsi.</summary>
+    /// <summary>The same camera for a close-up shot: it always aims, and can tilt.</summary>
     internal static CloseEye[] Eyes(H3DCamera camera, H3DAnimation? moves)
     {
         var shot = Camera(camera, moves);
@@ -94,7 +97,7 @@ internal static class TitleProbe
         return rows.Select((r, f) => new CloseEye(new(r[0], r[1], r[2]), new(r[3], r[4], r[5]), twist is { Exists: true } ? twist.GetFrameValue(f) : still, wide?[f] ?? (float)shot["fov"])).ToArray();
     }
 
-    /// <summary>Dove sta un nodo di primo livello, passo per passo; null se non c'è.</summary>
+    /// <summary>Where a first-level node is, step by step; null if it does not exist.</summary>
     internal static System.Numerics.Vector3[]? Way(H3D set, string node)
     {
         if (set.Models[0].Skeleton.FirstOrDefault(b => b.Name == node) is not { } bone) return null;

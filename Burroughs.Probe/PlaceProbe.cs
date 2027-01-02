@@ -8,7 +8,7 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara i luoghi in cui si cammina: modello con le sue luci, collisioni, nebbia e filtri. Tutti: una quarantina di mappe, centonovanta zone.</summary>
+/// <summary>Prepares the places on foot: model with its lights, collisions, fog and filters. All of them: about forty maps, a hundred and ninety zones.</summary>
 internal static class PlaceProbe
 {
     private static bool Here(string name) => name.Length > 9 && name.StartsWith("map/m", StringComparison.OrdinalIgnoreCase) && name[8] == '/' && name.AsSpan(5, 3).IndexOfAnyExceptInRange('0', '9') < 0;
@@ -19,7 +19,7 @@ internal static class PlaceProbe
         Directory.CreateDirectory(places);
         var here = files.Where(f => Here(f.Name)).ToArray();
         int made = 0, dark = 0;
-        // La scheda del Guanto (mNNN_fast) sta fra i segni, e la fa Signs.
+        // The Gauntlet's card (mNNN_fast) is among the marks, and Signs makes it.
         Parallel.ForEach(here.Where(f => f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase) && !f.Name.EndsWith("_fast.bam", StringComparison.OrdinalIgnoreCase)), f =>
         {
             string name = Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant();
@@ -27,7 +27,7 @@ internal static class PlaceProbe
             if (Convert(f.Full, lit, Path.Combine(places, name + ".glb"))) Interlocked.Increment(ref made);
             if (lit == null) Interlocked.Increment(ref dark);
         });
-        // Gli script delle mappe, con le loro frasi: mNNN.bf e mNNN.mbm.
+        // The scripts of the maps, with their lines: mNNN.bf and mNNN.mbm.
         foreach (var f in here.Where(f => f.Name.Length <= 17 && (f.Name.EndsWith(".bf", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".mbm", StringComparison.OrdinalIgnoreCase))))
             File.Copy(f.Full, Path.Combine(places, Path.GetFileName(f.Name).ToLowerInvariant()), true);
         foreach (var f in files.Where(f => f.Name.StartsWith("map/sky/", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase)))
@@ -59,7 +59,7 @@ internal static class PlaceProbe
         report.Line($"Places: {made} areas of {here.Select(f => f.Name[..8]).Distinct().Count()} maps, {shots} camera shots, without lights of their own {dark}; collisions and tables copied {walls}; filters {filters}");
     }
 
-    /// <summary>Il protagonista: lo scheletro con le sue animazioni, tutti i vestiti, e quali vanno con quali.</summary>
+    /// <summary>The protagonist: the skeleton with its animations, all the clothes, and which go with which.</summary>
     private static void Dress(Report report, (string Full, string Name)[] files, string root, string places)
     {
         string wardrobe = Path.Combine(places, "vestiti");
@@ -78,7 +78,7 @@ internal static class PlaceProbe
         report.Line($"Hero: {made} pieces of {pieces.Length}; which go with which: {(fits == null ? "not found" : "read in the program")}");
     }
 
-    /// <summary>I nemici che si vedono in giro: le sagome, chi porta quale, dove nascono e con che regole.</summary>
+    /// <summary>The enemies seen around: the silhouettes, who has which, where they are born and by which rules.</summary>
     private static void Roam(Report report, (string Full, string Name)[] files, string root, string places)
     {
         string herd = Path.Combine(places, "sagome");
@@ -102,7 +102,7 @@ internal static class PlaceProbe
         report.Line($"Enemies on the map: {made} shapes; who uses which: {(kinds == null ? "not found" : $"{kinds.All.Count} types, read in the program")}");
     }
 
-    /// <summary>Ciò che il gioco mette sopra la mappa: il bollo di chi ti ha visto, i segni delle porte, i cubi del colpo di spada.</summary>
+    /// <summary>What the game puts over the map: the mark of those who have seen Flynn, the signs of the doors, the cubes of the sword's hit.</summary>
     private static void Signs(Report report, (string Full, string Name)[] files, string places)
     {
         string signs = Path.Combine(places, "segni");
@@ -116,7 +116,7 @@ internal static class PlaceProbe
         if (files.FirstOrDefault(f => f.Name.Equals("test/kemuri.tmx", StringComparison.OrdinalIgnoreCase)).Full is { } smoke) File.WriteAllBytes(Path.Combine(signs, "fumo.png"), TmxImage.ToPng(File.ReadAllBytes(smoke)));
         foreach (var f in files.Where(f => f.Name.StartsWith("map/all/", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(f.Name).StartsWith("sym", StringComparison.OrdinalIgnoreCase)))
             if (Convert(f.Full, null, Path.Combine(signs, Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb"))) models++;
-        // La scheda che il Guanto apre la prima volta in un posto: map/mNNN/mNNN_fast.bam, e per chi non ne ha una m099_fast.
+        // The card that the Gauntlet opens the first time in a place: map/mNNN/mNNN_fast.bam, and m099_fast for those without one.
         foreach (var f in files.Where(f => f.Name.StartsWith("map/m", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith("_fast.bam", StringComparison.OrdinalIgnoreCase)))
             if (Convert(f.Full, null, Path.Combine(signs, Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb"))) models++;
         report.Line($"Map signs: {icons} icons, {models} models");
@@ -142,7 +142,7 @@ internal static class PlaceProbe
         report.Line($"Characters standing on the maps: {people} models");
     }
 
-    /// <summary>I Dominii: le piante dal programma, e i pezzi di corridoio con cui si montano.</summary>
+    /// <summary>The Domains: the plans from the program, and the pieces of corridor that they are built with.</summary>
     private static void Mazes(Report report, (string Full, string Name)[] files, string root, string places)
     {
         if (TableProbe.Executable(root) is not { } program) return;
@@ -156,14 +156,14 @@ internal static class PlaceProbe
             .Count(f => Convert(f.Full, null, Path.Combine(places, "oggetti", Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb")));
         things += files.Where(f => f.Name.StartsWith("map/obj/", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase))
             .Count(f => Convert(f.Full, null, Path.Combine(places, "oggetti", Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb")));
-        // I blocchi sospesi della mappa 22 (Isles).
+        // The hanging blocks of map 22 (Isles).
         things += files.Where(f => f.Name.StartsWith("map/m", StringComparison.OrdinalIgnoreCase) && f.Name.Contains("_blk", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase))
             .Count(f => Convert(f.Full, null, Path.Combine(places, "oggetti", Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb")));
         Plumes(report, files, places);
         report.Line($"Domains: {all.Count} floor plans, {pieces} corridor pieces; map objects: {things}");
     }
 
-    /// <summary>Vapore, nebbia e insetti posati sulle mappe: i file che la tabella nomina, e le immagini che vogliono (0x002FC16C).</summary>
+    /// <summary>Steam, fog and insects placed on the maps: the files that the table names, and the pictures that they want (0x002FC16C).</summary>
     private static void Plumes(Report report, (string Full, string Name)[] files, string places)
     {
         string? Of(string name) => files.FirstOrDefault(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Full;

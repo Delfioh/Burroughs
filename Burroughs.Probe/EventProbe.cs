@@ -9,7 +9,7 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara gli eventi: script e testi come sono, i loro fondali in PNG, e quanti argomenti vuole ogni comando.</summary>
+/// <summary>Prepares the events: scripts and texts as they are, their backgrounds in PNG, and how many arguments each command wants.</summary>
 internal static class EventProbe
 {
     public static void Run(Report report, (string Full, string Name)[] files, string root, string to)
@@ -28,7 +28,7 @@ internal static class EventProbe
             File.WriteAllBytes(Path.Combine(pictures, Path.GetFileNameWithoutExtension(f.Name)[4..] + ".png"), StexImage.Parse(File.ReadAllBytes(f.Full)).ToPng());
             drawn++;
         }
-        // Chi appare in piedi davanti alla telecamera: stesso formato dei nemici in battaglia.
+        // Those who appear standing in front of the camera: same format as the enemies in battle.
         string figures = Path.Combine(folder, "figure");
         Directory.CreateDirectory(figures);
         int standing = 0;
@@ -70,8 +70,8 @@ internal static class EventProbe
     }
 
     /// <summary>
-    /// I primi piani: le riprese (event/BustUpEvent) nell'ordine in cui le chiama il gioco (0x0043DFD8), le immagini col loro numero nella
-    /// famiglia, e le due tabelle che dicono quale immagine è quale faccia.
+    /// Close-ups: the shots (event/BustUpEvent) in the order in which the game calls them (0x0043DFD8), the pictures with their number in the family, and the two
+    /// tables that say which picture is which face.
     /// </summary>
     private static void Close((string Full, string Name)[] files, string folder, Report report)
     {

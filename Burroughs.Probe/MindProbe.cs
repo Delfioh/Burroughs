@@ -7,7 +7,7 @@ using Burroughs.Formats;
 
 namespace Burroughs.Probe;
 
-/// <summary>Fa decidere ogni nemico degli incontri in tante situazioni diverse, e controlla che ciò che sceglie abbia senso.</summary>
+/// <summary>Makes every enemy of the encounters decide in many different situations, and checks that its choices make sense.</summary>
 internal static class MindProbe
 {
     private const int Situations = 300;
@@ -88,7 +88,7 @@ internal static class MindProbe
         report.Line("What each one chooses: tabelle/ia.csv");
     }
 
-    /// <summary>Quattro contro alcuni, con PV, stati, potenziamenti e turno a caso.</summary>
+    /// <summary>Four against some, with random HP, ailments, buffs and turn.</summary>
     private static (Battlefield, Fighter) Situation(uint seed, EnemySheet demon, int[] skills, string name)
     {
         var field = new Battlefield(seed);

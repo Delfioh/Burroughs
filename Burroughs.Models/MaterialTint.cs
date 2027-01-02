@@ -6,8 +6,8 @@ using SPICA.PICA.Commands;
 namespace Burroughs.Models;
 
 /// <summary>
-/// Che cosa fanno al colore i sei stadi del 3DS, ridotto a ciò che glTF sa dire: una tinta e i colori dei vertici.
-/// Si eseguono gli stadi con la texture bianca e la luce piena: quello che esce è la tinta del materiale.
+/// What the 3DS's six stages do to color, reduced to what glTF can say: a tint and the vertex colors. The stages are run with a white texture and full light: what
+/// comes out is the material's tint.
 /// </summary>
 internal readonly record struct MaterialTint(Vector4 Color, bool UsesVertexColor, bool Certain)
 {
@@ -42,12 +42,12 @@ internal readonly record struct MaterialTint(Vector4 Color, bool UsesVertexColor
             var color = Combine(stage.Combiner.Color, c[0], c[1], c[2]) * (1 << (int)stage.Scale.Color);
             float alpha = Combine(stage.Combiner.Alpha, new Vector3(a[0]), new Vector3(a[1]), new Vector3(a[2])).X * (1 << (int)stage.Scale.Alpha);
             previous = Vector4.Clamp(new Vector4(color, alpha), Vector4.Zero, Vector4.One);
-            // Il registro di appoggio prende l'uscita di questo stadio e la offre dal successivo.
+            // The buffer register takes this stage's output and offers it from the next one.
             if (stage.UpdateColorBuffer) buffer = new Vector4(previous.X, previous.Y, previous.Z, buffer.W);
             if (stage.UpdateAlphaBuffer) buffer.W = previous.W;
         }
 
-        // Nero o invisibile con tutto acceso: il colore arriva da un'animazione o da un calcolo che qui si perde.
+        // Black or invisible with everything on: the color comes from an animation or from arithmetic that is lost here.
         bool dark = MathF.Max(previous.X, MathF.Max(previous.Y, previous.Z)) < 0.02f, hidden = previous.W < 0.02f;
         if (dark) (previous.X, previous.Y, previous.Z) = (1, 1, 1);
         if (hidden) previous.W = 1;

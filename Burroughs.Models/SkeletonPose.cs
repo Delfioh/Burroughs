@@ -9,8 +9,8 @@ using SPICA.Math3D;
 namespace Burroughs.Models;
 
 /// <summary>
-/// Posa di uno scheletro 3DS a un fotogramma. Stesse regole di SPICA (DAEExporter): rotazioni di Eulero X, Y, Z,
-/// compensazione della scala del genitore, tracce a matrice già in coordinate del modello.
+/// Pose of a 3DS skeleton at a frame. Same rules as SPICA (DAEExporter): Euler rotations X, Y, Z, parent scale compensation, matrix tracks already in model
+/// coordinates.
 /// </summary>
 internal sealed class SkeletonPose
 {
@@ -18,7 +18,7 @@ internal sealed class SkeletonPose
     private readonly H3DAnimationElement?[] _tracks;
 
     public int Count { get; }
-    /// <summary>Tracce che non corrispondono a nessun osso di questo modello.</summary>
+    /// <summary>Tracks that match no bone of this model.</summary>
     public int Unmatched { get; }
     public int Matched { get; }
 
@@ -39,10 +39,10 @@ internal sealed class SkeletonPose
         }
     }
 
-    /// <summary>Le tracce a matrice valgono solo sui fotogrammi interi: tra uno e l'altro il file non dice nulla.</summary>
+    /// <summary>Matrix tracks hold only on whole frames: the file says nothing about what is between them.</summary>
     public bool HasBetween(int bone) => _tracks[bone]?.Content is H3DAnimTransform or H3DAnimQuatTransform;
 
-    /// <summary>Matrici locali (rispetto al genitore) di tutte le ossa.</summary>
+    /// <summary>Local matrices (relative to the parent) of all the bones.</summary>
     public Matrix4x4[] Local(float frame)
     {
         var scale = new Vector3[Count];
@@ -50,7 +50,7 @@ internal sealed class SkeletonPose
         var turn = new Matrix4x4[Count];
         var local = new Matrix4x4[Count];
         var world = new Matrix4x4[Count];
-        var state = new byte[Count]; // 0 da fare, 1 in corso, 2 fatto
+        var state = new byte[Count]; // 0 to do, 1 in progress, 2 done
         var fixedWorld = new bool[Count];
 
         for (int i = 0; i < Count; i++)
