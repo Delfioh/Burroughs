@@ -19,7 +19,7 @@ public sealed class BattleNotices
     public const int Failed = 1, Full = 2, Done = 3;
     /// <summary>The next wave (0x001B638C).</summary>
     public const int Reinforced = 3;
-    /// <summary>"You cannot escape from this battle!" (0x003CA724).</summary>
+    /// <summary>The battle does not allow escape (0x003CA724).</summary>
     public const int Barred = 5;
     /// <summary>Flynn is down and a demon acts anyway (0x003C0788: bit 1 of Flynn's ailments is death).</summary>
     public const int Alone = 21;

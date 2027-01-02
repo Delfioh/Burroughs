@@ -380,7 +380,7 @@ public partial class CampMenu
         _small.Draw(this, value, Spot(166, at), lit ? Colors.Black : Colors.White);
     }
 
-    private const string Anything = "Don't specify", Nobody = "There are no candidates.";
+    private const string Anything = "Don't specify", Nobody = "No demon matches.";
 
     /// <summary>The right-hand bar, which on these pages is visible even when there is nothing to scroll.</summary>
     private void Rail(int many, int shown, int top, int first = 24)
