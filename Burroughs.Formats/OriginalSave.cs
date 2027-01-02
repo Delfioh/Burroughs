@@ -246,7 +246,7 @@ public sealed class OriginalSave
     /// <summary>The last warning about who waits in a place (+0xE54 of the place, 0x00276840), -1 none.</summary>
     public int Warned => S32(Spot + 0xE54);
     /// <summary>The entrances of random Domains knocked on (+0xE58 of the place, 0x002FB090), by row.</summary>
-    public int[] Knocked => Bits(Spot + 0xE58, 8);
+    public int[] Knocked => Bits(Spot + 0xE58, 4);
     /// <summary>In how many steps the crystals come back (+0xE60 of the place, 0x002F364C): which map each is for is in MapSystemTable.</summary>
     public int[] Clocks => Enumerable.Range(0, 0x30).Select(i => S32(Spot + 0xE60 + i * 4)).ToArray();
     /// <summary>The guards of the active quest that move (bit 2 of the first byte; +0xF20 of the place, 0x00273FA4).</summary>

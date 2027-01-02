@@ -14,7 +14,7 @@ public sealed record ImportTables(Roster Roster)
 {
     public Quest[] Quests { get; init; } = Array.Empty<Quest>();
     /// <summary>Which clock of the save is for which map (<see cref="PlaceNames.Clocks"/>).</summary>
-    public (int Map, int Clock)[] Clocks { get; init; } = Array.Empty<(int, int)>();
+    public (int Map, int Clock, int Minutes)[] Clocks { get; init; } = Array.Empty<(int, int, int)>();
     /// <summary>How many rows SearchPointTable has: of the relic spots the save says which are full, here it is kept which are empty.</summary>
     public int Yields { get; init; }
     /// <summary>The demons that Mido announces, by row (<see cref="Cathedral.Awaited"/>).</summary>
@@ -32,7 +32,7 @@ public sealed record ImportTables(Roster Roster)
         return new(roster)
         {
             Quests = new[] { "QuestData.tbb", "SubQuestData.tbb" }.Select(t => Table("eventi", t)).OfType<TbcrFile>().SelectMany(Quest.ReadAll).ToArray(),
-            Clocks = system == null ? Array.Empty<(int, int)>() : PlaceNames.Clocks(system),
+            Clocks = system == null ? Array.Empty<(int, int, int)>() : PlaceNames.Clocks(system),
             Yields = Table(places, "SearchPointTable.tbb")?.Tables[0].RowCount ?? 0,
             Awaited = Cathedral.Open(fight)?.Awaited ?? Array.Empty<int>(),
             Dens = dens == null ? Array.Empty<StrayMaze>() : StrayMaze.ReadAll(dens),
@@ -116,7 +116,7 @@ public static class SaveImport
         if (from.Kind == 2) doubts.Add("the game is finished: it starts over with what it carried");
 
         int[] Paired(IEnumerable<(int Key, int Value)> of) => of.SelectMany(p => new[] { p.Key, p.Value }).ToArray();
-        var clocks = tables.Clocks.Where(c => c.Clock >= 0 && c.Clock < 0x30 && c.Map > 0).Select(c => (c.Map, Left: from.Clocks[c.Clock])).Where(c => c.Left is > 0 and <= 60 * 1800).DistinctBy(c => c.Map).ToArray();
+        var clocks = tables.Clocks.Where(c => c.Clock >= 0 && c.Clock < 0x30 && c.Map > 0).Select(c => (c.Map, Left: Math.Min(from.Clocks[c.Clock], c.Minutes * 1800))).Where(c => c.Left > 0).DistinctBy(c => c.Map).ToArray();
         if (tables.Clocks.Length == 0) doubts.Add("the table of the maps is missing: crystals can come back earlier than they should");
         var opened = from.Opened;
         var hoarded = new[] { clocks.FirstOrDefault(c => c.Map == 10).Left, opened.Length }.Concat(opened).Concat(from.Lit).Concat(Paired(clocks.Where(c => c.Map != 10).Select(c => (-c.Map, c.Left)))).ToArray();
@@ -214,7 +214,12 @@ public static class SaveImport
     private static SavedPlace Where(OriginalSave from, List<string> doubts)
     {
         var at = from.Place;
-        if (at.Ground == SavedGround.Town) return at.Map > TownMaps ? new(at.Map - TownMaps) : throw new SaveRefusedException("The save is damaged: the town it was made in does not exist.");
+        if (at.Ground == SavedGround.Town)
+        {
+            if (at.Map <= TownMaps) throw new SaveRefusedException("The save is damaged: the town it was made in does not exist.");
+            doubts.Add("it was saved in a room of a town: you start from the list of the town's places"); // our saves do not keep the room
+            return new(at.Map - TownMaps);
+        }
         if (at.Map == ZoneName.Domains && at.Domain == 0)
         {
             // Its plan is in the file, but which chest was at the bottom is not known: better outside than in another labyrinth.
