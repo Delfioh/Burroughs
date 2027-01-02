@@ -79,6 +79,11 @@ public static class Story
     /// <summary>Una partita nuova: di quella prima non resta niente.</summary>
     public static void Begin() => Now = Fresh().Begin();
 
+#if DEVELOPER
+    /// <summary>No game at all, as in a scene opened by itself: the developer menu's battles make their own party.</summary>
+    internal static void Blank() => Now = Fresh();
+#endif
+
     /// <summary>Una partita ripresa: anche lei è un oggetto nuovo.</summary>
     public static void Resume(SavedGame saved)
     {

@@ -115,6 +115,16 @@ They go after `--`, as `--name=value`. The explained list is at the top of `Batt
 - `--traccia=1` writes every script command with the step it took, the voices and, in battle, turns and hits.
 - `--guasto=battaglia` causes an error on purpose. Errors appear in red at the top of the screen and in the log (`Trouble`).
 
+## The developer menu
+
+`DevMenu.cs`, only in builds made with `Developer=1` (`dotnet build -p:Developer=1`, or the variable in the environment when Godot exports). Normal builds do not contain it. It opens with F8, or with the DEV button: on the title screen, with the frame counter on (Start and Select together), and in whatever was started from it.
+
+It opens ready-made saves, random and story battles (with a test party of a chosen level or with the current one), any place and any scene. It can also heal the party, raise levels, add money and App points, raise and lower flags, leave the enemies with 1 HP and take the enemies off the maps.
+
+What is started from it saves in `user://dev/saves`, so the player's saves are not touched. The ready-made saves are `*.json` files in `viewer/developer`, which git ignores: whoever makes the build adds their own, and `developer/*.json` to the include filter of the export.
+
+For tests: `--dev=save:3`, `battle:20`, `story:8`, `place:10/2/1`, `scene:e001_01`.
+
 ## Saves
 
 The game's two slots are written and read from the camp menu, Burroughs, Save and Load. There are two more files in `uscita/salvataggi`, or where `--salvataggi=folder` says: `automatico`, written on entering every place if the party is standing (`Playthrough.Fit`), and `salvataggio`, the quick save. Load Game in the title lists the game's slots first and then these two. A file that cannot be read is reported and not opened. Volumes are part of a save, as in the game. Domains and events do not allow saving.
