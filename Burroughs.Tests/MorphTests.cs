@@ -100,7 +100,7 @@ public class MorphTests
     private static NkdwPart Tile(float x, float y, float w, float h, int u, int v, int layer = 3) => new(x, y, w, h, u, v, w, h, 0, 100, layer, false);
 
     [Fact]
-    public void A_body_cut_in_tiles_becomes_one_piece_with_an_empty_margin()
+    public void A_body_cut_in_tiles_becomes_one_piece_whose_margin_is_empty_except_where_another_begins()
     {
         var dots = new byte[Side * Side * 4];
         new Random(7).NextBytes(dots);
@@ -114,7 +114,22 @@ public class MorphTests
         uint Was(int u, int v) => BitConverter.ToUInt32(dots, (v * Side + u) * 4);
         uint Is(NkdwPart p, int x, int y) => BitConverter.ToUInt32(to, (((int)p.V + y) * width + (int)p.U + x) * 4);
         Assert.Equal((Was(29, 5), Was(30, 5), Was(64, 64), Was(113, 73), Was(107, 7)), (Is(body, 29, 5), Is(body, 30, 5), Is(body, 0, 40), Is(body, 49, 49), Is(hand, 7, 7)));
-        for (int i = -1; i <= 50; i++) Assert.Equal((0u, 0u, 0u, 0u), (Is(body, i, -1), Is(body, i, 50), Is(body, -1, i), Is(body, 50, i)));
+        for (int i = -1; i <= 50; i++) Assert.Equal((0u, 0u, 0u, i is >= 0 and < 8 ? Is(body, 49, i) : 0u), (Is(body, i, -1), Is(body, i, 50), Is(body, -1, i), Is(body, 50, i)));
+        for (int i = 0; i < 8; i++) Assert.Equal((Is(hand, 0, i), 0u), (Is(hand, -1, i), Is(hand, 8, i)));
+    }
+
+    /// <summary>A body that fades toward the ground is cut in bands, each with its own transparency: they bend together all the same.</summary>
+    [Fact]
+    public void Bands_that_fade_one_after_the_other_become_one_piece()
+    {
+        var dots = new byte[Side * Side * 4];
+        Array.Fill(dots, (byte)200);
+        var file = Figure(new[] { Tile(0, 0, 20, 10, 0, 0) with { Alpha = 80 }, Tile(0, 10, 20, 10, 0, 10) with { Alpha = 40 } });
+        var (whole, to, width, _) = NkdwJoin.Join(file, dots, Side, Side);
+        var body = Assert.Single(whole.Poses[0]);
+        Assert.Equal((20f, 80), (body.Height, body.Alpha));
+        int Alpha(int y) => to[(((int)body.V + y) * width + (int)body.U) * 4 + 3];
+        Assert.Equal((200, 200, 100, 100), (Alpha(0), Alpha(9), Alpha(10), Alpha(19)));
     }
 
     [Fact]
