@@ -4,7 +4,7 @@ using System.IO;
 
 namespace Burroughs.Models;
 
-/// <summary>Le vecchie immagini Atlus (.tmx) coi pixel a 4 bit. Sul 3DS ne resta qualcuna, come il fumo dei passi. L'opacità lì va da 0 a 128.</summary>
+/// <summary>Old Atlus pictures (.tmx) with 4-bit pixels. A few are left on the 3DS, such as the smoke of steps. Opacity goes from 0 to 128 there.</summary>
 public static class TmxImage
 {
     private const int Head = 0x40, Colours = 16;

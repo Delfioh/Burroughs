@@ -7,7 +7,7 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara la città (mikado) e le sue stanze (npc_room): i plastici con luci e riprese, i segni sui posti, tabelle, script e testi.</summary>
+/// <summary>Prepares the city (mikado) and its rooms (npc_room): the models with lights and shots, the marks on the places, tables, scripts and texts.</summary>
 internal static class CityProbe
 {
     public static void Run(Report report, (string Full, string Name)[] files, string to)
@@ -24,14 +24,14 @@ internal static class CityProbe
             string name = Path.GetFileName(f.Name).ToLowerInvariant();
             if (name.EndsWith(".bf") || name.EndsWith(".mbm")) { File.Copy(f.Full, Path.Combine(folder, Path.GetFileName(f.Name)), true); scripts++; }
             if (!name.EndsWith(".bam") || CgfxFile.Open(File.ReadAllBytes(f.Full)) is not { Models.Count: > 0 } scene) continue;
-            // I segni sui posti si chiamano come il plastico più la lettera, e prendono le sue luci.
+            // The marks on the places are named like the model plus the letter, and take its lights.
             string bare = name[..^4], home = new[] { "mikado_country", "mikado_castle", "akyura_park" }.FirstOrDefault(h => bare.StartsWith(h)) ?? "akyura_park";
             byte[]? air = One($"mikado/{home}.bcenv") is { } environment ? File.ReadAllBytes(environment) : null;
             var light = air != null && CgfxFile.Open(air) is { } lit ? StageLight.Read(lit, figures: false) : null;
             File.WriteAllBytes(Path.Combine(folder, bare + ".glb"), GlbWriter.Write(scene, stages: true, light: light).Data);
             scenes++;
             if (One($"mikado/{bare}.bccam") is not { } views || CgfxFile.Open(File.ReadAllBytes(views)) is not { Cameras.Count: > 0 } set) continue;
-            // La prima telecamera non ha animazione quando ce n'è una in più: è quella di partenza.
+            // The first camera has no animation when there is one more: it is the starting one.
             int still = set.Cameras.Count - set.CameraAnimations.Count;
             for (int i = 0; i < set.Cameras.Count; i++)
             {
@@ -48,7 +48,7 @@ internal static class CityProbe
         foreach (var f in files.Where(f => f.Name.StartsWith("shop/", StringComparison.OrdinalIgnoreCase))) File.Copy(f.Full, Path.Combine(shops, Path.GetFileName(f.Name)), true);
     }
 
-    /// <summary>I terminali (terminal): i due modelli, le tre riprese, script e testi. Dove sono sta nel programma.</summary>
+    /// <summary>The terminals (terminal): the two models, the three shots, scripts and texts. Where they are is in the program.</summary>
     public static void Terminals(Report report, (string Full, string Name)[] files, string root, string to)
     {
         string folder = Path.Combine(to, "terminali");
@@ -72,7 +72,7 @@ internal static class CityProbe
         report.Line($"Terminali: {scenes} modelli, {shots} riprese, {flashes} lampi, {(spots == null ? "elenco non trovato: serve exefs/code.bin della USA 1.0" : $"{spots.Length} luoghi")}");
     }
 
-    /// <summary>I quattro lampi del viaggio, e le immagini che vogliono (0x001D9BC0).</summary>
+    /// <summary>The four flashes of the journey, and the pictures that they want (0x001D9BC0).</summary>
     private static int Flashes((string Full, string Name)[] files, string folder)
     {
         string? Of(string name) => files.FirstOrDefault(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Full;
@@ -89,7 +89,7 @@ internal static class CityProbe
         return copied;
     }
 
-    /// <summary>Dove si prendono gli incarichi (quest_center): i quattro locali con chi ci beve, gli script, chi c'è e la classifica.</summary>
+    /// <summary>Where quests are taken (quest_center): the four places with their drinkers, the scripts, who is there and the ranking.</summary>
     private static void Tavern(Report report, (string Full, string Name)[] files, string folder)
     {
         const string root = "quest_center/";
@@ -106,8 +106,9 @@ internal static class CityProbe
             foreach (var f in files.Where(f => f.Name.StartsWith(from, StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".bam", StringComparison.OrdinalIgnoreCase)))
             {
                 if (CgfxFile.Open(File.ReadAllBytes(f.Full)) is not { Models.Count: > 0 } scene) continue;
-                // Tutti i materiali sono nel primo gruppo di luci, quello delle figure: qui è accesa solo Light_Player2, un faretto. Si vede solo sul bagliore di chi si sceglie, che è ambra e
-                // non bianco; gli altri hanno già l'emissione piena. Letto nel file e misurato in Pocky: si somma (1; 0,95; 0,72).
+                // All the materials are in the first group of lights, the figures': here only Light_Player2, a spotlight, is on. It only shows on the glow of the
+                // chosen one, which is amber and not white; the others already have full emission. Read in the file and measured in the original: (1; 0.95; 0.72)
+                // is added.
                 bool glows = f.Name.EndsWith("_add1.bam", StringComparison.OrdinalIgnoreCase);
                 File.WriteAllBytes(Path.Combine(folder, Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant() + ".glb"), GlbWriter.Write(scene, stages: true, light: glows ? aside : light, figure: glows).Data);
                 scenes++;

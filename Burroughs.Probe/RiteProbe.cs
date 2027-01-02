@@ -6,7 +6,10 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara la Cattedrale delle Ombre in tre dimensioni: la sala, chi entra, e i riti con due, tre e quattro demoni, ognuno con la sua telecamera (camp/jakyou*).</summary>
+/// <summary>
+/// Prepares the Cathedral of Shadows in three dimensions: the room, those who enter, and the rites with two, three and four demons, each with its camera
+/// (camp/jakyou*).
+/// </summary>
 internal static class RiteProbe
 {
     public static void Run(Report report, (string Full, string Name)[] files, string to)

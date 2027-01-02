@@ -9,7 +9,7 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>Prepara ciò che serve alla scena di battaglia del visore, e controlla nemici e collisioni di tutto il gioco.</summary>
+/// <summary>Prepares what the viewer's battle scene needs, and checks enemies and collisions of the whole game.</summary>
 internal static class BattleProbe
 {
     public static void Run(Report report, string root, (string Full, string Name)[] files, string to)
@@ -53,7 +53,7 @@ internal static class BattleProbe
             foreach (var f in Files("unite/" + name, "")) File.Copy(f.Full, Path.Combine(tables, name), true);
         foreach (var f in Files("bible/BibleCalcTable.tbb", "")) File.Copy(f.Full, Path.Combine(tables, "BibleCalcTable.tbb"), true);
         report.Line($"Tables copied: {Directory.GetFiles(tables).Length}");
-        // Gli script degli incontri della storia, e i demoni che si fanno avanti a parlare: il disegno grande e dove sta sullo schermo.
+        // The scripts of story encounters, and the demons that come forward to talk: the large drawing and where it is on the screen.
         string tales = Path.Combine(to, "battaglia", "storia"), speakers = Path.Combine(to, "battaglia", "parlanti");
         Directory.CreateDirectory(tales);
         Directory.CreateDirectory(speakers);
@@ -65,7 +65,7 @@ internal static class BattleProbe
             File.Copy(sheet, Path.Combine(speakers, "ritagli.ttd"), true);
             if (TableProbe.Executable(root) is { } program && MotionPack.Cut(File.ReadAllBytes(program), MotionPack.Talkers) is { } moves) File.WriteAllBytes(Path.Combine(speakers, "moti.bin"), moves);
             else report.Line("Demons talking up close: motions not found, they stay still. Needs exefs/code.bin of USA 1.0");
-            var done = new HashSet<int>(); // tutti: negli eventi parla anche chi non sta in nessun incontro della storia
+            var done = new HashSet<int>(); // all of them: in events even those who are in no story encounter talk
             using var list = new StreamWriter(Path.Combine(speakers, "posti.txt"));
             for (int i = 0; i < parts.Parts.Count; i++)
                 if (parts.Parts[i] is { Plain: false } p && parts.Textures[p.Texture] is ['d', 'e', 'v', 'b', 'u', .. var n] && int.TryParse(n, out int number) && done.Add(number)
@@ -75,13 +75,13 @@ internal static class BattleProbe
                     list.WriteLine($"{number}\t{p.OffsetX}\t{p.OffsetY}");
                 }
         }
-        // La schermata dei risultati: il suo script coi testi, e che cosa fa ogni caratteristica.
+        // The results screen: its script with the texts, and what each stat does.
         string results = Path.Combine(to, "battaglia", "risultati");
         Directory.CreateDirectory(results);
         foreach (var (from, name) in new[] { ("Result.bf", "Result.bf"), ("ResultMsg.mbm", "Result.mbm"), ("ResultMsgFileName.tbb", "aiuti.tbb"), ("DevilLvUp.bf", "DevilLvUp.bf"), ("gameover/gameover.bf", "gameover.bf"),
                      ("gameover/gameover.mbm", "gameover.mbm"), ("gameover/level_event.bf", "level_event.bf"), ("gameover/level_event.mbm", "level_event.mbm") })
             foreach (var f in Files("battle/" + from, "")) File.Copy(f.Full, Path.Combine(results, name), true);
-        // Che cosa dice un demone che cresce: gli stessi testi in tanti modi di parlare.
+        // What a growing demon says: the same texts in many ways of speaking.
         string voices = Path.Combine(results, "demoni");
         Directory.CreateDirectory(voices);
         foreach (var f in Files("battle/Common/btlfade", ".bf")) File.Copy(f.Full, Path.Combine(results, "btlfade.bf"), true); // come svaniscono certi boss
@@ -99,7 +99,7 @@ internal static class BattleProbe
             Try(f.Name, () =>
             {
                 if (CgfxFile.Open(File.ReadAllBytes(f.Full)) is not { } scene || scene.Models.Count == 0) return;
-                // Ogni fondale ha le sue luci, eNNN_MM; i cieli prendono quelle del posto in cui stanno.
+                // Each background has its lights, eNNN_MM; skies take those of the place where they are.
                 string id = Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant()[1..];
                 var light = lights.TryGetValue(id, out string? lit) && CgfxFile.Open(File.ReadAllBytes(lit)) is { } environment ? StageLight.Read(environment) : null;
                 if (light == null && f.Name.Contains("/b0", StringComparison.OrdinalIgnoreCase)) dark++;
@@ -107,12 +107,12 @@ internal static class BattleProbe
                 places++;
             });
         report.Line($"Battle backdrops: {places}, without lights of their own {dark}");
-        // Come cade un nemico: un modello per ogni modo, col segnaposto al posto del suo disegno.
+        // How an enemy falls: a model for each way, with the placeholder where its drawing goes.
         string falls = Path.Combine(to, "battaglia", "morti");
         Directory.CreateDirectory(falls);
         foreach (var f in Files("battle/dead_effect/", ".bam"))
             Try(f.Name, () => { if (CgfxFile.Open(File.ReadAllBytes(f.Full)) is { Models.Count: > 0 } scene) File.WriteAllBytes(Path.Combine(falls, Path.GetFileNameWithoutExtension(f.Name)[^2..] + ".glb"), GlbWriter.Write(scene, stages: true).Data); });
-        // I boss hanno le loro: tre modelli per file, uno dopo l'altro.
+        // Bosses have their own: three models per file, one after the other.
         foreach (var f in Files("battle/dead_effect/", ".bcmdl"))
             Try(f.Name, () =>
             {
@@ -153,7 +153,7 @@ internal static class BattleProbe
         }
     }
 
-    /// <summary>Gli effetti delle azioni, con le loro immagini: si leggono tutti, e si dice quali immagini mancano.</summary>
+    /// <summary>The effects of the actions, with their pictures: all are read, and missing pictures are reported.</summary>
     private static void Effects(IEnumerable<(string Full, string Name)> files, string to, Report report)
     {
         Directory.CreateDirectory(Path.Combine(to, "tex"));
@@ -182,7 +182,7 @@ internal static class BattleProbe
         report.Line($"Battle effects: {read} read, {wrong} not; {pictures} pictures, {wanted.Count(w => !there.Contains(w))} named and missing");
     }
 
-    /// <summary>I nemici fatti di tante figure: si copiano solo le disposizioni che qualche demone usa.</summary>
+    /// <summary>Enemies made of many figures: only the layouts used by some demon are copied.</summary>
     private static void Hordes(IEnumerable<(string Full, string Name)> files, string to, string tables, Report report)
     {
         string demons = Path.Combine(tables, "NKMBaseTable.tbb");
@@ -205,7 +205,7 @@ internal static class BattleProbe
         report.Line($"Schiere: {read} lette su {wanted.Count} usate da {used.OfType<string>().Count()} demoni, {figures} figure, la più grande ne ha {most}");
     }
 
-    /// <summary>Le posizioni dei nemici, confrontate con i gruppi. Sono nello spazio 3D.</summary>
+    /// <summary>The positions of the enemies, compared with the groups. They are in 3D space.</summary>
     private static void Arrangements(IEnumerable<(string Full, string Name)> files, string to, string tables, Report report)
     {
         string encounters = Path.Combine(tables, "EncountData.tbb");

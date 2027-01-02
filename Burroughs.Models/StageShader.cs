@@ -11,35 +11,32 @@ using SPICA.PICA.Commands;
 namespace Burroughs.Models;
 
 /// <summary>
-/// Un materiale del 3DS riscritto come shader di Godot: gli stessi sei stadi, con tutte le texture, la luce sui vertici,
-/// quella per pixel e la nebbia. I conti si fanno sui colori come sono scritti, che è come li fa il 3DS.
-///
-/// La luce sui vertici è letta nello shader del gioco (nwgfx_DefaultShader.bcsdr, l_calc_color e l_calc_vertex_lighting):
-/// colore del vertice PIÙ ambiente PIÙ diffusa * max(N·L, 0). Somma, non moltiplica: per questo certi fondali hanno luci
-/// negative, che scuriscono.
+/// A 3DS material rewritten as a Godot shader: the same six stages, with all the textures, the light on vertices, the per-pixel one and fog. Arithmetic is done on
+/// colors as they are written, which is how the 3DS does it. The light on vertices is read in the game's shader (nwgfx_DefaultShader.bcsdr, l_calc_color and
+/// l_calc_vertex_lighting): vertex color PLUS ambient PLUS diffuse * max(N·L, 0). It adds, it does not multiply: this is why some backgrounds have negative lights,
+/// which darken.
 /// </summary>
 public static class StageShader
 {
-    /// <summary>I valori che cambiano da un posto all'altro: li mette chi carica (<see cref="StageLight"/> e la nebbia).</summary>
+    /// <summary>The values that change from place to place: the loader sets them (<see cref="StageLight"/> and fog).</summary>
     public static readonly string[] Shared =
         { "sun", "sun_ambient", "sun_diffuse", "fill_direction", "fill_diffuse", "ambient", "fog_color", "fog_strength", "fog_range" };
 
-    /// <summary>Oltre questa distanza comincia l'ultimo dei 128 gradini di nebbia: piano vicino 0,1 per 128.</summary>
+    /// <summary>Beyond this distance the last of the 128 fog steps begins: near plane 0.1 times 128.</summary>
     public const float FogStarts = 12.8f;
 
     /// <summary>
-    /// Lo schermo del gioco ha 5, 6 e 5 bit per colore (registro 0x117, formato 3) e taglia il resto: 3,5, 1,5 e 3,5 livelli su 255. Misurato: con la nebbia al massimo, (60, 50, 70) diventa (57, 48, 66). Qui si
-    /// toglie la perdita media invece di tagliare: la tinta è la stessa, senza le bande che in grande si vedrebbero.
-    /// Si perde una volta per pixel, non una per strato: Pocky disegna a 8 bit e converte alla fine. Misurato sulla caduta del
-    /// prologo, dove una ventina di nuvole una sull'altra tirerebbero al verde. Il 3DS vero forse taglia a ogni strato: non verificato.
+    /// The game's screen has 5, 6 and 5 bits per color (register 0x117, format 3) and cuts the rest: 3.5, 1.5 and 3.5 levels out of 255. Measured: with fog at its
+    /// maximum, (60, 50, 70) becomes (57, 48, 66). Here the average loss is removed instead of cutting: the tint is the same, without the bands that would show
+    /// when enlarged. It is lost once per pixel, not once per layer: the recompiled original draws at 8 bits and converts at the end. Measured on the fall
+    /// of the prologue, where about twenty clouds over each other would turn green. The real 3DS may cut at every layer: not checked.
     /// </summary>
     public const string Lost = "vec3(3.5, 1.5, 3.5) / 255.0";
 
     /// <summary>
-    /// Che cosa scrivere in ALBEDO perché sullo schermo arrivi proprio questo colore. Misurato in Godot 4.7.2: Mobile e
-    /// Forward+ vogliono il valore lineare; Compatibility lo prende come sRGB, ma lo fa passare per il lineare e indietro con
-    /// due formule approssimate che schiacciano i neri (0,05 diventa 0,031). Qui si inverte quel giro, e i conti tornano al
-    /// singolo livello.
+    /// What to write in ALBEDO so that exactly this color reaches the screen. Measured in Godot 4.7.2: Mobile and Forward+ want the linear value; Compatibility
+    /// takes it as sRGB, but runs it through linear and back with two approximate formulas that crush blacks (0.05 becomes 0.031). Here that round trip is
+    /// inverted, and the result is right to the single level.
     /// </summary>
     private const string Shown = """
         vec3 shown(vec3 c) {
@@ -57,9 +54,9 @@ public static class StageShader
         """;
 
     /// <summary>
-    /// Quanta nebbia c'è a una distanza. In battaglia sta tutta nell'ultimo gradino (<see cref="FogStarts"/>). A piedi
-    /// fog_range dice inizio, fine, piano vicino e lontano: il 3DS ha 128 gradini uguali di profondità, che lontano sono
-    /// lunghissimi, e fra l'uno e l'altro va dritto. Una nebbia calcolata giusta sarebbe diversa da quella del gioco.
+    /// How much fog there is at a distance. In battle it is all in the last step (<see cref="FogStarts"/>). On foot fog_range gives start, end, near and far plane:
+    /// the 3DS has 128 equal depth steps, which are very long far away, and goes straight from one to the next. A correctly computed fog would be different from
+    /// the game's.
     /// </summary>
     private static readonly string Fog = $$"""
         float fog_at(float step) {
@@ -76,8 +73,9 @@ public static class StageShader
         """;
 
     /// <summary>
-    /// Quanto un punto è all'ombra: quattro caselle sfumate, come il 3DS. Conta solo la sagoma vista dalla luce, non chi sta più vicino: chi la fa è scuro anche lui, tutto, e
-    /// l'ombra cade pure su ciò che gli sta fra lui e la luce, fino al soffitto (misurato in Pocky, mappa 2 zona 7; nel codice il confronto è preparato, 0x00131BBC, e non si è visto).
+    /// How much a point is in shadow: four blended cells, like the 3DS. Only the silhouette seen from the light counts, not who is closer: whoever casts it is dark
+    /// too, all over, and the shadow also falls on what is between them and the light, up to the ceiling (measured in the original, map 2 zone 7; in the code the
+    /// comparison is set up, 0x00131BBC, and was not seen).
     /// </summary>
     private const string Shadow = """
         uniform float shade;
@@ -100,31 +98,27 @@ public static class StageShader
         """;
 
     /// <summary>
-    /// Che cosa fa un materiale con l'ombra: il gioco legge il numero "shadow" scritto accanto a lui nel file (0x0014E9F4, 0x002FB5C8). 0 la riceve, per metà;
-    /// 1 la fa; 2 la fa e la riceve, per quattro decimi (0x00464AF0, +0x60 e +0x64). Senza numero, niente. SPICA mette un dollaro davanti ai nomi.
+    /// What a material does with shadow: the game reads the number "shadow" written next to it in the file (0x0014E9F4, 0x002FB5C8). 0 receives it, by half; 1
+    /// casts it; 2 casts and receives it, by four tenths (0x00464AF0, +0x60 and +0x64). Without a number, nothing. SPICA puts a dollar sign in front of the names.
     /// </summary>
     public static int? Shadowed(H3DMaterial material) =>
         material.MaterialParams.MetaData?.FirstOrDefault(v => v.Name == "$shadow")?.Values is { Count: > 0 } found && found[0] is int kind ? Math.Clamp(kind, 0, 2) : null;
 
-    /// <param name="levels">
-    /// Quante versioni ha ognuna delle tre texture, contando quella intera; 0 se non c'è, e allora vale bianco. Quasi tutte ne
-    /// hanno una sola: il gioco non le sfuma da lontano, e gli stadi che le moltiplicano per se stesse danno un'altra tinta.
-    /// </param>
-    /// <param name="figure">
-    /// Per chi cammina: tre luci per pixel (lamp_at, lamp_diffuse, lamp_gloss, lamp_sheen) invece di quella del fondale. Con w zero
-    /// lamp_at è una direzione, se no un punto. La seconda e la terza passano per lamp_spot (<see cref="StageLight.Spot"/>). Il riflesso conta quanto la normale guarda a metà fra luce e occhio.
-    /// </param>
-    /// <param name="gloss">La curva del riflesso, 256 valori da 0 a 1; senza, il riflesso è pieno ovunque.</param>
-    /// <param name="around">L'ambiente, se è fisso e solo suo: vedi <see cref="StageLight.Around"/>.</param>
+    /// <param name="levels"> How many versions each of the three textures has, counting the full one; 0 if there is none, and then it counts as white. Almost all
+    /// have a single one: the game does not blend them from afar, and the stages that multiply them by themselves give another tint. </param> <param name="figure">
+    /// For walking figures: three per-pixel lights (lamp_at, lamp_diffuse, lamp_gloss, lamp_sheen) instead of the background's. With w zero lamp_at is a direction,
+    /// otherwise a point. The second and the third go through lamp_spot (<see cref="StageLight.Spot"/>). The reflection counts as much as the normal looks half-way
+    /// between light and eye. </param> <param name="gloss">The reflection's curve, 256 values from 0 to 1; without it, the reflection is full everywhere.</param>
+    /// <param name="around">The ambient, if it is fixed and its own: see <see cref="StageLight.Around"/>.</param>
     public static string Write(H3DMaterial material, IReadOnlyList<int> levels, bool figure = false, IReadOnlyList<float>? gloss = null, System.Numerics.Vector3? around = null)
     {
         var p = material.MaterialParams;
         bool blend = Blends(p), times = Multiplies(p), add = blend && !times && p.BlendFunction.ColorDstFunc == PICABlendFunc.One;
-        // Togliere lo fa un materiale solo, il rosso del rito che va storto; moltiplicare anche, l'atrio dei cacciatori in m002_09.
+        // Only one material subtracts, the red of the rite that goes wrong; only one multiplies, the hunters' hall in m002_09.
         bool takes = add && p.BlendFunction.ColorEquation == PICABlendEquation.FuncReverseSubtract;
         bool lit = p.Flags.HasFlag(H3DMaterialFlags.IsFragmentLightingEnabled), shaded = p.Flags.HasFlag(H3DMaterialFlags.IsVertexLightingEnabled);
-        // Chi si mescola non scrive la profondità, o un alone coprirebbe la fiamma che ha dietro. Nei fondali vale per tutti i
-        // 796 materiali (bit IsMaskEnabled del file); SPICA perde quel bit e in DepthWrite mette sempre sì.
+        // What blends does not write depth, or a halo would cover the flame behind it. In backgrounds this holds for all 796 materials (bit IsMaskEnabled of the
+        // file); SPICA loses that bit and always says yes in DepthWrite.
         var modes = new List<string> { "unshaded", times ? "blend_mul" : takes ? "blend_sub" : add ? "blend_add" : "blend_mix", blend ? "depth_draw_never" : "depth_draw_always" };
         modes.Add(p.FaceCulling == PICAFaceCulling.Never ? "cull_disabled" : "cull_back");
 
@@ -145,7 +139,7 @@ public static class StageShader
         Line("uniform vec3 fog_color;\nuniform float fog_strength;\nuniform vec4 fog_range;");
         Line("varying vec4 primary;\nvarying vec3 facing;\nvarying float far;");
         figure &= lit;
-        // A piedi il gioco mette la mappa delle ombre al posto della texture 0 e aggiunge due stadi che scuriscono (0x002A34A4): anche a chi è trasparente.
+        // On foot the game puts the shadow map in place of texture 0 and adds two stages that darken (0x002A34A4): on transparent things too.
         bool shadow = Shadowed(material) is 0 or 2;
         if (shadow) code.Append(Shadow);
         if ((shadow || lit) && !figure) Line("varying vec3 place;");
@@ -176,7 +170,7 @@ public static class StageShader
         if (figure || shadow || lit) Line("  place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;");
         Line("}");
 
-        // Quale delle versioni ridotte: come la sceglie il 3DS, che si ferma all'ultima che c'è nel file.
+        // Which of the reduced versions: chosen as the 3DS does, which stops at the last one in the file.
         if (levels.Any(l => l > 1))
             Line("float level(vec2 at, vec2 size, float bias, float last) {\n  vec2 x = dFdx(at) * size, y = dFdy(at) * size;\n" +
                 "  return clamp(0.5 * log2(max(max(dot(x, x), dot(y, y)), 1e-8)) + bias, 0.0, last);\n}");
@@ -187,7 +181,7 @@ public static class StageShader
             if (levels[s] == 0) { Line($"  vec4 t{s} = vec4(1.0);"); continue; }
             string uv = $"{(SetOf(p, s) == 1 ? "UV2" : "UV")}, 1.0";
             string bias = Number(material.TextureMappers[s].LODBias);
-            // Il 3DS conta dal basso, le texture del GLB dall'alto.
+            // The 3DS counts from below, the GLB's textures from above.
             Line($"  vec2 w{s} = vec2(dot(u{s}, vec3({uv})), dot(v{s}, vec3({uv})));");
             var map = material.TextureMappers[s];
             string place = Repeats(material, s) ? $"w{s}.x, 1.0 - w{s}.y" : $"{Wrap(map.WrapU, $"w{s}.x")}, 1.0 - {Wrap(map.WrapV, $"w{s}.y")}";
@@ -215,7 +209,7 @@ public static class StageShader
             {
                 PICATextureCombinerSource.PrimaryColor => "primary_color",
                 PICATextureCombinerSource.FragmentPrimaryColor => "light",
-                PICATextureCombinerSource.FragmentSecondaryColor => figure ? "second" : $"vec4({Three(p.Specular0Color)}, 1.0)", // sui fondali la luce del gioco non ha tabelle: il riflesso è una costante
+                PICATextureCombinerSource.FragmentSecondaryColor => figure ? "second" : $"vec4({Three(p.Specular0Color)}, 1.0)", // on backgrounds the game's light has no tables: the reflection is a constant
                 PICATextureCombinerSource.Texture0 => "t0",
                 PICATextureCombinerSource.Texture1 => "t1",
                 PICATextureCombinerSource.Texture2 => "t2",
@@ -229,7 +223,7 @@ public static class StageShader
             Line("  now = clamp(vec4(" +
                 $"{Combine(stage.Combiner.Color, c, "vec3")} * {1 << (int)stage.Scale.Color}.0, " +
                 $"{Combine(stage.Combiner.Alpha, a, "float")} * {1 << (int)stage.Scale.Alpha}.0), 0.0, 1.0);");
-            // Il registro di appoggio prende l'uscita di questo stadio e la offre dal successivo.
+            // The buffer register takes this stage's output and offers it from the next one.
             Line("  buffer = next;");
             if (stage.UpdateColorBuffer) Line("  next.rgb = now.rgb;");
             if (stage.UpdateAlphaBuffer) Line("  next.a = now.a;");
@@ -237,10 +231,10 @@ public static class StageShader
         if (p.AlphaTest.Enabled && p.AlphaTest.Function is PICATestFunc.Greater or PICATestFunc.Gequal)
             Line($"  if (now.a {(p.AlphaTest.Function == PICATestFunc.Greater ? "<=" : "<")} {Number(p.AlphaTest.Reference / 255f)}) discard;");
         if (shadow) Line("  if (shade > 0.0) now.rgb *= 1.0 - shade * shaded(place);");
-        // Ogni ambiente ha una nebbia sola, la 0: chi ne chiede un'altra resta senza.
+        // Every environment has a single fog, number 0: those that ask for another stay without.
         if (p.Flags.HasFlag(H3DMaterialFlags.IsFogEnabled) && p.FogIndex == 0)
             Line($"  now.rgb = mix(now.rgb, fog_color, fog_strength * fog(max(far, 0.1)));");
-        // Lo sfondo ha già perso la sua parte (vedi Lost): chi si stende sopra la perde in proporzione a quanto copre, chi si somma no.
+        // The background has already lost its part (see Lost): what is laid over loses it in proportion to how much it covers, what is added does not.
         Line(add ? "  now = vec4(now.rgb * now.a, 1.0);"
             : times ? "  now.a = 1.0;"
             : blend ? "  now.rgb = max(now.rgb - lost, 0.0);"
@@ -254,13 +248,13 @@ public static class StageShader
     public static bool Blends(H3DMaterialParams p) =>
         p.ColorOperation.BlendMode == PICABlendMode.Blend && (p.BlendFunction.ColorDstFunc != PICABlendFunc.Zero || Multiplies(p));
 
-    /// <summary>Quello che c'è già, per il suo colore.</summary>
+    /// <summary>What is already there, times its color.</summary>
     private static bool Multiplies(H3DMaterialParams p) => p.ColorOperation.BlendMode == PICABlendMode.Blend
         && (p.BlendFunction.ColorSrcFunc, p.BlendFunction.ColorDstFunc) == (PICABlendFunc.DestinationColor, PICABlendFunc.Zero);
 
     /// <summary>
-    /// La costante di uno stadio. Il comando della GPU salvato nel file porta sempre nero: il colore vero è uno dei sei
-    /// del materiale, e il gioco ce lo scrive sopra quando disegna.
+    /// A stage's constant. The GPU command saved in the file always carries black: the real color is one of the material's six, and the game writes it over when
+    /// drawing.
     /// </summary>
     public static Vector4 ConstantOf(H3DMaterialParams p, int stage) => (p.GetConstantIndex(stage) switch
     {
@@ -269,7 +263,7 @@ public static class StageShader
         8 => p.DiffuseColor, 9 => p.Specular0Color, 10 => p.Specular1Color, _ => p.TexEnvStages[stage].Color,
     }).ToVector4();
 
-    /// <summary>Quale coordinata usa ognuna delle tre texture.</summary>
+    /// <summary>Which coordinate each of the three textures uses.</summary>
     public static int CoordinateOf(H3DMaterialParams p, int slot) =>
         slot == 2 && p.TexCoordConfig is H3DTexCoordConfig.Config0110 or H3DTexCoordConfig.Config0111 or H3DTexCoordConfig.Config0112
             ? Math.Min(slot, 1) : slot;

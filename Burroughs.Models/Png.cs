@@ -5,7 +5,7 @@ using System.IO.Compression;
 
 namespace Burroughs.Models;
 
-/// <summary>PNG a 32 bit, senza System.Drawing (che c'è solo su Windows).</summary>
+/// <summary>32-bit PNG, without System.Drawing (which exists only on Windows).</summary>
 public static class Png
 {
     private static readonly uint[] Crc = MakeCrc();

@@ -6,8 +6,8 @@ using System.Text;
 namespace Burroughs.Probe;
 
 /// <summary>
-///   burroughs-sonda &lt;cartella di smt4-extract&gt; [--uscita cartella] [--modello testo] [--quanti n] [--solo testo]
-/// Prove sul proprio dump: tabelle, script, modelli, e uno sguardo ai formati ancora ignoti.
+/// Burroughs.Probe &lt;smt4-extract folder&gt; [--uscita folder] [--modello text] [--quanti n] [--solo text] Runs on the user's own dump: tables, scripts, models,
+/// and a look at the formats still unknown.
 /// </summary>
 public static class Program
 {
@@ -57,7 +57,7 @@ public static class Program
             .OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
         report.Line($"Files in the RomFS: {files.Length}");
 
-        // Una prova che va storta non deve togliere le altre.
+        // A test that goes wrong must not take away the others.
         Run("1. TABELLE", () => TableProbe.Run(report, files, root, to));
         Run("2. SCRIPT", () => ScriptProbe.Run(report, files, to));
         Run("3. MODELLI", () => ModelProbe.Run(report, files, to, only, many));

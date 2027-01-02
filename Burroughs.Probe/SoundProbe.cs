@@ -8,9 +8,8 @@ using Burroughs.Formats;
 namespace Burroughs.Probe;
 
 /// <summary>
-/// I suoni che la versione C# usa finora, com'erano (li legge CtrWave), col loro elenco: numero, volume, file. Le onde brevi e i
-/// brani tutti, e tutte le voci. E i filmati, in un formato
-/// che Godot sa leggere: nel gioco i due occhi sono fotogrammi alterni, qui resta il sinistro.
+/// The sounds that Burroughs uses, as they were (CtrWave reads them), with their list: number, volume, file. All the short waves and the music, and all the voices.
+/// And the movies, in a format that Godot can read: in the game the two eyes are alternate frames, here the left one is kept.
 /// </summary>
 internal static class SoundProbe
 {
@@ -33,7 +32,7 @@ internal static class SoundProbe
                 list.WriteLine($"{s.Number:X3}\t{s.Volume}\t{own}\t{s.Name}\t{s.Sent}");
             }
 
-        // Le voci tutte: 337 MB. Prima erano solo quelle dei primi dodici eventi, e il resto della storia restava muto senza che nessuno se ne accorgesse.
+        // All the voices: 337 MB. Before, only those of the first twelve events were there, and the rest of the story stayed mute without anyone noticing.
         int spoken = 0;
         foreach (var (full, name) in files)
         {
