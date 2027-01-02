@@ -66,7 +66,8 @@ public sealed class Mapper
     public bool Away => _turned != null && _turned != Own;
     private NaviMark? Piece(NaviFloor? floor) => floor == null ? null : _table.Marks.FirstOrDefault(m => m.Map == floor.Map && m.Floor == floor.Id && m.Kind == NaviKind.Piece);
 
-    private static int MarkOf(int floor, int number) => -1 - (floor * Numbers + number);
+    /// <summary>How a mark is kept among what has been discovered; below, a tile of the overworld and a barrier knocked on.</summary>
+    public static int MarkOf(int floor, int number) => -1 - (floor * Numbers + number);
     public bool Seen(int floor, int number) => _known.Contains(MarkOf(floor, number));
 
     /// <summary>
@@ -106,12 +107,13 @@ public sealed class Mapper
     }
 
     private const int Worlds = 1000000;
-    private static int TileOf(int map, int tile) => Worlds + map * 100 + tile;
+    public static int TileOf(int map, int tile) => Worlds + map * 100 + tile;
 
     private const int Barriers = 2000000;
     /// <summary>A passage was knocked on: from now on it has its mark (0x002FB090).</summary>
-    public bool Knock(Doorway barrier) => _known.Add(Barriers + barrier.Row);
-    public bool Knocked(Doorway barrier) => _known.Contains(Barriers + barrier.Row);
+    public bool Knock(Doorway barrier) => _known.Add(KnockOf(barrier.Row));
+    public bool Knocked(Doorway barrier) => _known.Contains(KnockOf(barrier.Row));
+    public static int KnockOf(int row) => Barriers + row;
 
     /// <summary>
     /// A mark that is not in the table, but on a point of the area: the relic spots already searched, the passages, the sentries around (0x0039DB4C, 0x0039DF14,
