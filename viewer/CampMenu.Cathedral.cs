@@ -599,7 +599,7 @@ public partial class CampMenu
         Part(title, Vector2.Zero);
         DrawLimit();
         foreach (int head in new[] { 240, 241, 242 }) Part(head, Vector2.Zero);
-        Rail(children.Length, ResultsShown, _top, 31);
+        SideRail(children.Length, ResultsShown, _top, 31);
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < ResultsShown && _top + i < children.Length; i++)
             {
@@ -627,7 +627,7 @@ public partial class CampMenu
         Part(270, Vector2.Zero);
         foreach (int head in new[] { 271, 272, 273 }) Part(head, Vector2.Zero);
         if (_row < _pairs.Length) DrawChild(_pairs[_row].Child, _face == 0);
-        Rail(_pairs.Length, PairsShown, _top, 31);
+        SideRail(_pairs.Length, PairsShown, _top, 31);
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < PairsShown && _top + i < _pairs.Length; i++)
             {
@@ -677,7 +677,7 @@ public partial class CampMenu
             }
         }
         Part(Arrow, Vector2.Zero);
-        Rail(_pool.Length, HeirsShown, _top, 38);
+        SideRail(_pool.Length, HeirsShown, _top, 38);
         for (int i = _pool.Length; i < HeirsShown; i++) foreach (int k in new[] { 367, 368, White }) Part(k, Spot(389 + i, Vector2.Zero));
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < HeirsShown && _top + i < _pool.Length; i++)

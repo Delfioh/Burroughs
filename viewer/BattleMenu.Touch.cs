@@ -14,14 +14,16 @@ namespace Burroughs.Viewer;
 /// </summary>
 public partial class BattleMenu
 {
-    private enum Spot { None, Command, Row, Up, Down, Close, Seat, Foe }
-    private const int CloseSquare = 289, UpArrow = 123, DownArrow = 124;
+    private enum Spot { None, Command, Row, Up, Down, Bar, Close, Seat, Foe }
+    private const int CloseSquare = 289, UpArrow = 123, DownArrow = 124, BarHandle = 128;
 
     /// <summary>Which enemy is under a point of the window.</summary>
     public Func<Vector2, Fighter> Struck = _ => null;
 
     private readonly Tapping _tapping = new();
     private (Spot What, int Which) _under;
+    /// <summary>How far down the scroll bar the finger is, from 0 to 1.</summary>
+    private float _depth;
 
     /// <summary>True if the finger (or the mouse) concerns the menu.</summary>
     private bool Touches(InputEvent e)
@@ -37,8 +39,8 @@ public partial class BattleMenu
                 Point();
                 return true;
             case Fingers.Touching.Moves:
-                if (!_tapping.Slide(x, y, Clock) || !Ready) return _tapping.Down;
-                if (Under(at) is var now && now != _under) { _under = now; Point(); }
+                if (!_tapping.Slide(x, y, Clock) && _under.What != Spot.Bar || !Ready) return _tapping.Down;
+                if (Under(at) is var now && (now != _under || now.Item1 == Spot.Bar)) { _under = now; Point(); }
                 return true;
             default:
                 if (!_tapping.Down) return false;
@@ -51,10 +53,15 @@ public partial class BattleMenu
     /// <summary>Holding the finger on an arrow the list keeps scrolling.</summary>
     private void Scrolls()
     {
-        if (!_tapping.Down || _under.What is not (Spot.Up or Spot.Down) || Now != Page.Skills || !Ready) return;
-        int before = _skill;
-        for (int many = _tapping.Beats(Clock); many > 0; many--) (_skill, _top) = Rolling.Step(_skill, _top, _under.What == Spot.Up ? -1 : 1, Choices.Count, RowsShown);
-        if (_skill != before) Heard?.Invoke(Shifts);
+        for (int many = _tapping.Beats(Clock); many > 0; many--) if (_under.What is Spot.Up or Spot.Down) Pull(_skill + (_under.What == Spot.Up ? -1 : 1));
+    }
+
+    /// <summary>The bar and the arrows move the list under the cursor (0x002892C0).</summary>
+    private void Pull(int to)
+    {
+        if (Now != Page.Skills || !Ready || to < 0 || to >= Choices.Count || to == _skill) return;
+        (_skill, _top) = Rolling.Jump(_skill, _top, to, Choices.Count, RowsShown);
+        Heard?.Invoke(Shifts);
     }
 
     private (Spot, int) Under(Vector2 at)
@@ -85,6 +92,8 @@ public partial class BattleMenu
             {
                 if (Laid(UpArrow, rail).Grow(5).HasPoint(on)) return (Spot.Up, 0);
                 if (Laid(DownArrow, rail).Grow(5).HasPoint(on)) return (Spot.Down, 0);
+                var bed = Laid(BarHandle, rail).GrowIndividual(5, 0, 5, 0);
+                if (bed.HasPoint(on)) { _depth = (on.Y - bed.Position.Y) / bed.Size.Y; return (Spot.Bar, 0); }
             }
             for (int i = 0; i < RowsShown && _top + i < count; i++) if (_low.Place(first + i).HasPoint(on)) return (Spot.Row, _top + i);
             return default;
@@ -100,7 +109,7 @@ public partial class BattleMenu
             case Spot.Command: _command = _under.Which; break;
             case Spot.Row: _skill = _under.Which; break;
             case Spot.Seat or Spot.Foe when !Wide: _target = _under.Which; break;
-            case Spot.Up or Spot.Down: Scrolls(); break;
+            case Spot.Bar: Pull((int)(_depth * Choices.Count)); break;
         }
     }
 
@@ -111,6 +120,7 @@ public partial class BattleMenu
             case Spot.Command when Now == Page.Skills: Leave(0); break; // its own: the list closes, as with B
             case Spot.Command when Now == Page.Commands: Choose(CommandsOf(Actor)[_command]); break;
             case Spot.Row when Now == Page.Skills: Aim(); break;
+            case Spot.Up or Spot.Down: Pull(_skill + (_under.What == Spot.Up ? -1 : 1)); break;
             case Spot.Seat or Spot.Foe when Now == Page.Target: Confirm(); break;
             case Spot.Close when Now == Page.Target: Now = Page.Skills; Arrange(); break;
         }

@@ -227,6 +227,7 @@ public partial class CampMenu : Node2D
     {
         if (!Visible) return false;
         if (_bears || Shines || _leaving != null) return true; // whoever is talking has already taken the input
+        if (Leaps) return true;
         if (Touches(e)) return true;
         int across = Fingers.Way(e, "ui_right") ? 1 : Fingers.Way(e, "ui_left") ? -1 : 0, down = Fingers.Way(e, "ui_down") ? 1 : Fingers.Way(e, "ui_up") ? -1 : 0;
         if (e.IsActionPressed("ui_accept")) Accept();
@@ -242,7 +243,7 @@ public partial class CampMenu : Node2D
     /// <summary>A question is in front, or the band of a dropped quest, or the card is flipping: input does not belong to the list.</summary>
     private bool Occupied => _leaving != null || _lectures || Shines || !Settled || _melting >= 0 || _inquiry.Busy && !_tells || _drop != null || _side != 0;
     /// <summary>Whether a press counts right now: the automatic player waits.</summary>
-    public bool Listens => _leaving == null && !_lectures && !Shines && _melting < 0 && (_inquiry.Busy && !_tells ? _inquiry.Listens : _side == 0 && Settled && (_drop?.Listens ?? _sorting?.Ready ?? true));
+    public bool Listens => !Leaps && _leaving == null && !_lectures && !Shines && _melting < 0 && (_inquiry.Busy && !_tells ? _inquiry.Listens : _side == 0 && Settled && (_drop?.Listens ?? _sorting?.Ready ?? true));
 
     /// <summary>Start: where Flynn is shown standing it changes his pose, on the other cards it swaps the portrait with the battle sprite (0x001900D8).</summary>
     public void Strike()
@@ -330,7 +331,7 @@ public partial class CampMenu : Node2D
                 var (seat, turned) = Grid.Step(_seat, Sheet, across, down, Reachable);
                 if (seat == _seat) return;
                 _seat = seat;
-                if (turned) { _heard(BattleMenu.Tabs); return; }
+                if (turned) { Slip(across); return; }
                 break;
             default: return;
         }
@@ -613,10 +614,11 @@ public partial class CampMenu : Node2D
         _time += delta;
         Melting();
         if (_rite is { Over: true }) Unveil();
-        for (int i = before; i < Now; i++) { StepLecture(); StepInquiry(); _sorting?.Step(); if (_drop != null) StepDrop(); StepMuster(); StepSheet(); StepShine(); StepLeaving(); }
+        for (int i = before; i < Now; i++) { StepRail(); StepLecture(); StepInquiry(); _sorting?.Step(); if (_drop != null) StepDrop(); StepMuster(); StepSheet(); StepShine(); StepLeaving(); }
         StepDeeds();
         QueueRedraw();
         _leaf.QueueRedraw();
+        _aside.QueueRedraw();
         foreach (var cells in _cells) cells.QueueRedraw();
         _band.QueueRedraw();
         _shine?.QueueRedraw();
@@ -682,6 +684,7 @@ public partial class CampMenu : Node2D
         else if (_page == Page.Grades) { }
         else if (_page is Page.Skills or Page.Things) DrawList();
         else DrawSquad();
+        if (Behind) Tappable(Touchable.Panel, 0, new Rect2(0, 0, 320, 145)); // under the strip, which is marked later
         if (_page == Page.Pieces) DrawWorn();
         if (Strip is var (commands, chosen)) DrawStrip(commands, chosen);
         DrawStockSort();
@@ -925,27 +928,17 @@ public partial class CampMenu : Node2D
         for (int i = 0; i < RowsShown; i++) { _menu.Draw(this, Rules + i, Vector2.Zero); _menu.Draw(this, RuleShades + i, Vector2.Zero); }
     }
 
-    /// <summary>With buttons, the bar and arrows stay white, and both arrows are there even at an end (seen in the original); the green ones, 335, 336 and 339, are for touch users.</summary>
+    /// <summary>With buttons, the bar and arrows stay white, and both arrows are there even at an end (seen in the original).</summary>
     private void ListSlider(int many, int shown = RowsShown)
     {
-        if (many > shown) Track(337, 333, many, shown);
+        if (many > shown) Railing(_menu, 333, many, shown, _top);
     }
 
     /// <summary>App, Analyze and the compendium have the orange band with the column names; the scroll bar starts lower, and is there even if all the rows fit (seen in the original).</summary>
     private void Headed(int many)
     {
         for (int k = 309; k <= 312; k++) _menu.Draw(this, k, Vector2.Zero);
-        Track(671, 667, many, RowsShown);
-    }
-
-    private void Track(int bed, int arrows, int many, int shown)
-    {
-        _menu.Draw(this, bed, Vector2.Zero);
-        var track = _menu.Place(bed + 1);
-        float part = track.Size.Y * Math.Min(shown, many) / Math.Max(many, 1);
-        _menu.Draw(this, bed + 1, new Rect2(track.Position + new Vector2(0, (track.Size.Y - part) * _top / Math.Max(many - shown, 1)), track.Size.X, part));
-        _menu.Draw(this, arrows, Vector2.Zero);
-        _menu.Draw(this, arrows + 1, Vector2.Zero);
+        Railing(_menu, 667, many, RowsShown, _top);
     }
 
     private void DrawList()
@@ -1003,7 +996,7 @@ public partial class CampMenu : Node2D
             var full = _icons.Laid(Ails[states[state]]);
             var spot = new Rect2(at + room.Position + full.Position + new Vector2(left, 0), full.Size);
             var seen = left == 0 ? spot : spot.Intersection(new Rect2(at + room.Position, room.Size));
-            if (seen.Size.X > 0) _icons.Draw(this, Ails[states[state]], seen, tint, new Rect2(seen.Position - spot.Position, seen.Size));
+            if (seen.Size.X > 0) _icons.Draw(Pad, Ails[states[state]], seen, tint, new Rect2(seen.Position - spot.Position, seen.Size));
         }
         One(now, -gone);
         if (Now % SignTurn > SignStill - 1 && states.Length > 1) One((now + 1) % states.Length, SignStep - gone);
@@ -1013,23 +1006,23 @@ public partial class CampMenu : Node2D
     {
         // 32x16 each, sixteen per row, by picture number; from 512 on in the second sheet. Flynn has his own.
         if (!hero) DrawPicture(Party.PictureOf(demon), at, standing ? tint : new Color(0.5f, 0.5f, 0.5f, tint?.A ?? 1));
-        else _faces.Draw(this, 1, new Rect2(at, 32, 16), standing ? tint : new Color(0.5f, 0.5f, 0.5f, tint?.A ?? 1), new Rect2(0, 0, 32, 16));
+        else _faces.Draw(Pad, 1, new Rect2(at, 32, 16), standing ? tint : new Color(0.5f, 0.5f, 0.5f, tint?.A ?? 1), new Rect2(0, 0, 32, 16));
     }
 
-    private void DrawPicture(int picture, Vector2 at, Color? tint = null) => _faces.Draw(this, picture < 512 ? 0 : 3, new Rect2(at, 32, 16), tint, new Rect2(picture % 16 * 32, picture % 512 / 16 * 16, 32, 16));
+    private void DrawPicture(int picture, Vector2 at, Color? tint = null) => _faces.Draw(Pad, picture < 512 ? 0 : 3, new Rect2(at, 32, 16), tint, new Rect2(picture % 16 * 32, picture % 512 / 16 * 16, 32, 16));
 
-    private void DrawStockSort() { if ((Stacked || Rack != null) && _sorting != null) _sort.Draw(this, _sorting, _keys.Place(0).Position.Y); }
+    private void DrawStockSort() { if ((Stacked || Rack != null) && _sorting != null) _sort.Draw(Pad, _sorting, _keys.Place(0).Position.Y); }
 
     private static readonly Color SeatGrey = new Color(0x787878FF) * 0.7058824f, SeatGreen = new(0x72E027FF);
     /// <summary>The background of a seat is added to what is under it: gray, or green if it is under the cursor or chosen, even if it is empty (0x0025205C, clips 0 and 1).</summary>
     private void DrawSeat(Vector2 at, bool lit, float force)
     {
         DrawGround(new Rect2(at, 77, 39));
-        DrawRect(new Rect2(at, 77, 39), Upscale.Summed(lit ? SeatGreen : SeatGrey, force));
+        Pad.DrawRect(new Rect2(at, 77, 39), Upscale.Summed(lit ? SeatGreen : SeatGrey, force));
     }
 
     /// <summary>Where the world shows behind (<see cref="_open"/>), under each seat goes its piece of the lower screen's gray background: added to the world the seat would turn white. Ours, not in the original, for the single screen.</summary>
-    private void DrawGround(Rect2 where) { if (_open) _back.Draw(this, 0, where, null, where); }
+    private void DrawGround(Rect2 where) { if (_open) _back.Draw(Pad, 0, where, null, where); }
     private bool _open;
 
     /// <param name="force">Half for whoever cannot be chosen: it applies to each part, one by one (0x00212594).</param>
@@ -1037,19 +1030,19 @@ public partial class CampMenu : Node2D
     {
         var tint = new Color(1, 1, 1, force);
         DrawSeat(at, aimed || chosen, force);
-        _panel.Draw(this, Frame, at, tint);
+        _panel.Draw(Pad, Frame, at, tint);
         var name = _panel.Place(NamePlace);
-        _names.Draw(this, f.Name, at + name.Position + new Vector2(Math.Max(0, (name.Size.X - _names.Width(f.Name)) / 2), 0), (f.Fallen ? Worse : Colors.White) * tint); // red only for whoever is down (0x00252300)
-        _panel.Draw(this, 3, at, tint);
-        for (int v = f.Level, k = 0; k < 2 && v > 0; k++, v /= 10) _numbers.Draw(this, v % 10, at + _panel.Place(Level + k).Position, tint);
+        _names.Draw(Pad, f.Name, at + name.Position + new Vector2(Math.Max(0, (name.Size.X - _names.Width(f.Name)) / 2), 0), (f.Fallen ? Worse : Colors.White) * tint); // red only for whoever is down (0x00252300)
+        _panel.Draw(Pad, 3, at, tint);
+        for (int v = f.Level, k = 0; k < 2 && v > 0; k++, v /= 10) _numbers.Draw(Pad, v % 10, at + _panel.Place(Level + k).Position, tint);
         DrawFace(f, at + _panel.Place(Face).Position, doubled ? 0.32f * force : force); // 0x002521CC
         if (doubled || fuses)
         {
-            _panel.Draw(this, fuses ? Fuses : 12, at, tint); // "Party"
-            if (aimed && _melting < 0) _panel.Draw(this, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
+            _panel.Draw(Pad, fuses ? Fuses : 12, at, tint); // "Party"
+            if (aimed && _melting < 0) _panel.Draw(Pad, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
             return;
         }
-        _panel.Draw(this, 4, at, tint);
+        _panel.Draw(Pad, 4, at, tint);
         // Before confirming, the bars show how it will go: in green how much comes back, in orange how much it costs.
         var (gain, cost) = Forecast(f, aimed);
         Bar(at, f.Low(Math.Min(f.MaxHp, f.Hp + gain)) ? 7 : 5, 8, f.Hp, Math.Min(f.MaxHp, f.Hp + gain), f.MaxHp, tint);
@@ -1057,8 +1050,8 @@ public partial class CampMenu : Node2D
         Number(f.Hp, HpDigits, 4, at, (StatusSheet.InkOf(f) ?? Colors.White) * tint);
         Number(f.Mp, MpDigits, 4, at, tint);
         DrawSign(f, at, SignPlace, tint);
-        if (_healed.TryGetValue(f, out double when) && _time - when < 0.6) DrawRect(new Rect2(at, 77, 39), new Color(0.3f, 0.9f, 1, (float)(0.6 - (_time - when)))); // the color is the original's, the duration by eye
-        if (aimed && _melting < 0) _panel.Draw(this, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
+        if (_healed.TryGetValue(f, out double when) && _time - when < 0.6) Pad.DrawRect(new Rect2(at, 77, 39), new Color(0.3f, 0.9f, 1, (float)(0.6 - (_time - when)))); // the color is the original's, the duration by eye
+        if (aimed && _melting < 0) _panel.Draw(Pad, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
     }
 
     /// <summary>How much HP comes back and how much MP it costs, for whoever is under the cursor.</summary>
@@ -1070,7 +1063,7 @@ public partial class CampMenu : Node2D
     {
         for (int i = 0; i < places; i++, value /= 10)
         {
-            _numbers.Draw(this, Framed + value % 10, at + _panel.Place(firstPlace + i).Position, tint);
+            _numbers.Draw(Pad, Framed + value % 10, at + _panel.Place(firstPlace + i).Position, tint);
             if (value < 10) return;
         }
     }

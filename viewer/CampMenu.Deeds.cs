@@ -43,7 +43,7 @@ public partial class CampMenu
     private void StepDeeds() { if (_page == Page.Deeds && _left >= 0 && Now - _left >= 4) _page = Page.Burroughs; }
 
     // Clips of "playlog": the title with its backgrounds (group 0), the frame of a row (group 1), the name and value places, and the five rows; on the right the rod and arrows
-    private const int NameSpot = 19, ValueSpot = 20, FirstDeed = 21, RodBack = 7, Rod = 8;
+    private const int NameSpot = 19, ValueSpot = 20, FirstDeed = 21, Arrows = 3;
     private static readonly Color DeedName = new(0xE09800FF);
 
     /// <summary>All with the game's clips (0x00194A08); the rod and arrows arrive with the last row, and only if there is something to scroll.</summary>
@@ -61,10 +61,6 @@ public partial class CampMenu
             _small.Draw(this, value, at + spot.Position + new Vector2(spot.Size.X - _small.Width(value), 0), Colors.Black);
         }
         if (_deeds.Length <= DeedsShown || !Settled) return;
-        _deedSheet.Draw(this, RodBack, Vector2.Zero);
-        var rod = _deedSheet.Place(Rod);
-        float part = rod.Size.Y * DeedsShown / _deeds.Length;
-        _deedSheet.Draw(this, Rod, new Rect2(rod.Position + new Vector2(0, (rod.Size.Y - part) * _top / (_deeds.Length - DeedsShown)), rod.Size.X, part));
-        foreach (int k in new[] { 3, 4 }) _deedSheet.Draw(this, k, Vector2.Zero);
+        Railing(_deedSheet, Arrows, _deeds.Length, DeedsShown, _top);
     }
 }

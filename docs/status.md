@@ -20,7 +20,7 @@ They answer different questions, and all three are weighted estimates except whe
 | Field | 12 | 97% | the cases below |
 | Towns, tavern, shops | 6 | 97% | customers of the Tokyo bars seen only here |
 | Sound | 5 | 97% | StreetPass voices; the vibrato and width of a few sounds are set by ear |
-| Camp menu, equipment, Apps, saves | 9 | 95% | dragging scroll bars by touch |
+| Camp menu, equipment, Apps, saves | 9 | 96% | |
 | Skill effects | 8 | 96% | ten effects that the tables name and no file contains |
 | Fusion | 6 | 98% | |
 | Compendium | 3 | 95% | comparison with the running game |
@@ -40,7 +40,7 @@ The automatic player has reached all four endings. One of them was reached from 
 
 **What this does not prove.** People have played only the first hours. The automatic player does not notice something that looks wrong. Most side quests were completed with a level 99 party, which tests their scripts and not their difficulty.
 
-There are 1,505 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
+There are 1,512 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
 
 ## Differences by choice
 
@@ -66,8 +66,7 @@ There are 1,505 automatic tests for the projects that do not depend on Godot. Th
 - In the status window of a group of enemies, which of its faces is shown is measured on a single group.
 
 **Menus**
-- Scroll bars and page arrows do not respond to dragging.
-- In Sort, closing with B after a first choice leaves free slots grey in the original and not here.
+- In Sort, closing with B was once seen to leave free slots grey in the original. Tried again in seven ways (commands, Summon with one chosen from either side, a free slot in the party, small boxes): it never came back, so nothing was redone.
 
 **Imported saves**
 - Unassigned stat points, the number of defeats, the plan of a random Domain and the room of a town do not come over; some fields of the original are not understood. The whole list is in [save-import.md](save-import.md).

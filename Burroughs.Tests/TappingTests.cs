@@ -38,15 +38,25 @@ public class TappingTests
     }
 
     [Fact]
-    public void An_arrow_beats_once_then_every_four_from_the_fifteenth()
+    public void A_held_arrow_scrolls_one_row_at_every_step_from_the_tenth()
     {
         var t = At(0);
-        Assert.Equal(1, t.Beats(0));
-        Assert.Equal(0, t.Beats(14));
-        Assert.Equal(1, t.Beats(15));
-        Assert.Equal(0, t.Beats(18));
-        Assert.Equal(3, t.Beats(27));
+        Assert.Equal(0, t.Beats(0)); // a tap moves it when the finger is lifted
+        Assert.Equal(0, t.Beats(9));
+        Assert.Equal(1, t.Beats(10));
+        Assert.Equal(0, t.Beats(10.4));
+        Assert.Equal(3, t.Beats(13));
         t.Forget();
         Assert.Equal(0, t.Beats(40));
+    }
+
+    [Fact]
+    public void A_finger_dragged_onto_an_arrow_does_not_wait()
+    {
+        var t = At(0);
+        Assert.Equal(0, t.Beats(3));
+        Assert.True(t.Slide(1000, 0, 4));
+        Assert.Equal(1, t.Beats(4));
+        Assert.Equal(2, t.Beats(6));
     }
 }

@@ -197,9 +197,9 @@ Read in the original, tested in Burroughs, and both compared with Pocky.
   - Ours: the sixth row is fully visible. Pocky in single-screen mode cuts it and redraws its background, small, under the buttons.
   - Nobody uses the positions with the macca symbol (120-122, 141-149, 159, 170-178): development leftovers.
 - **Touch** (`Tapping`, `BattleMenu.Touch`; `0x00107CCC`, read and measured in Pocky). Every touchable position has a number (`0x0029E2F4`); putting a finger down moves the cursor there, and **the choice is made only
-  by lifting it right away**: within ten steps and without moving it by nine points. Held or dragged, it only moves from one entry to another (`0x00230AE8`, `0x0029F878`). The list arrows give one push and then, from the
-  fifteenth step, one every four (`0x002AF060`). Commands, rows, arrows, party panels (if the effect is for everybody, any one confirms: `0x0019C7F4`) and the small square can be touched. With the mouse too.
-  - Ours: enemies are touched where they stand, because their grid does not exist on a single screen; with the list open you can touch another command, or the list's own command to close it. The list bar cannot be dragged.
+  by lifting it right away**: within ten steps and without moving it by nine points. Held or dragged, it only moves from one entry to another (`0x00230AE8`, `0x0029F878`). The list arrows move one
+  row when a tap is lifted and, held, one row at every step from the tenth on; the bar follows the finger (`0x0026ADCC`, see [viewer](viewer.md)). Commands, rows, arrows, party panels (if the effect is for everybody, any one confirms: `0x0019C7F4`) and the small square can be touched. With the mouse too.
+  - Ours: enemies are touched where they stand, because their grid does not exist on a single screen; with the list open you can touch another command, or the list's own command to close it.
   - To test: `--tocchi=0.5:0.7:90:4` puts a finger at 50% and 70% of the window, from frame 90, for four frames.
   - For the other menus that can be touched, see [viewer](viewer.md).
 - **The bag in battle is Flynn's.** A demon has the Item command only with a specific skill (`0x00292BB8`), and finds there only items of that kind (`0x00394FAC`): 471 for remedies, 475 for stones and gases. The kind is in the four high bits of byte `+0x6E` of the item.

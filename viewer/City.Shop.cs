@@ -53,6 +53,7 @@ public partial class City
 
     private void StepShop()
     {
+        if (_shop.Scrolls()) _director.Play(Choice);
         _counter.Step();
         _director.Slip(_shop, above: _counter.Room == null); // at the armory whoever is behind the counter speaks only to ask, and the question is in front of the list
         if (_counter.Phase != Counter.Phases.Gone) return;
@@ -65,7 +66,8 @@ public partial class City
 
     private void PointShop(int kind, int which)
     {
-        if (kind == ShopView.Ware) { if (_shop.Point(which)) _director.Play(Choice); }
+        if (kind == ShopView.Strip) { if (_shop.Follow()) _director.Play(Choice); }
+        else if (kind == ShopView.Ware) { if (_shop.Point(which)) _director.Play(Choice); }
         else if (kind == ShopView.Reply && _director.Stage.Choice is { } choice && which != choice.Chosen) Move(which - choice.Chosen);
     }
 
@@ -73,6 +75,8 @@ public partial class City
     private void TapShop(int kind, int which)
     {
         if (kind == ShopView.Arrow) { Move(which == 0 ? -1 : 1); return; } // how many: the up arrow adds one
+        if (kind is ShopView.Up or ShopView.Down) { if (_shop.Pull(_counter.Row + (kind == ShopView.Up ? -1 : 1))) _director.Play(Choice); return; }
+        if (kind == ShopView.Strip) return;
         if (kind != ShopView.Key) { Accept(); return; }
         switch (which)
         {
@@ -138,13 +142,32 @@ public partial class ShopView : Control
         return c.Jump(row);
     }
 
-    public const int Ware = 0, Reply = 1, Key = 2, Arrow = 3;
+    public const int Ware = 0, Reply = 1, Key = 2, Arrow = 3, Up = 4, Down = 5, Strip = 6;
     private readonly Taps _taps = new();
     private Transform2D _to = Transform2D.Identity;
     public bool Touches(InputEvent e, Action<int, int> point, Action<int, int> tap) => _taps.Hear(e, GetViewportRect().Size.Y / 240, point, tap);
 
     /// <summary>The cursor onto the touched item.</summary>
     public bool Point(int row) => Counter is { Phase: Counter.Phases.Browsing } c && row != c.Row && c.Jump(row);
+
+    /// <summary>The list under the cursor, with the bar or its arrows (0x002892C0).</summary>
+    public bool Pull(int to)
+    {
+        if (Counter is not { Phase: Counter.Phases.Browsing } c || to < 0 || to >= c.Rows.Length || to == c.Row) return false;
+        (int row, _top) = Rolling.Jump(c.Row, _top, to, c.Rows.Length, ShownOf(c));
+        return c.Jump(row);
+    }
+
+    /// <summary>To where the finger is on the bar.</summary>
+    public bool Follow() => Counter is { } c && Pull((int)(_taps.Depth * c.Rows.Length));
+
+    /// <summary>A step with the finger held on an arrow of the list.</summary>
+    public bool Scrolls()
+    {
+        bool moved = false;
+        for (int many = _taps.Beats; many > 0; many--) if (_taps.Touched is Up or Down) moved |= Pull(Counter.Row + (_taps.Touched == Up ? -1 : 1));
+        return moved;
+    }
 
     private new void DrawSetTransform(Vector2 at, float turn = 0, Vector2? scale = null)
     {
@@ -272,15 +295,8 @@ public partial class ShopView : Control
             Part(RightKey, Vector2.Zero);
             Part(RightName + Name(after), Vector2.Zero);
         }
-        // Where the list is (0x003A067C): two arrows, the rod, and in green the part that is visible.
-        int bar = gear ? ShortBar : Bar;
-        foreach (int k in new[] { 0, 1, 4, 5 }) Part(bar + k, Vector2.Zero);
-        if (c.Rows.Length > shown)
-        {
-            var rod = _sheet.Laid(bar + 6);
-            _sheet.Draw(this, bar + 6, new Rect2(rod.Position + new Vector2(0, rod.Size.Y * _top / c.Rows.Length), new Vector2(rod.Size.X, rod.Size.Y * shown / c.Rows.Length)));
-        }
         _top = Math.Clamp(_top, Math.Max(0, c.Row - shown + 1), Math.Min(c.Row, Math.Max(0, c.Rows.Length - shown)));
+        Rail.Draw(this, _taps, _to, _sheet, gear ? ShortBar : Bar, c.Rows.Length, shown, _top, Up, c.Phase == Counter.Phases.Browsing && c.Sorting == null); // where the list is (0x003A067C)
         var on = gear ? Party.Hero?.Worn.FirstOrDefault(g => g.Kind == c.Kind) : null;
         if (on != null) Row(c, new Shelf(new Worth(on.Id, on.Name, (int)on.Kind, 0, 0, 0), 0, Story.Now.Have(on.Id), 1, true), _sheet.Place(FirstRow).Position, lit: false, on, header: true);
         for (int pass = 0; pass < 2; pass++)

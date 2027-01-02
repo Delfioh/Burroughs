@@ -8,7 +8,7 @@ namespace Burroughs.Events;
 /// </summary>
 public sealed class Tapping
 {
-    private const int Brief = 10, Again = 15, Every = 4;
+    private const int Brief = 10;
     private const float Strays = 9;
     private float _x, _y;
     private double _from;
@@ -19,7 +19,7 @@ public sealed class Tapping
     public bool Down { get; private set; }
 
     /// <param name="step">Which step of the game we are at, of one thirtieth of a second.</param>
-    public void Press(float x, float y, double step) => (_x, _y, _from, _told, _slides, Down) = (x, y, step, -1, false, true);
+    public void Press(float x, float y, double step) => (_x, _y, _from, _told, _slides, Down) = (x, y, step, 0, false, true);
 
     /// <summary>Where the finger is now, in 3DS points.</summary>
     /// <returns>True if it is now sliding: the entry under it counts, not the one it came down on.</returns>
@@ -38,13 +38,17 @@ public sealed class Tapping
         return taps;
     }
 
-    /// <summary>The list arrows: one beat at once, then from the fifteenth step one every four (0x002AF060).</summary>
-    /// <returns>How many beats since it was last asked.</returns>
+    /// <summary>
+    /// A finger held on a list arrow: nothing until it counts as held, at the tenth step or once it has strayed, then one row at every step (0x0026ADCC, which asks 0x0029D8FC for the 2 written by 0x00107CCC; measured in
+    /// Pocky, in battle and in the menu). To be asked at every step, whatever is under the finger.
+    /// </summary>
+    /// <returns>How many rows since it was last asked.</returns>
     public int Beats(double step)
     {
-        int now = (int)(step - _from + 0.01), many = 0;
-        for (; Down && _told < now; _told++) if (_told + 1 is var k && (k < 1 || k >= Again && (k - Again) % Every == 0)) many++;
-        return many;
+        if (!Down) return 0;
+        int now = (int)(step - _from + 0.01), many = now - (_slides ? _told : Math.Max(_told, Brief - 1));
+        _told = Math.Max(_told, now);
+        return Math.Max(0, many);
     }
 
     public void Forget() => Down = false;

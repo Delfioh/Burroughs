@@ -34,6 +34,9 @@ public class SquadGridTests
     public void Eight_places_are_one_page()
     {
         Assert.Equal("4 7 4 8 0 3", Play(new(8, false), 0, "DLRDDL"));
+        Assert.Equal((16, 1), new SquadGrid(24, false).Turn(4, 0, 1)); // with an arrow beside "Stock"
+        Assert.Equal((0, 1), new SquadGrid(24, false).Turn(0, 0, -1)); // beside Flynn the cursor stays
+        Assert.Equal((17, 1), new SquadGrid(14, false).Turn(15, 0, 1));
         Assert.Equal((1, 2, 2), (new SquadGrid(12, false).Pages, new SquadGrid(13, false).Pages, new SquadGrid(24, false).Pages));
     }
 
