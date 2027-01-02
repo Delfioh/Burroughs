@@ -30,6 +30,13 @@ public partial class DevMenu : CanvasLayer
     private VBoxContainer _list;
     private ScrollContainer _scroll;
     private bool _session, _mine;
+    /// <summary>The menu that is running, and the game as it was before a test battle: a battle won, lost or left does not change it.</summary>
+    private static DevMenu _now;
+    private SavedGame _before;
+    private string _fight;
+    internal static bool Testing => _now is { _session: true };
+    /// <summary>The battle is fought by the party of the game that was open.</summary>
+    internal static bool Brings => Testing && _now._mine && Story.Playing;
     private int _level = 30;
     private bool _calm;
     private Action _back;
@@ -39,6 +46,7 @@ public partial class DevMenu : CanvasLayer
 
     public override void _Ready()
     {
+        _now = this;
         (Layer, ProcessMode) = (125, ProcessModeEnum.Always);
         AddChild(_tab = new Button { Text = "DEV", Modulate = new Color(1, 1, 1, 0.6f), FocusMode = Control.FocusModeEnum.None });
         _tab.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
@@ -149,7 +157,7 @@ public partial class DevMenu : CanvasLayer
 
     private void Leave()
     {
-        (_session, _mine) = (false, false);
+        (_session, _mine, _before) = (false, false, null);
         Ask();
         Story.Leave();
         Close();
@@ -183,6 +191,7 @@ public partial class DevMenu : CanvasLayer
     private void Point(string name)
     {
         var game = Read(name);
+        _before = null;
         Story.Resume(game);
         Go(Story.SceneOf(game));
     }
@@ -195,9 +204,22 @@ public partial class DevMenu : CanvasLayer
 
     private void Fight(string what)
     {
+        Restore();
+        _fight = what;
+        if (Story.Playing) _before = Story.Record(Story.Place);
         if (!_mine || !Story.Playing) Story.Blank();
-        Go("res://Battle.tscn", what, $"--livello={_level}");
+        if (Brings) Go("res://Battle.tscn", what); else Go("res://Battle.tscn", what, $"--livello={_level}");
     }
+
+    private void Restore()
+    {
+        if (_before != null) Story.Resume(_before);
+        _before = null;
+    }
+
+    /// <summary>A test battle is over: the same again, or back here.</summary>
+    internal static void Again() { GD.Print("developer menu: again"); _now.Fight(_now._fight); }
+    internal static void Return() { GD.Print("developer menu: back"); _now.Open(); }
 
     private void Zones()
     {
@@ -229,6 +251,7 @@ public partial class DevMenu : CanvasLayer
 
     private void Arrive(int map, int part, int place)
     {
+        Restore();
         if (!Story.Playing) Story.Begin();
         (Story.Place, Story.Travel) = (null, (map, part, place));
         Go("res://Field.tscn");
@@ -242,6 +265,7 @@ public partial class DevMenu : CanvasLayer
 
     private void Act(string scene)
     {
+        Restore();
         if (!Story.Playing) Story.Begin();
         Go("res://Event.tscn", $"--evento={scene}");
     }
@@ -301,7 +325,15 @@ public partial class DevMenu : CanvasLayer
             case "place": { var p = what.Split('/').Select(int.Parse).ToArray(); Arrive(p[0], p[1], p.Length > 2 ? p[2] : 0); break; }
             case "scene": Act(what); break;
             case "helps": Point(Kept()[int.Parse(what) - 1]); GetTree().CreateTimer(1.5).Timeout += () => { Open(); Helps(); }; break;
-            case "weak": Fight($"--evento={what}"); GetTree().CreateTimer(4).Timeout += () => { Open(); Helps(); ((Button)_list.GetChild(0)).EmitSignal(BaseButton.SignalName.Pressed); GD.Print("foes: ", string.Join(" ", Seek<Battle>(GetTree().Root).Foes())); }; break;
+            case "weak": Fight(what); GetTree().CreateTimer(4).Timeout += () => { Open(); Helps(); ((Button)_list.GetChild(0)).EmitSignal(BaseButton.SignalName.Pressed); GD.Print("foes: ", string.Join(" ", Seek<Battle>(GetTree().Root).Foes())); Close(); }; break;
+            case "mine":
+                Point(Kept()[int.Parse(what) - 1]);
+                GetTree().CreateTimer(2).Timeout += () => { Say("before"); _mine = true; Fight("--gruppo=20"); };
+                GetTree().CreateTimer(5).Timeout += () => { Say("battle"); Party.Squad = Array.Empty<Burroughs.Battle.Fighter>(); Again(); };
+                GetTree().CreateTimer(8).Timeout += () => { Say("again"); Party.Squad = Array.Empty<Burroughs.Battle.Fighter>(); Arrive(10, 2, 1); };
+                GetTree().CreateTimer(11).Timeout += () => Say("map");
+                void Say(string when) => GD.Print($"{when}: {string.Join(", ", Party.Squad.Select(f => $"{f.Name} {f.Level} {f.Hp}"))} flags {Story.Flags.Count} {GetTree().CurrentScene?.Name}");
+                break;
             case "page":
                 Open();
                 new Dictionary<string, Action> { ["saves"] = Points, ["zones"] = Zones, ["stories"] = Stories, ["maps"] = Maps, ["scenes"] = Files, ["helps"] = Helps, ["sides"] = Sides }.GetValueOrDefault(what, Home)();
@@ -312,6 +344,16 @@ public partial class DevMenu : CanvasLayer
 
 public partial class Battle
 {
+    /// <summary>A battle opened from the developer menu: nothing takes it to the scenes of the test bench. At the end A plays it again and B goes back to the menu.</summary>
+    private ulong _told;
+    private void Tested(InputEvent e)
+    {
+        if (!_over || _celebrates || Time.GetTicksMsec() - _told < 700) return; // whoever was pressing A through the results gets to read first
+        if (!e.IsActionPressed("ui_accept") && !e.IsActionPressed("ui_cancel")) return;
+        GetViewport().SetInputAsHandled();
+        if (e.IsActionPressed("ui_accept")) DevMenu.Again(); else DevMenu.Return();
+    }
+
     /// <summary>The party is healed all the time, from the developer menu. A single blow can still kill.</summary>
     internal static bool Firm;
     internal void Weaken() { if (_battle != null && !_over) foreach (var f in _foes.Where(f => f.Hp > 1)) f.Hp = 1; }

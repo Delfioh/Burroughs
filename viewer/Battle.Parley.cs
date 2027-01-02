@@ -76,7 +76,7 @@ public partial class Battle
         if (battle != _battle || !IsInsideTree()) return;
         GD.Print($"tornato: {_strayed.Name}, squadra {string.Join(", ", Party.Squad.Select(f => f.Name))}");
         (_strayed, _over, _ending) = (null, true, Ending.Fled);
-        if (_call != null) Leave(); else _choices.Text = "Back.\nEnter: again with the same party.";
+        if (_call != null) Leave(); else _choices.Text = Ends("Back.\nEnter: again with the same party.");
     }
 
     /// <summary>Who turned up in place of the enemies.</summary>
