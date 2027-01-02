@@ -3,19 +3,19 @@ using System;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Il ritorno delle uscite di riserva del processore sonoro. La libreria del gioco ci può agganciare un ritardo o un riverbero (0x0015E840, 0x0015E930), ma nessuno emette mai i comandi che
-/// lo fanno (0x34 e 0x35 di 0x001545CC), e in Pocky i loro posti (0x004E6F48) sono vuoti ovunque. L'uscita però è accesa, e così ciò che un suono ci manda torna com'era, un blocco dopo:
-/// 160 campioni, cinque millesimi di secondo. Il suono si somma a sé stesso.
+/// The return of the sound processor's auxiliary outputs. The game's library can attach a delay or a reverb to them (0x0015E840, 0x0015E930), but nobody ever
+/// issues the commands that do it (0x34 and 0x35 of 0x001545CC), and in the running game their slots (0x004E6F48) are empty everywhere. The output is on though, so
+/// what a sound sends there comes back as it was, one block later: 160 samples, five thousandths of a second. The sound is added to itself.
 /// </summary>
 public static class SideReturn
 {
-    /// <summary>Un blocco del processore, e quanti campioni ne passano in un secondo.</summary>
+    /// <summary>A block of the processor, and how many samples go by in a second.</summary>
     public const int Block = 160, Rate = 32728;
 
-    /// <summary>Di quanto va alzata l'onda che esce da <see cref="Mix"/>: lì dentro è abbassata, se no non ci starebbe.</summary>
+    /// <summary>How much to raise the wave that comes out of <see cref="Mix"/>: it is lowered there, otherwise it would not fit.</summary>
     public static float Gain(int sent) => 1 + sent / 127f;
 
-    /// <param name="loopStart">Da dove ricomincia; meno di zero se non ricomincia: allora l'onda si allunga, per la coda.</param>
+    /// <param name="loopStart">Where it starts again; below zero if it does not: then the wave gets longer, for the tail.</param>
     public static short[] Mix(short[] wave, int rate, int sent, int loopStart = -1)
     {
         if (sent <= 0 || wave.Length == 0) return wave;
@@ -25,7 +25,7 @@ public static class SideReturn
         for (int i = 0; i < mixed.Length; i++)
         {
             int from = i - late;
-            if (loopStart >= 0) while (from < loopStart && i >= loopStart) from += loop; // al giro dopo ciò che torna è la fine di quello prima
+            if (loopStart >= 0) while (from < loopStart && i >= loopStart) from += loop; // in the next loop, what comes back is the end of the one before
             mixed[i] = (short)Math.Round(((i < wave.Length ? wave[i] : 0) + (from >= 0 ? wave[from] * back : 0)) / all);
         }
         return mixed;

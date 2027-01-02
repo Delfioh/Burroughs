@@ -8,21 +8,22 @@ using System.Text.RegularExpressions;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un effetto che si apre a un certo passo dell'azione.</summary>
-/// <param name="File">Il nome in battle/effect, senza estensione.</param>
+/// <summary>An effect that opens at a given step of the action.</summary> <param name="File">The name in battle/effect, without extension.</param>
 public readonly record struct StagedEffect(string File, int Step, EffectPlace Place = EffectPlace.Actor);
 
-/// <summary>Dove si apre un effetto (0x003DD8AC): addosso a chi agisce o a chi viene colpito, sul suo ritratto, o davanti alla telecamera.</summary>
+/// <summary>Where an effect opens (0x003DD8AC): on the one who acts or on the one who is hit, on their portrait, or in front of the camera.</summary>
 public enum EffectPlace { Actor, ActorFeet, ActorSeat, Target, TargetFeet, TargetSeat, View, Nowhere, ViewToo, ViewAgain, Nowhere2, Camera, FirstSeat, Self }
 
-/// <summary>Che cosa fa la telecamera (0x00344830). I comandi 12, 13 e da 21 a 25 il gioco li sa fare, ma nessuna azione li chiede; 8, 19 e 20 non fanno niente.</summary>
+/// <summary>What the camera does (0x00344830). The game can also do commands 12, 13 and 21 to 25, but no action asks for them; 8, 19 and 20 do nothing.</summary>
 public enum CameraMoveKind { Closer = 9, Back = 10, Tilts = 11, Centers = 14, CentersToo = 15, Gazes = 16, Turns = 17, Sweeps = 18 }
 
-/// <summary>Un movimento della telecamera: da che passo, per quanti, con che andatura (0 costante, 1 frena, 2 accelera, 0x00227414) e di quanto.</summary>
-/// <param name="Far">Solo per <see cref="CameraMoveKind.Turns"/>: quanto è lontano il punto verso cui ci si volta.</param>
+/// <summary>
+/// A camera movement: from which step, for how many, at what pace (0 constant, 1 slows down, 2 speeds up, 0x00227414) and how far.
+/// </summary>
+/// <param name="Far">Only for <see cref="CameraMoveKind.Turns"/>: how far the point that it turns to is.</param>
 public readonly record struct CameraMove(CameraMoveKind Kind, int Step, int Lasts, int Pace, int By, int Far = 0)
 {
-    /// <summary>A che punto è, da 0 a 1.</summary>
+    /// <summary>How far along it is, from 0 to 1.</summary>
     public float PartAt(float step)
     {
         float t = Lasts <= 0 ? step >= Step ? 1 : 0 : Math.Clamp((step - Step) / Lasts, 0, 1);
@@ -30,21 +31,25 @@ public readonly record struct CameraMove(CameraMoveKind Kind, int Step, int Last
     }
 }
 
-/// <summary>I suoni di un effetto: due che partono con lui, ognuno col suo ritardo, e uno che si sente quando il colpo arriva. 0 nessuno.</summary>
+/// <summary>The sounds of an effect: two that start with it, each with its delay, and one heard when the hit lands. 0 none.</summary>
 public readonly record struct EffectSounds(int First, int FirstWaits, int Second, int SecondWaits, int Hit);
 
-/// <summary>Il lampo sul riquadro di chi è colpito: da che passo dell'azione, e quale riga dei suoi colori.</summary>
+/// <summary>The flash on the panel of the one who is hit: from which step of the action, and which row of its colors.</summary>
 public readonly record struct SeatFlash(int Step, int Hue);
 
-/// <summary>Un velo a tutto schermo, sopra fondale e nemici (0x0034549C): quale dei <see cref="ScreenFilter"/>, e da che passo.</summary>
-/// <param name="Always">Si vede comunque; gli altri solo se l'azione abbatte un nemico (0x003D4D0C).</param>
+/// <summary>
+/// A full-screen veil, over background and enemies (0x0034549C): which of the <see cref="ScreenFilter"/>, and from which step.
+/// </summary>
+/// <param name="Always">Always shown; the others only if the action brings an enemy down (0x003D4D0C).</param>
 public readonly record struct StagedFilter(int Number, int Step, bool Always);
 
-/// <summary>Quando cade chi è battuto, che di solito è dopo il colpo (0x00227F04), e come se la dividono quelli che cadono insieme.</summary>
+/// <summary>When the beaten one falls, usually after the hit (0x00227F04), and how those who fall together share it.</summary>
 public readonly record struct StagedFall(int Step, int Mode, int By)
 {
-    /// <summary>Quanti passi aspetta ognuno, dato dove sta di lato (0x0023E688). Vale per la caduta e per i numeri.</summary>
-    /// <param name="across">La x dei bersagli in piedi, nell'ordine in cui sono schierati.</param>
+    /// <summary>
+    /// How many steps each one waits, given its place sideways (0x0023E688). For the fall and for the numbers.
+    /// </summary>
+    /// <param name="across">The x of the targets still standing, in the order of their line-up.</param>
     public int[] Waits(IReadOnlyList<float> across, bool horde, Random dice)
     {
         const float Middle = 10.3f;
@@ -59,7 +64,7 @@ public readonly record struct StagedFall(int Step, int Mode, int By)
         }
         if (Mode == 5)
         {
-            // a distanze uguali, poi mescolati tutti tranne il primo e l'ultimo
+            // at equal distances, then all shuffled except the first and the last
             for (int i = 0; i < n; i++) waits[i] = (int)(i * (float)Spread / n);
             for (int i = 1; i < n - 2; i++) { int k = i + dice.Next(n - i - 1); (waits[i], waits[k]) = (waits[k], waits[i]); }
             return waits;
@@ -74,55 +79,58 @@ public readonly record struct StagedFall(int Step, int Mode, int By)
     }
 }
 
-/// <summary>Che cosa accompagna una caduta (0x003DE10C): la telecamera che trema, quanto, per quanti passi e dopo quanti, e il suono.</summary>
+/// <summary>What goes with a fall (0x003DE10C): the camera shaking, how much, for how many steps and after how many, and the sound.</summary>
 public readonly record struct DeathLook(float Across, float Up, int Lasts, int Waits, int Sound);
 
-/// <summary>Come si vede un'azione: quando arriva il colpo e quali effetti si aprono, in passi da un trentesimo dall'etichetta.</summary>
+/// <summary>How an action looks: when the hit lands and which effects open, in steps of a thirtieth from the label.</summary>
 public sealed record Staging(int Hit, StagedEffect[] Effects, CameraMove[] Camera, SeatFlash? Flash = null)
 {
-    /// <summary>La caduta di una figura sola, e quella di chi sta in una schiera.</summary>
+    /// <summary>The fall of a single figure, and that of one in a horde.</summary>
     public StagedFall Falls { get; init; } = new(Hit, 0, 0);
     public StagedFall Crumbles { get; init; } = new(Hit, 0, 0);
-    /// <summary>Con una schiera in campo vale la sua anche per gli altri (0x00228060).</summary>
+    /// <summary>With a horde in battle, its own applies to the others too (0x00228060).</summary>
     public StagedFall Fall(bool horde) => horde ? Crumbles : Falls;
     public StagedFilter[] Filters { get; init; } = Array.Empty<StagedFilter>();
-    /// <summary>A che passo i nemici lasciati in penombra tornano chiari prima della fine, o null (<c>TONE</c>: 0x003DD160, 0x003DE984).</summary>
+    /// <summary>At which step the enemies left in half-light turn bright again before the end, or null (<c>TONE</c>: 0x003DD160, 0x003DE984).</summary>
     public int? Lights { get; init; }
-    /// <summary>Gli effetti che si aprono solo se l'azione abbatte qualcuno: gli schizzi di spari e botte (caselle 12–15, 0x003D4D0C).</summary>
+    /// <summary>The effects that open only if the action brings someone down: the splashes of shots and blows (slots 12–15, 0x003D4D0C).</summary>
     public StagedEffect[] Spills { get; init; } = Array.Empty<StagedEffect>();
-    /// <summary>Quanti passi fra un colpo e il successivo, quando l'azione ne dà più d'uno (0x00282C0C).</summary>
+    /// <summary>How many steps between one hit and the next, when the action deals more than one (0x00282C0C).</summary>
     public int Every { get; init; } = 3;
-    /// <summary>A che passo parte la parola (Weak!, Block!): di solito col colpo, in un quarto delle azioni prima (0x00228244).</summary>
+    /// <summary>At which step the word starts (Weak!, Block!): usually with the hit, earlier in a quarter of the actions (0x00228244).</summary>
     public int Words { get; init; } = Hit;
 
     /// <summary>
-    /// Quanto dopo il colpo parte il numero di ognuno (0x003CD9B0). Quando i primi e gli ultimi cadono in ritardo (modo 1) aspetta il suo turno più
-    /// <see cref="Every"/>, e conta uguale per tutti i colpi; se no conta il suo posto nella fila dei bersagli, più quanti colpi ha già presi.
+    /// How long after the hit each one's number starts (0x003CD9B0). When the first and the last fall late (mode 1) it waits for its turn plus <see cref="Every"/>,
+    /// the same for all hits; otherwise its place in the line of targets counts, plus how many hits it has already taken.
     /// </summary>
-    /// <param name="before">Quanti posti e colpi ha davanti.</param>
+    /// <param name="before">How many places and hits are ahead of it.</param>
     public int NumberWaits(bool horde, int wait, int before) => Fall(horde).Mode == 1 ? Every + wait : Every * before;
 
-    /// <summary>Quanto aspetta in più la caduta di chi ha <paramref name="before"/> posti e colpi davanti: solo nel modo 4 (0x003CDD00).</summary>
+    /// <summary>How much longer the fall waits for one with <paramref name="before"/> places and hits ahead: only in mode 4 (0x003CDD00).</summary>
     public int FallWaits(bool horde, int before) => Fall(horde).Mode == 4 ? Every * before : 0;
 
-    /// <summary>Il passo in cui paga chi lascia i suoi PV (Recarmdra, Blood Ritual): quello dell'ultima mossa di telecamera della riga, qualunque sia, o 120 se non ne ha (0x003D50D8, 0x003D531C, 0x003D5564).</summary>
+    /// <summary>
+    /// The step in which those who give up their HP pay (Recarmdra, Blood Ritual): that of the last camera move of the row, whatever it is, or 120 if there is none
+    /// (0x003D50D8, 0x003D531C, 0x003D5564).
+    /// </summary>
     public int Pays { get; init; } = PaysLate;
     public const int PaysLate = 120;
 }
 
 /// <summary>
-/// La regia delle azioni in battaglia: battle/Skill2EffectData.bin più due tabelle che stanno nel programma, il posto di ogni abilità
-/// (0x00439D20, cercata per nome interno in 0x00247214) e i suoni di ogni effetto (0x00436028). La sonda le mette insieme in regia.txt.
+/// The staging of the actions in battle: battle/Skill2EffectData.bin plus two tables in the program, each skill's place (0x00439D20, searched by internal name in
+/// 0x00247214) and each effect's sounds (0x00436028). The converter puts them together in regia.txt.
 /// </summary>
 public sealed class StagingBook
 {
     private const uint LoadedAt = 0x00100000, PlacesAt = 0x00439D20, SoundsAt = 0x00436028, HuesAt = 0x0043DB58, ShakesAt = 0x00439960, FallsAt = 0x00435EA0;
     private const int PlaceSize = 0x22, SoundsSize = 0x24, RowSize = 0x19C, Slots = 16, SlotSize = 0x16, FirstEffect = 4, LastEffect = 7, FirstSpill = 12, HitAt = 0x190, WordsAt = 0x192, EveryAt = 0x194;
-    /// <summary>Quanti modi di cadere, contando lo 0 che è quello di sempre; quanto è lunga la riga di ognuno, e quella del suo suono.</summary>
+    /// <summary>How many ways of falling, counting 0 which is the usual one; the length of each one's row, and of its sound's.</summary>
     private const int Deaths = 15, ShakeSize = 12, FallSoundSize = 28;
-    /// <summary>Cinque movimenti della telecamera: comando, passo, durata, andatura e quanto.</summary>
+    /// <summary>Five camera movements: command, step, duration, pace and how far.</summary>
     private const int MovesAt = 0x160, MoveSize = 8, Moves = 5;
-    /// <summary>La tabella degli attacchi semplici, tre righe per ogni modo di colpire: uno, tutti, a caso (0x00324DB0).</summary>
+    /// <summary>The table of simple attacks, three rows for each way of hitting: one, all, random (0x00324DB0).</summary>
     private const int Strikes = 38;
 
     private readonly Dictionary<string, Staging> _stagings = new();
@@ -130,21 +138,22 @@ public sealed class StagingBook
     private readonly List<byte[]> _hues = new();
     private readonly List<DeathLook> _deaths = new();
 
-    /// <summary>Un lampo dura venti passi e tocca tre colori, uno ogni sette passi; dopo l'ultimo si spegne (0x00257890).</summary>
+    /// <summary>A flash lasts twenty steps and goes through three colors, one every seven steps; after the last it goes out (0x00257890).</summary>
     public const int FlashLasts = 20;
     private const int Hues = 20, HueSize = 9, HueLasts = 7;
 
     public int Count => _stagings.Count;
     public int SoundCount => _sounds.Count;
 
-    /// <param name="theirs">Il gioco tiene due regie: questa è per ciò che cade sulla squadra, cioè sui ritratti; una nostra cura quindi usa questa (0x003CF124).</param>
+    /// <param name="theirs">The game keeps two stagings: this one is for what falls on the party, that is, on the portraits; so the party's own cure uses this one
+    /// (0x003CF124).</param>
     public Staging? Of(string skill, bool theirs) => _stagings.GetValueOrDefault(Key(skill, theirs));
 
-    /// <summary>L'attacco semplice: <see cref="Strike.Style"/> dice come si muove l'arma, e i bersagli quale delle tre versioni.</summary>
+    /// <summary>The simple attack: <see cref="Strike.Style"/> says how the weapon moves, and the targets which of the three versions.</summary>
     public Staging? Of(Strike strike, bool theirs) =>
         Of($"#{strike.Style * 3 + (strike.Reach switch { Reach.AllFoes => 1, Reach.RandomFoes => 2, _ => 0 })}", theirs) ?? Of("#0", theirs);
 
-    /// <summary>Il colore del lampo a un passo della sua vita. Il gioco ne somma metà a ciò che c'è sotto.</summary>
+    /// <summary>The flash's color at a step of its life. The game adds half of it to what is under it.</summary>
     public (int R, int G, int B) FlashAt(int hue, int step)
     {
         int row = Math.Max(0, hue - 1), from = Math.Max(0, step) / HueLasts, part = Math.Max(0, step) % HueLasts;
@@ -153,14 +162,14 @@ public sealed class StagingBook
         return (One(0), One(1), One(2));
     }
 
-    /// <summary>Che cosa accompagna una caduta, da <see cref="Skill.Death"/>. I numeri che non ci sono valgono 0.</summary>
+    /// <summary>What goes with a fall, from <see cref="Skill.Death"/>. Numbers that do not exist count as 0.</summary>
     public DeathLook DeathOf(int kind) => _deaths.Count == 0 ? new DeathLook(0, 0, 0, 0, 0x188) : _deaths[kind >= 0 && kind < _deaths.Count ? kind : 0];
 
     public EffectSounds SoundsOf(string effect) => _sounds.GetValueOrDefault(effect);
 
     private static string Key(string name, bool theirs) => name + (theirs ? "/loro" : "/noi");
 
-    /// <returns>La regia, o null se nel programma non è dove sta nella versione USA 1.0.</returns>
+    /// <returns>The staging, or null if it is not where the USA 1.0 version has it in the program.</returns>
     public static StagingBook? Read(ReadOnlySpan<byte> code, ReadOnlyMemory<byte> data)
     {
         if (code.Length < PlacesAt - LoadedAt + PlaceSize || !data.Span.StartsWith("FBIN"u8)) return null;
@@ -238,7 +247,7 @@ public sealed class StagingBook
                 if (r[0] != 0) pays = r[1];
                 if (Enum.IsDefined((CameraMoveKind)r[0])) moves.Add(new CameraMove((CameraMoveKind)r[0], r[1], r[2], r[3], BinaryPrimitives.ReadInt16LittleEndian(r[4..]), BinaryPrimitives.ReadInt16LittleEndian(r[6..])));
             }
-            // chi non dice quando si cade: insieme all'ultimo effetto, o al colpo (0x002277FC)
+            // rows that do not say when the fall is: together with the last effect, or with the hit (0x002277FC)
             StagedFall Fall(string kind) => falls.GetValueOrDefault(kind, falls.Values.FirstOrDefault()) is var f && f.Step == 0 ? f with { Step = latest > 0 ? latest : hit } : f;
             _stagings[Key(name, side == 1)] = new Staging(hit, effects.ToArray(), moves.ToArray(), flash)
             {
@@ -247,7 +256,7 @@ public sealed class StagingBook
         }
     }
 
-    /// <summary>FBIN: magic, u32 numero, u32 inizio, poi la misura di ogni pezzo. I pezzi, uno dietro l'altro, sono file TBCR.</summary>
+    /// <summary>FBIN: magic, u32 number, u32 start, then the size of each piece. The pieces, one after the other, are TBCR files.</summary>
     private static List<TbcrFile> Parts(ReadOnlyMemory<byte> data)
     {
         var span = data.Span;

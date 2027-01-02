@@ -6,26 +6,26 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// La mappa del mondo: tre mondi (101 Tokyo, 102 e 103 gli altri due), ognuno in map/LNNN, un modello solo fatto a riquadri. Quello di Tokyo è
-/// diviso in nove zone, e in ognuna si accendono solo i riquadri che le stanno attorno (le griglie da 0x00447088, lette da 0x00328440).
+/// The overworld: three worlds (101 Tokyo, 102 and 103 the other two), each in map/LNNN, a single model made of tiles. Tokyo's is split into nine zones, and in
+/// each only the tiles around it are switched on (the grids from 0x00447088, read by 0x00328440).
 /// </summary>
 public static class WorldRegion
 {
     public const int Tokyo = 101, First = 101, Last = 103;
-    /// <summary>I pezzi che si muovono (0x00447078): nuvole, acqua, nebbie, lampioni. A Tokyo il gioco salta il quarto (0x001D4430).</summary>
+    /// <summary>The pieces that move (0x00447078): clouds, water, mists, street lamps. In Tokyo the game skips the fourth (0x001D4430).</summary>
     private const int Base = 0x100000, MovingAt = 0x447078, GridsAt = 0x447088, GridSize = 80, Columns = 8, Rows = 10;
-    /// <summary>I muri che fermano solo la telecamera: a Tokyo sono un file a parte, il numero dieci (0x001D4920).</summary>
+    /// <summary>The walls that only stop the camera: in Tokyo they are a separate file, number ten (0x001D4920).</summary>
     public const int EyeWalls = 10;
 
     public static bool Has(int map) => map is >= First and <= Last;
 
-    /// <summary>Un riquadro si chiama LMMM_C_RR: la colonna e la riga nella griglia.</summary>
+    /// <summary>A tile is called LMMM_C_RR: column and row in the grid.</summary>
     public static (int Column, int Row)? Cell(string piece) =>
         piece.Length == 9 && piece[4] == '_' && piece[6] == '_' && int.TryParse(piece.AsSpan(5, 1), out int column) && int.TryParse(piece.AsSpan(7, 2), out int row) ? (column, row) : null;
 
     /// <summary>
-    /// Quali riquadri si vedono in una zona. La griglia ha 1 dove si accende, 0 dove no e 9 dove il riquadro nel modello non c'è: tolti i nove, il
-    /// resto va nell'ordine del file. Fuori da Tokyo si vedono tutti.
+    /// Which tiles are visible in a zone. The grid has 1 where one is on, 0 where not and 9 where the model has no tile: without the nines, the rest is in the
+    /// order of the file. Outside Tokyo all are visible.
     /// </summary>
     public static bool[] Lit(ReadOnlySpan<byte> code, int map, int part, int pieces)
     {
@@ -38,7 +38,7 @@ public static class WorldRegion
         return lit.Take(pieces).Concat(Enumerable.Repeat(false, Math.Max(0, pieces - lit.Count))).ToArray();
     }
 
-    /// <summary>Quali dei file LMMM_NN.bcanim il gioco carica.</summary>
+    /// <summary>Which of the LMMM_NN.bcanim files the game loads.</summary>
     public static IEnumerable<int> Moving(ReadOnlySpan<byte> code, int map)
     {
         int all = code.Length < MovingAt - Base + 16 ? 0 : BinaryPrimitives.ReadInt32LittleEndian(code[(MovingAt - Base + (map - 100) * 4)..]);

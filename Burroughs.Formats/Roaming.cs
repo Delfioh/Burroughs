@@ -9,12 +9,12 @@ using System.Numerics;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Una sagoma della mappa (0x00448CA8, 16 byte): il suo modello map/all/symNNN.bam, da quanto lontano vede, e quanto spesso e quanto
-/// forte insegue in ognuno dei tre modi: dritto addosso, tagliando la strada, in linea retta senza badare a dove vai.
+/// A silhouette of the map (0x00448CA8, 16 bytes): its model map/all/symNNN.bam, how far it sees, and how often and how hard it chases in each of the three ways:
+/// straight at Flynn, cutting his way, in a straight line without minding where he goes.
 /// </summary>
 public sealed record ProwlerKind(int Model, float Sight, int Chase, float ChaseSpeed, int Lead, float LeadSpeed, int Charge, float ChargeSpeed);
 
-/// <summary>Le sagome e quale spetta a ogni demone (0x00447620, un byte per demone). Stanno nel programma, non nei file.</summary>
+/// <summary>The silhouettes and which one each demon gets (0x00447620, one byte per demon). They are in the program, not in the files.</summary>
 public sealed class ProwlerKinds
 {
     private const int Base = 0x100000, KindsAt = 0x448CA8, DemonsAt = 0x447620, Demons = 1000;
@@ -22,7 +22,7 @@ public sealed class ProwlerKinds
     public IReadOnlyList<ProwlerKind> All { get; private init; } = Array.Empty<ProwlerKind>();
     private int[] _demons = Array.Empty<int>();
 
-    /// <summary>Chi non ha la sua porta la 1, quella di tutti.</summary>
+    /// <summary>Those without their own get number 1, everyone's.</summary>
     public int Of(int demon) => demon >= 0 && demon < _demons.Length ? _demons[demon] : 1;
 
     public static ProwlerKinds? Read(ReadOnlySpan<byte> code)
@@ -38,13 +38,10 @@ public sealed class ProwlerKinds
         return all.Count == 0 || demons.Max() >= all.Count ? null : new ProwlerKinds { All = all, _demons = demons };
     }
 
-    /// <summary>
-    /// 0x0025C294: un gruppo si mostra con la sagoma del suo demone di livello più alto, il primo se sono pari, a meno che uno
-    /// non comandi comunque.
-    /// </summary>
+    /// <summary> 0x0025C294: a group shows with the silhouette of its demon of highest level, the first if they are even, unless one leads in any case. </summary>
     public int Of(Formation group, IReadOnlyList<EnemySheet> enemies) => Of(Head(group, enemies));
 
-    /// <summary>Chi fra loro dà la sagoma, e il livello con cui Estoma Sword li pesa (0x0020AF30).</summary>
+    /// <summary>Which of them gives the silhouette, and the level by which Estoma Sword weighs them (0x0020AF30).</summary>
     public static int Head(Formation group, IReadOnlyList<EnemySheet> enemies)
     {
         int first = 0;
@@ -83,12 +80,12 @@ public sealed class ProwlerKinds
 }
 
 /// <summary>
-/// Le regole di una zona (map/all/MapSystemTable.tbb, tabella 3, 20 byte): quanti su cento sono già in giro entrando e fino a che
-/// distanza, da dove a dove compaiono, quanti insieme e di quante sagome diverse.
+/// The rules of a zone (map/all/MapSystemTable.tbb, table 3, 20 bytes): how many out of a hundred are already around on entering and up to what distance, from
+/// where to where they appear, how many together and of how many different silhouettes.
 /// </summary>
 public sealed record ProwlerZone(int AtOnce, float Start, float Far, float Height, float Near, float Middle, int Seldom, int Most, int Least, int Kinds)
 {
-    /// <summary>0x0021BDA4: per le zone che la tabella non nomina.</summary>
+    /// <summary>0x0021BDA4: for the zones that the table does not name.</summary>
     public static readonly ProwlerZone Default = new(30, 3500, 2000, 500, 150, 1000, 70, 8, 4, 4);
 
     public static ProwlerZone Of(TbcrFile system, int map, int part)
@@ -103,7 +100,7 @@ public sealed record ProwlerZone(int AtOnce, float Start, float Far, float Heigh
         return Default;
     }
 
-    /// <summary>I posti dove nascono (map/all/MapEnemyTable.tbb, tabella 0, 8 byte): mappa, zona, X, Y, Z.</summary>
+    /// <summary>The places where they are born (map/all/MapEnemyTable.tbb, table 0, 8 bytes): map, zone, X, Y, Z.</summary>
     public static Vector3[] Places(TbcrFile enemies, int map, int part)
     {
         var rows = enemies.Tables[0];

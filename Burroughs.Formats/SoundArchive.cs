@@ -6,14 +6,14 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Burroughs.Formats;
 
-/// <param name="Volume">Da 0 a 127, come scritto nell'archivio.</param>
-/// <param name="Path">Il brano, in un file a parte dentro snd; null se il suono sta nell'archivio, e allora c'è <see cref="Wave"/>.</param>
-/// <param name="Sent">Da 0 a 127, quanto del suono passa anche dalle due uscite di riserva: vedi <see cref="SideReturn"/>.</param>
+/// <param name="Volume">From 0 to 127, as written in the archive.</param> <param name="Path">The track, in a separate file under snd; null if the sound is in the
+/// archive, and then there is <see cref="Wave"/>.</param> <param name="Sent">From 0 to 127, how much of the sound also goes through the two auxiliary outputs: see
+/// <see cref="SideReturn"/>.</param>
 public sealed record SoundEntry(int Number, string Name, int Volume, string? Path, byte[]? Wave, int Sent = 0);
 
 /// <summary>
-/// L'elenco di tutti i suoni (snd/sdds4.bcsar, CSAR). Il gioco li chiama per numero, col primo byte a 1: 0x01000026 è il suono 0x26.
-/// In questo gioco sono brani a blocchi in file propri, oppure onde brevi di una nota sola; sequenze non ce ne sono.
+/// The list of all sounds (snd/sdds4.bcsar, CSAR). The game calls them by number, with the first byte at 1: 0x01000026 is sound 0x26. In this game they are
+/// block-based tracks in files of their own, or short waves of a single note; there are no sequences.
 /// </summary>
 public static class SoundArchive
 {
@@ -48,7 +48,7 @@ public static class SoundArchive
         return all;
     }
 
-    /// <summary>Dal numero dentro il gruppo alla nota, dalla nota all'archivio di onde, e di lì all'onda.</summary>
+    /// <summary>From the number inside the group to the note, from the note to the wave archive, and from there to the wave.</summary>
     private static byte[] Wave(ReadOnlySpan<byte> d, int group, int index, int banks, int files, int body)
     {
         if (!d[group..].StartsWith("CWSD"u8)) throw new InvalidDataException("The wave group is not where it should be.");
@@ -61,7 +61,7 @@ public static class SoundArchive
     }
 
     /// <summary>
-    /// Le mandate di un'onda: dopo le bandiere ogni campo che c'è prende quattro byte, e quello del segno 8 porta a sei byte: uscita, quante sono le altre, prima, seconda.
+    /// A wave's sends: after the flags every field present takes four bytes, and that of mark 8 leads to six bytes: output, how many others, first, second.
     /// </summary>
     private static int Sent(ReadOnlySpan<byte> d, int group, int index)
     {

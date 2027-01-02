@@ -5,30 +5,31 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un tratto: da un valore a un altro in tanti passi.</summary>
-/// <param name="Loops">Finito, ricomincia da sé.</param>
+/// <summary>A stretch: from one value to another in some steps.</summary> <param name="Loops">When over, it starts again by itself.</param>
 public readonly record struct Stretch(float From, float To, int Steps, bool Loops);
 
-/// <summary>Un tempo di un moto: quale tratto seguono il posto, la trasparenza e la grandezza. -3 "sta fermo", -2 "da capo", -1 "fine".</summary>
-/// <param name="Back">Il tratto si percorre al contrario.</param>
+/// <summary>
+/// A beat of a motion: which stretch place, transparency and size follow. -3 "stay still", -2 "start over", -1 "end".
+/// </summary>
+/// <param name="Back">The stretch is run backwards.</param>
 public readonly record struct MotionBeat(int Place, bool PlaceBack, int Seen, bool SeenBack, int Scale, bool ScaleBack);
 
 /// <summary>
-/// I moti dei disegni dell'interfaccia: pezzi di tratti messi in fila, uno per il posto, uno per la trasparenza e uno per la grandezza, che
-/// vanno ognuno per conto suo (0x002BF030, 0x002BF9F0). Stanno nel programma, un pacco per chi li usa.
+/// The motions of the interface drawings: pieces of stretches in a row, one for place, one for transparency and one for size, each going on its own (0x002BF030,
+/// 0x002BF9F0). They are in the program, one pack per user.
 /// </summary>
 public sealed class MotionPack
 {
     private const int LoadedAt = 0x00100000;
     private const int PlaceSize = 12, StretchSize = 12, BeatSize = 28;
 
-    /// <summary>Dove sta un pacco: i posti, le trasparenze, le grandezze e i moti, coi loro byte. Sono in fila nel programma.</summary>
+    /// <summary>Where a pack is: places, transparencies, sizes and motions, with their bytes. They are in a row in the program.</summary>
     public readonly record struct Spot(int At, int Places, int Seen, int Scales, int Beats)
     {
         public int Size => Places + Seen + Scales + Beats;
     }
 
-    /// <summary>I demoni che parlano da vicino (0x00295ABC).</summary>
+    /// <summary>The demons that talk from up close (0x00295ABC).</summary>
     public static readonly Spot Talkers = new(0x003FF884, 0x60, 0x144, 0x90, 0x9BC);
 
     public (Stretch X, Stretch Y)[] Places { get; private init; } = Array.Empty<(Stretch, Stretch)>();
@@ -36,7 +37,7 @@ public sealed class MotionPack
     public Stretch[] Scales { get; private init; } = Array.Empty<Stretch>();
     public MotionBeat[][] Moves { get; private init; } = Array.Empty<MotionBeat[]>();
 
-    /// <summary>Il pacco com'è nel programma, da mettere da parte; null se lì c'è altro (una versione del gioco diversa dalla USA 1.0).</summary>
+    /// <summary>The pack as it is in the program, to put aside; null if there is something else there (a version of the game other than USA 1.0).</summary>
     public static byte[]? Cut(ReadOnlySpan<byte> code, Spot spot)
     {
         int at = spot.At - LoadedAt;
@@ -67,7 +68,7 @@ public sealed class MotionPack
         var (seen, scales) = (Stretches(d.Slice(spot.Places, spot.Seen)), Stretches(d.Slice(spot.Places + spot.Seen, spot.Scales)));
         if (rows.Length == 0 || rows[^1].Place != -1 || rows.Any(b => b.Place < -3 || b.Seen < -3 || b.Scale < -3 || b.Place >= places.Length || b.Seen >= seen.Length || b.Scale >= scales.Length))
             throw new InvalidDataException("A motion names a missing segment.");
-        // un moto finisce alla riga che ha -1 al primo posto (0x002BF030), e quella riga la leggono anche gli altri due
+        // a motion ends at the row that has -1 in the first place (0x002BF030), and the other two read that row too
         var moves = rows.Select((b, i) => (b, Of: rows.Take(i).Count(x => x.Place == -1))).GroupBy(x => x.Of, x => x.b).Select(g => g.ToArray()).ToArray();
         return new() { Places = places, Seen = seen, Scales = scales, Moves = moves };
     }

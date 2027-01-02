@@ -4,24 +4,28 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una merce: riga da 8 byte di un listino (lo legge 0x003A4818, e sceglie 0x003A04A0).</summary>
-/// <param name="From">La bandiera da cui c'è; 0 se c'è da sempre.</param>
-/// <param name="Until">La bandiera a cui sparisce.</param>
-/// <param name="Quest">L'incarico che bisogna aver finito.</param>
+/// <summary>
+/// An article: an 8-byte row of a price list (read by 0x003A4818, chosen by 0x003A04A0).
+/// </summary>
+/// <param name="From">The flag from which it is there; 0 if always.</param>
+/// <param name="Until">The flag at which it disappears.</param>
+/// <param name="Quest">The quest that must be completed.</param>
 public sealed record Ware(int Item, int From, int Until, int Quest)
 {
-    /// <summary>Se non c'è da sempre: la prima volta che si vede porta la scritta NEW.</summary>
+    /// <summary>Whether it has not always been there: the first time it is seen it is marked NEW.</summary>
     public bool Arrives => (From | Until | Quest) != 0;
 
     public bool Offered(Func<int, bool> flag, Func<int, bool> finished) =>
         Item != 0 && (From == 0 || flag(From)) && (Until == 0 || !flag(Until)) && (Quest == 0 || finished(Quest));
 }
 
-/// <summary>Un negozio: riga da 104 byte della tabella 1 di shop/ShopTable.tbb, e il suo listino.</summary>
-/// <param name="Goods">Vende oggetti; altrimenti armi e vestiti.</param>
+/// <summary>
+/// A shop: a 104-byte row of table 1 of shop/ShopTable.tbb, and its list.
+/// </summary>
+/// <param name="Goods">Sells items; otherwise weapons and clothes.</param>
 public sealed record Shop(int Number, bool Goods, string Name, IReadOnlyList<Ware> Wares)
 {
-    /// <summary>Il fondale, chi sta al banco (zero se nessuno) e i testi, scelti dal programma e non dalla tabella (0x003A18F4).</summary>
+    /// <summary>The background, who is at the counter (zero if nobody) and the texts, chosen by the program and not by the table (0x003A18F4).</summary>
     public (int Wall, int Keeper, string Words) Look => Goods
         ? Number switch { 9 => (0x59, 0x1A, "shop_mkditm"), 5 => (0x8B, 0x50, "shop_tkyitm"), 10 => (0x89, 0xA3, "shop_tkyitm"), _ => (0x5B, 0, "shop_tkyitm") }
         : Number switch { 8 => (0x58, 0x19, "shop_mkdwpn"), 6 or 7 => (0x8B, 0x50, "shop_ginzawpn"), 9 => (0x88, 0xA2, "shop_tkywpn"), _ => (0x5A, 0, "shop_tkywpn") };
@@ -34,15 +38,17 @@ public sealed record Shop(int Number, bool Goods, string Name, IReadOnlyList<War
                 .Select(w => new Ware(CityTable.U16(w, 0), CityTable.U16(w, 2), CityTable.U16(w, 4), CityTable.U16(w, 6))).ToArray())).ToArray();
     }
 
-    /// <summary>I nomi delle voci (tabella 0).</summary>
+    /// <summary>The names of the entries (table 0).</summary>
     public static string[] Labels(TbcrFile file) => CityTable.Rows(file.Tables[0], 128).Select(r => CityTable.Text(r, 0, 32)).ToArray();
 }
 
-/// <summary>Quanto costa una cosa, a quanto si rivende e quante se ne possono tenere (0x0023088C, 0x002B9100).</summary>
-/// <param name="Family">Come in <see cref="Thing"/>: 1 oggetti, da 2 a 8 equipaggiamento, 10 reliquie. I sacchetti (9) non hanno prezzo: si aprono, <see cref="Sacks"/>.</param>
-/// <param name="Rank">Il posto fra le cose del suo genere: l'ordine "Item Type", e quello di chi per il resto è pari (0x002310D8).</param>
-/// <param name="Letter">Il posto in ordine alfabetico (0x0039FF60); le reliquie non ce l'hanno.</param>
-/// <param name="Effect">La potenza di spade, pistole e proiettili per la loro percentuale (0x002541D4). Per gli altri zero.</param>
+/// <summary>
+/// What a thing costs, what it sells for and how many can be kept (0x0023088C, 0x002B9100).
+/// </summary>
+/// <param name="Family">As in <see cref="Thing"/>: 1 items, 2 to 8 equipment, 10 relics. Bags (9) have no price: they are opened, <see cref="Sacks"/>.</param>
+/// <param name="Rank">Its place among things of its kind: the "Item Type" order, also used for things otherwise even (0x002310D8).</param>
+/// <param name="Letter">Its place in alphabetical order (0x0039FF60); relics do not have one.</param>
+/// <param name="Effect">The power of swords, guns and bullets times their percentage (0x002541D4). Zero for the others.</param>
 public sealed record Worth(int Id, string Name, int Family, int Buy, int Sell, int Most, int Rank = 0, int Letter = 0, int Effect = 0)
 {
     public const int Plenty = 999, Relics = 10, Sack = 951, Relic = 1151;
@@ -63,8 +69,8 @@ public sealed record Worth(int Id, string Name, int Family, int Buy, int Sell, i
     }
 
     /// <summary>
-    /// Che cosa c'è in un sacchetto ("2-Star Jewelry", da 951 a 1150): fino a cinque reliquie con un peso. Si raccoglie chiuso e lo apre chi sta al banco
-    /// (0x003A63D0), con lo stesso conto dei forzieri.
+    /// What is in a bag ("2-Star Jewelry", from 951 to 1150): up to five relics with a weight. It is picked up closed and opened at the counter (0x003A63D0), with
+    /// the same arithmetic as chests.
     /// </summary>
     public static IReadOnlyDictionary<int, TreasureLot> Sacks(TbcrFile itemTable) => CityTable.Rows(itemTable.Tables[3], 60).Select((r, i) => (r, Id: Sack + i)).Where(s => s.r[0] != 0)
         .ToDictionary(s => s.Id, s => new TreasureLot(Enumerable.Range(0, 5).Select(k => ((int)CityTable.U16(s.r, 0x28 + 4 * k), (int)CityTable.U16(s.r, 0x2A + 4 * k), 0)).ToArray()));

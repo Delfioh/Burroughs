@@ -3,19 +3,21 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un punto della curva con cui un effetto colora la scena: quale dei <see cref="SceneTint.Colors"/>, e a che passo.</summary>
+/// <summary>A point of the curve by which an effect colors the scene: which of the <see cref="SceneTint.Colors"/>, and at which step.</summary>
 public readonly record struct TintKey(int Color, int At);
 
 /// <summary>
-/// Il colore che prende il fondale durante un'azione: la luce d'ambiente della scena, che ferma vale mezzo. Le figure non la sentono.
-/// La muove la coda del file dell'effetto (0x001C2A48 comincia, 0x002009C0 va avanti, 0x00221B18 lascia), sessanta passi al secondo come gli effetti.
+/// The color that the background takes during an action: the scene's ambient light, which is one half at rest. Figures do not feel it. It is moved by the tail of
+/// the effect's file (0x001C2A48 starts, 0x002009C0 goes on, 0x00221B18 lets go), at sixty steps a second like the effects.
 /// </summary>
 public sealed class SceneTint
 {
     private const int FadesIn = 10;
     public static readonly Vector3 Still = new(0.5f);
 
-    /// <summary>normal, agi, bufu, zio, zan, megido, mudo, hama, phyA, phyB, phyC, dia, bufA, bufB: i nomi sono del gioco (0x00433A70, i valori da 0x003ECDAC).</summary>
+    /// <summary>
+    /// normal, agi, bufu, zio, zan, megido, mudo, hama, phyA, phyB, phyC, dia, bufA, bufB: the names are the game's (0x00433A70, the values from 0x003ECDAC).
+    /// </summary>
     public static readonly Vector3[] Colors =
     {
         Still, new(0.46f, 0.33f, 0.39f), new(0.18f, 0.41f, 0.48f), new(0.11f, 0.22f, 0.43f), new(0.22f, 0.36f, 0.13f), new(0.48f, 0.36f, 0.47f), new(0.36f, 0.28f, 0.26f),
@@ -32,19 +34,21 @@ public sealed class SceneTint
 
     public Vector3 Color { get; private set; } = Still;
 
-    /// <summary>Si apre un effetto. In un'azione conta solo il primo che ha una curva (0x003D9C18).</summary>
+    /// <summary>An effect opens. In an action only the first one with a curve counts (0x003D9C18).</summary>
     public void Begin(EffectFile file)
     {
         if (_taken || file.Tint.Length == 0 || file.Tint[^1].At <= 0) return;
         _taken = true;
         _keys = file.Tint;
-        // chi arriva mentre un'altra tinta se ne va riparte da dov'è: il conto dei passi resta quello
+        // an effect that comes while another tint is leaving starts from where that is: the step count stays the same
         if (_phase == Phase.None) (_age, Color) = (0, Of(_keys[0]));
         (_phase, _key, _wait, _lasts, _ends) = (Phase.Moving, 0, 0, 0, _age + _keys[^1].At);
         Next();
     }
 
-    /// <summary>L'azione è finita: si torna alla luce di sempre in dieci passi, contati però dalla fine della curva. Chi è rimasto fermo più a lungo ci torna di colpo.</summary>
+    /// <summary>
+    /// The action is over: back to the usual light in ten steps, counted however from the end of the curve. If it stayed still for longer, it comes back at once.
+    /// </summary>
     public void Leave()
     {
         if (!_taken) return;
@@ -59,7 +63,7 @@ public sealed class SceneTint
         if (_phase == Phase.Moving)
         {
             if (_key >= _keys.Length) Color = Still;
-            else if (++_wait > _lasts) { _wait = 0; Next(); } // qui il colore non si muove
+            else if (++_wait > _lasts) { _wait = 0; Next(); } // here the color does not move
             else Color = Toward(Color, _step, _goal);
             if (_age >= _ends) _phase = Phase.Held;
         }
@@ -71,7 +75,7 @@ public sealed class SceneTint
         _age++;
     }
 
-    /// <summary>La prossima chiave che viene dopo questa: quelle con lo stesso tempo si saltano (0x001EDFB4).</summary>
+    /// <summary>The next key after this one: those with the same time are skipped (0x001EDFB4).</summary>
     private void Next()
     {
         if (_key == _keys.Length - 1) { _key++; return; }

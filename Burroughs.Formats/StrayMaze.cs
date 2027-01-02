@@ -5,15 +5,15 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// L'ingresso di un Dominio con la pianta a caso (map/all/ms_kekai_Table.tbb, tabella 1, 24 byte): tre dentro i luoghi (tipo 0x2B), gli altri sulla mappa del mondo
-/// (0x37). In fondo c'è un padrone di casa che custodisce una reliquia.
+/// The entrance of a Domain with a random plan (map/all/ms_kekai_Table.tbb, table 1, 24 bytes): three inside places (kind 0x2B), the others on the overworld
+/// (0x37). At the end there is a master who guards a relic.
 /// </summary>
-/// <param name="Quest">L'incarico che deve essere in corso, 0 se non importa.</param>
-/// <param name="Size">Quante celle per lato, dispari e fino a quindici.</param>
-/// <param name="Area">Da quale mappa e zona vengono gli incontri.</param>
-/// <param name="Lord">Lo scontro in fondo, fra quelli della storia.</param>
-/// <param name="Name">Quale dei nomi di <see cref="DomainNames.Stray"/> (0x002DF878).</param>
-/// <param name="Minutes">Dopo quanto si riforma; 0: mai più (0x0027D850).</param>
+/// <param name="Quest">The quest that must be in progress, 0 if it does not matter.</param>
+/// <param name="Size">How many cells per side, odd and up to fifteen.</param>
+/// <param name="Area">Which map and zone the encounters come from.</param>
+/// <param name="Lord">The fight at the end, among the story ones.</param>
+/// <param name="Name">Which of the names in <see cref="DomainNames.Stray"/> (0x002DF878).</param>
+/// <param name="Minutes">After how long it forms again; 0: never (0x0027D850).</param>
 public sealed record StrayMaze(int Row, uint Door, int Quest, int After, int Until, int Size, (int Map, int Part) Area, int Lord, int Prize, int Minutes, int Name = 0)
 {
     public static StrayMaze[] ReadAll(TbcrFile table) => table.Tables.Count < 2 ? Array.Empty<StrayMaze>() : Enumerable.Range(0, table.Tables[1].RowCount).Select(i =>
@@ -23,24 +23,24 @@ public sealed record StrayMaze(int Row, uint Door, int Quest, int After, int Unt
         return new StrayMaze(i, BitConverter.ToUInt32(r, 0), S(4), S(6), S(8), S(0xA), (S(0xC), S(0xE)), S(0x10), S(0x12), S(0x14), S(0x16));
     }).Where(m => m.Door is not (0 or uint.MaxValue)).ToArray();
 
-    /// <summary>Se la storia lo ammette (0x0027BC90). Che non si sia appena disfatto lo sa la partita.</summary>
+    /// <summary>Whether the story allows it (0x0027BC90). Whether it has just dissolved is up to the running game.</summary>
     public bool Holds(Func<int, bool> flag, Func<int, bool> quest) => (After == 0 || flag(After)) && (Until == 0 || !flag(Until)) && (Quest == 0 || quest(Quest));
 
-    /// <summary>Che cosa c'è nel forziere: una riga di TakaraTable, da 450 in su; più avanti è la storia, più larga è la scelta (0x001AC3EC).</summary>
+    /// <summary>What is in the chest: a row of TakaraTable, from 450 up; the further the story, the wider the choice (0x001AC3EC).</summary>
     public static int Chest(Func<int, bool> flag, Func<int, int> upTo) => 450 + upTo(flag(1608) ? 4 : flag(1746) ? 3 : 2);
 }
 
 /// <summary>
-/// Come si scava una pianta a caso (0x001ABCC8): dalla cella (5, 5) si va avanti due celle alla volta, a volte biforcandosi, e quando non si può più si riparte da un punto già
-/// aperto. I vicoli ciechi, nell'ordine in cui vengono, danno l'ingresso, il varco in fondo e il forziere.
+/// How a random plan is dug (0x001ABCC8): from cell (5, 5) it goes on two cells at a time, sometimes forking, and when it cannot any more it starts again from a
+/// point already open. The dead ends, in the order in which they come, give the entrance, the gate at the end and the chest.
 /// </summary>
 public static class MazeDigger
 {
     private static readonly (int X, int Z)[] Ways = { (-1, 0), (1, 0), (0, -1), (0, 1) };
     private const int Unknown = 0, Rock = 1, Dug = 2, MostEnds = 16;
 
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
-    /// <returns>Le celle aperte, riga per riga, e i tre posti; il forziere manca se i vicoli sono meno di tre.</returns>
+    /// <param name="upTo">A random number from 0 to the given one, included.</param> <returns>The open cells, row by row, and the three places; the chest is
+    /// missing if there are fewer than three dead ends.</returns>
     public static (bool[,] Open, (int X, int Z) Back, (int X, int Z) Onward, (int X, int Z)? Chest) Dig(int size, Func<int, int> upTo)
     {
         while (true) if (Try(size, upTo) is { } done) return done;
@@ -52,7 +52,7 @@ public static class MazeDigger
         for (int x = 0; x < size; x++)
             for (int z = 0; z < size; z++)
                 if (x == 0 || z == 0 || x == size - 1 || z == size - 1 || ((x | z) & 1) == 0) cell[x, z] = Rock;
-        // Quattro tappi, uno per lato, perché il giro esterno non sia tutto un corridoio (0x00285668).
+        // Four plugs, one per side, so that the outer ring is not one long corridor (0x00285668).
         bool across = upTo(100) < 50;
         int Plug(int off) => upTo(size - off) + off / 2 & ~1;
         int wide = across ? 4 : 8, deep = 12 - wide;
@@ -75,7 +75,7 @@ public static class MazeDigger
         while (true)
         {
             var order = Order(upTo(23));
-            if (order[0] == last) order = Order(upTo(23)); // di preferenza si gira
+            if (order[0] == last) order = Order(upTo(23)); // turning is preferred
             if (Enumerable.Range(0, 4).Count(Free) >= 2) dig = upTo(99) < 60 ? 1 : 2;
             bool dug = false;
             foreach (int way in order)
@@ -87,7 +87,7 @@ public static class MazeDigger
                 open.Add(here);
                 (last, dug, moved) = (way, true, true);
                 if (--dig <= 0) { here = there; break; }
-                open[^1] = there; // il secondo ramo riparte da qui, il primo si riprende dopo
+                open[^1] = there; // the second branch starts from here, the first is resumed later
             }
             if (dug) continue;
             if (moved && ends.Count < MostEnds) ends.Add(here);
@@ -97,14 +97,14 @@ public static class MazeDigger
             here = open[from];
             open.RemoveAt(from);
         }
-        if (ends.Count < 2) return null; // nel gioco non è previsto
+        if (ends.Count < 2) return null; // not foreseen in the game
         int Far((int X, int Z) end) => Math.Abs(end.X - ends[0].X) + Math.Abs(end.Z - ends[0].Z);
-        // In fila per distanza, scambiando subito chi è fuori posto (0x001AC258): a pari distanza l'ordine di prima non resta.
+        // In order of distance, swapping at once what is out of place (0x001AC258): at equal distance the previous order is not kept.
         var sorted = ends.ToArray();
         for (int i = 1; i < sorted.Length - 1; i++)
             for (int j = i + 1; j < sorted.Length; j++)
                 if (Far(sorted[i]) > Far(sorted[j])) (sorted[i], sorted[j]) = (sorted[j], sorted[i]);
-        // In fondo ci va uno della metà più lontana, a caso; se è troppo vicino, il più lontano.
+        // At the end goes one of the farther half, at random; if it is too close, the farthest.
         int half = sorted.Length / 2, goal = half < 2 ? sorted.Length - 1 : sorted.Length - 1 - upTo(half - 1);
         if (Far(sorted[goal]) < 5) goal = sorted.Length - 1;
         var spare = sorted.Where((_, i) => i != 0 && i != goal).ToArray();
@@ -113,7 +113,7 @@ public static class MazeDigger
         return (dugOut, sorted[0], sorted[goal], spare.Length > 0 ? spare[upTo(spare.Length - 1)] : null);
     }
 
-    /// <summary>Le ventiquattro maniere di mettere in fila quattro direzioni (0x00447EC0).</summary>
+    /// <summary>The twenty-four ways of ordering four directions (0x00447EC0).</summary>
     private static int[] Order(int number)
     {
         var left = new List<int> { 0, 1, 2, 3 };

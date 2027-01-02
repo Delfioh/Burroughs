@@ -2,12 +2,14 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Le scritte della schermata dei salvataggi (saveLoadUI/SaveLoadUITable.tbb): la prima riga per caricare, la seconda per salvare.</summary>
-/// <param name="Empty">Che cosa c'è scritto in un posto vuoto.</param>
-/// <param name="Prompt">Che cosa si chiede di scegliere.</param>
+/// <summary>
+/// The texts of the save screen (saveLoadUI/SaveLoadUITable.tbb): the first row for loading, the second for saving.
+/// </summary>
+/// <param name="Empty">What is written on an empty slot.</param>
+/// <param name="Prompt">What it asks to choose.</param>
 public sealed record SlotText(string Empty, string Prompt)
 {
-    /// <summary>La misura della riga il file la dà per zero: la mette il gioco (0x00214D44).</summary>
+    /// <summary>The file gives zero as the row size: the game supplies it (0x00214D44).</summary>
     private const int Row = 84, PromptAt = 20;
 
     public static SlotText[] ReadAll(TbcrFile file)

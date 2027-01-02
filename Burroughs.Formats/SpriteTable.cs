@@ -6,29 +6,33 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un colore, da 0 a 1.</summary>
+/// <summary>A color, from 0 to 1.</summary>
 public readonly record struct Tone(float R, float G, float B, float A)
 {
     public static readonly Tone White = new(1, 1, 1, 1);
 }
 
-/// <summary>Come si colora un ritaglio: misura sua, se il ritaglio non ne ha, e un colore per angolo.</summary>
-/// <param name="Corners">In giro: in alto a sinistra, in basso a sinistra, in basso a destra, in alto a destra. Lo dicono i ritagli sfumati.</param>
-/// <param name="Flat">Solo colore: il ritaglio può anche indicare una texture intera, ma il gioco non la usa.</param>
+/// <summary>
+/// How a cutout is colored: a size of its own, if the cutout has none, and a color per corner.
+/// </summary>
+/// <param name="Corners">Around: top left, bottom left, bottom right, top right. Shaded cutouts tell it.</param>
+/// <param name="Flat">Color only: the cutout can point to a whole texture too, but the game does not use it.</param>
 public sealed record SpritePaint(int Width, int Height, float Alpha, Tone[] Corners, bool Flat = false);
 
-/// <summary>Un ritaglio dell'interfaccia.</summary>
-/// <param name="Texture">Posizione in <see cref="SpriteTable.Textures"/>.</param>
-/// <param name="X">Dove comincia nella texture; larghezza e altezza 0 vogliono dire "niente texture, solo colore".</param>
-/// <param name="OffsetX">Quanto spostarlo rispetto al punto in cui lo si disegna.</param>
+/// <summary>
+/// A cutout of the interface.
+/// </summary>
+/// <param name="Texture">Position in <see cref="SpriteTable.Textures"/>.</param>
+/// <param name="X">Where it starts in the texture; width and height 0 mean "no texture, only color".</param>
+/// <param name="OffsetX">How far to move it from the point where it is drawn.</param>
 public sealed record SpritePart(int Texture, int X, int Y, int Width, int Height, int OffsetX, int OffsetY, bool FlipX, bool FlipY, SpritePaint? Paint, int Flags)
 {
     public bool Plain => Width == 0 || Height == 0 || Paint is { Flat: true };
 }
 
 /// <summary>
-/// I ritagli di una famiglia di texture dell'interfaccia (tex/NOME.ttd, texture in tex/stex/NOME/). Un ritaglio si chiama
-/// con il suo numero, contato su tutta la famiglia. Letto come fa 0x002C5B04.
+/// The cutouts of a family of interface textures (tex/NAME.ttd, textures in tex/stex/NAME/). A cutout is called by its number, counted over the whole family. Read
+/// as 0x002C5B04 does.
 /// </summary>
 public sealed class SpriteTable
 {
@@ -37,13 +41,14 @@ public sealed class SpriteTable
     public string Name { get; private init; } = "";
     public IReadOnlyList<string> Textures { get; private init; } = Array.Empty<string>();
     /// <summary>
-    /// I ritagli, col loro numero. Più texture possono dire lo stesso ritaglio (di 613 disegni di devbu 167 non ne hanno uno loro): qui ognuno porta il nome dell'ultima che lo dice, e
-    /// quelli delle altre sono ripetuti in fondo, dopo gli originali. Chi parte da una texture passi da <see cref="Numbered"/>.
+    /// The cutouts, with their number. Several textures can claim the same cutout (of 613 drawings in devbu, 167 have none of their own): here each carries the
+    /// name of the last one that claims it, and those of the others are repeated at the end, after the originals. Starting from a texture, use <see
+    /// cref="Numbered"/>.
     /// </summary>
     public IReadOnlyList<SpritePart> Parts { get; private init; } = Array.Empty<SpritePart>();
     private (int First, int Count)[] _own = Array.Empty<(int, int)>();
 
-    /// <summary>Un ritaglio con il numero del gioco: a mille per texture (0x002BF6D0, 0x0024C3F8). -1 se non c'è.</summary>
+    /// <summary>A cutout with the game's number: a thousand per texture (0x002BF6D0, 0x0024C3F8). -1 if it does not exist.</summary>
     public int Numbered(int number) => number >= 0 && number / 1000 < _own.Length && _own[number / 1000] is var own && number % 1000 < own.Count ? own.First + number % 1000 : -1;
 
     public static SpriteTable Parse(ReadOnlySpan<byte> d)
@@ -72,8 +77,7 @@ public sealed class SpriteTable
         {
             var r = d.Slice(texturesAt + t * TextureSize, TextureSize);
             int first = I(r, 0), name = namesAt + I(r, 8), count = I(r, 12) & 0xFF;
-            // Il conto è in un byte solo: 461 ritagli diventano 205. Quello vero arriva fino alla prossima texture, che non è
-            // sempre la riga dopo.
+            // The count is in a single byte: 461 cutouts become 205. The real one goes up to the next texture, which is not always the next row.
             int next = partCount;
             for (int k = 0; k < textureCount; k++) if (I(d, texturesAt + k * TextureSize) is var other && other > first && other < next) next = other;
             if ((next - first & 0xFF) == count) count = next - first;
@@ -110,11 +114,10 @@ public sealed class SpriteTable
     }
 }
 
-/// <summary>Un gruppo di ritagli da disegnare insieme (tex/NOMEGroupTable.tgd).</summary>
-/// <param name="Items">Numero del ritaglio dentro la sua texture, e spostamento.</param>
+/// <summary>A group of cutouts to draw together (tex/NAMEGroupTable.tgd).</summary> <param name="Items">Number of the cutout in its texture, and offset.</param>
 public sealed record SpriteGroup(int Id, (int Part, int X, int Y)[] Items)
 {
-    /// <summary>Gli stessi ritagli col numero del gioco, mille per texture (0x002BF558): serve ai fogli che ne hanno più d'una.</summary>
+    /// <summary>The same cutouts with the game's number, a thousand per texture (0x002BF558): for sheets that have more than one.</summary>
     public int[] Numbers { get; init; } = Array.Empty<int>();
 
     public static SpriteGroup[] ReadAll(ReadOnlySpan<byte> d)

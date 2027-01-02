@@ -4,10 +4,13 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un posto dove cercare reliquie: un'insegna fra le macerie (map/all/ms_search_Table.tbb, 40 byte).</summary>
-/// <param name="Name">Com'era il posto: "Lumines", "Host Club". Il gioco lo scrive sulla mappa dopo la prima ricerca.</param>
-/// <param name="Door">Il punto della mappa in cui sta, di tipo 0x18 o 0x36.</param>
-/// <param name="Yield">Che cosa ci si trova: una riga di <see cref="RummageYield"/>. È anche il numero con cui il gioco ricorda se è già stato svuotato.</param>
+/// <summary>
+/// A place to search for relics: a sign among the rubble (map/all/ms_search_Table.tbb, 40 bytes).
+/// </summary>
+/// <param name="Name">What the place was: "Lumines", "Host Club". The game writes it on the map after the first search.</param>
+/// <param name="Door">The point of the map where it is, of kind 0x18 or 0x36.</param>
+/// <param name="Yield">What is found there: a row of <see cref="RummageYield"/>. It is also the number by which the game remembers whether it has been
+/// emptied.</param>
 public sealed record RummageSpot(int Row, string Name, uint Door, int Yield, int Map)
 {
     public static RummageSpot[] ReadAll(TbcrFile table) => Enumerable.Range(0, table.Tables[0].RowCount).Select(i =>
@@ -17,7 +20,7 @@ public sealed record RummageSpot(int Row, string Name, uint Door, int Yield, int
     }).Where(s => s.Door != uint.MaxValue).ToArray();
 }
 
-/// <summary>Un sacchetto di reliquie, da 951 a 1150: quante stelle ha e di che genere è (item/ItemTable.tbb, tabella 3, +0x24 e +0x25).</summary>
+/// <summary>A bag of relics, from 951 to 1150: how many stars it has and its kind (item/ItemTable.tbb, table 3, +0x24 and +0x25).</summary>
 public sealed record Sack(int Item, int Stars, int Genre)
 {
     public static Sack[] ReadAll(TbcrFile items) => Enumerable.Range(0, items.Tables[3].RowCount).Select(i =>
@@ -27,21 +30,23 @@ public sealed record Sack(int Item, int Stars, int Genre)
     }).Where(s => s.Named).Select(s => s.Sack).ToArray();
 }
 
-/// <summary>Che cosa si trova cercando in un posto (map/all/SearchPointTable.tbb, 24 byte; 0x001F8D04).</summary>
-/// <param name="Sure">Tre oggetti precisi, ognuno con la sua percentuale: si tirano per primi, uno alla volta.</param>
-/// <param name="Genres">I generi dei sacchetti che completano il numero.</param>
+/// <summary>
+/// What is found by searching a place (map/all/SearchPointTable.tbb, 24 bytes; 0x001F8D04).
+/// </summary>
+/// <param name="Sure">Three exact items, each with its percentage: drawn first, one at a time.</param>
+/// <param name="Genres">The kinds of the bags that make up the number.</param>
 public sealed record RummageYield(int Least, int Most, int FewStars, int ManyStars, (int Item, int Percent)[] Sure, int[] Genres)
 {
     public static RummageYield[] ReadAll(TbcrFile table) => Enumerable.Range(0, table.Tables[0].RowCount).Select(i =>
     {
         var r = table.Tables[0].Row(i).ToArray();
         return new RummageYield(Math.Min(r[4], r[5]), Math.Max(r[4], r[5]), Math.Min(r[6], r[7]), Math.Max(r[6], r[7]),
-            // Il terzo byte non è mai diverso da zero: con un altro valore il gioco salta l'oggetto.
+            // The third byte is never other than zero: with another value the game skips the item.
             Enumerable.Range(0, 3).Select(k => 8 + 4 * k).Select(k => ((int)GameTables.U16(r, k), r[k + 2] == 0 ? r[k + 3] : 0)).ToArray(),
             r[0x14..0x18].Select(g => (int)g).ToArray());
     }).ToArray();
 
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
+    /// <param name="upTo">A random number from 0 to the given one, included.</param>
     public int[] Draw(IReadOnlyList<Sack> sacks, Func<int, int> upTo)
     {
         int many = Least == Most ? Least : Least + upTo(Most - Least);

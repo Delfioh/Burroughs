@@ -8,29 +8,26 @@ using System.Text;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// L'aria di un fondale di battaglia (battle/battle_map/BTLSTAGEFOG.TBL, righe da 24 byte, lette da 0x003C7F18): la nebbia,
-/// il bagliore e quanto sono illuminate le figure dei demoni.
+/// The air of a battle background (battle/battle_map/BTLSTAGEFOG.TBL, 24-byte rows, read by 0x003C7F18): fog, glow and how lit the demons' figures are.
 /// </summary>
-/// <param name="FogStrength">Quanta nebbia c'è a distanza infinita, da 0 a 1.</param>
-/// <param name="Glow">
-/// Il bagliore: il gioco copia lo schermo appena disegnato e lo somma a se stesso, tinto (0x001191E8). Questa è la copia
-/// ridotta a un ottavo, la più larga; il quarto numero è quanta se ne somma.
-/// </param>
-/// <param name="Sharp">Quanto torna della copia intera dopo la prima somma: rimette a fuoco.</param>
-/// <param name="Halo">Quanto si somma della copia a metà, con la stessa tinta: un alone stretto.</param>
-/// <param name="Figures">La luce sulle figure, 255 è piena: il bagliore la riporta su.</param>
+/// <param name="FogStrength">How much fog there is at infinite distance, from 0 to 1.</param>
+/// <param name="Glow"> The glow: the game copies the screen just drawn and adds it to itself, tinted (0x001191E8). This is the copy reduced to an eighth, the
+/// widest; the fourth number is how much of it is added. </param>
+/// <param name="Sharp">How much of the full copy comes back after the first addition: it restores the focus.</param>
+/// <param name="Halo">How much of the half-size copy is added, with the same tint: a narrow halo.</param>
+/// <param name="Figures">The light on the figures, 255 is full: the glow brings it back up.</param>
 public sealed record StageLook(int Map, int Part, Vector3 FogColor, float FogStrength, Vector4 Glow, float Sharp, float Halo, float Figures)
 {
     /// <summary>
-    /// La distanza che il gioco crede di avere all'infinito quando calcola la tabella della nebbia. Il piano lontano è a
-    /// 25420, ma i conti in virgola mobile danno questo, e gli inizi scritti nella tabella (25570 più qualche unità) sono
-    /// tarati a occhio su questo errore. Misurato: con 4930 e 4900 la GPU riceve -479 e -629, come viene da qui.
+    /// The distance that the game thinks it has at infinity when computing the fog table. The far plane is at 25420, but floating-point arithmetic gives this, and
+    /// the starts written in the table (25570 plus a few units) were tuned by eye on this error. Measured: with 4930 and 4900 the GPU gets -479 and -629, as comes
+    /// out of here.
     /// </summary>
     private const float SeenAtInfinity = 25575.0234375f;
 
     public static StageLook Read(ReadOnlySpan<byte> r)
     {
-        // I conti sono in float come nel gioco: a questa grandezza un float salta di due millesimi.
+        // The arithmetic is in float as in the game: at this magnitude a float skips by two thousandths.
         float start = BinaryPrimitives.ReadInt16LittleEndian(r[8..]) * 0.001f + 25570f;
         float length = BinaryPrimitives.ReadInt16LittleEndian(r[10..]) * 0.001f;
         float strength = length <= 0 ? 0 : Math.Clamp((SeenAtInfinity - start) / length, 0, 1) * BinaryPrimitives.ReadSingleLittleEndian(r[12..]);
@@ -40,7 +37,7 @@ public sealed record StageLook(int Map, int Part, Vector3 FogColor, float FogStr
 
     public string Backdrop => $"b{Map:000}_{Part:00}";
 
-    /// <summary>Il gioco si ferma alla prima riga giusta, o a una che comincia per -1.</summary>
+    /// <summary>The game stops at the first matching row, or at one that starts with -1.</summary>
     public static StageLook[] ReadAll(ReadOnlySpan<byte> table)
     {
         var all = new List<StageLook>();
@@ -50,8 +47,10 @@ public sealed record StageLook(int Map, int Part, Vector3 FogColor, float FogStr
     }
 }
 
-/// <summary>I cieli dietro un fondale (battle/battle_map/MapAccessory.tbb, 76 byte, letta da 0x00340328): al massimo due modelli.</summary>
-/// <param name="At">Dove il gioco li mette. Tutti a zero nella ROM americana.</param>
+/// <summary>
+/// The skies behind a background (battle/battle_map/MapAccessory.tbb, 76 bytes, read by 0x00340328): two models at most.
+/// </summary>
+/// <param name="At">Where the game puts them. All zero in the American ROM.</param>
 public sealed record StageSky(int Map, int Part, (string Model, Vector3 At)[] Models)
 {
     public string Backdrop => $"b{Map:000}_{Part:00}";

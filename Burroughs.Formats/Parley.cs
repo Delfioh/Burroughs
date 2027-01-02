@@ -5,11 +5,13 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Ciò che di un demone conta quando gli si parla: dalle due tabelle di NKMBaseTable.</summary>
-/// <param name="Tone">Come parla: quale TalkTone e quale Tone (+0x30 della prima tabella); il secondo è quello di chi non lo capisce.</param>
-/// <param name="Bits">+0x16 della seconda: 5 si lascia reclutare, 9 può unirsi insieme a un altro, 10 può essere chiesto in cambio.</param>
-/// <param name="Gifts">Gli oggetti che può lasciare, e quindi chiedere.</param>
-/// <param name="Near">Si fa avanti a parlare: il bit 1 di +0xA5 dice chi no.</param>
+/// <summary>
+/// What matters of a demon when talking to it: from the two tables of NKMBaseTable.
+/// </summary>
+/// <param name="Tone">How it talks: which TalkTone and which Tone (+0x30 of the first table); the second is for those who do not understand it.</param>
+/// <param name="Bits">+0x16 of the second: 5 it can be recruited, 9 it can join together with another, 10 it can be asked for in exchange.</param>
+/// <param name="Gifts">The items that it can leave, and therefore ask for.</param>
+/// <param name="Near">It comes forward to talk: bit 1 of +0xA5 marks those who do not.</param>
 public sealed record ParleySheet(int Tone, int OtherTone, int Race, int Level, int Bits, int[] Gifts, int Experience, int Swap, int BegMacca, int BegItem, int Special, bool Near)
 {
     public bool Bit(int n) => (Bits >> n & 1) != 0;
@@ -28,7 +30,7 @@ public sealed record ParleySheet(int Tone, int OtherTone, int Race, int Level, i
     }
 }
 
-/// <summary>Le diciotto tabelle di TalkBaseData.tbb: numeri da due byte di fila. Che cosa siano lo sa chi le legge.</summary>
+/// <summary>The eighteen tables of TalkBaseData.tbb: two-byte numbers in a row. What they are is known to those who read them.</summary>
 public sealed class ParleyTables
 {
     private readonly int[][] _all;
@@ -48,8 +50,8 @@ public sealed class ParleyTables
 }
 
 /// <summary>
-/// Gli argomenti di cui un demone può parlare (Tone*.tbb), 124 byte l'uno: la domanda, le risposte tra cui scegliere, e per ogni risposta
-/// quanto è facile che gli piaccia e che cosa dice poi.
+/// The topics that a demon can talk about (Tone*.tbb), 124 bytes each: the question, the answers to choose from, and for each answer how likely it is to please and
+/// what it says next.
 /// </summary>
 public sealed class ParleyTopics
 {
@@ -60,11 +62,11 @@ public sealed class ParleyTopics
     public static ParleyTopics Read(TbcrFile file) => new(ParleyTables.Numbers(file.Tables[0].Bytes.Span));
 
     public int Count => _all.Length / (RowSize / 2);
-    /// <summary>Un campo (0x00318BFC): risposta 0 per la domanda, da 1 a 3 per le risposte.</summary>
+    /// <summary>A field (0x00318BFC): answer 0 for the question, 1 to 3 for the answers.</summary>
     public int this[int topic, int answer, int field] =>
         topic * (RowSize / 2) + (answer == 0 ? 0 : answer * 18 - 14) + field is var at && at >= 0 && at < _all.Length ? _all[at] : 0;
     public bool Valid(int topic) => Wide(topic, 0x74) != 0;
-    /// <summary>La bandiera della storia che ci vuole, 0 nessuna.</summary>
+    /// <summary>The story flag that it needs, 0 none.</summary>
     public int Needs(int topic) => Wide(topic, 0x78);
     private int Wide(int topic, int at) => _all[topic * (RowSize / 2) + at / 2] | _all[topic * (RowSize / 2) + at / 2 + 1] << 16;
 }

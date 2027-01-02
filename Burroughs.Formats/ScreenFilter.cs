@@ -5,15 +5,17 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un angolo di un velo: dove sta davanti alla telecamera, che punto dell'immagine ci cade (V dal basso, come sul 3DS), quanto si vede.</summary>
+/// <summary>
+/// A corner of a veil: where it is in front of the camera, which point of the picture falls there (V from below, as on the 3DS), how visible it is.
+/// </summary>
 public readonly record struct FilterPoint(Vector2 At, Vector2 Picture, float Alpha);
 
-/// <summary>Un'immagine stesa nel velo, a triangoli.</summary>
+/// <summary>A picture laid in the veil, in triangles.</summary>
 public sealed record FilterSheet(string Picture, EffectBlend Blend, bool Mirrored, FilterPoint[] Triangles);
 
 /// <summary>
-/// I veli FILTER00–10 delle azioni che abbattono qualcuno: un'immagine di interface/BtlFilter stesa <see cref="Ahead"/> unità davanti alla telecamera della
-/// battaglia, sopra fondale e nemici. I numeri stanno nella fabbrica (0x002467B0), il movimento in 0x003477F8, la dissolvenza in 0x00340958.
+/// The veils FILTER00–10 of the actions that bring someone down: a picture of interface/BtlFilter laid <see cref="Ahead"/> units in front of the battle camera,
+/// over background and enemies. The numbers are in the factory (0x002467B0), the movement in 0x003477F8, the fading in 0x00340958.
 /// </summary>
 public sealed class ScreenFilter
 {
@@ -37,13 +39,13 @@ public sealed class ScreenFilter
     };
 
     private const int Ice = 1, Lightning = 2, Light = 4;
-    /// <summary>Il ghiaccio è un ventaglio di otto spicchi, più tenue in mezzo (0x00348450).</summary>
+    /// <summary>Ice is a fan of eight slices, fainter in the middle (0x00348450).</summary>
     private const float FanRadius = 9.5f, FanCentre = 0.8f, FanMiddle = 0.414f, FanFar = 0.828f;
     private const int FanSlices = 8;
-    /// <summary>I fulmini sono due, e ognuno salta altrove ogni 21 passi; il secondo parte da 16 (0x0034B920).</summary>
+    /// <summary>There are two lightning bolts, and each jumps elsewhere every 21 steps; the second starts from 16 (0x0034B920).</summary>
     private const int Bolts = 2, BoltJumps = 21, BoltApart = 16;
     private const float BoltFar = 3, BoltSpread = 1.2f;
-    /// <summary>La luce ha una seconda immagine sopra la prima (0x0034C498).</summary>
+    /// <summary>Light has a second picture over the first (0x0034C498).</summary>
     private static readonly Look SecondLight = new("hama2", 6.7f, 8, EffectBlend.Add, 0, 0.004f, 0, 0, 0, 3, 14, 3);
 
     private readonly int _number;
@@ -65,10 +67,10 @@ public sealed class ScreenFilter
 
     public bool Over => _step >= _look.In + _look.Stays + _look.Out;
 
-    /// <summary>Quanto si vede: entra, resta, se ne va. Smette di entrare un passo prima, quindi pieno non lo è mai: il gelo arriva a metà.</summary>
+    /// <summary>How visible it is: it comes in, stays, leaves. It stops coming in one step early, so it is never full: frost gets to half.</summary>
     public float Alpha => Math.Clamp(Math.Min(_step, _look.In - 1) / (float)_look.In - Math.Max(0, _step - _look.In - _look.Stays + 1) / (float)_look.Out, 0, 1);
 
-    /// <summary>Un trentesimo di secondo.</summary>
+    /// <summary>A thirtieth of a second.</summary>
     public void Step()
     {
         _step++;

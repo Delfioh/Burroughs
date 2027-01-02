@@ -8,18 +8,18 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Di quali pezzi è fatto il protagonista: elmo, busto e gambe dicono ognuno il suo modello (0x00343F24). Elmi e gambe hanno a volte
-/// una seconda versione, per i busti con cui la prima si compenetra: gli elenchi stanno nel programma (0x0023D04C).
+/// Which pieces the protagonist is made of: helmet, body and legs each state their model (0x00343F24). Helmets and legs sometimes have a second version, for the
+/// body pieces that the first would go through: the lists are in the program (0x0023D04C).
 /// </summary>
 public sealed class Outfit
 {
     private const uint LoadedAt = 0x00100000, HeadsAt = 0x0044D35C, LegsAt = 0x0044D410;
     private const int Heads = 15, LegRows = 62;
 
-    /// <summary>Per ogni elmo o paio di gambe che ha due versioni, i busti con cui vuole la seconda.</summary>
+    /// <summary>For each helmet or pair of legs with two versions, the body pieces with which it wants the second.</summary>
     private readonly Dictionary<(GearKind, int), int[]> _second = new();
 
-    /// <summary>I pezzi in ordine: testa, busto, gambe. Nomi di file di romfs/player, senza estensione.</summary>
+    /// <summary>The pieces in order: head, body, legs. File names in romfs/player, without extension.</summary>
     public string[] Pieces(Gear head, Gear body, Gear legs) =>
         new[] { $"{Stem(head)}hd{Version(head, body)}", $"{Stem(body)}bd0", $"{Stem(legs)}lg{Version(legs, body)}" };
 
@@ -27,7 +27,7 @@ public sealed class Outfit
 
     private int Version(Gear piece, Gear body) => _second.TryGetValue((piece.Kind, piece.Look), out var with) && with.Contains(body.Look) ? 1 : 0;
 
-    /// <returns>Gli elenchi, o null se a quegli indirizzi c'è altro (una versione del gioco diversa dalla USA 1.0).</returns>
+    /// <returns>The lists, or null if there is something else at those addresses (a version of the game other than USA 1.0).</returns>
     public static Outfit? Read(ReadOnlySpan<byte> code)
     {
         var to = new Outfit();
@@ -45,7 +45,7 @@ public sealed class Outfit
             if (count is < 0 or > 200 || count > 0 && (list < LoadedAt || list - LoadedAt + count * 2 > code.Length)) return false;
             var with = new int[count];
             for (int k = 0; k < count; k++) with[k] = BinaryPrimitives.ReadUInt16LittleEndian(code[((int)(list - LoadedAt) + k * 2)..]);
-            _second.TryAdd((kind, BinaryPrimitives.ReadUInt16LittleEndian(code[row..])), with); // il gioco si ferma alla prima riga che trova
+            _second.TryAdd((kind, BinaryPrimitives.ReadUInt16LittleEndian(code[row..])), with); // the game stops at the first row that it finds
         }
         return true;
     }

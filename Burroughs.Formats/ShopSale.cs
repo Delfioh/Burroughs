@@ -3,14 +3,18 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Che cosa può fare un reparto in una fase della giornata.</summary>
-/// <param name="Percent">Quanto si paga del prezzo.</param>
-/// <param name="Chance">Fino a 999 è la probabilità su cento; da mille in su le migliaia sono il gruppo, che capita una volta al giorno.</param>
-/// <param name="Lasts">Per quante fasi.</param>
+/// <summary>
+/// What a department can do in a phase of the day.
+/// </summary>
+/// <param name="Percent">How much of the price is paid.</param>
+/// <param name="Chance">Up to 999 it is the chance out of a hundred; from a thousand up the thousands are the group, which comes up once a day.</param>
+/// <param name="Lasts">For how many phases.</param>
 public sealed record SaleChance(int Percent, int Chance, int Lasts);
 
-/// <summary>Le offerte di un reparto: riga da 148 byte di shop/ShopSale.tbb.</summary>
-/// <param name="Shelf">Il reparto come lo conta il programma: 0-5 nei negozi di armi, 6 le loro reliquie; nelle botteghe 0 la merce, 1 le reliquie (0x00107244).</param>
+/// <summary>
+/// A department's offers: a 148-byte row of shop/ShopSale.tbb.
+/// </summary>
+/// <param name="Shelf">The department as the program counts it: 0-5 in weapon shops, 6 their relics; in item shops 0 the goods, 1 the relics (0x00107244).</param>
 public sealed record SaleRow(int Shop, bool Goods, int Shelf, SaleChance[] Phases)
 {
     public const int PhasesInDay = 24;
