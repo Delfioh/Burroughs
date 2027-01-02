@@ -23,6 +23,13 @@ public readonly record struct SquadGrid(int Capacity, bool Small)
     /// <summary>Which page a place is on; next to Flynn the one that was in view applies.</summary>
     public int PageOf(int seat, int now) => Math.Clamp(Small ? 0 : seat < Beside ? now : (seat - Beside) / PageSize, 0, Pages - 1);
 
+    /// <summary>The other page, with the cursor in the same place of it; beside Flynn it stays there.</summary>
+    public (int Seat, int Page) Turn(int seat, int page, int by)
+    {
+        int other = (page + by + Pages) % Pages;
+        return (seat < Beside ? seat : First(other) + Math.Min(seat - First(page), Shown(other) - 1), other);
+    }
+
     /// <param name="reach">Where one can go now: the other places are skipped.</param>
     /// <returns>The new place and whether the page turned; the previous one if there was no movement.</returns>
     public (int Seat, bool Turned) Step(int seat, int page, int across, int down, Func<int, bool> reach)
@@ -33,8 +40,7 @@ public readonly record struct SquadGrid(int Capacity, bool Small)
 
         if (across != 0 && y > 0 && Pages > 1 && !Rolling.Held && x == (across < 0 ? 0 : Wide(y) - 1))
         {
-            int other = (page + across + Pages) % Pages;
-            to = First(other) + Math.Min(seat - first, Shown(other) - 1);
+            to = Turn(seat, page, across).Seat;
             return reach(to) ? (to, true) : (seat, false);
         }
         for (int i = 0; i < 4 * rows; i++)

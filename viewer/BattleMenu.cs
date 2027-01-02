@@ -1121,13 +1121,14 @@ public partial class BattleMenu : Node2D
                 }
             }
         Show(1);
-        if (all.Count > RowsShown && Listening) // arrows and bar, together with the chosen row (0x0025EFCC, 0x00290C38); with the keys they stay white
+        if (all.Count > RowsShown && Listening) // arrows and bar, together with the chosen row (0x0025EFCC, 0x00290C38); the one under the finger is green
         {
             var at = _low.Place(first + RowsShown).Position;
-            for (int k = 123; k <= 127; k++) if (k is not (125 or 126)) _low.Draw(on, k, at);
+            var held = _tapping.Down ? _under.What : Spot.None;
+            foreach (int k in new[] { held == Spot.Up ? 125 : UpArrow, held == Spot.Down ? 126 : DownArrow, 127 }) _low.Draw(on, k, at);
             var rod = _low.Laid(128);
             float tall = Math.Max(1, (int)(rod.Size.Y / all.Count * RowsShown)), down = _top + RowsShown >= all.Count ? rod.Size.Y - tall : (int)(rod.Size.Y / all.Count * _top);
-            _low.Draw(on, 128, new Rect2(at + rod.Position + new Vector2(0, down), new Vector2(rod.Size.X, tall)));
+            _low.Draw(on, held == Spot.Bar ? 129 : 128, new Rect2(at + rod.Position + new Vector2(0, down), new Vector2(rod.Size.X, tall)));
         }
         void Grade(Choice s, Vector2 at) { if (s.Order?.Skill is { } skill && !_bag) SkillBook.Grade(on, _icons, _numbers, Actor, skill.Id, at); }
     }

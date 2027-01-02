@@ -47,6 +47,14 @@ public static class Rolling
         return (next, top);
     }
 
+    /// <summary>To an entry chosen on the scroll bar or with its arrows (0x002892C0): the list moves, and the cursor keeps its place in the window as long as there is list to move.</summary>
+    public static (int Row, int Top) Jump(int row, int top, int to, int many, int shown)
+    {
+        if (many <= 0) return (0, 0);
+        to = Math.Clamp(to, 0, many - 1);
+        return (to, Math.Clamp(to - (row - top), 0, Math.Max(0, many - shown)));
+    }
+
     /// <summary>The Play Log does not show the cursor, but has one: it is pressed until the list moves or the cursor is at an end (0x00195260). That is why at the bottom one press does nothing.</summary>
     /// <returns>Whether the list moved.</returns>
     public static bool Roll(ref int row, ref int top, int by, int many, int shown)

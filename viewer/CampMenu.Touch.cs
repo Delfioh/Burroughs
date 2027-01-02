@@ -1,5 +1,6 @@
 using System.Linq;
 using Burroughs.Events;
+using System;
 using Godot;
 
 namespace Burroughs.Viewer;
@@ -7,7 +8,7 @@ namespace Burroughs.Viewer;
 /// <summary>Touch in the field menu: command strips, list rows, party panels, save slots and the buttons at the bottom (<see cref="Taps"/>). Where it is not there yet, the buttons are used.</summary>
 public partial class CampMenu
 {
-    private enum Touchable { Strip, Line, Seat, Slot, Key, Advice }
+    private enum Touchable { Strip, Line, Seat, Slot, Key, Advice, Up, Down, Bar, Before, After }
     private readonly Taps _taps = new();
     private Transform2D _to = Transform2D.Identity;
 
@@ -30,8 +31,35 @@ public partial class CampMenu
         return _taps.Hear(e, pixel, (kind, which) => Point((Touchable)kind, which), (kind, which) => Decide((Touchable)kind, which));
     }
 
+    private (int Many, int Shown) _rail;
+
+    private void Railing(SpriteSheet cells, int first, int many, int shown, int top)
+    {
+        _rail = (many, shown);
+        Rail.Draw(this, _taps, _to, cells, first, many, shown, top, (int)Touchable.Up);
+    }
+
+    /// <summary>A step with the finger held on an arrow.</summary>
+    private void StepRail()
+    {
+        for (int many = _taps.Beats; many > 0; many--) if (_taps.Touched is { } on && (Touchable)on is Touchable.Up or Touchable.Down) Pull(_row + (_taps.Touched == (int)Touchable.Up ? -1 : 1));
+    }
+
+    private void Pull(int to)
+    {
+        if (Occupied || !Settled || _sorting != null || to < 0 || to >= _rail.Many || to == _row) return;
+        var before = Cursors;
+        if (_page == Page.Quests && Now - _since > Glimpse && _seen != 0) Log.Look(_seen);
+        (_row, _top) = Rolling.Jump(_row, _top, to, _rail.Many, _rail.Shown);
+        if (_page == Page.Quests) { Study(); _seen = Read.Number; }
+        _count = null;
+        Forget();
+        if (!Cursors.Equals(before)) _heard(BattleMenu.Shifts);
+    }
+
     private void Point(Touchable what, int which)
     {
+        if (what == Touchable.Bar) { Pull((int)(_taps.Depth * _rail.Many)); return; }
         if (what == Touchable.Key || Occupied || _sorting != null) return;
         var before = Cursors;
         switch (what)
@@ -65,6 +93,9 @@ public partial class CampMenu
 
     private void Decide(Touchable what, int which)
     {
+        if (what is Touchable.Up or Touchable.Down) { Pull(_row + (what == Touchable.Up ? -1 : 1)); return; }
+        if (what == Touchable.Bar) return;
+        if (what is Touchable.Before or Touchable.After) { if (!Occupied && _sorting == null) Leap(what == Touchable.Before ? -1 : 1); return; }
         if (what != Touchable.Key)
         {
             if (Occupied || _sorting != null || what == Touchable.Strip && Strip?.Chosen != which || what == Touchable.Seat && (_page == Page.Status || _page != Page.Target && _seat != which)) return; // in Status A leads to the Stock: touching someone just looks at them

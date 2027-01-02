@@ -10,6 +10,16 @@ public class RollingTests : IDisposable
 {
     public void Dispose() => Rolling.Held = false;
 
+    /// <summary>Thirty entries, ten visible (0x002892C0).</summary>
+    [Theory]
+    [InlineData(0, 0, 12, 12, 12)] // the chosen row stays the first in view
+    [InlineData(4, 0, 12, 12, 8)] // or the fifth
+    [InlineData(4, 0, 2, 2, 0)] // above there is no more list: the cursor moves
+    [InlineData(0, 0, 27, 27, 20)] // nor below
+    [InlineData(0, 0, 99, 29, 20)]
+    [InlineData(20, 20, -5, 0, 0)]
+    public void The_bar_moves_the_list_under_the_cursor(int row, int top, int to, int goes, int shows) => Assert.Equal((goes, shows), Rolling.Jump(row, top, to, 30, 10));
+
     [Fact]
     public void The_list_moves_one_row_before_the_edge()
     {

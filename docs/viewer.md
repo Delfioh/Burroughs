@@ -34,7 +34,12 @@ With `--seme=N` every draw starts from there (`Viewer.Luck`). Two runs of the au
 
 In Equip, Save, Load and at the blacksmith the stick, or WASD, turns Flynn's figure and brings it closer, and Start, or V, makes it run, walk or stand.
 
-**Menus that can be touched** (`Taps`, `Tapping`; also with the mouse). Whoever draws an entry marks where it is with `Taps.Put(transform, rectangle, kind, number)` at the same moment, so the place stays right wherever the screen is moved. The rules are the game's: the cursor goes where the finger lands, and only a short tap confirms. Touching the dialogue window counts as A, unless a question is open. Dragging scroll bars and touching page arrows are missing.
+**Menus that can be touched** (`Taps`, `Tapping`; also with the mouse). Whoever draws an entry marks where it is with `Taps.Put(transform, rectangle, kind, number)` at the same moment, so the place stays right wherever the screen is moved. The rules are the game's: the cursor goes where the finger lands, and only a short tap confirms. Touching the dialogue window counts as A, unless a question is open.
+
+- **Scroll bars** (`Rail`, `0x0026ADCC`; measured in Pocky in the menu, in battle and in a shop). Touching the bar takes the list there, and it follows the finger. The entry is the height of the finger divided by that of the bar, times how many entries there are. The list moves and the cursor keeps its place in the window, until there is no more list to move (`Rolling.Jump`, `0x002892C0`).
+- **List arrows.** A tap moves one row when the finger is lifted. Held, they move one row at every step from the tenth step on (`Tapping.Beats`).
+- **Arrows beside "Stock"** (`0x001C4CC8`). A tap turns the page when the finger is lifted; held, they do nothing. With the buttons too, the new page comes in from that side in ten steps, with the offsets of the answer windows (`StageChoice.Comes`). Meanwhile the Stock has no cursor and buttons do nothing.
+- Whatever is under the finger turns green. Ours: these places are a few points wider to the touch than they are drawn.
 
 ## Options
 
@@ -115,7 +120,7 @@ They go after `--`, as `--name=value`. The explained list is at the top of `Batt
 | where the story is | `bandiere` `demoni` `compagni` `borsa` `soldi` `incarichi` `fatti` `nome` |
 
 - `--foto=file.png` saves a picture and quits.
-- `--tastiera=W:30:10,V:60:2` presses real keys: which, from which frame, for how many. `--tocchi=0.5:0.7:90:4` puts a finger down: where in the window, from which frame, for how many.
+- `--tastiera=W:30:10,V:60:2` presses real keys: which, from which frame, for how many. `--tocchi=0.5:0.7:90:4` puts a finger down: where in the window, from which frame, for how many. With two more numbers (`0.9:0.2:90:30:0.9:0.8`) it is dragged there meanwhile. `--col-mouse=1` does the same with the mouse, which does not bring up the on-screen controller.
 - `--traccia=1` writes every script command with the step it took, the voices and, in battle, turns and hits.
 - `--guasto=battaglia` causes an error on purpose. Errors appear in red at the top of the screen and in the log (`Trouble`).
 
