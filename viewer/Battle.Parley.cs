@@ -58,6 +58,7 @@ public partial class Battle
         if (end.Mood == ParleyEnd.Truce) { Away(truce: true); return; }
         if (end.Cost == ParleyCost.Nothing) { _again = true; _menu.Deaf.Add(foe); return; }
         Spend(end.Cost switch { ParleyCost.TwoIcons => Outcome.Missed, ParleyCost.HalfIcon => Outcome.Weak, ParleyCost.All => Outcome.Reflected, _ => Outcome.Normal });
+        _rules.Acted(who);
     }
 
     /// <summary>One of ours had gone astray and has found us again: they talk, rejoin us, and there is no fight (`stray_Main` of talk.bf).</summary>
@@ -75,7 +76,7 @@ public partial class Battle
         if (battle != _battle || !IsInsideTree()) return;
         GD.Print($"tornato: {_strayed.Name}, squadra {string.Join(", ", Party.Squad.Select(f => f.Name))}");
         (_strayed, _over, _ending) = (null, true, Ending.Fled);
-        if (_call != null) Leave(); else _choices.Text = "Back.\nEnter: again with the same party.";
+        if (_call != null) Leave(); else _choices.Text = Ends("Back.\nEnter: again with the same party.");
     }
 
     /// <summary>Who turned up in place of the enemies.</summary>

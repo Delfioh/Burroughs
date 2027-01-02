@@ -44,7 +44,7 @@ public static class Story
     private static HashSet<int> _towns;
 
     /// <summary>Apre un salvataggio per finta: squadra, borsa e il posto dove si era. Se le tabelle non ci sono non è colpa sua, e passa.</summary>
-    private static void Trial(SavedGame saved)
+    internal static void Trial(SavedGame saved)
     {
         if (Party.Roster is not { } roster) return;
         var game = Fresh();
@@ -79,6 +79,11 @@ public static class Story
     /// <summary>Una partita nuova: di quella prima non resta niente.</summary>
     public static void Begin() => Now = Fresh().Begin();
 
+#if DEVELOPER
+    /// <summary>No game at all, as in a scene opened by itself: the developer menu's battles make their own party.</summary>
+    internal static void Blank() => Now = Fresh();
+#endif
+
     /// <summary>Una partita ripresa: anche lei è un oggetto nuovo.</summary>
     public static void Resume(SavedGame saved)
     {
@@ -106,6 +111,8 @@ public static class Story
     }
     /// <summary>La partita da cui si ricomincia, dopo un finale. Una prova non la scrive, e risponde come se l'avesse fatto.</summary>
     public static bool Bequeath(Rebirth how, string name) => !Playing || Shelf.Store(name, Now.Reborn(how) with { Volumes = Sounds.Levels.Kept() }, true);
+    /// <summary>Puts in a slot a game that is not the one being played: an imported one.</summary>
+    public static bool Shelve(string name, SavedGame game) => Shelf.Store(name, game, true);
     public static Shelved Find(string name) => Shelf.Find(name);
     public static bool Taken(string name) => Shelf.Taken(name);
 

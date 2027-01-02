@@ -862,8 +862,6 @@ public partial class Field : Node3D
     private bool Answers(Doorway d) => d.Indoors || Den(d) != null || _hoard?.Untouched(d) != null || _hoard?.Emptied(d) == true || Behind(d) != null || Speaks(d) || d.Kind == DoorwayKind.Board && Script(d) is { } text && _director?.Knows(text) == true || d.Kind == DoorwayKind.Lift && _lifts.ContainsKey(d.Id)
         || d.Kind is DoorwayKind.Exit or DoorwayKind.Outside or DoorwayKind.Away or DoorwayKind.DoorOut or DoorwayKind.Terminal or DoorwayKind.MazeBack or DoorwayKind.MazeOnward or DoorwayKind.Barrier;
 
-    private void Chime(int number) => _sounds?.Play(number);
-
     /// <summary>Un passo di un evento: Flynn e la mappa fanno solo ciò che dice lo script.</summary>
     private void Play(Press press)
     {
@@ -1350,14 +1348,15 @@ public partial class Field : Node3D
     private void Strain(string folder, FieldLook look, string[] without)
     {
         string filter = Path.Combine(folder, $"filtro_{look.Filter:000}.png");
-        var veil = without.Contains("filtro") || look.Filter == 0 || !File.Exists(filter) ? null : ImageTexture.CreateFromImage(Image.LoadFromFile(filter));
+        var veil = without.Contains("filtro") || look.Filter == 0 || !File.Exists(filter) ? null : HdPack.Load(filter);
         _glow.Show(look, veil, !without.Contains("bagliore"));
     }
 
     private void Air(Node3D model, FieldLook look, string[] without)
     {
         GlbScene.Set(model, "fog_color", new Vector3(look.FogColor.X, look.FogColor.Y, look.FogColor.Z));
-        GlbScene.Set(model, "fog_strength", without.Contains("nebbia") || look.Fog != 0 ? 0 : 1);
+        GlbScene.Set(model, "fog_strength", without.Contains("nebbia") ? 0 : 1);
+        GlbScene.Set(model, "fog_curve", new Vector2(look.Fog, look.FogDensity));
         GlbScene.Set(model, "fog_range", new Vector4(look.FogStart, look.FogEnd, Wide ? FieldLook.WorldNear : FieldLook.Near, Wide ? FieldLook.WorldFar : FieldLook.Far));
     }
 
@@ -1536,8 +1535,8 @@ public partial class Field : Node3D
         else if (_walker.Slash > 2) _figure.Slash(_walker.Slash == 3); else if (_walker.Slash < 0 || !_figure.Slashing) _figure.Walk(_walker.Moving);
         Tread();
         _signs.Follow(To(_walker.Shown), To(_eye.Eye), To(_eye.Look), null,
-            _doors.Touched(_walker.Body, body, _walker.Facing) ?? _hoard?.At(_zone, _walker.Shown, _walker.Facing)?.Spot, Chime);
-        _signs.Warn(_doors.Warned(_walker.Body), Chime);
+            _doors.Touched(_walker.Body, body, _walker.Facing) ?? _hoard?.At(_zone, _walker.Shown, _walker.Facing)?.Spot, Ring);
+        _signs.Warn(_doors.Warned(_walker.Body), Ring);
         _crowd.Step();
         if (!held && _walker.Slash < 0) { Beware((_walker.Body - body).Length()); Startle(body); }
         if (!held && _ordeal != null) _walker.Halt();
@@ -1647,11 +1646,12 @@ public partial class Field : Node3D
         _finding.Step(press);
         if (_finding.Bends && !Wide) Swish(1); // 0x002718B4
         if (_finding.Unlocks) _sounds?.Play(Lid);
+        if (_finding.Announces) Ring(Finding.Found, To(_finding.At) + Vector3.Up * 30);
         if (!Wide)
         {
             _figure.Act(_finding.Gesture);
             Watch();
-            _signs.Follow(To(_walker.Shown), Now().Eye, Now().Look, null, null, Chime, busy: true);
+            _signs.Follow(To(_walker.Shown), Now().Eye, Now().Look, null, null, Ring, busy: true);
         }
         _loot?.Show(_finding);
         if (!_finding.Over) return;
@@ -1689,8 +1689,8 @@ public partial class Field : Node3D
         else if (_passage.Over && !_passage.Through) { float angle = _eye.Angle; Settle(_passage.At, _passage.Facing); _eye = new FieldCamera(_ground, _walker, angle, Story.Now.Zoom); }
         Heed(_passage);
         _figure.Act(_passage.Gesture);
-        _signs.Follow(To(_passage.At), Now().Eye, Now().Look, _passage, null, Chime);
-        _signs.Warn(_doors.Warned(_passage.At), _ => { });
+        _signs.Follow(To(_passage.At), Now().Eye, Now().Look, _passage, null, Ring);
+        _signs.Warn(_doors.Warned(_passage.At), (_, _) => { });
         bool jump = _passage.Crossing || _passage.Cuts;
         if (_passage.Door.Kind == DoorwayKind.Leap) Bob(); // sotto chi salta da un blocco all'altro spuntano quelli dove arriva
         _dusk = MathF.Max(_dusk, _passage.Dark);
@@ -1762,9 +1762,7 @@ public partial class Field : Node3D
 
     private void Cry(int kind, int which, System.Numerics.Vector3 at)
     {
-        if (_sounds?.At(Prowlers.CryOf(kind, which)) is not { } source) return;
-        _cries.Add((source, To(at) + Vector3.Up * 100));
-        AddChild(source);
+        Ring(Prowlers.CryOf(kind, which), To(at) + Vector3.Up * 100);
     }
 
     /// <summary>Chi ascolta sta dove la telecamera e guarda dove guarda lei, ma sempre in piano (0x00119B48).</summary>
@@ -1784,12 +1782,15 @@ public partial class Field : Node3D
             if (_sources.Remove(which, out var old)) old.QueueFree();
             if (starts && _sounds.At(_ambience[which].Sound) is { } source) { _sources[which] = source; AddChild(source); }
         }
-        float near = Wide ? 1 / 3f : 1; // sulla mappa del mondo il gioco divide le distanze per tre (0x002671D8)
+        float near = Nearness;
         foreach (var (which, source) in _sources) Hear(source, (To(_ambience[which].At) - ear) * near, right);
         foreach (var (source, _) in _cries.Where(c => !c.Source.Sounding)) source.QueueFree();
         _cries.RemoveAll(c => !c.Source.Sounding);
         foreach (var (source, at) in _cries) Hear(source, (at - ear) * near, right);
     }
+
+    /// <summary>On the world map the game divides distances by three (0x002671D8).</summary>
+    private float Nearness => Wide ? 1 / 3f : 1;
 
     private static Vector3 To(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 

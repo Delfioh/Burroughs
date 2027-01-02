@@ -7,18 +7,100 @@ namespace Burroughs.Formats;
 /// <summary>
 /// Puts back together the drawings that the game keeps cut into tiles. Large bodies are stored as two or four rectangles side by side, with the same layer number. Drawn as
 /// they are they match, but our midways (<see cref="Morph"/>) bent each tile by itself and the filter rounded every cut, so heads and bodies came apart at the seams. Here
-/// tiles that touch become one piece, and every piece gets an empty margin in the picture, so that the filter never reads its neighbors. A still pose looks the same as before.
+/// tiles that touch become one piece, even when each has a transparency of its own, like the bands of a body that fades toward the ground. Every piece gets a margin in the
+/// picture, so that the filter never reads its neighbors: empty, except where another piece begins right there. There it repeats the edge, or a thin line would show
+/// between the two. A still pose looks the same as before.
 /// </summary>
 public static class NkdwJoin
 {
     private const int Margin = 2;
 
     /// <summary>A tile inside a joined piece, in points of the picture.</summary>
-    private readonly record struct Tile(int U, int V, int W, int H, int X, int Y);
-    private sealed class Region { public Tile[] Tiles; public int W, H, X, Y; }
+    /// <param name="Alpha">How much of it shows, in hundredths of the most visible tile of the piece.</param>
+    internal readonly record struct Tile(int U, int V, int W, int H, int X, int Y, int Alpha = 100);
+    internal enum Side { Left, Right, Top, Bottom }
+    /// <summary>A piece in the new picture, and the stretches of its edge where another one begins in some pose.</summary>
+    internal sealed class Region { internal Tile[] Tiles; internal readonly HashSet<(Side Side, int From, int To)> Meets = new(); public int W, H, X, Y; }
+
+    /// <summary>Where each piece went, to lay out a larger version of the same picture in the same way.</summary>
+    public sealed class Layout
+    {
+        internal List<Region> Regions; internal int Width, Height, From;
+
+        /// <param name="rgba">The same picture, so many times larger.</param>
+        /// <returns>The picture to cut from, as many times larger than the one of <see cref="Join"/>.</returns>
+        public byte[] Enlarged(byte[] rgba, int times)
+        {
+            var (wide, high, row, rows) = (Width * times, Height * times, From * times, rgba.Length / 4 / (From * times));
+            var to = new byte[wide * high * 4];
+            foreach (var r in Regions)
+                foreach (var t in r.Tiles)
+                    for (int j = 0; j < t.H * times; j++)
+                    {
+                        int v = t.V * times + j, left = Math.Max(0, t.U * times), right = Math.Min(row, (t.U + t.W) * times);
+                        if (v < 0 || v >= rows || right <= left) continue;
+                        int at = (((r.Y + t.Y) * times + j) * wide + (r.X + t.X) * times + left - t.U * times) * 4;
+                        rgba.AsSpan((v * row + left) * 4, (right - left) * 4).CopyTo(to.AsSpan(at));
+                        if (t.Alpha < 100) for (int i = 0; i < right - left; i++) to[at + i * 4 + 3] = Seen(to[at + i * 4 + 3], t.Alpha);
+                    }
+            foreach (var r in Regions) Extend(to, wide, r, times);
+            return to;
+        }
+    }
+
+    private static byte Seen(byte alpha, int share) => (byte)((alpha * share + 50) / 100);
+
+    /// <summary>The edge of a piece is repeated in the margin where another one begins.</summary>
+    private static void Extend(byte[] dots, int wide, Region r, int times)
+    {
+        int left = r.X * times, top = r.Y * times, w = r.W * times, h = r.H * times, by = Margin * times / 2;
+        void Copy(int x, int y, int fromX, int fromY) => dots.AsSpan((fromY * wide + fromX) * 4, 4).CopyTo(dots.AsSpan((y * wide + x) * 4));
+        foreach (var (side, from, to) in r.Meets)
+            for (int n = 1; n <= by; n++)
+                for (int i = from * times; i < to * times; i++)
+                    switch (side)
+                    {
+                        case Side.Left: Copy(left - n, top + i, left, top + i); break;
+                        case Side.Right: Copy(left + w - 1 + n, top + i, left + w - 1, top + i); break;
+                        case Side.Top: Copy(left + i, top - n, left + i, top); break;
+                        default: Copy(left + i, top + h - 1 + n, left + i, top + h - 1); break;
+                    }
+    }
+
+    /// <summary>Notes where the pieces of a pose begin one where the other ends. A mirrored piece has its sides swapped in the picture.</summary>
+    private static void Meet(List<(NkdwPart Part, Region Of, int U, int V)> pose)
+    {
+        const float Close = 0.6f;
+        // the stretch that the two share, in points of the picture of the first
+        static (int From, int To)? Along(float a, float b, float c, float d, float source, int most)
+        {
+            float from = MathF.Max(a, c) - a, to = MathF.Min(a + b, c + d) - a, by = MathF.Abs(source) / b;
+            if (to - from < 1) return null;
+            if (source < 0) (from, to) = (b - to, b - from);
+            return (Math.Clamp((int)MathF.Floor(from * by), 0, most), Math.Clamp((int)MathF.Ceiling(to * by), 0, most));
+        }
+        foreach (var (p, of, _, _) in pose)
+            foreach (var (q, other, _, _) in pose)
+            {
+                if (ReferenceEquals(of, other) || p.Shadow || q.Shadow || p.Width <= 0 || p.Height <= 0) continue;
+                bool flat = p.SourceWidth < 0, upside = p.SourceHeight < 0;
+                if (Along(p.Y, p.Height, q.Y, q.Height, p.SourceHeight, of.H) is var (top, bottom))
+                {
+                    if (MathF.Abs(q.X + q.Width - p.X) < Close) of.Meets.Add((flat ? Side.Right : Side.Left, top, bottom));
+                    if (MathF.Abs(p.X + p.Width - q.X) < Close) of.Meets.Add((flat ? Side.Left : Side.Right, top, bottom));
+                }
+                if (Along(p.X, p.Width, q.X, q.Width, p.SourceWidth, of.W) is var (left, right))
+                {
+                    if (MathF.Abs(q.Y + q.Height - p.Y) < Close) of.Meets.Add((upside ? Side.Bottom : Side.Top, left, right));
+                    if (MathF.Abs(p.Y + p.Height - q.Y) < Close) of.Meets.Add((upside ? Side.Top : Side.Bottom, left, right));
+                }
+            }
+    }
 
     /// <returns>The same figure with whole pieces, and the picture that they are cut from.</returns>
-    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height)
+    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height) => Join(file, rgba, width, height, out _);
+
+    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height, out Layout layout)
     {
         var regions = new List<Region>();
         var made = new List<(NkdwPart Part, Region Of, int U, int V)[]>();
@@ -41,8 +123,9 @@ public static class NkdwJoin
                 }
                 float left = group.Min(i => pose[i].X), top = group.Min(i => pose[i].Y), right = group.Max(i => pose[i].X + pose[i].Width), bottom = group.Max(i => pose[i].Y + pose[i].Height);
                 var whole = Known(regions, tiles);
-                list.Add((pose[group[0]] with { X = left, Y = top, Width = right - left, Height = bottom - top, U = 0, V = 0, SourceWidth = whole.W, SourceHeight = whole.H }, whole, 0, 0));
+                list.Add((pose[group[0]] with { X = left, Y = top, Width = right - left, Height = bottom - top, U = 0, V = 0, SourceWidth = whole.W, SourceHeight = whole.H, Alpha = group.Max(i => pose[i].Alpha) }, whole, 0, 0));
             }
+            Meet(list);
             made.Add(list.ToArray());
         }
 
@@ -65,9 +148,14 @@ public static class NkdwJoin
                         int u = t.U + i, v = t.V + j;
                         if (u < 0 || v < 0 || u >= width || v >= height) continue;
                         int from = (v * width + u) * 4, at = ((r.Y + t.Y + j) * wide + r.X + t.X + i) * 4;
-                        if (rgba[from + 3] >= to[at + 3]) rgba.AsSpan(from, 4).CopyTo(to.AsSpan(at, 4));
+                        byte alpha = Seen(rgba[from + 3], t.Alpha);
+                        if (alpha < to[at + 3]) continue;
+                        rgba.AsSpan(from, 4).CopyTo(to.AsSpan(at, 4));
+                        to[at + 3] = alpha;
                     }
+        foreach (var r in regions) Extend(to, wide, r, 1);
         var poses = made.Select(pose => pose.Select(m => m.Part with { U = m.Part.U - m.U + m.Of.X, V = m.Part.V - m.V + m.Of.Y, Texture = 0 }).ToArray()).ToArray();
+        layout = new Layout { Regions = regions, Width = wide, Height = high, From = width };
         return (file.With(poses), to, wide, high);
     }
 
@@ -79,7 +167,7 @@ public static class NkdwJoin
             if (r.Tiles.Length != tiles.Length) continue;
             bool same = true;
             for (int i = 0; i < tiles.Length && same; i++)
-                same = (r.Tiles[i].U, r.Tiles[i].V, r.Tiles[i].W, r.Tiles[i].H) == (tiles[i].U, tiles[i].V, tiles[i].W, tiles[i].H) && Math.Abs(r.Tiles[i].X - tiles[i].X) + Math.Abs(r.Tiles[i].Y - tiles[i].Y) <= 0;
+                same = (r.Tiles[i].U, r.Tiles[i].V, r.Tiles[i].W, r.Tiles[i].H, r.Tiles[i].Alpha) == (tiles[i].U, tiles[i].V, tiles[i].W, tiles[i].H, tiles[i].Alpha) && Math.Abs(r.Tiles[i].X - tiles[i].X) + Math.Abs(r.Tiles[i].Y - tiles[i].Y) <= 0;
             if (same) return r;
         }
         var made = new Region { Tiles = tiles, W = tiles.Max(t => t.X + t.W), H = tiles.Max(t => t.Y + t.H) };
@@ -107,7 +195,7 @@ public static class NkdwJoin
         }
         for (int i = 0; i < pose.Length; i++)
         {
-            if (run.Count > 0 && !(pose[i].Layer == pose[run[0]].Layer && pose[i].Alpha == pose[run[0]].Alpha && !pose[i].Shadow && !pose[run[0]].Shadow && pose[i].Texture == pose[run[0]].Texture)) Close();
+            if (run.Count > 0 && !(pose[i].Layer == pose[run[0]].Layer && !pose[i].Shadow && !pose[run[0]].Shadow && pose[i].Texture == pose[run[0]].Texture)) Close();
             run.Add(i);
         }
         Close();
@@ -166,7 +254,7 @@ public static class NkdwJoin
                 done.Enqueue(k);
             }
         if (at.Count < group.Length) return null;
-        int left = at.Values.Min(t => t.X), top = at.Values.Min(t => t.Y);
-        return group.Select(i => new Tile((int)pose[i].U, (int)pose[i].V, (int)pose[i].SourceWidth, (int)pose[i].SourceHeight, at[i].X - left, at[i].Y - top)).ToArray();
+        int left = at.Values.Min(t => t.X), top = at.Values.Min(t => t.Y), most = Math.Max(1, group.Max(i => pose[i].Alpha));
+        return group.Select(i => new Tile((int)pose[i].U, (int)pose[i].V, (int)pose[i].SourceWidth, (int)pose[i].SourceHeight, at[i].X - left, at[i].Y - top, pose[i].Alpha * 100 / most)).ToArray();
     }
 }

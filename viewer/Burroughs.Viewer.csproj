@@ -8,6 +8,8 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Burroughs.Viewer</RootNamespace>
     <Nullable>disable</Nullable>
+    <!-- The developer menu (DevMenu.cs) is only in test builds: "-p:Developer=1", or Developer=1 in the environment when Godot exports. -->
+    <DefineConstants Condition=" '$(Developer)' == '1' ">$(DefineConstants);DEVELOPER</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <!-- Only the readers without dependencies: SPICA is for converting, not for playing. -->

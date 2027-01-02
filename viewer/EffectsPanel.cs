@@ -35,7 +35,7 @@ public partial class EffectsPanel : Node2D
         SpriteSheet Sheet(string name) => new(System.IO.Path.Combine(folder, name));
         (_up, _icons, _faces) = (Sheet("buttleup"), Sheet("icon"), Sheet("faceiconall"));
         _text = new GameText(System.IO.Path.Combine(folder, "caratteri", "rodin_12_12.bcfnt"));
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = HdPack.Filter;
         AddChild(_light);
         AddChild(_front);
         _light.Draw += () => EachCard(_light, Glow);

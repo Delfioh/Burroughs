@@ -516,6 +516,6 @@ public partial class CityMenu : Control
     {
         if (_loaded.TryGetValue(number, out var known)) return known;
         string file = Path.Combine(_pictures, $"mikadoplace_{number:00}.png");
-        return _loaded[number] = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+        return _loaded[number] = File.Exists(file) ? HdPack.Load(file) : null;
     }
 }

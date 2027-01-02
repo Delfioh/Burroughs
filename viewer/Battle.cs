@@ -440,12 +440,13 @@ public partial class Battle : Node3D
             if (barred && !_formations[_group].Ranked) { await Barred(); return; }
             bool away = _rules.Flee(_battle) && !barred;
             if (!await Flee(away)) return;
+            _rules.Acted(who);
             if (away) { if (await Tell(BattleMoment.Fled)) Away(); return; }
             _choices.Text = "Escape failed: the enemies act";
         }
         else if (order?.Swap == true) who = await Changes(who);
         else if (order?.Fuse == true) who = await Merges(who);
-        else if (targets.Count == 0) { Spend(Outcome.Passed); _choices.Text = $"{who.Name} passes"; }
+        else if (targets.Count == 0) { Spend(Outcome.Passed); _rules.Acted(who); _choices.Text = $"{who.Name} passes"; }
         else if (order.Talk is { } kind) await Bargain(who, targets[0], kind);
         else
         {
@@ -882,7 +883,7 @@ public partial class Battle : Node3D
         // The script has closed it: no rewards, and the story goes on as if it had been won.
         (_over, _ending) = (true, Ending.Won);
         GD.Print($"chiusa dallo script al turno {_battle.Turn}");
-        if (_call != null) Leave(); else _choices.Text = "Ended by the script.\nEnter: again with the same party.";
+        if (_call != null) Leave(); else _choices.Text = Ends("Ended by the script.\nEnter: again with the same party.");
         return false;
     }
 
@@ -944,6 +945,7 @@ public partial class Battle : Node3D
         {
             _choices.Text = $"{self.Name} does nothing";
             if (!self.Guest) Spend(Outcome.Nothing); else Murmur(self, w => w.Idle);
+            _rules.Acted(self);
             await Wait(0.8);
             return;
         }
@@ -1021,6 +1023,14 @@ public partial class Battle : Node3D
     }
 
     private string _news = "";
+    /// <summary>What is written at the end of a battle opened by itself; the developer menu has its own way out.</summary>
+    private static string Ends(string told)
+    {
+#if DEVELOPER
+        if (DevMenu.Testing) return told.Split('\n')[0] + "\nA: again.   B: developer menu.";
+#endif
+        return told;
+    }
     private static readonly string[] StatNames = { "Strength", "Dexterity", "Magic", "Agility", "Luck" };
 
     /// <summary>Who is waiting for a decision, after the victory: first the protagonist with their points, then the demons with no room for a skill.</summary>
@@ -1034,7 +1044,10 @@ public partial class Battle : Node3D
             { Hero: true } h => $"\n{h.Name} has {h.Points} points. " + string.Join("  ", StatNames.Select((s, i) => $"{Lit(i + 1)}: {s} {h.Stats[i]}")),
             var d => $"\n{d.Name} wants to learn {SkillOf(d.Waiting[0])?.Name}. Instead of: " + string.Join("  ", d.Skills.Select((s, i) => $"{Lit(i + 1)}: {SkillOf(s)?.Name ?? $"skill {s}"}")) + $"  {Lit(0)}: give up",
         };
-        _choices.Text = _news + question;
+#if DEVELOPER
+        if (DevMenu.Testing) (question, _told) = ("", Time.GetTicksMsec()); // nobody keeps this party
+#endif
+        _choices.Text = Ends(_news) + question;
         string Lit(int i) => i == _answer ? $"►{i}" : $"{i}";
     }
 
@@ -1388,6 +1401,9 @@ public partial class Battle : Node3D
         _rules = new BattleRules(_battle.Random, _numbers, int.TryParse(Viewer.Argument("difficolta"), out int level) ? level : Story.Difficulty) { Steady = _formations[_group].Steady, Tilt = _formations[_group].Tilt, Rooted = _formations[_group].Ranked, Side = SideOf };
         _rounds = new Rounds(_battle.Random) { Ranked = _formations[_group].Ranked };
         Story.Now.TakeGifts(); // nothing is left of a lost or abandoned battle
+#if DEVELOPER
+        if (!DevMenu.Brings)
+#endif
         if (_call == null && !_over) Party.Squad = Array.Empty<Fighter>(); // left halfway: start over
         _over = false;
         if (!_carries) { _earlier.Clear(); (_waves, _wits) = (0, 0); _menu?.Anew(); }
@@ -1605,6 +1621,14 @@ public partial class Battle : Node3D
     {
         _label.Visible = _call == null && !_celebrates && _menu?.Pointed == null && !_empty; // the chosen skill is up there
         _choices.Visible = _call == null || _result == null; // in a game the original writes nothing there: on a grayed-out entry it stays still and silent (seen in the original)
+#if DEVELOPER
+        if (DevMenu.Testing && _formations.Count > 0) 
+        {
+            (_label.Visible, _choices.Visible, _choices.Position) = (false, _over && !_celebrates, new Vector2(0, GetViewport().GetVisibleRect().Size.Y * 0.4f)); // as in a game
+            (_choices.Size, _choices.HorizontalAlignment) = (new Vector2(GetViewport().GetVisibleRect().Size.X, 0), HorizontalAlignment.Center);
+            _choices.AddThemeFontSizeOverride("font_size", 28);
+        }
+#endif
         if (_scripted && _tale is { Says: true }) _staged = true;
         if (_menu != null) (_menu.Told, _menu.Bare) = (_scripted && (_tale.Says || _menu.Told && !_tale.Cues.Panels), _tale is { Cues.Panels: false } && (_scripted || !_battle.Side(true).Any()));
         if (_menu != null && (_empty || _bench is { Opened: true })) _menu.Visible = false;
@@ -1692,7 +1716,10 @@ public partial class Battle : Node3D
             else if (e is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.Key0 and <= Key.Key9 } digit) Decide((int)(digit.Keycode - Key.Key0));
             return;
         }
-        if (e.IsActionPressed("ui_cancel")) { GetTree().ChangeSceneToFile("res://Viewer.tscn"); return; }
+#if DEVELOPER
+        if (DevMenu.Testing) { Tested(e); return; }
+#endif
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { GetTree().ChangeSceneToFile("res://Viewer.tscn"); return; } // not B on a gamepad: this is for a PC, where the models are
         if (_formations.Count == 0 || e is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {

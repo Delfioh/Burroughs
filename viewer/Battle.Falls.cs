@@ -214,7 +214,7 @@ public partial class Battle
     {
         if (_veilPictures.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_all, "interfaccia", "BtlFilter", name + ".png");
-        return _veilPictures[name] = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+        return _veilPictures[name] = File.Exists(file) ? HdPack.Load(file) : null;
     }
 
     /// <summary>

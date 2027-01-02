@@ -125,7 +125,7 @@ public partial class CampMenu
         for (int i = 0; i < _cells.Length; i++)
         {
             int layer = i;
-            AddChild(_cells[i] = new Node2D { TextureFilter = i == 3 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest });
+            AddChild(_cells[i] = new Node2D { TextureFilter = i == 3 ? TextureFilterEnum.Linear : HdPack.Filter });
             if (i is 0 or 2) _cells[i].Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
             _cells[i].Draw += () =>
             {

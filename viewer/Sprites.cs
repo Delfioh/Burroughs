@@ -164,15 +164,22 @@ public sealed class SpriteSheet
     }
 
     /// <summary>Le immagini lette per ultime, di tutti i fogli: menu, battaglia e città chiedono le stesse, e ognuno le rileggeva.</summary>
-    private static readonly Dictionary<string, (Texture2D Texture, int Used)> Shelf = new();
+    private static readonly Dictionary<string, (Texture2D Texture, int Used, long Weight)> Shelf = new();
     private const int Most = 400;
+    /// <summary>With a high-resolution pack what counts is the room that they take.</summary>
+    private static readonly long Room = (OS.HasFeature("mobile") ? 192L : 768L) << 20;
+    private static long _weight;
+    internal static void Forget() { Shelf.Clear(); _weight = 0; }
     private static int _uses;
     private static Texture2D Shared(string file)
     {
-        var texture = Shelf.TryGetValue(file, out var one) ? one.Texture : File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
-        if (texture == null) return null;
-        Shelf[file] = (texture, ++_uses);
-        if (Shelf.Count > Most) foreach (var old in Shelf.OrderBy(s => s.Value.Used).Take(Most / 4).Select(s => s.Key).ToArray()) Shelf.Remove(old);
+        if (Shelf.TryGetValue(file, out var one)) { Shelf[file] = one with { Used = ++_uses }; return one.Texture; }
+        if (!File.Exists(file)) return null;
+        var texture = HdPack.Load(file, out long weight);
+        Shelf[file] = (texture, ++_uses, weight);
+        _weight += weight;
+        if (Shelf.Count > Most || _weight > Room)
+            foreach (var old in Shelf.OrderBy(s => s.Value.Used).Take(Shelf.Count / 4).ToArray()) { Shelf.Remove(old.Key); _weight -= old.Value.Weight; }
         return texture;
     }
 }
@@ -182,6 +189,9 @@ public sealed class GameText
 {
     // Un megabyte o due l'uno, e li chiede ogni riquadro: si leggono una volta sola.
     private static readonly Dictionary<string, (CtrFont Font, Texture2D[] Sheets)> Known = new();
+
+    /// <summary>Whoever is on screen keeps the letters that it has.</summary>
+    internal static void Forget() => Known.Clear();
 
     private readonly CtrFont _font;
     private readonly Texture2D[] _sheets;
@@ -230,6 +240,7 @@ public sealed class GameText
     {
         if (_sheets[index] is { } known) return known;
         var alpha = _font.Sheets[index];
+        if (HdPack.Letters(alpha, _font.SheetWidth, _font.SheetHeight) is { } large) return _sheets[index] = large;
         var pixels = new byte[alpha.Length * 2];
         for (int i = 0; i < alpha.Length; i++) (pixels[i * 2], pixels[i * 2 + 1]) = (255, alpha[i]);
         return _sheets[index] = ImageTexture.CreateFromImage(Image.CreateFromData(_font.SheetWidth, _font.SheetHeight, false, Image.Format.La8, pixels));

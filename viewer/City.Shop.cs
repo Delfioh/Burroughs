@@ -178,7 +178,7 @@ public partial class ShopView : Control
         var things = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(tables, "ItemTable.tbb")));
         (_things, _items, _gear) = (Thing.ReadAll(things), Item.ReadAll(things), Gear.ReadAll(things));
         _skills = GameTables.Skills(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(tables, "SkillData.tbb"))));
-        (MouseFilter, TextureFilter) = (MouseFilterEnum.Ignore, TextureFilterEnum.Nearest);
+        (MouseFilter, TextureFilter) = (MouseFilterEnum.Ignore, HdPack.Filter);
     }
 
     public override void _Process(double delta) { _time += delta; QueueRedraw(); }

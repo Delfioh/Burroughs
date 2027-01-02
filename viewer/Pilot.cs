@@ -674,6 +674,7 @@ public partial class Pilot : Node
         {
             case Title when Story.Defeats > 0 && (_reloads > 30 || Story.Saves().Count == 0): Fail("la partita è finita"); break;
             case Title title when Verb is "load" or "audio": if (Beat(12) && title.Browse(this, Verb == "audio")) Done(); break;
+            case Title title when Verb == "import": if (Beat(12) && title.Brings(this)) Done(); break;
             case Title title when Beat(10):
                 // Finita male: si riapre l'ultimo salvataggio, come farebbe chiunque.
                 bool again = Story.Defeats > 0;

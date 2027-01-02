@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Burroughs.Formats;
 using Godot;
 
 namespace Burroughs.Viewer;
@@ -127,7 +128,7 @@ public static class GlbScene
     /// <summary>Lo stesso testo si compila una volta sola.</summary>
     internal static Shader Compiled(string code)
     {
-        code = Upscale.Staged(code);
+        code = Upscale.Staged(FogCurve.Into(code));
         if (!Shaders.TryGetValue(code, out var shader)) Shaders[code] = shader = new Shader { Code = code };
         return shader;
     }

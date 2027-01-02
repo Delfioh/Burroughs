@@ -37,7 +37,7 @@ public static class Options
     private static readonly string[] Filters = { "Off", "2D", "2D + 3D" };
     private static readonly int? Asked = int.TryParse(Viewer.Argument("ingrandisci"), out int asked) ? asked : null;
     /// <summary>I disegni ingranditi hanno i bordi ricostruiti (<see cref="Upscale"/>). Chi fotografa e confronta con Pocky vede i punti quadrati del gioco, se non lo chiede.</summary>
-    public static bool Redraws => (Asked ?? (Pace.Alone ? 0 : _filter)) > 0;
+    public static bool Redraws => (Asked ?? (Pace.Alone ? 0 : _filter)) > 0 || HdPack.On;
     public static bool RedrawsModels => (Asked ?? (Pace.Alone ? 0 : _filter)) > 1;
 
     /// <summary>I punti del mondo in 3D, in percento; zero li sceglie il gioco guardando quanto ci mette (<see cref="Relief"/>).</summary>
@@ -49,16 +49,35 @@ public static class Options
     internal static void Keep(string where, float size) { File.SetValue(Measured, where, size); File.Save(Kept); }
     private const string Measured = "misurati";
 
+    private static bool _clean = (bool)File.GetValue(Looks, "contorni", false);
+    /// <summary>
+    /// The glow without its blurred copy. In the original that copy is what leaves colored, blurry edges around every figure (measured: 24.6% of the edge points, 0.8% without). Light and tint stay.
+    ///   -- --contorni=1       for once, also for those who play by themselves
+    /// </summary>
+    public static bool Clean => Viewer.Argument("contorni") is { } said ? said != "0" : _clean && !Pace.Alone;
+
+    /// <summary>The pack of large pictures chosen last time; empty for none.</summary>
+    public static string Pack { get; private set; } = (string)File.GetValue(Looks, "pacchetto", "");
+
+    /// <summary>The next pack, and after the last one none.</summary>
+    private static void NextPack()
+    {
+        int next = Array.IndexOf(HdPack.Found, Pack) + 1;
+        File.SetValue(Looks, "pacchetto", Pack = next < HdPack.Found.Length ? HdPack.Found[next] : "");
+        File.Save(Kept);
+        HdPack.Use(Pack);
+    }
+
     public static string[] Lines => new[]
     {
-        Pace.Name, _fluid ? "Smooth Animation: On" : "Smooth Animation: Off", $"Upscaling Filter: {Filters[_filter]}", _size == 0 ? "3D Resolution: Auto" : $"3D Resolution: {_size}%", Glides ? "Camera: Right Stick" : "Camera: Classic (L / R)", $"Camera Speed: {Speed}%", Flipped ? "Camera Tilt: Inverted" : "Camera Tilt: Normal", "Back",
+        Pace.Name, _fluid ? "Smooth Animation: On" : "Smooth Animation: Off", $"Upscaling Filter: {Filters[_filter]}", $"HD Textures: {(HdPack.Found.Length == 0 ? "No Pack Found" : HdPack.Told)}", _clean ? "Clean Edges: On" : "Clean Edges: Off", _size == 0 ? "3D Resolution: Auto" : $"3D Resolution: {_size}%", Glides ? "Camera: Right Stick" : "Camera: Classic (L / R)", $"Camera Speed: {Speed}%", Flipped ? "Camera Tilt: Inverted" : "Camera Tilt: Normal", "Back",
     };
     public static string Version => (string)ProjectSettings.GetSetting("application/config/version");
     /// <summary>Cosa è acceso davvero, per chi legge i fotogrammi sul telefono.</summary>
-    public static string Told => $"{Version}, {Pace.Name}, smooth animation {(Fluid ? "on" : "off")}, filter {(RedrawsModels ? Filters[2] : Redraws ? Filters[1] : Filters[0])}, 3D al {Relief.Now * 100:0}%{(Size > 0 ? "" : " (auto)")}";
+    public static string Told => $"{Version}, {Pace.Name}, smooth animation {(Fluid ? "on" : "off")}, filter {(RedrawsModels ? Filters[2] : Redraws ? Filters[1] : Filters[0])}, 3D al {Relief.Now * 100:0}%{(Size > 0 ? "" : " (auto)")}{(HdPack.On ? ", HD textures" : "")}{(Clean ? ", clean edges" : "")}";
 
     /// <summary>Velocità e verso contano solo se la levetta c'è.</summary>
-    public static bool Works(int i) => i switch { 1 => Pace.Smooth, 5 or 6 => Glides, _ => true };
+    public static bool Works(int i) => i switch { 1 => Pace.Smooth, 3 => HdPack.Found.Length > 0, 7 or 8 => Glides, _ => true };
 
     /// <returns>Falso se si torna al titolo.</returns>
     public static bool Turn(int i)
@@ -68,10 +87,12 @@ public static class Options
             case 0: Pace.Turn(); break;
             case 1: File.SetValue(Looks, "animazioni", _fluid = !_fluid); File.Save(Kept); break;
             case 2: File.SetValue(Looks, "filtro", _filter = (_filter + 1) % Filters.Length); File.Save(Kept); break;
-            case 3: File.SetValue(Looks, "punti", _size = Sizes[(Array.IndexOf(Sizes, _size) + 1) % Sizes.Length]); File.Save(Kept); break;
-            case 4: Set("levetta", Glides = !Glides); break;
-            case 5: Set("velocita", Speed = Speeds[(Array.IndexOf(Speeds, Speed) + 1) % Speeds.Length]); break;
-            case 6: Set("inverti", Flipped = !Flipped); break;
+            case 3: NextPack(); break;
+            case 4: File.SetValue(Looks, "contorni", _clean = !_clean); File.Save(Kept); break;
+            case 5: File.SetValue(Looks, "punti", _size = Sizes[(Array.IndexOf(Sizes, _size) + 1) % Sizes.Length]); File.Save(Kept); break;
+            case 6: Set("levetta", Glides = !Glides); break;
+            case 7: Set("velocita", Speed = Speeds[(Array.IndexOf(Speeds, Speed) + 1) % Speeds.Length]); break;
+            case 8: Set("inverti", Flipped = !Flipped); break;
             default: return false;
         }
         return true;

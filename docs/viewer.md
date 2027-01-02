@@ -48,7 +48,21 @@ In Equip, Save, Load and at the blacksmith the stick, or WASD, turns Flynn's fig
 
 **Large bodies are joined first** (`NkdwJoin`). The game stores a large figure as two or four tiles side by side, sometimes cut in different places from one pose to the next. Each tile used to bend by itself, and the filter rounded every cut, so bodies came apart along thin lines: the Minotaur was the clearest case, and 234 drawings of 600 have such tiles. With either enhancement on, tiles of one layer that touch become one piece when the drawing is opened, and every piece gets an empty margin in the picture. With both off, the file is drawn as it is.
 
+Bands that fade one after the other toward the ground, each with its own transparency, are joined too: the picture takes the difference in. Where one piece begins right where another ends, the margin repeats the edge instead of
+staying empty, or a hairline would show between them. Counted on all 600 drawings, halfway between two poses: 17,581 thin gaps with no joining, 8,295 before these two rules, 5,666 now (what is left is mostly in the drawings
+themselves, like the space between two legs), and loose bits from 130 to 58.
+
 **Upscaling Filter** (`Options.Redraws`, `Upscale`). Off, 2D, 2D + 3D. It is a shader that works while drawing, so there are no enlarged pictures in memory and no loading. For each pixel it reads the nine neighbors in the picture. If they are equal it stops there. Otherwise colors flow between similar neighbors, and a diagonal edge is rebuilt at 45, 30 or 60 degrees, following the published xBR method with our own code. Letters are rebuilt from their shape (`Upscale.Letters`). For models, `Upscale.Staged` rewrites the shaders when they load: a texture seen from closer than its own resolution is read with a Catmull-Rom curve in five reads; from very close, small steps, which are compression blocks, are flattened with a B-spline while strong edges stay. Edges are not rebuilt there, because rock and walls looked like oil painting. `--ingrandisci=0`, `1` or `2` forces a value.
+
+**HD Textures** (`HdPack`, `TexturePack`, `CityHash`). Large pictures in place of the game's own. Packs made for Citra and Azahar are understood as they are, from a folder or a zip. They name each file by the original texture, `tex1_{width}x{height}_{hash}_{format}.png`, and the hash is CityHash64 of the decoded texture, last row first; the formats 0 to 4 of the 3DS are hashed as they are in memory. The first time, every converted picture of a size that the pack has is hashed in the background, and the list is kept in `user://packs`. Sheets of letters are looked for when they are needed. On the pack that was tried, 1,425 of 1,575 names find a converted picture and 5 more a sheet of letters; most of the others belong to models, which do not use packs yet.
+
+- A pack goes in a folder called `packs` next to `uscita`, or in the app's own folder. On a phone its zip can stay in Download. `--pacchetto=path` uses one for once, `--pacchetto=0` none.
+- A new pack can use the path of each picture among the converted data instead of hashes: `interfaccia/status/status_up001.png`.
+- A large texture declares the size of the original (`SetSizeOverride`), so places and cutouts stay in the game's points. With a pack on, pictures are read with mipmaps, and what the pack lacks goes through the upscaling filter.
+- Packs that use the emulators' newer hash (`use_new_hash` in `pack.json`) are not recognized: it is computed on compressed data, which the converter does not keep.
+- No pack is included, and none may be added to the repository.
+
+**Clean Edges** (`Options.Clean`, `StageGlow`). The original adds to the screen a reduced, blurred and tinted copy of itself, and that copy leaves colored, blurry edges around every figure (see [field.md](field.md)). With this on, the same tint and strength are applied to each point instead of the copy: light and color stay, the edges go. Off by default. `--contorni=1` turns it on for once. It also saves reads of the screen.
 
 **3D Resolution** (`Relief`, arithmetic in `Burroughs.Field.Sharpness`). In automatic mode, when 60 frames a second are not reached, the 3D world alone goes down to 85, 70, 60 or 50%. At the bottom it tries the full size once, and stays there if the time is the same. It goes up again when there is room. What each place could sustain is remembered.
 
@@ -104,6 +118,18 @@ They go after `--`, as `--name=value`. The explained list is at the top of `Batt
 - `--tastiera=W:30:10,V:60:2` presses real keys: which, from which frame, for how many. `--tocchi=0.5:0.7:90:4` puts a finger down: where in the window, from which frame, for how many.
 - `--traccia=1` writes every script command with the step it took, the voices and, in battle, turns and hits.
 - `--guasto=battaglia` causes an error on purpose. Errors appear in red at the top of the screen and in the log (`Trouble`).
+
+## The developer menu
+
+`DevMenu.cs`, only in builds made with `Developer=1` (`dotnet build -p:Developer=1`, or the variable in the environment when Godot exports). Normal builds do not contain it. It opens with F8, or with the DEV button: on the title screen, with the frame counter on (Start and Select together), and in whatever was started from it.
+
+It opens ready-made saves, random and story battles (with a test party of a chosen level or with the current one), any place and any scene. It can also heal the party, raise levels, add money and App points, raise and lower flags, leave the enemies with 1 HP and take the enemies off the maps.
+
+What is started from it saves in `user://dev/saves`, so the player's saves are not touched. The ready-made saves are `*.json` files in `viewer/developer`, which git ignores: whoever makes the build adds their own, and `developer/*.json` to the include filter of the export.
+
+A battle started from it ends with a choice: A plays it again, B goes back to the menu. The open game is put back as it was before the battle, won or lost.
+
+For tests: `--dev=save:3`, `battle:20`, `story:8`, `place:10/2/1`, `scene:e001_01`.
 
 ## Saves
 

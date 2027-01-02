@@ -17,6 +17,7 @@ namespace Burroughs.Viewer;
 ///   -- --passo=600               salta a quel passo (un trentesimo) dall'inizio
 ///   -- --titolo=cartella         dove la sonda ha scritto le scene (predefinita ../uscita/titolo)
 ///   -- --foto=file.png           salva un'immagine e chiude
+///   -- --importa-salvataggio=f   "Import 3DS Save" takes this file instead of asking for one
 ///   -- --avvia                   preme A da solo finché comincia la partita, e la foto la fa la scena dopo
 /// </summary>
 public partial class Title : Node3D
@@ -65,9 +66,10 @@ public partial class Title : Node3D
             // Load e Audio Settings sono pagine del menu del campo, qui da sole.
             if (CampMenu.Fits(all)) over.AddChild(_camp = new CampMenu(all, sound => _sounds.Play(sound))
             {
-                Opener = Enter, Darkens = Quiet, Tuned = () => Story.Tuned = true, Voiced = n => _sounds.Say(n), Naming = Directory.Exists(Path.Combine(all, "luoghi")) ? new PlaceTitles(Path.Combine(all, "luoghi")).Of : _ => "",
+                Opener = Enter, Imported = () => _menu.Resumes(), Darkens = Quiet, Tuned = () => Story.Tuned = true, Voiced = n => _sounds.Say(n), Naming = Directory.Exists(Path.Combine(all, "luoghi")) ? new PlaceTitles(Path.Combine(all, "luoghi")).Of : _ => "",
             });
             _menu.Tunes = _camp is { HasTones: true };
+            _menu.Imports = _camp is { HasShelf: true } && !OS.HasFeature("android"); // there a chosen file is not a path that can be read
             over.AddChild(_dark = new ColorRect { Modulate = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore });
             _dark.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         }
@@ -166,8 +168,29 @@ public partial class Title : Node3D
         if (_menu.Chosen == 0) Hushed(Colors.White, () => { Story.Begin(); GetTree().ChangeSceneToFile("res://Event.tscn"); });
         else if (_menu.Chosen == TitleMenu.Load) { if (_camp is { HasShelf: true }) _camp.Reclaim(); else Open(Story.Saves()[0].Game); }
         else if (_menu.Chosen == TitleMenu.Audio) _camp.Tune();
+        else if (_menu.Chosen == _menu.Import) PickSave();
         else if (_menu.Chosen == _menu.Extras) _menu.Tweaks = true;
         else if (_menu.Chosen == _menu.Exit) Fade(Leave, Colors.Black, () => Viewer.Close(GetTree()));
+    }
+
+    private FileDialog _picker;
+
+    /// <summary>Which save of the original to import: the system's own window where there is one. The file is only read.</summary>
+    private void PickSave()
+    {
+        if (Viewer.Argument("importa-salvataggio") is { } given) { Receive(given); return; }
+        if (_picker == null)
+        {
+            AddChild(_picker = new FileDialog { Access = FileDialog.AccessEnum.Filesystem, FileMode = FileDialog.FileModeEnum.OpenFile, UseNativeDialog = true, Title = "Choose a decrypted save (sdds4game1.sav)", Filters = new[] { "*.sav,*.bin;Saves", "*;All files" } });
+            _picker.FileSelected += Receive;
+        }
+        _picker.PopupCentered(new Vector2I(700, 450));
+    }
+
+    private void Receive(string file)
+    {
+        if (_camp.Opened || _after != null) return;
+        _camp.Receive(file);
     }
 
     /// <summary>Si comincia a giocare: la musica del titolo se ne va col buio.</summary>
@@ -194,6 +217,14 @@ public partial class Title : Node3D
         if (_after != null || _scenes == null || _camp == null) return false;
         if (_scene == 0) { Accept(); return false; }
         return pilot.Keys(_camp, audio ? _camp.Tune : _camp.Reclaim);
+    }
+
+    /// <summary>"import aaa" in the scripts: the file is that of --importa-salvataggio.</summary>
+    internal bool Brings(Pilot pilot)
+    {
+        if (_after != null || _scenes == null || _camp == null) return false;
+        if (_scene == 0) { Accept(); return false; }
+        return pilot.Keys(_camp, PickSave);
     }
 
     private int _browsed;
@@ -246,6 +277,9 @@ public partial class TitleMenu : Control
     public int Exit => _items.Length - 1;
     /// <summary>Anche questa è nostra (<see cref="Options"/>): apre un secondo elenco al posto del primo.</summary>
     public int Extras => _items.Length - 2;
+    /// <summary>A save of the original to bring here: ours too.</summary>
+    public int Import => _items.Length - 3;
+    public bool Imports { get; set; }
     private bool _tweaks;
     public bool Tweaks { get => _tweaks; set { (_tweaks, Chosen) = (value, value ? 0 : Extras); QueueRedraw(); } }
     private string[] Lines => _tweaks ? Options.Lines : _items.Select(item => item.Name).ToArray();
@@ -256,10 +290,22 @@ public partial class TitleMenu : Control
     public bool Tunes { get; set; }
     public void Resumes() => (_saved, Chosen) = (true, Load);
 
-    public bool Works(int i) => i == 0 || i == Exit || i == Extras || i == Load && _saved || i == Audio && Tunes;
+    public bool Works(int i) => i == 0 || i == Exit || i == Extras || i == Import && Imports || i == Load && _saved || i == Audio && Tunes;
+
+    /// <summary>Ours are more than the black under the title would hold: they start a little higher.</summary>
+    private int Top => _tweaks ? 138 : 163;
+    private double _since;
+
+    /// <summary>While a pack is being read, its line changes by itself.</summary>
+    public override void _Process(double delta)
+    {
+        if (!_tweaks || (_since += delta) < 0.25) return;
+        _since = 0;
+        QueueRedraw();
+    }
 
     public TitleMenu() { }
-    public TitleMenu(GameText text, TitleItem[] items) => (_text, _items, MouseFilter) = (text, items.Append(new TitleItem("Options", "")).Append(new TitleItem("Exit Game", "")).ToArray(), MouseFilterEnum.Ignore);
+    public TitleMenu(GameText text, TitleItem[] items) => (_text, _items, MouseFilter) = (text, items.Append(new TitleItem("Import 3DS Save", "")).Append(new TitleItem("Options", "")).Append(new TitleItem("Exit Game", "")).ToArray(), MouseFilterEnum.Ignore);
 
     public void Move(int by)
     {
@@ -274,11 +320,12 @@ public partial class TitleMenu : Control
         const float Small = 0.55f * 1.25f;
         var lines = Lines;
         Taps.Clear();
+        if (_tweaks) DrawRect(new Rect2((middle - 105) * zoom, (Top - 4) * zoom, 210 * zoom, GetViewportRect().Size.Y), new Color(0, 0, 0, 0.85f)); // or the letters get lost in those of the title
         for (int i = 0; i < lines.Length; i++)
         {
-            Taps.Put(Transform2D.Identity, new Rect2((middle - 70) * zoom, ((_tweaks ? 153 : 163) + 10 * i) * zoom, 140 * zoom, 10 * zoom), 0, i);
+            Taps.Put(Transform2D.Identity, new Rect2((middle - 70) * zoom, (Top + 10 * i) * zoom, 140 * zoom, 10 * zoom), 0, i);
             float dim = (_tweaks ? Options.Works(i) : Works(i)) ? 1 : 0.55f;
-            DrawSetTransform(new Vector2((middle - _text.Width(lines[i]) * Small / 2) * zoom, ((_tweaks ? 153 : 163) + 10 * i) * zoom), 0, new Vector2(zoom, zoom) * Small);
+            DrawSetTransform(new Vector2((middle - _text.Width(lines[i]) * Small / 2) * zoom, (Top + 10 * i) * zoom), 0, new Vector2(zoom, zoom) * Small);
             _text.Draw(this, lines[i], Vector2.Zero, (i == Chosen ? new Color(0.36f, 0.95f, 0.12f) : new Color(0.9f, 0.9f, 0.9f)) * new Color(dim, dim, dim));
         }
         if (!_tweaks) return;

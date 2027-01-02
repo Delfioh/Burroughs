@@ -80,7 +80,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
         string file = Path.Combine(_folder, "segni", name + ".png");
         if (!File.Exists(file)) return null;
         var paint = new ShaderMaterial { Shader = shader, RenderPriority = priority };
-        paint.SetShaderParameter("icon", ImageTexture.CreateFromImage(Image.LoadFromFile(file)));
+        paint.SetShaderParameter("icon", HdPack.Load(file));
         var quad = new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = paint, Visible = false };
         AddChild(quad);
         return quad;
@@ -149,7 +149,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
 
     /// <param name="look">Quale dei tre aspetti ha la pedina: ferma dritta, o piegata da un lato.</param>
     /// <param name="lean">Quanto si inclinano i nemici: <see cref="Wanderers.Lean"/>.</param>
-    public void Follow(Vector3 hero, Token token, int look, IEnumerable<Wanderer> foes, Doorway touched, float turned, float lean, Action<int> play)
+    public void Follow(Vector3 hero, Token token, int look, IEnumerable<Wanderer> foes, Doorway touched, float turned, float lean, Action<int, Vector3> play)
     {
         (_sizeBefore, _size, _pace) = (_size, token.Size, token.Pace);
         if (_hero != null)
@@ -173,7 +173,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
         {
             if (_known.Contains(sign.Door.Row)) sign.Mark.Reveal();
             int sound = sign.Mark.Step(Plain(hero), touched == sign.Door);
-            if (sound != 0) play(sound);
+            if (sound != 0) play(sound, new Vector3(sign.Mark.Point.X, sound == Beacon.Unrolled ? hero.Y + 120 : sign.Mark.Point.Y + Landmark.Up + sign.Mark.Height, sign.Mark.Point.Z));
             if (sign.Mark.Learned && sign.Door.Row >= 0) _known.Add(sign.Door.Row);
             Place(sign, turned);
         }

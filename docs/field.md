@@ -277,6 +277,16 @@ Torches, water and wind (`Ambience`, `0x001D35D0`) are heard from the camera, in
   Only five two-channel waves (`184`, `1D4`, `1FC`, `201`, `202`) come out whole;
 - **silence** (`0x00275A8C`, resume `0x00275984`): with script `0F3`, with the menu open, at the end of a quest. In battle the map is taken down (`0x001BFDD8`). The noises stop and later start again from the beginning.
 
+**Sounds with a place, and sounds without.** The game has two ways to play a sound on the map, and who calls which was read caller by caller:
+
+- **from a point** (`0x002920E4`, `Field.Ring`): it fades and pans with the camera like the noises above, and stays where it was born. Flynn is no exception: floor under his feet, ±20 (`0x0025BEB8`); clothes 140 up
+  (`0x0027FF10`); voice 50 ahead and 150 up, 100 when he lands (`0x00271B44`, `0x00271CC8`); blade 150 ahead and 130 up, its cry 60 and 150 (`0x002C91C4`, `0x002C9220`); burns and poison at his feet. Then the map signs,
+  the gate in front of a passage, whoever greets you on the world map, and the panel of what you find (sound `200`, 30 above Flynn, 27 steps before its first line: `0x001E5884`). Measured in Pocky: the same step gives
+  0.325 left and 0.310 right, and the two change frame by frame as the camera moves;
+- **full and centered** (`0x002BF9E8`, `0x002B91C4`): picking up, lids, doors, columns of light, island gates, the void, the veil of a Domain, touching an enemy, the cry when the menu opens.
+
+On the world map distances are divided by three.
+
 ## Steam, mist and insects
 
 `MapObjTable`, table 3 (`PlumeSpot`, `0x001FA408`): 39 spots on nine maps, each with the name of a file `effect_editor/*.EPL`. An area holds at most sixteen.
@@ -520,6 +530,20 @@ To try it: `Field.tscn -- --mappa=10 --zona=4 --da=-2000,45,-1000 --bandiere=37 
 (set by `e150_06`) to `0D4` (`e151_01`), row 6 applies, a crimson fog that no area asks for. The game checks it again on arrival, at the end of a scene (`0x001BF338`), on return from an encounter and from the menu
 (`0x001BB6B4`). Compared with Pocky at 18-4: Flynn's jacket is (107, 32, 66) there and (101, 31, 61) here; with the flags clear it turns gray again on both sides. The backdrop does not: `altrove_pocky.py`
 leaves the previous map drawn.
+
+## Fog
+
+`FogCurve`, `Field.Air`. The fog of an area grows between its start and its end along one of three curves (`0x0014AAC8`): straight (`0x0014AAEC`), exponential (`0x0014AAFC`), exponential of the square
+(`0x0014AB14`). The converted shaders only know the straight one, so the other two are added when a shader is loaded. All 128 steps are the ones the original sends to the graphics chip in 18-6. Only 4-7, 4-8 and
+18-6 ask for the exponential one, none asks for the third, and no door of the table and no map change of the scripts leads to any of the three: 4-7 and 4-8 have no model in the game's own files, 18-6 is a small
+room with test textures. Opening a zone without a model with `--mappa` and `--zona` says "Place not found".
+
+## Where the coloured edges come from
+
+Measured in the original by turning off one cause at a time, in 39 zones and two battles, as the share of edge pixels whose colour cannot be explained by a colour correction of the whole screen. Median of the
+zones: 24.6% with everything on, 19.8% without `MAPFILTER`, 0.8% without the glow. In the two battles 38% and 46%, and 0 without the glow. The cause is the glow (`0x001DD038` on foot, `0x001191E8` in battle): a reduced, tinted
+copy of the screen, enlarged and added on top, which sticks out of every outline by 3 or 4 pixels. `MAPFILTER` darkens and tints, and hardly touches the edges. The ETC1 compression of the textures also leaves
+steps of colour along its 4x4 blocks; how much of it shows on screen was not measured.
 
 ## The panel of someone who is poisoned
 

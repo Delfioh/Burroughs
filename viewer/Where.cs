@@ -55,9 +55,18 @@ public static class Where
             _said = OS.GetCmdlineUserArgs();
             if (Bases().FirstOrDefault(b => There(b) && File.Exists(Path.Combine(b, "argomenti.txt"))) is { } at)
                 _said = _said.Concat(File.ReadAllLines(Path.Combine(at, "argomenti.txt")).Select(l => l.Trim()).Where(l => l.StartsWith("--"))).ToArray();
+#if DEVELOPER
+            _said = _own.Concat(_said).ToArray();
+#endif
             return _said;
         }
     }
+
+#if DEVELOPER
+    private static string[] _own = Array.Empty<string>();
+    /// <summary>Arguments chosen in the developer menu: they come before the others.</summary>
+    internal static void Ask(IEnumerable<string> own) => (_own, _said) = (own.ToArray(), null);
+#endif
 
     /// <summary>Che cosa dire a chi ha il programma e non i dati.</summary>
     public static string Plea => "The game data is missing: it is not included, and cannot be.\nIt is extracted from your own copy (README.md), and the folder uscita goes in one of these places:\n"

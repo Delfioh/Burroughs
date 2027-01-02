@@ -42,7 +42,7 @@ public sealed partial class CampMenu
         public Grille() { }
         public Grille(CampMenu menu, SpriteSheet sheet, WindowBits bits, GuestPane company)
         {
-            (_menu, _sheet, _bits, TextureFilter) = (menu, sheet, bits, TextureFilterEnum.Nearest);
+            (_menu, _sheet, _bits, TextureFilter) = (menu, sheet, bits, HdPack.Filter);
             if ((_company = company) != null) AddChild(company);
         }
 

@@ -88,7 +88,7 @@ public partial class StatusChoice : Node2D
         GameText Font(int size) => new(System.IO.Path.Combine(folder, "caratteri", $"rodin_{size}_{size}.bcfnt"));
         (_panel, _text) = (new SortPanel(folder, Font(14), Font(12)), Font(14));
         _said = new SpriteSheet(System.IO.Path.Combine(folder, "buttonhelp")).Place(29).Position;
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = HdPack.Filter;
         Visible = false;
     }
 

@@ -148,10 +148,10 @@ public partial class CampMenu
             if (answer != 0) return;
             _inquiry.Pass(null, SavingLasts, () =>
             {
-                bool done = Keeper(name);
+                bool done = _arrival is { } came ? Story.Shelve(name, came) : Keeper(name);
                 LookAtSlots();
                 // Once the notice has been read it goes back to the Burroughs commands (measured in the original, function not found); if it failed, one stays to choose the slot.
-                Ask(done ? Said(Saved) : "Could not save.", Array.Empty<string>(), 0, _ => { if (done && !Bequeathed(true)) Back(); });
+                Ask(done ? Said(Saved) : "Could not save.", Array.Empty<string>(), 0, _ => { if (done && _arrival != null) Welcomed(); else if (done && !Bequeathed(true)) Back(); });
             });
         }, waits: true);
         return true;
