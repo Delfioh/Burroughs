@@ -526,6 +526,8 @@ To try it: `Field.tscn -- --mappa=10 --zona=4 --da=-2000,45,-1000 --bandiere=37 
 
 ## Air that changes with the story
 
+The air changes at once, as in the game. `0x001E4190` could fade it in over some steps, but its only two callers (`0x0027D760`, `0x0027D770`) ask for none; measured on three doors, the new one is whole on arrival.
+
 `FieldLook.Instead`, `Field.Breathe`. The table at the bottom of `SKYNNN.TBL` gives the air of an area, with a single exception written in the code (`0x0027D700`): in 18-4 and 18-5, from flag `0D2`
 (set by `e150_06`) to `0D4` (`e151_01`), row 6 applies, a crimson fog that no area asks for. The game checks it again on arrival, at the end of a scene (`0x001BF338`), on return from an encounter and from the menu
 (`0x001BB6B4`). Compared with Pocky at 18-4: Flynn's jacket is (107, 32, 66) there and (101, 31, 61) here; with the flags clear it turns gray again on both sides. The backdrop does not: `altrove_pocky.py`

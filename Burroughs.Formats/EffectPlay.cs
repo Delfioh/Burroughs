@@ -6,7 +6,7 @@ using System.Numerics;
 namespace Burroughs.Formats;
 
 /// <summary>A rectangle to draw: the picture's top left, bottom left, top right and bottom right corners, with y upwards.</summary>
-public readonly record struct EffectQuad(string Picture, EffectBlend Blend, bool Over, int R, int G, int B, int A, Vector3 TopLeft, Vector3 BottomLeft, Vector3 TopRight, Vector3 BottomRight);
+public readonly record struct EffectQuad(string Picture, EffectBlend Blend, int R, int G, int B, int A, Vector3 TopLeft, Vector3 BottomLeft, Vector3 TopRight, Vector3 BottomRight);
 
 /// <summary>
 /// An effect as it plays. Each step is a sixtieth of a second. The order is the game's: opening the layers (0x00200B38), the rectangles (0x001929BC), the three
@@ -274,7 +274,7 @@ public sealed class EffectPlay
                 var c = Vector3.Transform(new Vector3(x, -y, 0), facing);
                 return Vector3.Transform(new Vector3(c.X, -c.Y, c.Z), m);
             }
-            EffectQuad Of(int picture, float much) => new(_layer.Pictures[picture].Name, _layer.Blend, _layer.Over, _red, _green, _blue,
+            EffectQuad Of(int picture, float much) => new(_layer.Pictures[picture].Name, _layer.Blend, _red, _green, _blue,
                 (int)MathF.Round(alpha * Math.Clamp(much, 0, 1)), Corner(-0.5f, 0.5f), Corner(-0.5f, -0.5f), Corner(0.5f, 0.5f), Corner(0.5f, -0.5f));
             var (next, gone) = _all.Dissolves ? Coming() : (_picture, 0);
             if (next == _picture || gone <= 0) { yield return Of(_picture, 1); yield break; }

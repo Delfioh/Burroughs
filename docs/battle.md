@@ -54,7 +54,9 @@ attacks are in table 38, row style × 3 + (0 one target, 1 all, 2 random). Times
   scaled up too; places 7 and 12 are on the lower screen, that is, on the portraits. In a horde and in the front row the effect shrinks with distance (`0x002249C0`).
 - **Scene tint** (`SceneTint`): it is at the end of the effect file, up to four colors with their times, taken from a table of fourteen (`0x00433A70`). It is the ambient light of the
   backdrop. Only the first effect of the action that has one counts (`0x003D9C18`), and at the end the light returns to normal in 10 steps (`0x00221B18`). `TONE` is something else: it lights up again the enemies left in dim light.
-- **How effects are layered**: over the glow (measured), behind the nearest enemies (`Battle.Depth.cs`: each silhouette carries its order number). The GPU discards transparent
+- **How effects are layered** (`Battle.Layers.cs`): over the glow (measured) and over every enemy, even one that is nearer. The game draws them without testing the depth, unless bit 3 of the layer's mark
+  is on (`0x001AADE4`, mark at `0x150` in the file), and none of its 968 files has it: two of version 15 do, and it is cleared while loading (`0x0024A2E4`). Measured by switching the bit on in memory: only then
+  slanted rays are cut along the plane of the figure. Until 02/01/2027 we hid them behind the nearest enemy, which was our own guess. The GPU discards transparent
   pixels (`0x001AA19C`): this only shows in mode 3, where the rest is solid, as with the rocks of Ragnarok. The images are sampled smoothed, not blocky.
 - **Which side the camera looks from** (`BattleCamera.Beside`, `0x003D6870`): each party slot has its own (-12, -6, 6, 12), and the height depends on the size of the demon, small or large (`Demon.Build`). The camera stays on the actor's side
   until the hit. Afterwards it eases straight to the side of whoever acts next, or to the center if the enemies act next, also on victory (`Settle`). In auto-battle it does not move to the target, not even with two enemies. Measured in Pocky.

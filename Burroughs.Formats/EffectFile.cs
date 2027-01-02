@@ -38,8 +38,11 @@ public sealed record EffectLayer(string Name, EffectLayerKind Kind, int Lasts, i
     /// <summary>It stays still in the scene; otherwise it always faces the camera.</summary>
     public bool Standing => (Flags & 1) != 0;
     public EffectBlend Blend => (EffectBlend)(Flags >> 1 & 3);
-    /// <summary>Nothing covers it.</summary>
-    public bool Over => (Flags & 8) != 0;
+    /// <summary>
+    /// The nearest figures would cover it: with this mark the game tests the depth (0x001AADE4), without it an effect is drawn over everybody, near or far. Measured
+    /// by switching it on in memory. No effect of the game has it, so nobody here looks at it.
+    /// </summary>
+    public bool Sinks => (Flags & 8) != 0;
     /// <summary>It stays in front of the camera, nine units away, wherever the camera looks.</summary>
     public bool Carried => (Flags & 0x20) != 0;
     /// <summary>When the sequence of pictures ends it starts again; otherwise the last one stays.</summary>
@@ -116,7 +119,7 @@ public sealed class EffectFile
             if (at + PictureName > r.Length) { Array.Resize(ref pictures, p); break; }
             pictures[p] = new EffectPicture(Plain(GameTables.Text(r.Slice(at, PictureName))), pictures.Length > 1 ? I32(r, at + PictureName) : 0);
         }
-        // versions 15 drew over everything by mistake: the game clears the mark while loading them
+        // two effects of version 15 tested the depth by mistake: the game clears the mark while loading them (0x0024A2E4)
         int flags = version == Lately ? r[0x150] & ~8 : r[0x150];
         return new EffectLayer(GameTables.Text(r[..32]), kind, I32(r, 0x20), I32(r, 0x24), I32(r, 0x28), I32(r, 0x2C), flags, pictures, keys,
             kind == EffectLayerKind.Board ? null : Spray(r[SprayAt..], kind, version))

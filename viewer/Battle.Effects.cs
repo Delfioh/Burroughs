@@ -63,7 +63,7 @@ public partial class Battle
     {
         _layers[2].AddChild(_last); // above the glow, which is already in the photo
         PrepareFalls();
-        PrepareDepth();
+        PrepareLayers();
         foreach (string sphere in new[] { Reflects, Absorbs }) EffectOf(sphere);
         _veil.AddSibling(_spills = new EffectBoard { ZIndex = _glow.ZIndex });
         foreach (var seat in _seats) menus.AddChild(seat);
@@ -345,7 +345,7 @@ public partial class Battle
             var at = new Vector3(p.X, p.Y, p.Z);
             return -_camera.ToLocal(at).Z > _camera.Near ? _camera.UnprojectPosition(at) : null;
         }
-        _scene.Show(_plays.Where(p => p.Seat == InScene).SelectMany(p => p.Play.Quads(camera)), Seen, EffectPicture, true, Behind());
+        _scene.Show(_plays.Where(p => p.Seat == InScene).SelectMany(p => p.Play.Quads(camera)), Seen, EffectPicture);
         _spills.Show(_plays.Where(p => p.Seat == OverGlow).SelectMany(p => p.Play.Quads(camera)), Seen, EffectPicture);
         for (int i = 0; i < _seats.Length; i++)
         {

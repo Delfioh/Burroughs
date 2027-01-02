@@ -40,7 +40,7 @@ The automatic player has reached all four endings. One of them was reached from 
 
 **What this does not prove.** People have played only the first hours. The automatic player does not notice something that looks wrong. Most side quests were completed with a level 99 party, which tests their scripts and not their difficulty.
 
-There are 1,512 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
+There are 1,514 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
 
 ## Differences by choice
 
@@ -61,7 +61,6 @@ There are 1,512 automatic tests for the projects that do not depend on Godot. Th
 
 **Battle**
 - Skills that summon or buy through Digital Devil Service (201 to 250, 387 to 398).
-- Who covers whom among effects and enemies is decided from the center of each rectangle, not pixel by pixel. A very slanted one can cover everything or nothing.
 - The order of transparent materials follows the file. In the original it can depend on the zone visited before.
 - In the status window of a group of enemies, which of its faces is shown is measured on a single group.
 

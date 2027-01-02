@@ -164,9 +164,7 @@ public partial class EnemySprite : Node2D
         QueueRedraw();
     }
 
-    public override void _Draw() => Paint(this, true);
-
-    private int[] _weave = Array.Empty<int>();
+        private int[] _weave = Array.Empty<int>();
     private Vector2[] _nodes = Array.Empty<Vector2>(), _dots = Array.Empty<Vector2>();
     private Color[] _tints = Array.Empty<Color>();
     private int _corners, _sides;
@@ -175,27 +173,27 @@ public partial class EnemySprite : Node2D
     /// Tutta la figura in un disegno solo: ogni pezzo è una griglia di triangoli, di due se sta com'è, coi nodi spostati di quanto dice <see cref="Morph"/> se si piega. Pezzo per pezzo erano una ventina di disegni a
     /// nemico, ognuno con la sua memoria da chiedere e restituire a ogni fotogramma.
     /// </summary>
-    private void Paint(Node2D on, bool shadow)
+    public override void _Draw()
     {
-        on.DrawSetTransform(new Vector2(_shown.X, _shown.Y), 0, new Vector2(_shown.ScaleX, _shown.ScaleY) / 100);
+        DrawSetTransform(new Vector2(_shown.X, _shown.Y), 0, new Vector2(_shown.ScaleX, _shown.ScaleY) / 100);
         if (!_smooth) // com'è nel gioco: rettangoli interi, che il motore mette insieme da sé
         {
             foreach (var p in _file.Poses[_shown.Pose])
-                if (shadow || !p.Shadow) on.DrawTextureRectRegion(_texture, new Rect2(new Vector2(p.X, p.Y) - Ground, p.Width, p.Height), new Rect2(p.U, p.V, p.SourceWidth, p.SourceHeight), new Color(1, 1, 1, p.Alpha / 100f));
+                DrawTextureRectRegion(_texture, new Rect2(new Vector2(p.X, p.Y) - Ground, p.Width, p.Height), new Rect2(p.U, p.V, p.SourceWidth, p.SourceHeight), new Color(1, 1, 1, p.Alpha / 100f));
             return;
         }
         (_corners, _sides) = (0, 0);
         var parts = _parts;
         int corners = 0, sides = 0;
         for (int i = 0; i < parts.Count; i++)
-            if (shadow || !parts[i].Shadow) (corners, sides) = (corners + (parts[i].Bend is { } b ? b.Across * b.Down : 4), sides + (parts[i].Bend is { } c ? (c.Across - 1) * (c.Down - 1) : 1) * 6);
+            (corners, sides) = (corners + (parts[i].Bend is { } b ? b.Across * b.Down : 4), sides + (parts[i].Bend is { } c ? (c.Across - 1) * (c.Down - 1) : 1) * 6);
         if (corners == 0) return;
         // le misure crescono a scatti e non calano: ciò che avanza sono triangoli senza area
         if (corners > _nodes.Length) (_nodes, _dots, _tints) = (new Vector2[corners + 128], new Vector2[corners + 128], new Color[corners + 128]);
         if (sides > _weave.Length) _weave = new int[sides + 600];
-        for (int i = 0; i < parts.Count; i++) if (shadow || !parts[i].Shadow) Lay(parts[i]);
+        for (int i = 0; i < parts.Count; i++) Lay(parts[i]);
         Array.Clear(_weave, _sides, _weave.Length - _sides);
-        RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _weave, _nodes, _tints, _dots, null, null, _texture.GetRid());
+        RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), _weave, _nodes, _tints, _dots, null, null, _texture.GetRid());
     }
 
     private void Lay(NkdwPart p)
@@ -214,23 +212,5 @@ public partial class EnemySprite : Node2D
                 (_weave[_sides], _weave[_sides + 1], _weave[_sides + 2], _weave[_sides + 3], _weave[_sides + 4], _weave[_sides + 5]) = (c, c + 1, c + across, c + 1, c + across + 1, c + across);
                 _sides += 6;
             }
-    }
-
-    /// <summary>La sagoma di un nemico, piena del numero che dice quanto è vicino: la guarda chi potrebbe finirgli dietro.</summary>
-    public sealed partial class Cutout : Node2D
-    {
-        private static readonly Shader Filled = new() { Code = "shader_type canvas_item;\nuniform float rank;\nvoid fragment() { if (COLOR.a < 0.5) discard; COLOR = vec4(rank / 255.0, 0.0, 0.0, 1.0); }" };
-        private EnemySprite _of;
-
-        public Cutout() => (Material, TextureFilter) = (new ShaderMaterial { Shader = Filled }, TextureFilterEnum.Nearest);
-
-        public void Follow(EnemySprite of, int rank)
-        {
-            (_of, Position, Scale, ZIndex, Visible) = (of, of.Position, of.Scale, rank, true);
-            ((ShaderMaterial)Material).SetShaderParameter("rank", rank);
-            QueueRedraw();
-        }
-
-        public override void _Draw() => _of?.Paint(this, false);
     }
 }
