@@ -38,14 +38,14 @@ public sealed record FigureLights(FigureLight Key, FigureLight Rim, FigureLight 
 /// </summary>
 /// <param name="Filter">Which drawing of tex/stex/MAPFILTER covers the whole screen (0x001FB520); 0 none. It is what darkens the corners.</param>
 /// <param name="FilterBlend">0 covers, 1 adds, 2 subtracts.</param>
-/// <param name="FilterShown">How much of it is visible, from 0 to 1. The game can also make it pulse: no row of Naraku asks for it, and it is not done
+/// <param name="FilterShown">How much of it is visible, from 0 to 1. The game can also make it pulse (0x001FB448): none of the 158 zones asks for it, and it is not done
 /// here.</param>
-/// <param name="Fog">0 grows with distance; 1 and 2 are exponential, and not done here.</param>
+/// <param name="Fog">0 grows straight with distance, 1 is exponential, 2 is exponential of the square (0x0014AAC8). Three zones ask for 1 and none for 2.</param>
 /// <param name="FogStart">Where it starts, in map units. It can be behind the camera.</param>
 /// <param name="FogEnd">Where it covers everything.</param>
-/// <param name="FogDensity">Only for the two exponential ones: it does nothing to the linear one (read in the table sent to the GPU).</param>
+/// <param name="FogDensity">Only for the two exponential ones: the linear one does not read it (0x0014AAEC).</param>
 /// <param name="Glow">The glow: tint, and how much of the reduced screen is added to itself.</param>
-/// <param name="GlowKind">0 none, 3 the one of the undergrounds; 1 and 2 are not done here.</param>
+/// <param name="GlowKind">0 none, 3 the one of the undergrounds; 1 and 2 are not done here: none of the 158 zones asks for them.</param>
 /// <param name="GlowSpread">How far the copy sticks out of the screen, in pixels of the 400 by 240.</param>
 /// <param name="Key">The light that the figures get from one side.</param>
 /// <param name="ToKey">Towards where it is, from any point: it is far away.</param>

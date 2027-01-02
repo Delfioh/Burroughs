@@ -110,6 +110,19 @@ public class StageTests
     }
 
     [Fact]
+    public void A_shader_with_fog_gets_every_curve_when_it_is_loaded()
+    {
+        var m = Material(false);
+        m.MaterialParams.Flags |= H3DMaterialFlags.IsFogEnabled;
+        string written = StageShader.Write(m, new[] { 1, 0, 0 }), loaded = FogCurve.Into(written);
+        Assert.DoesNotContain("fog_curve", written);
+        Assert.Contains("uniform vec2 fog_curve;", loaded);
+        Assert.Contains("1.0 - exp(", loaded);
+        Assert.DoesNotContain("return clamp((away", loaded);
+        Assert.Equal(loaded, FogCurve.Into(loaded));
+    }
+
+    [Fact]
     public void IlColoreDeiVerticiSiTagliaDopoAverloSteso()
     {
         string[] parts = StageShader.Write(Material(false), new[] { 1, 0, 0 }).Split("void fragment");

@@ -1357,7 +1357,8 @@ public partial class Field : Node3D
     private void Air(Node3D model, FieldLook look, string[] without)
     {
         GlbScene.Set(model, "fog_color", new Vector3(look.FogColor.X, look.FogColor.Y, look.FogColor.Z));
-        GlbScene.Set(model, "fog_strength", without.Contains("nebbia") || look.Fog != 0 ? 0 : 1);
+        GlbScene.Set(model, "fog_strength", without.Contains("nebbia") ? 0 : 1);
+        GlbScene.Set(model, "fog_curve", new Vector2(look.Fog, look.FogDensity));
         GlbScene.Set(model, "fog_range", new Vector4(look.FogStart, look.FogEnd, Wide ? FieldLook.WorldNear : FieldLook.Near, Wide ? FieldLook.WorldFar : FieldLook.Far));
     }
 
