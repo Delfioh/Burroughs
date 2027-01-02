@@ -19,7 +19,22 @@ public readonly record struct NkdwPart(float X, float Y, float Width, float Heig
     /// <summary>If the drawing must be bent, where its nodes go; and how much, from 0 to 1 (<see cref="Morph"/>).</summary>
     public MorphGrid Bend { get; init; }
     public float Bent { get; init; }
+    /// <summary>On which sides another piece begins right there: only known once the drawing went through <see cref="NkdwJoin"/>, which repeats the edge in the margin.</summary>
+    public NkdwSides Meets { get; init; }
+
+    /// <summary>The same piece, sticking out a little on the sides where it meets another: on the move the two may part by a point.</summary>
+    public NkdwPart Reaching(float by)
+    {
+        if (Meets == 0 || Width <= 0 || Height <= 0) return this;
+        float left = Meets.HasFlag(NkdwSides.Left) ? by : 0, right = Meets.HasFlag(NkdwSides.Right) ? by : 0, top = Meets.HasFlag(NkdwSides.Top) ? by : 0, bottom = Meets.HasFlag(NkdwSides.Bottom) ? by : 0;
+        float across = SourceWidth / Width, down = SourceHeight / Height;
+        return this with { X = X - left, Y = Y - top, Width = Width + left + right, Height = Height + top + bottom, U = U - left * across, V = V - top * down,
+            SourceWidth = SourceWidth + (left + right) * across, SourceHeight = SourceHeight + (top + bottom) * down };
+    }
 }
+
+[Flags]
+public enum NkdwSides { None, Left = 1, Right = 2, Top = 4, Bottom = 8 }
 
 /// <summary>From <paramref name="Time"/> on, pose <paramref name="Pose"/> is shown. Scale as a percentage.</summary>
 public readonly record struct NkdwKey(int Pose, int Time, float X, float Y, float ScaleX, float ScaleY);
@@ -171,7 +186,13 @@ public sealed class NkdwFile
 
         // those that look like nobody swap with the one of their layer, as before
         for (int i = 0; i < old.Length; i++) if (to[i] < 0 && Nearest(next, old[i], taken) is >= 0 and var k) (to[i], taken[k]) = (k, true);
-        return new Step(to, ways) { Out = Carried(old, to, old, next, ways, false), In = Carried(next, to, old, next, ways, true) };
+        var (carriedOut, carriedIn) = (Carried(old, to, old, next, ways, false), Carried(next, to, old, next, ways, true));
+        var of = new int[next.Length];
+        Array.Fill(of, -1);
+        for (int i = 0; i < old.Length; i++) if (to[i] >= 0) of[to[i]] = i;
+        MorphWeld.Join(old, Array.ConvertAll(ways, w => w?.Item1), (i, a, b) => to[i] >= 0 && Slides(old[i], next[to[i]]) ? Towards(old[i], next[to[i]], a, b) : carriedOut[i]);
+        MorphWeld.Join(next, Array.ConvertAll(of, i => i >= 0 ? ways[i]?.Item2 : null), (k, a, b) => of[k] >= 0 && Slides(old[of[k]], next[k]) ? Towards(next[k], old[of[k]], a, b) : (-carriedIn[k].X, -carriedIn[k].Y));
+        return new Step(to, ways) { Out = carriedOut, In = carriedIn };
     }
 
     /// <summary>How far each piece of a pose is carried: by its own partner if it has one, otherwise by the piece with a partner that covers it most.</summary>
@@ -203,7 +224,14 @@ public sealed class NkdwFile
         return carried;
     }
 
+    /// <summary>The same drawing in both poses, near enough: it moves and grows, and does not bend.</summary>
+    private static bool Slides(NkdwPart p, NkdwPart q) => Same(p, q) && MathF.Abs(p.X - q.X) + MathF.Abs(p.Y - q.Y) <= Leaps;
+    private static (float X, float Y) Towards(NkdwPart p, NkdwPart q, float a, float b) => (q.X + a * q.Width - p.X - a * p.Width, q.Y + b * q.Height - p.Y - b * p.Height);
+
     private static bool Same(NkdwPart p, NkdwPart q) => (p.U, p.V, p.SourceWidth, p.SourceHeight, p.Texture) == (q.U, q.V, q.SourceWidth, q.SourceHeight, q.Texture);
+
+    /// <summary>How far a piece on the move sticks out under its neighbor, in points: less than what the margin repeats.</summary>
+    private const float Reaches = 1.25f;
 
     /// <summary>Redrawn pieces swap in the last part of the wait: before that each stays as it is, otherwise the figure would always be slightly double.</summary>
     private const float Swaps = 0.5f;
@@ -245,7 +273,7 @@ public sealed class NkdwFile
         void Both(int i, int k, (MorphGrid There, MorphGrid Back)? way)
         {
             var (p, q) = (old[i], next[k]);
-            if (Same(p, q) && MathF.Abs(p.X - q.X) + MathF.Abs(p.Y - q.Y) <= Leaps)
+            if (Slides(p, q))
                 parts.Add(p with { X = Mix(p.X, q.X), Y = Mix(p.Y, q.Y), Width = Mix(p.Width, q.Width), Height = Mix(p.Height, q.Height), Alpha = (int)MathF.Round(Mix(p.Alpha, q.Alpha)) });
             else if (way is var (there, back))
             {
@@ -283,6 +311,7 @@ public sealed class NkdwFile
                 for (int i = of[k] + 1; i < old.Length && goes[i] < 0; i++) Leaves(i);
             }
         }
+        for (int i = 0; i < parts.Count; i++) parts[i] = parts[i].Reaching(Reaches);
         return @from with { X = Mix(from.X, to.X), Y = Mix(from.Y, to.Y), ScaleX = Mix(from.ScaleX, to.ScaleX), ScaleY = Mix(from.ScaleY, to.ScaleY) };
     }
 

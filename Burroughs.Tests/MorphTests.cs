@@ -161,4 +161,37 @@ public class MorphTests
         NkdwFile.Tween(default, default, old, next, 0.75f, parts, step);
         Assert.Equal(new[] { 3f, 13f, 13f }, parts.Select(p => p.Y));
     }
+
+    /// <summary>An arm that bends above a leg that only slides, in another layer: where they touch they stay together halfway.</summary>
+    [Fact]
+    public void Pieces_of_different_layers_that_touch_do_not_part_halfway()
+    {
+        var dots = new byte[Side * Side * 4];
+        for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++) foreach (int left in new[] { 0, 64 })
+        {
+            int at = (y * Side + left + x) * 4;
+            (dots[at], dots[at + 1], dots[at + 3]) = ((byte)(x * 5), (byte)((left == 0 ? y : Math.Max(0, y - 3)) * 5), 255); // the second is drawn three points lower
+            int low = ((y + 64) * Side + x) * 4;
+            (dots[low + 2], dots[low + 3]) = (255, 255);
+        }
+        var leg = new NkdwPart(100, 98, 48, 48, 0, 64, 48, 48, 0, 100, 1, false);
+        var step = NkdwFile.Pair(new[] { Part(0), leg }, new[] { Part(64), leg with { X = 104 } }, dots, Side, Side);
+        var (there, back) = Assert.NotNull(step.Ways[0]);
+        for (int i = 0; i < there.Across; i++)
+        {
+            int n = (there.Down - 1) * there.Across + i;
+            Assert.InRange(there.X[n], 3.5, 4.5); Assert.InRange(there.Y[n], -0.5, 0.5);
+            Assert.InRange(back.X[n], -4.5, -3.5); Assert.InRange(back.Y[n], -0.5, 0.5);
+        }
+    }
+
+    [Fact]
+    public void On_the_move_a_piece_sticks_out_only_where_another_begins()
+    {
+        var piece = new NkdwPart(10, 20, 30, 40, 5, 6, 60, 40, 0, 100, 1, false);
+        Assert.Equal(piece, piece.Reaching(1));
+        var longer = (piece with { Meets = NkdwSides.Right | NkdwSides.Top }).Reaching(1);
+        Assert.Equal((10f, 19f, 31f, 41f), (longer.X, longer.Y, longer.Width, longer.Height));
+        Assert.Equal((5f, 5f, 62f, 41f), (longer.U, longer.V, longer.SourceWidth, longer.SourceHeight));
+    }
 }

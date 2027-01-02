@@ -5,7 +5,18 @@ namespace Burroughs.Formats;
 /// <summary>
 /// How far each node of a grid laid on a cutout moves, so that the cutout lands on another one. Nodes go by rows; the first and the last are on the edges.
 /// </summary>
-public sealed record MorphGrid(int Across, int Down, float[] X, float[] Y);
+public sealed record MorphGrid(int Across, int Down, float[] X, float[] Y)
+{
+    /// <summary>How far the point at these fractions of the piece moves, from 0 to 1 across and down.</summary>
+    public (float X, float Y) At(float across, float down)
+    {
+        float gx = across * (Across - 1), gy = down * (Down - 1);
+        int i = Math.Clamp((int)gx, 0, Across - 2), j = Math.Clamp((int)gy, 0, Down - 2), n = j * Across + i;
+        (gx, gy) = (gx - i, gy - j);
+        float Of(float[] f) => (f[n] * (1 - gx) + f[n + 1] * gx) * (1 - gy) + (f[n + Across] * (1 - gx) + f[n + Across + 1] * gx) * gy;
+        return (Of(X), Of(Y));
+    }
+}
 
 /// <summary>
 /// The midway between two drawings of the same piece. Not in the game, which redraws a wing or an arm in another position and swaps it at once. Every point of the

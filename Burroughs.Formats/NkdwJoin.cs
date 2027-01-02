@@ -13,7 +13,7 @@ namespace Burroughs.Formats;
 /// </summary>
 public static class NkdwJoin
 {
-    private const int Margin = 2;
+    private const int Margin = 3, Repeated = 2;
 
     /// <summary>A tile inside a joined piece, in points of the picture.</summary>
     /// <param name="Alpha">How much of it shows, in hundredths of the most visible tile of the piece.</param>
@@ -53,7 +53,7 @@ public static class NkdwJoin
     /// <summary>The edge of a piece is repeated in the margin where another one begins.</summary>
     private static void Extend(byte[] dots, int wide, Region r, int times)
     {
-        int left = r.X * times, top = r.Y * times, w = r.W * times, h = r.H * times, by = Margin * times / 2;
+        int left = r.X * times, top = r.Y * times, w = r.W * times, h = r.H * times, by = Repeated * times;
         void Copy(int x, int y, int fromX, int fromY) => dots.AsSpan((fromY * wide + fromX) * 4, 4).CopyTo(dots.AsSpan((y * wide + x) * 4));
         foreach (var (side, from, to) in r.Meets)
             for (int n = 1; n <= by; n++)
@@ -79,22 +79,27 @@ public static class NkdwJoin
             if (source < 0) (from, to) = (b - to, b - from);
             return (Math.Clamp((int)MathF.Floor(from * by), 0, most), Math.Clamp((int)MathF.Ceiling(to * by), 0, most));
         }
-        foreach (var (p, of, _, _) in pose)
+        for (int i = 0; i < pose.Count; i++)
+        {
+            var (p, of, u, v) = pose[i];
+            NkdwSides sides = 0;
             foreach (var (q, other, _, _) in pose)
             {
                 if (ReferenceEquals(of, other) || p.Shadow || q.Shadow || p.Width <= 0 || p.Height <= 0) continue;
                 bool flat = p.SourceWidth < 0, upside = p.SourceHeight < 0;
                 if (Along(p.Y, p.Height, q.Y, q.Height, p.SourceHeight, of.H) is var (top, bottom))
                 {
-                    if (MathF.Abs(q.X + q.Width - p.X) < Close) of.Meets.Add((flat ? Side.Right : Side.Left, top, bottom));
-                    if (MathF.Abs(p.X + p.Width - q.X) < Close) of.Meets.Add((flat ? Side.Left : Side.Right, top, bottom));
+                    if (MathF.Abs(q.X + q.Width - p.X) < Close) { of.Meets.Add((flat ? Side.Right : Side.Left, top, bottom)); sides |= NkdwSides.Left; }
+                    if (MathF.Abs(p.X + p.Width - q.X) < Close) { of.Meets.Add((flat ? Side.Left : Side.Right, top, bottom)); sides |= NkdwSides.Right; }
                 }
                 if (Along(p.X, p.Width, q.X, q.Width, p.SourceWidth, of.W) is var (left, right))
                 {
-                    if (MathF.Abs(q.Y + q.Height - p.Y) < Close) of.Meets.Add((upside ? Side.Bottom : Side.Top, left, right));
-                    if (MathF.Abs(p.Y + p.Height - q.Y) < Close) of.Meets.Add((upside ? Side.Top : Side.Bottom, left, right));
+                    if (MathF.Abs(q.Y + q.Height - p.Y) < Close) { of.Meets.Add((upside ? Side.Bottom : Side.Top, left, right)); sides |= NkdwSides.Top; }
+                    if (MathF.Abs(p.Y + p.Height - q.Y) < Close) { of.Meets.Add((upside ? Side.Top : Side.Bottom, left, right)); sides |= NkdwSides.Bottom; }
                 }
             }
+            pose[i] = (p with { Meets = sides }, of, u, v);
+        }
     }
 
     /// <returns>The same figure with whole pieces, and the picture that they are cut from.</returns>
