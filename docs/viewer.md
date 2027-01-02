@@ -132,6 +132,8 @@ It opens ready-made saves, random and story battles (with a test party of a chos
 
 What is started from it saves in `user://dev/saves`, so the player's saves are not touched. The ready-made saves are `*.json` files in `viewer/developer`, which git ignores: whoever makes the build adds their own, and `developer/*.json` to the include filter of the export.
 
+A battle started from it ends with a choice: A plays it again, B goes back to the menu. The open game is put back as it was before the battle, won or lost.
+
 For tests: `--dev=save:3`, `battle:20`, `story:8`, `place:10/2/1`, `scene:e001_01`.
 
 ## Saves
