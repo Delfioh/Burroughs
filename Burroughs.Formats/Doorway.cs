@@ -457,6 +457,10 @@ public static class PlaceNames
     /// <summary>The flag that says it has been visited (`+22`); 0 if that place has none.</summary>
     public static int Seen(TbcrFile table, int map) => Row(table, map) is { Length: >= 0x24 } row ? Doorway.Short(row, 0x22) : 0;
 
+    /// <summary>For each map, which of the clocks in the save counts the time before its crystals form again (`+28`, 0x002F364C).</summary>
+    public static (int Map, int Clock)[] Clocks(TbcrFile table) => table.Tables.Count < 3 ? Array.Empty<(int, int)>() : Enumerable.Range(0, table.Tables[2].RowCount).Select(i => table.Tables[2].Row(i).ToArray())
+        .Where(r => r.Length >= 0x2A && Doorway.Short(r, 0x20) >= 0).Select(r => ((int)Doorway.Short(r, 0x20), (int)Doorway.Short(r, 0x28))).ToArray();
+
     /// <summary>A map's row: each one states its number, and the numbers skip.</summary>
     private static ReadOnlySpan<byte> Row(TbcrFile table, int map)
     {

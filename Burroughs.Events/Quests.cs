@@ -26,6 +26,12 @@ public sealed class QuestLog
 {
     [Flags]
     private enum Mark { Known = 1, Begun = 2, Met = 4, Done = 8, Ended = 16, New = 32, Minded = 64 }
+    /// <summary>
+    /// The marks as the original saves them, in ours. Bits 0 to 4 are the same; NEW is bit 5 and, when a step begins, bit 6 (0x00349310): one look takes both away (0x002543D8). Whether dropping it
+    /// starts its script is in another byte (0x002904EC).
+    /// </summary>
+    public static int Translated(int marks, int more) => (int)((Mark)(marks & 31) | ((marks & 0x60) != 0 ? Mark.New : 0) | ((more & 4) != 0 ? Mark.Minded : 0));
+
     private readonly Dictionary<int, Mark> _marks = new();
     private readonly Dictionary<int, int> _steps = new();
 
