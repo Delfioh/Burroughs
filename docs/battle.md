@@ -412,7 +412,7 @@ What a script does to the combatants goes through `IArena` (in the viewer, `Batt
 | icons given or taken; the enemies give up | `21F`; `243` |
 | turn strip and icons hidden, and put back; the portraits stay (seen in Pocky with the Minotaur) | `21D`, `21E` |
 | close-up of the speaker, darkened scene, hidden enemies | `146`, `147`, `236`, `238` |
-| **enemies come in when the script says**: they come out of the vortex one every four steps, with the sound, and the waiting script resumes after the last one (23 steps with one, 35 with four; `0x00336E20`, `0x003369F8`) | `241`, `242` |
+| **enemies come in when the script says**: they come out of the vortex one every four steps, with the sound, and the waiting script resumes after the last one (23 steps with one, 35 with four; `0x00336E20`, `0x003369F8`). Until then they are hidden, but only if a procedure tied to the start asks for it: the script of encounter 24 has one that its table never calls, and there the enemy is on the field at once (measured in Pocky) | `241`, `242` |
 | colored veil, effect in the middle of the scene | `246`, `247`; `24C`–`24E` |
 | an enemy that cannot fall, and what happens when it gets there | `239`, `27D` |
 | one that leaves; the battle closed by the script | `139`; `231` (for us it counts as won, without rewards) |

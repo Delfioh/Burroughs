@@ -40,7 +40,7 @@ The automatic player has reached all four endings. One of them was reached from 
 
 **What this does not prove.** People have played only the first hours. The automatic player does not notice something that looks wrong. Most side quests were completed with a level 99 party, which tests their scripts and not their difficulty.
 
-There are 1,514 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
+There are 1,515 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
 
 ## Differences by choice
 

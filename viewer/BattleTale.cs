@@ -103,7 +103,8 @@ public partial class BattleTale : Node
         _hooks = BattleHook.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(_folder, $"ProTable_{script}.tbb")))).ToArray();
         var code = Flw0File.Parse(File.ReadAllBytes(Path.Combine(_folder, script + ".bf")));
         _knows = code.Procedures.Select(p => p.Name).ToHashSet();
-        Cues.Forget(absent: code.Calls(EnemiesEnter));
+        // Only if a procedure tied to the start brings them in. Encounter 24 has one that nobody calls, and there the enemy is on the field at once (measured in the original)
+        Cues.Forget(absent: Hooks(BattleMoment.Start, null).Any(h => code.Calls(h.Procedure, EnemiesEnter)));
     }
     private const int EnemiesEnter = 0x241;
 

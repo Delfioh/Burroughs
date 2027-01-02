@@ -32,8 +32,8 @@ public sealed class Flw0File
     public IReadOnlyList<Instruction> Code { get; private init; } = Array.Empty<Instruction>();
     private byte[] Texts { get; init; } = Array.Empty<byte>();
 
-    /// <summary>Whether the script calls that command anywhere.</summary>
-    public bool Calls(int command) => Code.Any(c => c.Op == Op.Comm && c.Operand == command);
+    /// <summary>Whether that procedure asks for a command; false also if the script does not have it.</summary>
+    public bool Calls(string procedure, int command) => Body(procedure).Any(c => c.Op == Op.Comm && c.Operand == command);
 
     /// <summary>
     /// The numbers that a procedure passes to a command, once per call: the first is the one that the command reads first, that is, the last one pushed.

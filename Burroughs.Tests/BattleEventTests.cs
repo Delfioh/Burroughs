@@ -123,6 +123,16 @@ public class BattleEventTests
         Assert.Equal(1, times);
     }
 
+    /// <summary>A command counts for the procedure that asks for it, not for the whole script: encounter 24 has an entrance that nobody calls, and its enemy must not wait for it.</summary>
+    [Fact]
+    public void An_entrance_counts_only_in_the_procedure_that_asks_for_it()
+    {
+        var script = Flw0File.Parse(Fake.Flw0("enters", Call(0x241).Append(I(Op.End)).ToArray()));
+        Assert.True(script.Calls("enters", 0x241));
+        Assert.False(script.Calls("enters", 0x242));
+        Assert.False(script.Calls("ends", 0x241));
+    }
+
     /// <summary>0x0030B828: the story Hordes speak in chorus, and the script waits until it has been read.</summary>
     [Fact]
     public void A_horde_speaks_in_chorus_in_the_story_too()
