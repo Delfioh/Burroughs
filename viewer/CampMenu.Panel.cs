@@ -15,11 +15,52 @@ public partial class CampMenu
 {
     private const int ZoomOut = 37, ZoomIn = 38; // captions of the button sheet
     // Clips of "partypanel" for the small boxes (0x0025165C)
-    private const int SmallSeats = 87, SmallEmpty = 77, SmallLit = 62, SmallFace = 81, SmallFrame = 64, SmallParty = 75, SmallLevel = 63, SmallDigit = 82, SmallCursor = 79, ActsFrame = 15, SmallActs = 78, TurnLeft = 36, TurnRight = 37;
+    private const int SmallSeats = 87, SmallEmpty = 77, SmallLit = 62, SmallFace = 81, SmallFrame = 64, SmallParty = 75, SmallLevel = 63, SmallDigit = 82, SmallCursor = 79, ActsFrame = 15, SmallActs = 78, TurnLeft = 36, TurnRight = 37, TurnLit = 2;
     private static readonly Color SmallInk = new(0x292929FF);
 
     private static bool _shrunk;
     private int _zoomed = -SquadGrid.Slides, _wasOn;
+
+    /// <summary>When the Stock turned page, and which way.</summary>
+    private int _leapt = -StageChoice.Opens, _way;
+
+    /// <summary>The page comes in from the side it was turned to, as the answers of a question do, and meanwhile there is no cursor and the buttons do nothing (0x00293A84; measured in Pocky).</summary>
+    private bool Leaps => Now - _leapt < StageChoice.Opens;
+
+    private void Slip(int way)
+    {
+        (_leapt, _way) = (Now, way);
+        _heard(BattleMenu.Tabs);
+    }
+
+    /// <summary>Where the page that is coming in is drawn: as wide as the game's screen, which cuts it.</summary>
+    private Control _aside;
+    private CanvasItem _pad;
+    /// <summary>What the slots are being drawn on.</summary>
+    private CanvasItem Pad => _pad ?? this;
+
+    private void Widen()
+    {
+        AddChild(_aside = new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = HdPack.Filter });
+        _aside.Draw += () =>
+        {
+            if (!Leaps) return;
+            _aside.DrawSetTransform(Vector2.Zero, 0, _aside.Size / Screen);
+            _pad = _aside;
+            try { foreach (int seat in Enumerable.Range(Grid.First(Sheet), Grid.Shown(Sheet))) { var spot = SpotOf(seat, _shrunk, Sheet); spot.Position += new Vector2(_way * Fluent.Of(k => StageChoice.Comes[Math.Clamp(k, 0, StageChoice.Opens)], Clock - _leapt), 0); DrawPlace(seat, spot, awake: true); } }
+            finally { _pad = null; }
+        };
+    }
+    private static readonly Vector2 Screen = new(320, 190); // down to the help line
+
+    /// <summary>An arrow beside "Stock", touched: the other page, and the cursor at the same height if it was in the Stock (seen in Pocky). Held, it does nothing.</summary>
+    private void Leap(int way)
+    {
+        var (seat, page) = Grid.Turn(_seat, Sheet, way);
+        if (page == Sheet || !Reachable(seat)) return;
+        (_seat, _sheet) = (seat, page);
+        Slip(way);
+    }
 
     private void Zoom()
     {
@@ -63,7 +104,12 @@ public partial class CampMenu
             Number(Demons.Length, 43, 2, Vector2.Zero, Orange * tint);
             _panel.Draw(this, 40, Vector2.Zero, tint);
             Number(grid.Capacity, grid.Capacity < 10 ? 42 : 41, 2, Vector2.Zero, Orange * tint);
-            if (grid.Pages > 1) { _panel.Draw(this, TurnLeft, Vector2.Zero, tint); _panel.Draw(this, TurnRight, Vector2.Zero, tint); }
+            if (grid.Pages > 1)
+                foreach (var (arrow, what) in new[] { (TurnLeft, Touchable.Before), (TurnRight, Touchable.After) })
+                {
+                    _panel.Draw(this, arrow + (awake && _taps.Touched == (int)what ? TurnLit : 0), Vector2.Zero, tint);
+                    if (awake) Tappable(what, 0, _panel.Place(arrow).Grow(4));
+                }
         }
         bool slides = Now - _zoomed < SquadGrid.Slides;
         for (int place = 0; place < 4 + (slides ? grid.Capacity : grid.Shown(page)); place++)
@@ -71,26 +117,33 @@ public partial class CampMenu
             int seat = place < 4 || slides ? place : place - 4 + grid.First(page);
             var spot = SpotOf(seat, _shrunk, page);
             if (slides) spot.Position = SpotOf(seat, !_shrunk, _wasOn).Position.Lerp(spot.Position, (Now - _zoomed) / (float)SquadGrid.Slides);
-            var at = spot.Position;
+            if (Leaps && place >= 4) continue;
             if (awake && !slides) Tappable(Touchable.Seat, seat, spot);
-            bool aimed = awake && _sorting == null && Now >= _shows && (_page == Page.Target && ForAll ? At(seat) != null && !Doubled(seat) : seat == _seat);
-            var who = At(seat);
-            float force = !awake || Dim(seat) ? 0.5f : 1;
-            if (_shrunk)
-            {
-                DrawSmall(who, at, spot.Size, aimed, Marked(seat), who != null && Doubled(seat), place < 4, force, _lodging && Weds(seat));
-                continue;
-            }
-            if (who == null)
-            {
-                DrawSeat(at, aimed || seat == _first && _page == Page.Summon, force);
-                if (seat < 4) _panel.Draw(this, 14, at, new Color(1, 1, 1, force));
-                if (aimed) _panel.Draw(this, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
-                continue;
-            }
-            DrawMember(who, at, aimed, Marked(seat), Doubled(seat), _lodging && Weds(seat), force);
+            DrawPlace(seat, spot, awake);
         }
+        (_aside.Position, _aside.Size) = (_to.Origin, Screen * _to.Scale);
         if (_melting < 0) DrawActor();
+    }
+
+    private void DrawPlace(int seat, Rect2 spot, bool awake)
+    {
+        var at = spot.Position;
+        bool aimed = awake && _sorting == null && !(Leaps && seat >= 4) && Now >= _shows && (_page == Page.Target && ForAll ? At(seat) != null && !Doubled(seat) : seat == _seat);
+        var who = At(seat);
+        float force = !awake || Dim(seat) ? 0.5f : 1;
+        if (_shrunk)
+        {
+            DrawSmall(who, at, spot.Size, aimed, Marked(seat), who != null && Doubled(seat), seat < 4, force, _lodging && Weds(seat));
+            return;
+        }
+        if (who == null)
+        {
+            DrawSeat(at, aimed || seat == _first && _page == Page.Summon, force);
+            if (seat < 4) _panel.Draw(Pad, 14, at, new Color(1, 1, 1, force));
+            if (aimed) _panel.Draw(Pad, Cursor, at, new Color(1, 1, 1, Fluent.Of(Beats.Seat, Clock)));
+            return;
+        }
+        DrawMember(who, at, aimed, Marked(seat), Doubled(seat), _lodging && Weds(seat), force);
     }
 
     private const int Fuses = 148, SmallFuses = 149, MagicCircle = 152;
@@ -169,7 +222,7 @@ public partial class CampMenu
         var place = _panel.Laid(fill);
         if (most <= 0) return;
         float a = place.Size.X * now / most, b = place.Size.X * then / most;
-        if (a > 0) _panel.Draw(this, fill, new Rect2(at + place.Position, a, place.Size.Y), tint);
-        if (b > a) _panel.Draw(this, more, new Rect2(at + _panel.Laid(more).Position + new Vector2(a, 0), b - a, place.Size.Y), tint);
+        if (a > 0) _panel.Draw(Pad, fill, new Rect2(at + place.Position, a, place.Size.Y), tint);
+        if (b > a) _panel.Draw(Pad, more, new Rect2(at + _panel.Laid(more).Position + new Vector2(a, 0), b - a, place.Size.Y), tint);
     }
 }

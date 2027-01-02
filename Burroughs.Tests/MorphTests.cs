@@ -114,8 +114,26 @@ public class MorphTests
         uint Was(int u, int v) => BitConverter.ToUInt32(dots, (v * Side + u) * 4);
         uint Is(NkdwPart p, int x, int y) => BitConverter.ToUInt32(to, (((int)p.V + y) * width + (int)p.U + x) * 4);
         Assert.Equal((Was(29, 5), Was(30, 5), Was(64, 64), Was(113, 73), Was(107, 7)), (Is(body, 29, 5), Is(body, 30, 5), Is(body, 0, 40), Is(body, 49, 49), Is(hand, 7, 7)));
-        for (int i = -1; i <= 50; i++) Assert.Equal((0u, 0u, 0u, i is >= 0 and < 8 ? Is(body, 49, i) : 0u), (Is(body, i, -1), Is(body, i, 50), Is(body, -1, i), Is(body, 50, i)));
-        for (int i = 0; i < 8; i++) Assert.Equal((Is(hand, 0, i), 0u), (Is(hand, -1, i), Is(hand, 8, i)));
+        for (int i = -1; i <= 50; i++) Assert.Equal((0u, 0u, 0u, i is >= 0 and < 8 ? Is(hand, 0, i) : 0u), (Is(body, i, -1), Is(body, i, 50), Is(body, -1, i), Is(body, 50, i)));
+        for (int i = 0; i < 8; i++) Assert.Equal((Is(body, 49, i), 0u), (Is(hand, -1, i), Is(hand, 8, i)));
+    }
+
+    /// <summary>A wing behind a head, cut along a slant: the one below goes on for two points, and only where the other hides it.</summary>
+    [Fact]
+    public void The_piece_below_goes_on_a_little_under_the_one_above()
+    {
+        var dots = new byte[Side * Side * 4];
+        void Dot(int u, int v, uint color) => BitConverter.TryWriteBytes(dots.AsSpan((v * Side + u) * 4), color);
+        for (int y = 0; y < 20; y++)
+            for (int x = 0; x < 20; x++)
+                if (x < y) Dot(x, y, 0xFF0000FF); else if (y < 15) Dot(x + 40, y, 0xFF00FF00); // below the fifteenth row nobody covers
+        var file = Figure(new[] { Tile(10, 20, 20, 20, 0, 0, 3), Tile(10, 20, 20, 20, 40, 0, 4) });
+        var (whole, to, width, _) = NkdwJoin.Join(file, dots, Side, Side);
+        var (below, above) = (whole.Poses[0][0], whole.Poses[0][1]);
+        uint Is(NkdwPart p, int x, int y) => BitConverter.ToUInt32(to, (((int)p.V + y) * width + (int)p.U + x) * 4);
+        Assert.Equal((0xFF0000FFu, 0xFF0000FFu, 0xFF0000FFu, 0u), (Is(below, 9, 10), Is(below, 10, 10), Is(below, 13, 10), Is(below, 14, 10)));
+        Assert.Equal((0xFF0000FFu, 0u), (Is(below, 15, 16), Is(below, 16, 16)));
+        Assert.Equal((0u, 0xFF00FF00u), (Is(above, 9, 10), Is(above, 10, 10))); // the one above stays as it was
     }
 
     /// <summary>A body that fades toward the ground is cut in bands, each with its own transparency: they bend together all the same.</summary>

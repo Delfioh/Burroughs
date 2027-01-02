@@ -122,6 +122,7 @@ public partial class CampMenu
     private bool Traced => (_page == Page.Status || Paged) && _leafed == Past && Faced != null;
     private void AddCells()
     {
+        Widen();
         for (int i = 0; i < _cells.Length; i++)
         {
             int layer = i;
@@ -546,13 +547,7 @@ public partial class CampMenu
         if (Beside(-1) is var before && before != _kind) { Part(557, Vector2.Zero); Part(559 + Array.IndexOf(Kinds, before), Vector2.Zero); }
         if (Beside(1) is var after && after != _kind) { Part(558, Vector2.Zero); Part(566 + Array.IndexOf(Kinds, after), Vector2.Zero); }
         if (_lines.Length > GearShown)
-        {
-            Part(344, Vector2.Zero);
-            var rod = _menu.Laid(346);
-            _menu.Draw(this, 345, new Rect2(rod.Position + new Vector2(0, rod.Size.Y * _top / _lines.Length), new Vector2(rod.Size.X, rod.Size.Y * GearShown / _lines.Length)));
-            Part(340, Vector2.Zero);
-            Part(341, Vector2.Zero);
-        }
+            Railing(_menu, 340, _lines.Length, GearShown, _top);
         var on = On(_kind);
         if (on != null && _lines.FirstOrDefault(l => l.Gear.Id == on.Id) is { } worn) Row(worn, _menu.Place(Rows).Position, lit: false);
         for (int pass = 0; pass < 2; pass++)

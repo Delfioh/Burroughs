@@ -150,17 +150,31 @@ public partial class Fingers : Node
     /// <summary>"--tastiera=W:30:10,V:60:2": tasti veri, ognuno dal suo fotogramma e per quanti; per provare ciò che il pilota chiama senza tastiera.</summary>
     private static readonly (Key Key, int From, int For)[] Typed = (Viewer.Argument("tastiera") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
         .Select(t => t.Split(':')).Select(t => (Enum.Parse<Key>(t[0]), int.Parse(t[1]), int.Parse(t[2]))).ToArray();
-    /// <summary>"--tocchi=0.5:0.7:90:4,…": un dito dove (da 0 a 1 nella finestra), da quale fotogramma e per quanti; per provare i menu che si toccano.</summary>
-    private static readonly (Vector2 At, int From, int For)[] Touched = (Viewer.Argument("tocchi") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
-        .Select(t => t.Split(':').Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).Select(t => (new Vector2(t[0], t[1]), (int)t[2], (int)t[3])).ToArray();
+    /// <summary>"--tocchi=0.5:0.7:90:4,…": un dito dove (da 0 a 1 nella finestra), da quale fotogramma e per quanti; per provare i menu che si toccano. Con altri due numeri, "0.9:0.2:90:30:0.9:0.8", nel frattempo si trascina fin lì. "--col-mouse=1": col mouse invece che col dito.</summary>
+    private static readonly (Vector2 At, int From, int For, Vector2 To)[] Touched = (Viewer.Argument("tocchi") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(t => t.Split(':').Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).Select(t => (new Vector2(t[0], t[1]), (int)t[2], (int)t[3], t.Length > 5 ? new Vector2(t[4], t[5]) : new Vector2(t[0], t[1]))).ToArray();
     private int _frame;
 
     public override void _Process(double delta)
     {
         foreach (var (key, from, held) in Typed)
             if (_frame == from || _frame == from + held) Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = _frame == from });
-        foreach (var (at, from, held) in Touched)
-            if (_frame == from || _frame == from + held) Touch(7, at * GetViewport().GetVisibleRect().Size, _frame == from);
+        foreach (var (at, from, held, to) in Touched)
+        {
+            var size = GetViewport().GetVisibleRect().Size;
+            bool mouse = Viewer.Argument("col-mouse") != null;
+            if (_frame == from || _frame == from + held)
+            {
+                var spot = (_frame == from ? at : to) * size;
+                if (mouse) Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = spot, GlobalPosition = spot, Pressed = _frame == from, ButtonMask = _frame == from ? MouseButtonMask.Left : 0 });
+                else Touch(7, spot, _frame == from);
+            }
+            else if (at != to && _frame > from && _frame < from + held)
+            {
+                var spot = at.Lerp(to, (float)(_frame - from) / (held - 1)) * size;
+                Send(mouse ? new InputEventMouseMotion { Position = spot, GlobalPosition = spot, ButtonMask = MouseButtonMask.Left } : new InputEventScreenDrag { Index = 7, Position = spot });
+            }
+        }
         _frame++;
         Clock += delta * 30;
         Repeat(delta);
@@ -235,6 +249,7 @@ public partial class Fingers : Node
         var glass = ((SceneTree)Engine.GetMainLoop()).Root.GetFinalTransform();
         if (e is InputEventScreenTouch t) t.Position = glass * t.Position;
         if (e is InputEventScreenDrag d) d.Position = glass * d.Position;
+        if (e is InputEventMouse m) m.Position = glass * m.Position;
         Input.ParseInputEvent(e);
     }
 }

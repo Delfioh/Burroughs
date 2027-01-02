@@ -127,6 +127,8 @@ The drawing code is in `viewer/Battle.Effects.cs`.
 - Panic Caster (117) raises magic by a quarter (`0x0022A9BC`) for the current turn and the two after it (`0x003BFF78`, `0x001FCEDC`), and panics its user. On each of the user's turns phrase 31 is shown, unless there is something worse to say.
 - The boss wall (272-275, `0x003C0118`) repels every element but one (`0x002464F0`); that one breaks it, but not if the hit is a critical (`0x002291B0`). Phrases 35 and 34. In Pocky, with the wall given to the party: all hits were sent back except those of its element.
 - Stolen macca (73 leaves 80%, 74 leaves 50%, `0x003BCE40`): the macca panel takes the place of the damage number, counts down over ten steps, and when it leaves a message says that some macca is gone (`0x003DDC4C`, times measured). In our auto-battle it shows the same way; not checked in Pocky.
+- Two factors of the damage are in the original and not here, because nothing can switch them on: a tripled blow (`0x0022A9E4`, set by bits `0x80` and `0x100` of +0x38, which none of the 400 skills has) and a bonus against one kind of enemy (`0x003BE898`, from
+  passives 468, 469 and 470, which are all called "Dummy" and which nobody has).
 - Doping (138) raises maximum HP to 130% for the battle, only once and without healing (`0x003C0154`); after the battle the values on the status sheet return (`0x003C1224`).
 - **Reinforcements**: Gaki, Mouryo and one boss call another demon (141, `0x003D1600`). The script first says whom (`14D`), then uses the skill: it costs an icon like any other.
   In Pocky, with two Preta facing Flynn: the caller spends an icon, the newcomer stands at -6.752 (the others at -2.251 and 2.251) and acts right away. If it takes the slot of a dead enemy
@@ -195,9 +197,9 @@ Read in the original, tested in Burroughs, and both compared with Pocky.
   - Ours: the sixth row is fully visible. Pocky in single-screen mode cuts it and redraws its background, small, under the buttons.
   - Nobody uses the positions with the macca symbol (120-122, 141-149, 159, 170-178): development leftovers.
 - **Touch** (`Tapping`, `BattleMenu.Touch`; `0x00107CCC`, read and measured in Pocky). Every touchable position has a number (`0x0029E2F4`); putting a finger down moves the cursor there, and **the choice is made only
-  by lifting it right away**: within ten steps and without moving it by nine points. Held or dragged, it only moves from one entry to another (`0x00230AE8`, `0x0029F878`). The list arrows give one push and then, from the
-  fifteenth step, one every four (`0x002AF060`). Commands, rows, arrows, party panels (if the effect is for everybody, any one confirms: `0x0019C7F4`) and the small square can be touched. With the mouse too.
-  - Ours: enemies are touched where they stand, because their grid does not exist on a single screen; with the list open you can touch another command, or the list's own command to close it. The list bar cannot be dragged.
+  by lifting it right away**: within ten steps and without moving it by nine points. Held or dragged, it only moves from one entry to another (`0x00230AE8`, `0x0029F878`). The list arrows move one
+  row when a tap is lifted and, held, one row at every step from the tenth on; the bar follows the finger (`0x0026ADCC`, see [viewer](viewer.md)). Commands, rows, arrows, party panels (if the effect is for everybody, any one confirms: `0x0019C7F4`) and the small square can be touched. With the mouse too.
+  - Ours: enemies are touched where they stand, because their grid does not exist on a single screen; with the list open you can touch another command, or the list's own command to close it.
   - To test: `--tocchi=0.5:0.7:90:4` puts a finger at 50% and 70% of the window, from frame 90, for four frames.
   - For the other menus that can be touched, see [viewer](viewer.md).
 - **The bag in battle is Flynn's.** A demon has the Item command only with a specific skill (`0x00292BB8`), and finds there only items of that kind (`0x00394FAC`): 471 for remedies, 475 for stones and gases. The kind is in the four high bits of byte `+0x6E` of the item.

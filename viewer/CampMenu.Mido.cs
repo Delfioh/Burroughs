@@ -255,7 +255,7 @@ public partial class CampMenu
     {
         Group(SkillPage);
         Part(466, Vector2.Zero);
-        Rail(_plain.Length, ResultsShown, _top, 31);
+        SideRail(_plain.Length, ResultsShown, _top, 31);
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < ResultsShown && _top + i < _plain.Length; i++)
             {

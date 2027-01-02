@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Burroughs"
-config/version="0.1.26"
+config/version="0.1.27"
 config/quit_on_go_back=false
 run/main_scene="res://Title.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")

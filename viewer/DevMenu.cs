@@ -325,6 +325,23 @@ public partial class DevMenu : CanvasLayer
             case "place": { var p = what.Split('/').Select(int.Parse).ToArray(); Arrive(p[0], p[1], p.Length > 2 ? p[2] : 0); break; }
             case "scene": Act(what); break;
             case "helps": Point(Kept()[int.Parse(what) - 1]); GetTree().CreateTimer(1.5).Timeout += () => { Open(); Helps(); }; break;
+            case "figure": // an enemy by itself on a plain color: where its pieces come apart shows at once. figure:name or number of the drawing/scale/x/y
+            {
+                var q = what.Split('/');
+                if (!int.TryParse(q[0], out int picture)) picture = Party.PictureOf(Enumerable.Range(1, 2000).First(d => string.Equals(Party.NameOf(d), q[0], StringComparison.OrdinalIgnoreCase)));
+                var one = EnemySprite.Load(Path.Combine(Where.Part("battaglia"), "nemici", $"en{picture:000}.bin"));
+                GD.Print($"{q[0]}: {one.Name}, {one.Frame}");
+                float by = float.Parse(q[1]);
+                (one.Scale, one.Position) = (new Vector2(by, by), new Vector2(float.Parse(q[2]), float.Parse(q[3])));
+                var (sheet, back) = (new CanvasLayer { Layer = 120 }, new ColorRect { Color = new Color(1, 0, 1) });
+                back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+                AddChild(sheet); sheet.AddChild(back); sheet.AddChild(one);
+                break;
+            }
+            case "who": // the battles where someone is
+                foreach (var (kind, table, n) in new[] { ("story", TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EventEncountData.tbb"))).Tables[0], 0), ("battle", TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EncountData.tbb"))).Tables[2], 1) })
+                    GD.Print($"{what}, {kind}: " + string.Join("; ", Enumerable.Range(0, table.RowCount).Select(i => n == 0 ? Formation.ReadEvent(i, table.Row(i)) : Formation.Read(i, table.Row(i))).Where(f => Told(f).Contains(what, StringComparison.OrdinalIgnoreCase)).Select(f => $"{f.Id} {Told(f)}")));
+                break;
             case "weak": Fight(what); GetTree().CreateTimer(4).Timeout += () => { Open(); Helps(); ((Button)_list.GetChild(0)).EmitSignal(BaseButton.SignalName.Pressed); GD.Print("foes: ", string.Join(" ", Seek<Battle>(GetTree().Root).Foes())); Close(); }; break;
             case "mine":
                 Point(Kept()[int.Parse(what) - 1]);

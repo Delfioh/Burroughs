@@ -15,6 +15,15 @@ public sealed class Taps
     private readonly Tapping _tapping = new();
     private (int Kind, int Which)? _under;
 
+    /// <summary>A place that follows the finger without waiting for a tap, like a scroll bar: negative <c>which</c>.</summary>
+    public const int Follows = -1;
+    /// <summary>How far down the place touched the finger is, from 0 to 1.</summary>
+    public float Depth { get; private set; }
+    /// <summary>What the finger is on while it is down, or the last thing it was on (0x00107CCC).</summary>
+    public int? Touched => _tapping.Down ? _under?.Kind : null;
+    /// <summary>How many rows the arrow under the finger has asked for since the last time (<see cref="Tapping.Beats"/>).</summary>
+    public int Beats => _tapping.Beats(Fingers.Clock);
+
     public void Clear() => _spots.Clear();
 
     /// <param name="to">Come si passa da dove si sta disegnando alla finestra.</param>
@@ -22,7 +31,11 @@ public sealed class Taps
 
     private (int Kind, int Which)? Under(Vector2 at)
     {
-        for (int i = _spots.Count - 1; i >= 0; i--) if (_spots[i].Box.HasPoint(at)) return (_spots[i].Kind, _spots[i].Which);
+        for (int i = _spots.Count - 1; i >= 0; i--) if (_spots[i].Box.HasPoint(at))
+            {
+                Depth = (at.Y - _spots[i].Box.Position.Y) / _spots[i].Box.Size.Y;
+                return (_spots[i].Kind, _spots[i].Which);
+            }
         return null;
     }
 
@@ -41,7 +54,9 @@ public sealed class Taps
                 point(kind, which);
                 return true;
             case Fingers.Touching.Moves:
-                if (!_tapping.Slide(x, y, Fingers.Clock)) return _tapping.Down;
+                bool slides = _tapping.Slide(x, y, Fingers.Clock);
+                if (_tapping.Down && Under(at) is (var rail, Follows)) { _under = (rail, Follows); point(rail, Follows); return true; }
+                if (!slides) return _tapping.Down;
                 if (Under(at) is { } now && now != _under) { _under = now; point(now.Kind, now.Which); }
                 return true;
             default:

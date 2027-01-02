@@ -406,10 +406,7 @@ public partial class CampMenu
         foreach (int k in QuestBack) Part(k, Vector2.Zero);
         Part(_main ? 126 : 127, Vector2.Zero); // "Progress" for the main ones, "Status" for the others
         Part(_main ? 130 : 131, Vector2.Zero);
-        foreach (int k in new[] { 133, 134, 137 }) Part(k, Vector2.Zero); // with buttons the arrows and bar stay white, and are there even with few rows (seen in the original)
-        var rod = sheet.Laid(138);
-        if (_quests.Length <= RowsShown) Part(138, Vector2.Zero);
-        else sheet.Draw(this, 138, new Rect2(rod.Position + new Vector2(0, rod.Size.Y * _top / _quests.Length), new Vector2(rod.Size.X, rod.Size.Y * RowsShown / _quests.Length)));
+        Railing(sheet, 133, _quests.Length, RowsShown, _top); // there even with few rows (seen in the original)
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < RowsShown && _top + i < _quests.Length; i++)
             {

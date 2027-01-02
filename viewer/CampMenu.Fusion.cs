@@ -325,7 +325,7 @@ public partial class CampMenu
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < LinesShown && top + i < lines.Length; i++)
                 if (top + i == row == (pass == 1)) DrawCondition(lines[top + i], Spot(LineSpots + i, Vector2.Zero), pass == 1);
-        if (!drops) { Rail(lines.Length, LinesShown, top); return; }
+        if (!drops) { SideRail(lines.Length, LinesShown, top); return; }
 
         // The drop-down opens in four steps, from the row it comes from.
         float open = Math.Clamp((float)(_time - _dropped) * 30 / 4, 0, 1);
@@ -346,7 +346,7 @@ public partial class CampMenu
             _union.DrawShine(this, 196, 194, at, Fluent.Of(Beats.ShortShine, Clock, 60));
             Offered(_plain[_row], at, 197, true);
         }
-        Rail(_plain.Length, LinesShown, _top);
+        SideRail(_plain.Length, LinesShown, _top);
 
         void Offered(Plain line, Vector2 at, int plain, bool lit)
         {
@@ -383,17 +383,5 @@ public partial class CampMenu
     private const string Anything = "Don't specify", Nobody = "No demon matches.";
 
     /// <summary>The right-hand bar, which on these pages is visible even when there is nothing to scroll.</summary>
-    private void Rail(int many, int shown, int top, int first = 24)
-    {
-        Part(Input.IsActionPressed("ui_up") ? first + 2 : first, Vector2.Zero);
-        Part(Input.IsActionPressed("ui_down") ? first + 3 : first + 1, Vector2.Zero);
-        Part(first + 4, Vector2.Zero);
-        var track = _union.Laid(first + 5);
-        if (many > shown)
-        {
-            float part = track.Size.Y * shown / many;
-            track = new Rect2(track.Position + new Vector2(0, (track.Size.Y - part) * top / (many - shown)), track.Size.X, part);
-        }
-        _union.Draw(this, first + 5, track);
-    }
+    private void SideRail(int many, int shown, int top, int first = 24) => Railing(_union, first, many, shown, top);
 }
