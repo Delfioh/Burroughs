@@ -76,6 +76,21 @@ public sealed class TexturePack
         return null;
     }
 
+    /// <summary>Whether there are colors under points that are fully transparent.</summary>
+    public static bool Hides(ReadOnlySpan<byte> rgba)
+    {
+        for (int i = 0; i + 3 < rgba.Length; i += 4) if (rgba[i + 3] == 0 && (rgba[i] | rgba[i + 1] | rgba[i + 2]) != 0) return true;
+        return false;
+    }
+
+    /// <summary>The first picture, with the colors of the second wherever it is fully transparent. They have the same size.</summary>
+    public static byte[] Under(ReadOnlySpan<byte> rgba, ReadOnlySpan<byte> colors)
+    {
+        var to = rgba.ToArray();
+        for (int i = 0; i + 3 < to.Length; i += 4) if (to[i + 3] == 0) colors.Slice(i, 3).CopyTo(to.AsSpan(i));
+        return to;
+    }
+
     /// <summary>
     /// The bytes that the emulators compute the hash on, last row first. The first five formats of the 3DS stay as they are in memory: RGBA8 from the last byte to the first, RGB8 likewise, RGB5A1, RGB565
     /// and RGBA4 in two bytes. All the others are decoded to RGBA. Checked on a pack of 1,575 pictures, of which 1,425 find their original among the converted pictures.

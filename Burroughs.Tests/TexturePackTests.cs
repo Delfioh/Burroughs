@@ -51,6 +51,15 @@ public class TexturePackTests
     }
 
     [Fact]
+    public void Colors_under_the_transparent_points_come_from_the_original()
+    {
+        byte[] small = { 9, 8, 7, 0, 1, 2, 3, 255 }, large = { 0, 0, 0, 0, 4, 5, 6, 250 };
+        Assert.True(TexturePack.Hides(small));
+        Assert.False(TexturePack.Hides(large));
+        Assert.Equal(new byte[] { 9, 8, 7, 0, 4, 5, 6, 250 }, TexturePack.Under(large, small));
+    }
+
+    [Fact]
     public void A_pack_of_ours_goes_by_path()
     {
         var pack = new TexturePack(new[] { "My pack/interfaccia/status/status_up001.png", "eventi\\fondali\\153.png" });

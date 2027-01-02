@@ -75,7 +75,8 @@ public static class HdPack
     {
         string asked = Viewer.Argument("pacchetto");
         if (asked == "0" || asked == null && Pace.Alone) return;
-        Use(asked ?? chosen, asked != null);
+        // the title screen comes next: if the list is there from last time it is read at once, and the title already has its pictures
+        Use(asked ?? chosen, asked != null || chosen is { Length: > 0 } && File.Exists(List(chosen)) && !OS.HasFeature("android"));
     }
 
     /// <param name="path">The folder or the zip; null for none.</param>
@@ -94,7 +95,7 @@ public static class HdPack
     /// <summary>What was read with the other pictures is read again.</summary>
     private static void Changed()
     {
-        SpriteSheet.Forget(); GameText.Forget(); EnemySprite.Forget();
+        SpriteSheet.Forget(); GameText.Forget(); EnemySprite.Forget(); GlbScene.Clear();
         if (Engine.GetMainLoop() is SceneTree { Root: { } root }) root.CanvasItemDefaultTextureFilter = On ? Viewport.DefaultCanvasItemTextureFilter.LinearWithMipmaps : Viewport.DefaultCanvasItemTextureFilter.Nearest;
     }
 
@@ -108,7 +109,7 @@ public static class HdPack
             var files = zipped ? zip.Entries.Select(e => (Name: e.FullName, Size: e.Length)).ToList()
                 : new DirectoryInfo(path).EnumerateFiles("*", SearchOption.AllDirectories).Select(f => (Name: Path.GetRelativePath(path, f.FullName), Size: f.Length)).ToList();
             var names = new TexturePack(files.Select(f => f.Name));
-            string mark = $"1|{data}|{files.Count}|{files.Sum(f => f.Size)}", kept = Path.Combine(OS.GetUserDataDir(), "packs", Title(path) + ".txt");
+            string mark = $"2|{data}|{files.Count}|{files.Sum(f => f.Size)}", kept = List(path);
             var map = Kept(kept, mark) ?? Match(names, data, round);
             if (map == null || round != _round) { zip?.Dispose(); return; }
             try
@@ -142,13 +143,22 @@ public static class HdPack
     /// <summary>Compares every converted picture with the names of the pack. Only those of a size that the pack has are opened.</summary>
     private static Dictionary<string, string> Match(TexturePack names, string data, int round)
     {
-        var (map, files) = (new System.Collections.Concurrent.ConcurrentDictionary<string, string>(), Directory.GetFiles(data, "*.png", SearchOption.AllDirectories));
+        var (map, files) = (new System.Collections.Concurrent.ConcurrentDictionary<string, string>(), Directory.GetFiles(data, "*.png", SearchOption.AllDirectories).Concat(names.Hashed > 0 ? Directory.GetFiles(data, "*.glb", SearchOption.AllDirectories) : Array.Empty<string>()).ToArray());
         _all = Math.Max(1, files.Length);
         Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, System.Environment.ProcessorCount / 2) }, (file, state) =>
         {
             if (round != _round) { state.Stop(); return; }
             string path = Path.GetRelativePath(data, file).Replace('\\', '/');
-            if (names.At(path) is { } same) map[path] = same;
+            if (path.EndsWith(".glb"))
+            {
+                foreach (var (number, png) in GlbAhead.Within(file))
+                    if (Measure(new MemoryStream(png)) is var (w, h) && names.May(w, h))
+                    {
+                        using var image = new Image();
+                        if (image.LoadPngFromBuffer(png) == Error.Ok && Dots(image) is { } dots && names.Find(dots, w, h) is { } name) map[$"{path}#{number}"] = name;
+                    }
+            }
+            else if (names.At(path) is { } same) map[path] = same;
             else if (names.Hashed > 0 && Measure(file) is var (width, height) && names.May(width, height))
             {
                 using var image = Image.LoadFromFile(file);
@@ -166,12 +176,15 @@ public static class HdPack
     }
 
     /// <summary>The size written at the start of a PNG, without opening it.</summary>
-    private static (int Width, int Height)? Measure(string file)
+    private static (int Width, int Height)? Measure(string file) { using var from = File.OpenRead(file); return Measure(from); }
+
+    private static (int Width, int Height)? Measure(Stream from)
     {
         Span<byte> head = stackalloc byte[24];
-        using var from = File.OpenRead(file);
         return from.ReadAtLeast(head, 24, false) == 24 ? (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head[16..]), System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head[20..])) : null;
     }
+
+    private static string List(string path) => Path.Combine(OS.GetUserDataDir(), "packs", Title(path) + ".txt");
 
     private static string NameOf(string file)
     {
@@ -205,6 +218,34 @@ public static class HdPack
         if (NameOf(file) is not { } name) return null;
         try { return Read(name); }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { GD.PrintErr($"{name}: {e.Message}"); return null; }
+    }
+
+    /// <summary>The same for a picture inside a model, with its reduced versions.</summary>
+    /// <param name="original">The game's own: some shaders read the colors also where it is transparent, and whoever edits a picture usually loses them.</param>
+    public static Image Large(string model, int number, Func<int, Image> original)
+    {
+        if (!On || Large($"{model}#{number}") is not { } large) return null;
+        large.ClearMipmaps();
+        using (var small = original(number)) large = Under(large, small);
+        large.GenerateMipmaps();
+        return large;
+    }
+
+    /// <summary>
+    /// Where the large one is fully transparent it takes the colors of the small one. The clouds over Mikado are drawn with the red of a sheet whose transparency is zero there: in the pack that was
+    /// tried they were gone, and a white band was left in their place.
+    /// </summary>
+    private static Image Under(Image large, Image small)
+    {
+        if (TexturePack.Hides(Dots(small)))
+        {
+            var (width, height) = (large.GetWidth(), large.GetHeight());
+            small.Resize(width, height, Image.Interpolation.Bilinear);
+            var mixed = Image.CreateFromData(width, height, false, Image.Format.Rgba8, TexturePack.Under(Dots(large), small.GetData()));
+            large.Dispose();
+            return mixed;
+        }
+        return large;
     }
 
     /// <summary>A texture that says it is as large as the original: places and cutouts stay in the game's points.</summary>

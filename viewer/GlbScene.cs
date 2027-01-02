@@ -23,7 +23,7 @@ public static class GlbScene
         var made = document.GenerateScene(state);
         GC.KeepAlive(document);
         if (made is not Node3D model) return null;
-        FixStages(model, state, ahead?.Pictures);
+        FixStages(model, state, path, ahead);
         FixMaterials(model);
         FixVisibility(model);
         return model;
@@ -125,6 +125,22 @@ public static class GlbScene
                     m.Shader = Compiled(m.Shader.Code.Replace("cull_back", "cull_disabled"));
     }
 
+    /// <summary>
+    /// For a picture of a pack. The game's shaders choose the level themselves, and most only read the largest: one four times as large would crackle when it is drawn smaller than it is. Here the
+    /// card chooses.
+    /// </summary>
+    private static string Reduces(string code, int slot)
+    {
+        string call = $"textureLod(tex{slot}, ";
+        for (int at = code.IndexOf(call, StringComparison.Ordinal); at >= 0; at = code.IndexOf(call, at, StringComparison.Ordinal))
+        {
+            int depth = 1, comma = -1, i = at + call.Length;
+            for (; depth > 0; i++) { if (code[i] == '(') depth++; else if (code[i] == ')') depth--; else if (code[i] == ',' && depth == 1) comma = i; }
+            code = code[..at] + $"texture(tex{slot}, " + code[(at + call.Length)..comma] + code[(i - 1)..];
+        }
+        return code.Replace($"uniform sampler2D tex{slot} : filter_linear,", $"uniform sampler2D tex{slot} : filter_linear_mipmap_anisotropic,");
+    }
+
     /// <summary>Lo stesso testo si compila una volta sola.</summary>
     internal static Shader Compiled(string code)
     {
@@ -176,13 +192,15 @@ public static class GlbScene
     /// I materiali che eseguono gli stadi del 3DS: lo shader è già scritto nel file, qui gli si danno le texture e chi le
     /// fa scorrere.
     /// </summary>
-    /// <param name="ready">Le immagini già preparate in sottofondo, se ce ne sono.</param>
-    private static void FixStages(Node3D model, GltfState state, IReadOnlyDictionary<int, Image> ready)
+    /// <param name="path">The file, to look for its pictures in a pack.</param>
+    /// <param name="ahead">What was prepared in the background, if anything.</param>
+    private static void FixStages(Node3D model, GltfState state, string path, GlbAhead ahead)
     {
         if (!state.Json.TryGetValue("materials", out var list)) return;
         var described = list.AsGodotArray();
         var plain = state.GetMaterials();
         var textures = new Dictionary<int, Texture2D>();
+        var large = new HashSet<int>(ahead?.Large ?? (IEnumerable<int>)Array.Empty<int>());
         Texture2D Picture(int image)
         {
             if (textures.TryGetValue(image, out var known)) return known;
@@ -193,7 +211,8 @@ public static class GlbScene
                 one.Convert(Image.Format.Rgba8);
                 return one;
             }
-            if (ready != null) return textures[image] = ImageTexture.CreateFromImage(ready[image]);
+            if (ahead != null) return textures[image] = ImageTexture.CreateFromImage(ahead.Pictures[image]);
+            if (HdPack.Large(path, image, Plain) is { } hd) { large.Add(image); return textures[image] = ImageTexture.CreateFromImage(hd); }
             int[] levels = state.Json["images"].AsGodotArray()[image].AsGodotDictionary().TryGetValue("extras", out var more)
                 && more.AsGodotDictionary().TryGetValue("levels", out var listed) ? listed.AsInt32Array() : null;
             return textures[image] = ImageTexture.CreateFromImage(GlbAhead.Whole(image, levels, Plain));
@@ -207,9 +226,10 @@ public static class GlbScene
                 if (at < 0 || !described[at].AsGodotDictionary().TryGetValue("extras", out var found)) continue;
                 var extras = found.AsGodotDictionary();
                 if (!extras.TryGetValue("shader", out var text)) continue;
-                var shader = Compiled(text.AsString());
-                var material = new ShaderMaterial { Shader = shader, ResourceName = plain[at].ResourceName.Replace("#add", "") };
                 int[] images = extras["images"].AsInt32Array();
+                string code = text.AsString();
+                for (int slot = 0; slot < images.Length; slot++) if (images[slot] >= 0 && Picture(images[slot]) != null && large.Contains(images[slot])) code = Reduces(code, slot);
+                var material = new ShaderMaterial { Shader = Compiled(code), ResourceName = plain[at].ResourceName.Replace("#add", "") };
                 for (int slot = 0; slot < images.Length; slot++)
                 {
                     if (images[slot] < 0) continue;
