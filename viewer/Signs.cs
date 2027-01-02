@@ -146,12 +146,12 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
 
     /// <summary>Un passo della griglia dorata davanti a un passaggio (0x002C8804): suona quando si accende, e resta accesa mentre si passa.</summary>
     /// <param name="door">Il passaggio vicino; nullo se non ce n'è.</param>
-    public void Warn(Doorway door, Action<int> play)
+    public void Warn(Doorway door, Action<int, Vector3> play)
     {
         if (_curtain == null) return;
         if (door != null)
         {
-            if (!_curtain.Model.Visible) play?.Invoke(Beacon.Unrolled);
+            if (!_curtain.Model.Visible) play?.Invoke(Beacon.Unrolled, new Vector3(door.At.X, door.At.Y, door.At.Z));
             string clip = "area_next_" + Doorway.Warnings[door.Warning];
             if (clip != _drawn) _curtain.Turn(_drawn = clip, door.Warning == 0);
             (_curtain.Model.Position, _curtain.Model.Rotation) = (new Vector3(door.At.X, door.At.Y, door.At.Z), new Vector3(0, Mathf.DegToRad(door.Facing), 0));
@@ -241,8 +241,8 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
     /// <param name="passage">Il passaggio in corso, se c'è.</param>
     /// <param name="touched">Il punto a portata di chi cammina.</param>
     /// <param name="busy">Si sta raccogliendo qualcosa: come in un passaggio, i segni si spengono.</param>
-    /// <param name="play">Fa sentire un suono.</param>
-    public void Follow(Vector3 walker, Vector3 eye, Vector3 look, Passage passage, Doorway touched, Action<int> play, bool busy = false)
+    /// <param name="play">Plays a sound from a point.</param>
+    public void Follow(Vector3 walker, Vector3 eye, Vector3 look, Passage passage, Doorway touched, Action<int, Vector3> play, bool busy = false)
     {
         var here = new System.Numerics.Vector3(walker.X, walker.Y, walker.Z);
         float turned = Mathf.Atan2(eye.X - look.X, eye.Z - look.Z);
@@ -257,7 +257,9 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
             bool mine = passage?.Door == s.Door, posed = mine && passage.Posed && s.Frame != null;
             if (_known.Contains(s.Door.Row)) beacon.Reveal();
             int sound = beacon.Step(here, kind.Pose == 0 ? touched == s.Door || mine : posed, passage?.Lively ?? !busy);
-            if (sound != 0 && (_rest == 0 || mine)) play(sound);
+            if (sound != 0 && (_rest == 0 || mine))
+                // the sign that opens sounds over the point, 120 above the feet of who looks at it (0x002E8AF8); the other two from where it floats (0x001E64B0, 0x001E67D4)
+                play(sound, new Vector3(beacon.Point.X, sound == Beacon.Unrolled ? walker.Y + 120 : beacon.Point.Y + kind.Up, beacon.Point.Z));
             if (beacon.Learned && s.Door.Row >= 0) _known.Add(s.Door.Row);
             // Un tombino non ha un verso suo: riquadro e cartello guardano chi c'è davanti, e il cartello sta dall'altra parte del buco (0x001E72B4).
             bool round = mine && s.Door.Kind is (DoorwayKind.CrawlToo or DoorwayKind.Hole);

@@ -51,7 +51,7 @@ public partial class Field
         if (_isles == null) return;
         _afloat = true;
         foreach (var b in _isles.Step(_zones?.Cell(_walker.Body) ?? 0, _walker.Body))
-            if (_sounds?.At(Isles.Rises) is { } source) { _cries.Add((source, To(b.What.At))); AddChild(source); }
+            Ring(Isles.Rises, To(b.What.At));
         Place();
     }
 

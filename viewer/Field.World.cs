@@ -87,7 +87,7 @@ public partial class Field
     {
         float turned = MathF.Atan2(_eye.Eye.X - _eye.Look.X, _eye.Eye.Z - _eye.Look.Z);
         _tokens?.Follow(To(_token.Flying ? _token.At : _walker.Shown + _token.Shake), _token, Raised(363) ? 1 : Raised(374) ? 2 : 0, (IEnumerable<Wanderer>)_wanderers?.All ?? Array.Empty<Wanderer>(), touched,
-            turned, Wanderers.Lean(_eye.Eye, _eye.Look), Chime);
+            turned, Wanderers.Lean(_eye.Eye, _eye.Look), Ring);
         _tokens?.Hail(_greeted?.At, turned);
     }
 
@@ -116,13 +116,13 @@ public partial class Field
         _eye.Place(_ground, _walker);
         // Qualcuno a cui parlare si annuncia, una volta sola finché non ci si allontana (0x001FA75C, 0x002671D8).
         var near = Passerby.Heard(_crowd.Here, _walker.Body, _walker.Heading, true);
-        if (near != _greeted && (_greeted = near) != null) Chime(Beacon.Studied);
+        if (near != _greeted && (_greeted = near) != null) Ring(Beacon.Studied, To(near.At));
         // Il veleno di Tokyo: come i pavimenti che scottano, ogni 1500 (0x002FBE00). La pedina trema dal passo dopo, e per diciassette non si cammina: uno per cominciare, quindici di tremore, uno per finire.
         bool scalded = _terrain != null && _token.Now == Token.Mood.Walking && Story.Now.Scorch.Step(_terrain.Hurts(_zone, _walker.Body), (_walker.Body - body).Length(), slow: true);
         if (scalded)
         {
             _token.Be(Token.Mood.Hurt);
-            _sounds?.Play(Scalds);
+            Ring(Scalds, To(_walker.Shown));
             int lost = Party.Hero == null ? 0 : Story.Now.Scald(PoolPercent, PoolPoisons, _harms);
             GD.Print($"pozza di veleno a {_walker.Body}: {lost} PV in tutto");
         }

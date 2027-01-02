@@ -230,6 +230,9 @@ public sealed class Finding
 
     /// <summary>In this step the character stoops, or the lid opens.</summary>
     public bool Bends => Time == Stoops;
+    /// <summary>The panel announces itself, twenty-seven steps before its first line: sound 200, 30 above whoever is picking up (0x001E5884).</summary>
+    public bool Announces => Time == Opens + Waits - 27 && Items.Length > 0;
+    public const int Found = 0x200;
     public bool Unlocks => Time == Opens && (Treasure.IsChest || Treasure.Kind == TreasureKind.Locker);
 
     private const int Stoops = 2, Descends = 60, Drifts = 450, Reaches = 20, Closes = 3, Frees = 5;
