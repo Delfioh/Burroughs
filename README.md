@@ -28,20 +28,22 @@ This is an unofficial, non-commercial project. It is not affiliated with, endors
 Differences from the 3DS version:
 
 - **One screen.** The contents of the lower screen are placed on the main one.
-- **Frame rate, smoothing, upscaling and resolution.** See [Picture and performance](#picture-and-performance).
+- **Frame rate, smoothing, upscaling, high-resolution textures and resolution.** See [Picture and performance](#picture-and-performance).
 - **Input.** Keyboard, controller and touch screen. Menus can be touched directly, and the right stick can turn the camera.
 - **Wide screens.** The view is wider rather than stretched.
 - **Not included:** StreetPass, Digital Devil Service and downloadable content.
 
 ## Picture and performance
 
-These features are not in the original game. They are in the Options menu of the title screen. With the frame rate at 30 and both smoothing and filter off, motion and 2D art are as on the 3DS.
+These features are not in the original game. They are in the Options menu of the title screen. With the frame rate at 30 and the other picture options off, motion and 2D art are as on the 3DS.
 
 | Option | Values | Default |
 |---|---|---|
 | Frame Rate | 60, 30, or the display's rate | 60 |
 | Smooth Animation | on, off | on |
 | Upscaling Filter | off, 2D, 2D + 3D | 2D |
+| HD Textures | off, or one of the packs found | off |
+| Clean Edges | on, off | off |
 | 3D Resolution | auto, 100%, 75%, 50% | auto |
 
 **Frame rate.** The rules, the scripts and the random numbers always advance 30 times a second, as on the 3DS, so a higher frame rate does not change how the game plays. The frames in between show characters, camera and effects part of the way from one step to the next.
@@ -55,6 +57,10 @@ These features are not in the original game. They are in the Options menu of the
 
 - *2D*: portraits, demons, menus and text. Colors blend between similar neighbors, and diagonal edges are rebuilt at 30, 45 or 60 degrees, following the published xBR method with code written for this project. Letters are rebuilt from their shape.
 - *3D*: textures seen from closer than their own resolution are sampled with a Catmull-Rom curve instead of the graphics card's linear filter, which keeps them sharper. Very close up, the small squares left by texture compression are smoothed out while strong edges stay.
+
+**HD Textures.** High-resolution texture packs made for the Citra and Azahar emulators work as they are, from a folder or a zip. Put the pack in a folder called `packs` next to `uscita`; on a phone, leave its zip in Download. The first time, the engine matches the pack with the converted data in the background. Packs replace portraits, demons in conversation, backgrounds, menus, maps and lettering, but not yet the textures of 3D models. No pack is included.
+
+**Clean Edges.** The original adds a blurred, tinted copy of the screen to itself, which leaves colored, slightly blurry edges around figures. This option keeps its light and color without the blur.
 
 **3D Resolution.** The world is drawn at the display's resolution, while menus, text and demons always stay at full resolution. In automatic mode the engine measures the frame time and, when it cannot hold 60 frames a second, lowers only the 3D world to 85, 70, 60 or 50%. It goes back up when there is room, and it remembers what each place could sustain.
 

@@ -57,6 +57,7 @@ public partial class EnemySprite : Node2D
         var square = new Rect2(corner, side, side);
         var from = _texture.GetImage();
         from.Convert(Image.Format.Rgba8);
+        int times = Math.Max(1, from.GetWidth() / (int)_texture.GetSize().X); // a large picture: one point in so many is taken
         var to = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
         foreach (var p in _file.Poses[_file.At(0, _ticks).Pose])
         {
@@ -67,7 +68,7 @@ public partial class EnemySprite : Node2D
                 {
                     var at = (Vector2I)(new Vector2(p.X + x, p.Y + y) - square.Position).Round();
                     if (at.X < 0 || at.Y < 0 || at.X >= side || at.Y >= side) continue;
-                    var on = new Vector2I((int)(p.U + (x + 0.5f) * p.SourceWidth / p.Width), (int)(p.V + (y + 0.5f) * p.SourceHeight / p.Height));
+                    var on = new Vector2I((int)((p.U + (x + 0.5f) * p.SourceWidth / p.Width) * times), (int)((p.V + (y + 0.5f) * p.SourceHeight / p.Height) * times));
                     if (on.X < 0 || on.Y < 0 || on.X >= from.GetWidth() || on.Y >= from.GetHeight()) continue;
                     var over = from.GetPixelv(on);
                     over.A *= p.Alpha / 100f;
@@ -86,21 +87,29 @@ public partial class EnemySprite : Node2D
     private readonly List<NkdwPart> _parts = new();
 
     /// <summary>I disegni letti da poco, e quelli che si stanno leggendo in sottofondo: aprire il file è il grosso del tempo, e in battaglia i nemici sono quasi sempre gli stessi.</summary>
-    private static readonly List<(string Path, Task<(Image Image, NkdwFile File)> Making)> Coming = new();
+    private static readonly List<(string Path, Task<(Image Image, NkdwFile File, int Width, int Height)> Making)> Coming = new();
     private static readonly List<(string Path, NkdwFile File, Texture2D Texture)> Known = new();
     private const int Most = 32;
     /// <summary>Quanti disegni aspettano di servire: lo dice la riga della memoria.</summary>
     public static int Awaited => Coming.Count;
 
-    private static (Image, NkdwFile) Read(string nkdw)
+    /// <summary>The next ones are read from scratch: the pack of large pictures has changed.</summary>
+    internal static void Forget() { Coming.Clear(); Known.Clear(); }
+
+    private static (Image Image, NkdwFile File, int Width, int Height) Read(string nkdw)
     {
         var (image, file) = (Image.LoadFromFile(Path.ChangeExtension(nkdw, ".png")), NkdwFile.Parse(File.ReadAllBytes(nkdw)));
-        if (!Options.Fluid && !Options.Redraws) return (image, file);
+        if (!Options.Fluid && !Options.Redraws) return (image, file, image.GetWidth(), image.GetHeight());
         // With our enhancements on, large bodies are put back in one piece, or they come apart where the game cut them.
         if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
-        var (whole, dots, width, height) = NkdwJoin.Join(file, image.GetData(), image.GetWidth(), image.GetHeight());
+        var (whole, dots, width, height) = NkdwJoin.Join(file, image.GetData(), image.GetWidth(), image.GetHeight(), out var layout);
         if (Options.Fluid) Task.Run(() => whole.Study(0, dots, width, height)); // the midways arrive when they are ready
-        return (Image.CreateFromData(width, height, false, Image.Format.Rgba8, dots), whole);
+        if (HdPack.Large(Path.ChangeExtension(nkdw, ".png")) is { } large && large.GetWidth() / image.GetWidth() is > 1 and var times && large.GetWidth() == image.GetWidth() * times && large.GetHeight() == image.GetHeight() * times)
+        {
+            if (large.GetFormat() != Image.Format.Rgba8) large.Convert(Image.Format.Rgba8);
+            return (Image.CreateFromData(width * times, height * times, false, Image.Format.Rgba8, layout.Enlarged(large.GetData(), times)), whole, width, height);
+        }
+        return (Image.CreateFromData(width, height, false, Image.Format.Rgba8, dots), whole, width, height);
     }
 
     /// <summary>
@@ -126,8 +135,8 @@ public partial class EnemySprite : Node2D
             int ahead = Coming.FindIndex(c => c.Path == nkdw);
             var making = ahead >= 0 ? Coming[ahead].Making : null;
             if (ahead >= 0) Coming.RemoveAt(ahead);
-            var (image, read) = making?.GetAwaiter().GetResult() ?? Read(nkdw);
-            one = (nkdw, read, ImageTexture.CreateFromImage(image));
+            var (image, read, width, height) = making?.GetAwaiter().GetResult() ?? Read(nkdw);
+            one = (nkdw, read, image.GetWidth() > width ? HdPack.Texture(image, width, height) : ImageTexture.CreateFromImage(image));
         }
         Known.Add(one);
         if (Known.Count > Most) Known.RemoveAt(0);
@@ -136,7 +145,7 @@ public partial class EnemySprite : Node2D
             Name = Path.GetFileNameWithoutExtension(nkdw), _file = one.File,
             Number = int.TryParse(Path.GetFileNameWithoutExtension(nkdw)[2..], out int number) ? number : 0,
             _ticks = GD.Randf() * one.File.Duration(0), // come nel gioco: due nemici uguali non si muovono insieme
-            _texture = one.Texture, TextureFilter = TextureFilterEnum.Nearest, Material = Screen,
+            _texture = one.Texture, TextureFilter = HdPack.Filter, Material = Screen,
         };
     }
 

@@ -24,7 +24,7 @@ public partial class EngageView : Control
     private EngageView(EventStage stage, SpriteSheet sheet, GameText text, string prompt)
     {
         (_stage, _sheet, _text, _prompt, ClipContents, MouseFilter) = (stage, sheet, text, prompt, true, MouseFilterEnum.Ignore);
-        TextureFilter = TextureFilterEnum.Nearest; // col filtro morbido ai bordi si vedono i ritagli vicini
+        TextureFilter = HdPack.Filter; // col filtro morbido ai bordi si vedono i ritagli vicini
     }
 
     /// <summary>Niente se la sonda è di prima e i ritagli non ci sono.</summary>

@@ -58,7 +58,7 @@ public partial class EventView : Control
         (_stage, _window, _bits, _call, _text, _speaker, _events, MouseFilter) = (stage, window, bits, call, text, speaker, events, MouseFilterEnum.Ignore);
         TextureRepeat = TextureRepeatEnum.Mirror;
         string smoke = Path.Combine(events, "fumo.png"), people = Path.Combine(events, "NpcData.tbb"), backs = Path.Combine(events, "BgData.tbb");
-        if (File.Exists(smoke)) _smoke = ImageTexture.CreateFromImage(Image.LoadFromFile(smoke));
+        if (File.Exists(smoke)) _smoke = HdPack.Load(smoke);
         if (File.Exists(people) && File.Exists(backs)) _cast = new CastTable(File.ReadAllBytes(people), File.ReadAllBytes(backs));
     }
 
@@ -130,7 +130,7 @@ public partial class EventView : Control
     {
         if (_loaded.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_events, "..", "interfaccia", "BtlFilter", name + ".png");
-        return _loaded[name] = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+        return _loaded[name] = File.Exists(file) ? HdPack.Load(file) : null;
     }
 
     /// <summary>La fascia di un incarico concluso, un foglio per volta.</summary>
@@ -527,6 +527,6 @@ public partial class EventView : Control
     {
         if (_loaded.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_events, name + ".png");
-        return _loaded[name] = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+        return _loaded[name] = File.Exists(file) ? HdPack.Load(file) : null;
     }
 }

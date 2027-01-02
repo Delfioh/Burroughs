@@ -232,7 +232,7 @@ public partial class BattleMenu : Node2D
 
     public BattleMenu(string folder, string layoutFile)
     {
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = HdPack.Filter;
         SpriteSheet Sheet(string name) => new(Path.Combine(folder, name));
         (_low, _up, _numbers, _icons, _portraits) = (Sheet("battlelow"), Sheet("buttleup"), Sheet("NUMBERFONT"), Sheet("icon"), Sheet("stbustup"));
         _text = new GameText(Path.Combine(folder, "caratteri", "rodin_12_12.bcfnt"));

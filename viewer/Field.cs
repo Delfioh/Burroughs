@@ -1350,7 +1350,7 @@ public partial class Field : Node3D
     private void Strain(string folder, FieldLook look, string[] without)
     {
         string filter = Path.Combine(folder, $"filtro_{look.Filter:000}.png");
-        var veil = without.Contains("filtro") || look.Filter == 0 || !File.Exists(filter) ? null : ImageTexture.CreateFromImage(Image.LoadFromFile(filter));
+        var veil = without.Contains("filtro") || look.Filter == 0 || !File.Exists(filter) ? null : HdPack.Load(filter);
         _glow.Show(look, veil, !without.Contains("bagliore"));
     }
 

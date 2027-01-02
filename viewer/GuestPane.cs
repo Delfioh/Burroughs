@@ -48,7 +48,7 @@ public partial class GuestPane : Control
         (MouseFilter, Visible) = (MouseFilterEnum.Ignore, false);
         AddChild(_gleam);
         _gleam.Draw += () => { Seat(_gleam); _panel.Draw(_gleam, _cut.First, On(_cut.First)); };
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = HdPack.Filter;
         if (!fights) return;
         AddChild(_shine = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });
         _shine.Draw += DrawShine;

@@ -41,7 +41,7 @@ public sealed class Talkers
         if (!_faces.TryGetValue(picture, out var face))
         {
             string file = Path.Combine(_folder, $"{picture:000}.png");
-            _faces[picture] = face = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+            _faces[picture] = face = File.Exists(file) ? HdPack.Load(file) : null;
         }
         return face == null ? null : (face, new Rect2(_places.GetValueOrDefault(picture), face.GetSize()));
     }

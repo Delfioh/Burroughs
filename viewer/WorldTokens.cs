@@ -80,7 +80,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
         string file = Path.Combine(_folder, "segni", name + ".png");
         if (!File.Exists(file)) return null;
         var paint = new ShaderMaterial { Shader = shader, RenderPriority = priority };
-        paint.SetShaderParameter("icon", ImageTexture.CreateFromImage(Image.LoadFromFile(file)));
+        paint.SetShaderParameter("icon", HdPack.Load(file));
         var quad = new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = paint, Visible = false };
         AddChild(quad);
         return quad;
