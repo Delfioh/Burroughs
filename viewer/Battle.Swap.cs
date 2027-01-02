@@ -121,7 +121,7 @@ public partial class Battle
         if (battle != _battle || !IsInsideTree()) return who;
         bool comes = Party.Posts.Where((f, i) => f != null && f != _posted[i]).Any();
         Later(Banners.LabelComes, () => _banner.Label(comes ? "Summon" : "Return", lasts: Banners.LabelStays));
-        Later(Banners.LabelComes + Beats.SwapSpends, () => Spend(Outcome.Passed));
+        Later(Banners.LabelComes + Beats.SwapSpends, () => { Spend(Outcome.Passed); _rules.Acted(who); });
         return await Crosses(who, "cambio", Party.Posts.ToArray());
     }
 
@@ -135,7 +135,7 @@ public partial class Battle
         bool Gone() => battle != _battle || !IsInsideTree();
         _banner.ZIndex = 2; // on the 3DS it is on the other screen: here it sits above the panel
         Later(Beats.MeltLabel, () => _banner.Label("Demon Fusion", lasts: Banners.LabelStays));
-        Later(Beats.MeltSpends, () => Spend(Outcome.Normal));
+        Later(Beats.MeltSpends, () => { Spend(Outcome.Normal); _rules.Acted(who); });
         await Steps(Beats.MeltCloses);
         if (IsInstanceValid(_banner)) _banner.ZIndex = 0;
         if (Gone()) return who;

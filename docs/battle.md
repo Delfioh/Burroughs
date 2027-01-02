@@ -313,7 +313,8 @@ every 24 steps if there is more than one, and has its icon in the column (`0x002
 - No stat of the target reduces damage. "Resist" with 50 in the table means **a quarter**.
 - Number of hits, accuracy and critical of a volley are rolled only once; only the first hit is critical.
 - "Random" skills choose one target per hit.
-- Smirk is a state, bit 4: it lasts until the combatant's own action, whatever it is.
+- Smirk is a state, bit 4: it lasts until the combatant's own action, whatever it is (`0x003CADC8`, `0x0022AA5C`, rule in `BattleRules.Acted`): standing still, passing, swapping, fleeing and a
+  talk that costs take it away like a hit does. All measured in Pocky; for the fusion it is only read. A talk that costs nothing leaves it, and a demon that goes back to the stock loses it.
 - **Four Smirks at once** (`0x003CBDA4`): when the action is over, each of the four gets back half of maximum HP and MP, only one point with ailment 3 (`0x003CA558`), and a message says that everyone has regained composure. Sound `1C1` only once (`0x0027E468`), then the bars rise one at a time: the first after six steps, the others every five. Measured in Pocky.
   It happens only once as long as all four keep it. It applies to the party only. The effect `ef_d_niyari` runs across the portraits five steps apart (`BattleRules.Compose`, `Battle.Compose`; compared with Pocky).
 - In panic some skills do nothing and a message says there was no effect (29, `0x00228448`): types 7, 9 and 11, targeting 7 and 8, whatever gives Smirk. They are 92, 93, 123, 124, 126, 138, 140, 144 and 145 (`Skill.Vain`).

@@ -56,6 +56,20 @@ public class RulesTests
         Assert.True(field.Dearer);
     }
 
+    /// <summary>An action that hits nobody, like standing still or passing, ends the Smirk too (0x003CB060); where Smirks are neither gained nor lost it stays.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnyActionEndsTheSmirk(bool rooted)
+    {
+        var who = One();
+        who.Smirking = true;
+        who.Ailments |= 1 << (int)Ailment.Third;
+        new BattleRules(new Battlefield(1).Random, BattleNumbers.Guess) { Rooted = rooted }.Acted(who);
+        Assert.Equal(rooted, who.Smirking);
+        Assert.True(who.Has((int)Ailment.Third));
+    }
+
     /// <summary>Four Smirks together give back half of HP and MP, one point to whoever has ailment 3, and only once as long as there are still four (0x003CBDA4, 0x003CA558; measured).</summary>
     [Fact]
     public void QuattroSmirkRidannoMetaDiTutto()

@@ -58,6 +58,7 @@ public partial class Battle
         if (end.Mood == ParleyEnd.Truce) { Away(truce: true); return; }
         if (end.Cost == ParleyCost.Nothing) { _again = true; _menu.Deaf.Add(foe); return; }
         Spend(end.Cost switch { ParleyCost.TwoIcons => Outcome.Missed, ParleyCost.HalfIcon => Outcome.Weak, ParleyCost.All => Outcome.Reflected, _ => Outcome.Normal });
+        _rules.Acted(who);
     }
 
     /// <summary>One of ours had gone astray and has found us again: they talk, rejoin us, and there is no fight (`stray_Main` of talk.bf).</summary>

@@ -261,6 +261,12 @@ public sealed partial class BattleRules
         return new ActionResult(Outcome.Normal, hits, Array.Empty<Fighter>());
     }
 
+    /// <summary>
+    /// The end of an action that goes through no skill, attack or item: standing still, passing, swapping, a talk that costs, fusing, fleeing. All eighteen kinds of action
+    /// end at 0x003CB060, which takes the Smirk away (0x0022AA5C). Measured for all of them but the fusion. A talk that costs nothing is not an action, and leaves it.
+    /// </summary>
+    public void Acted(Fighter who) { if (!Rooted) who.Smirking = false; }
+
     /// <summary>A skill cast in panic that does nothing this way (<see cref="Skill.Vain"/>): it costs as usual.</summary>
     public static ActionResult Waste(Fighter who, Skill skill, IReadOnlyList<Fighter> targets)
     {
@@ -418,7 +424,7 @@ public sealed partial class BattleRules
             }
         foreach (var on in moved) if (on.Standing) Shift(skill!, on);
         // Smirk lasts for a single action, whatever it is (0x003CADC8), but that same action can grant a new one.
-        if (wasSmirking && !Rooted) who.Smirking = false;
+        if (wasSmirking) Acted(who);
         foreach (var f in smirks) if (f.Standing) f.Smirking = true;
         if (kind is 0) who.Charged = false;
         if (kind is 1) who.Concentrated = false;

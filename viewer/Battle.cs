@@ -440,12 +440,13 @@ public partial class Battle : Node3D
             if (barred && !_formations[_group].Ranked) { await Barred(); return; }
             bool away = _rules.Flee(_battle) && !barred;
             if (!await Flee(away)) return;
+            _rules.Acted(who);
             if (away) { if (await Tell(BattleMoment.Fled)) Away(); return; }
             _choices.Text = "Escape failed: the enemies act";
         }
         else if (order?.Swap == true) who = await Changes(who);
         else if (order?.Fuse == true) who = await Merges(who);
-        else if (targets.Count == 0) { Spend(Outcome.Passed); _choices.Text = $"{who.Name} passes"; }
+        else if (targets.Count == 0) { Spend(Outcome.Passed); _rules.Acted(who); _choices.Text = $"{who.Name} passes"; }
         else if (order.Talk is { } kind) await Bargain(who, targets[0], kind);
         else
         {
@@ -944,6 +945,7 @@ public partial class Battle : Node3D
         {
             _choices.Text = $"{self.Name} does nothing";
             if (!self.Guest) Spend(Outcome.Nothing); else Murmur(self, w => w.Idle);
+            _rules.Acted(self);
             await Wait(0.8);
             return;
         }
