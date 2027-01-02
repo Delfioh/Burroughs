@@ -293,7 +293,18 @@ public static class NkdwJoin
                     }
         Tuck(regions, made, to, wide);
         foreach (var r in regions) Extend(to, wide, r, 1);
-        var poses = made.Select(pose => pose.Select(m => m.Part with { U = m.Part.U - m.U + m.Of.X, V = m.Part.V - m.V + m.Of.Y, Texture = 0 }).ToArray()).ToArray();
+        // Two pieces can also touch away from their edges, where one has a step: what was lent to the margin says so, and the piece may stick out there too.
+        NkdwSides Lent(NkdwPart p, Region r)
+        {
+            NkdwSides sides = 0;
+            foreach (var (x, y) in r.Lent.Keys)
+            {
+                if (x < 0 || x >= r.W) sides |= x < 0 == p.SourceWidth < 0 ? NkdwSides.Right : NkdwSides.Left;
+                if (y < 0 || y >= r.H) sides |= y < 0 == p.SourceHeight < 0 ? NkdwSides.Bottom : NkdwSides.Top;
+            }
+            return sides;
+        }
+        var poses = made.Select(pose => pose.Select(m => m.Part with { Meets = m.Part.Meets | Lent(m.Part, m.Of), U = m.Part.U - m.U + m.Of.X, V = m.Part.V - m.V + m.Of.Y, Texture = 0 }).ToArray()).ToArray();
         layout = new Layout { Regions = regions, Width = wide, Height = high, From = width };
         return (file.With(poses), to, wide, high);
     }

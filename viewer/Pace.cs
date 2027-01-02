@@ -17,9 +17,12 @@ public static class Pace
     private static string Kept => Path.Combine(OS.GetUserDataDir(), "fotogrammi.txt");
     public static string Name => _frames == 0 ? "Frame Rate: Max" : $"Frame Rate: {_frames}";
 
+    /// <summary>--fluido=1 wants the midways even when nobody is watching; 0 is the same as not writing it.</summary>
+    private static readonly bool Asked = Viewer.Argument("fluido") is not (null or "0");
+
     /// <summary>Chi gioca da solo, chi fotografa e chi misura vuole i passi e basta, e senza limiti.</summary>
-    private static readonly bool Tried = Viewer.Blind || Engine.GetWriteMoviePath() != "" && Viewer.Argument("fluido") == null
-        || new[] { "pilota", "scimmia", "giro", "foto", "misure", "scatti", "traccia", "tasti" }.AnyArgument() && Viewer.Argument("fluido") == null;
+    private static readonly bool Tried = Viewer.Blind || Engine.GetWriteMoviePath() != "" && !Asked
+        || new[] { "pilota", "scimmia", "giro", "foto", "misure", "scatti", "traccia", "tasti" }.AnyArgument() && !Asked;
     /// <summary>Non c'è nessuno davanti: si vede il gioco com'era.</summary>
     internal static bool Alone => Tried;
     private static bool AnyArgument(this string[] names) => Array.Exists(names, n => Viewer.Argument(n) != null);

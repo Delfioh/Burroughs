@@ -118,6 +118,21 @@ public class MorphTests
         for (int i = 0; i < 8; i++) Assert.Equal((Is(body, 49, i), 0u), (Is(hand, -1, i), Is(hand, 8, i)));
     }
 
+    /// <summary>A wing with a step in its lower edge: the one below begins at the step, inside the rectangle of the other, and may stick out there all the same.</summary>
+    [Fact]
+    public void Pieces_that_touch_at_a_step_know_it()
+    {
+        var dots = new byte[Side * Side * 4];
+        for (int y = 0; y < 40; y++)
+            for (int x = 0; x < 60; x++) BitConverter.TryWriteBytes(dots.AsSpan((y * Side + x) * 4), 0xFF00FF00 + (uint)y);
+        // the upper one is 20 wide and 10 high, with 8 points more on its right half; the lower one begins where its left half ends
+        var file = Figure(new[] { Tile(10, 30, 10, 20, 40, 0, 1), Tile(10, 20, 20, 10, 0, 0, 2), Tile(20, 30, 10, 8, 10, 10, 2) });
+        var pose = NkdwJoin.Join(file, dots, Side, Side).File.Poses[0];
+        Assert.Equal(2, pose.Length);
+        Assert.True(pose[0].Meets.HasFlag(NkdwSides.Top));
+        Assert.Equal(pose[0].Y - 1, pose[0].Reaching(1).Y);
+    }
+
     /// <summary>A wing behind a head, cut along a slant: the one below goes on for two points, and only where the other hides it.</summary>
     [Fact]
     public void The_piece_below_goes_on_a_little_under_the_one_above()

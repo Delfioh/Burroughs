@@ -331,8 +331,9 @@ public partial class DevMenu : CanvasLayer
                 if (!int.TryParse(q[0], out int picture)) picture = Party.PictureOf(Enumerable.Range(1, 2000).First(d => string.Equals(Party.NameOf(d), q[0], StringComparison.OrdinalIgnoreCase)));
                 var one = EnemySprite.Load(Path.Combine(Where.Part("battaglia"), "nemici", $"en{picture:000}.bin"));
                 GD.Print($"{q[0]}: {one.Name}, {one.Frame}");
-                float by = float.Parse(q[1]);
-                (one.Scale, one.Position) = (new Vector2(by, by), new Vector2(float.Parse(q[2]), float.Parse(q[3])));
+                float Read(int i) => float.Parse(q[i], System.Globalization.CultureInfo.InvariantCulture); // the point, whatever the language of the system
+                float by = Read(1);
+                (one.Scale, one.Position) = (new Vector2(by, by), new Vector2(Read(2), Read(3)));
                 var (sheet, back) = (new CanvasLayer { Layer = 120 }, new ColorRect { Color = new Color(1, 0, 1) });
                 back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
                 AddChild(sheet); sheet.AddChild(back); sheet.AddChild(one);
