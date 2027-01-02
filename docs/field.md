@@ -521,6 +521,20 @@ To try it: `Field.tscn -- --mappa=10 --zona=4 --da=-2000,45,-1000 --bandiere=37 
 (`0x001BB6B4`). Compared with Pocky at 18-4: Flynn's jacket is (107, 32, 66) there and (101, 31, 61) here; with the flags clear it turns gray again on both sides. The backdrop does not: `altrove_pocky.py`
 leaves the previous map drawn.
 
+## Fog
+
+`FogCurve`, `Field.Air`. The fog of an area grows between its start and its end along one of three curves (`0x0014AAC8`): straight (`0x0014AAEC`), exponential (`0x0014AAFC`), exponential of the square
+(`0x0014AB14`). The converted shaders only know the straight one, so the other two are added when a shader is loaded. All 128 steps are the ones the original sends to the graphics chip in 18-6. Only 4-7, 4-8 and
+18-6 ask for the exponential one, none asks for the third, and no door of the table and no map change of the scripts leads to any of the three: 4-7 and 4-8 have no model in the game's own files, 18-6 is a small
+room with test textures. Opening a zone without a model with `--mappa` and `--zona` says "Place not found".
+
+## Where the coloured edges come from
+
+Measured in the original by turning off one cause at a time, in 39 zones and two battles, as the share of edge pixels whose colour cannot be explained by a colour correction of the whole screen. Median of the
+zones: 24.6% with everything on, 19.8% without `MAPFILTER`, 0.8% without the glow. In the two battles 38% and 46%, and 0 without the glow. The cause is the glow (`0x001DD038` on foot, `0x001191E8` in battle): a reduced, tinted
+copy of the screen, enlarged and added on top, which sticks out of every outline by 3 or 4 pixels. `MAPFILTER` darkens and tints, and hardly touches the edges. The ETC1 compression of the textures also leaves
+steps of colour along its 4x4 blocks; how much of it shows on screen was not measured.
+
 ## The panel of someone who is poisoned
 
 `Bane`, `Signs.Ail`. While Flynn is poisoned, the `poison` picture floats next to him (`0x0020F564`, called by `0x001E83FC`): 50 to the side relative to the camera, 100 up, half side 13, bobbing by 5. With the
