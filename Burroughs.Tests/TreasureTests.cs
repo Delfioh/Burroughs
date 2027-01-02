@@ -188,14 +188,16 @@ public class TreasureTests
     {
         var walker = new Walker(Vector3.Zero, 270);
         var f = new Finding(Read(Row(10, 2, new(-78, -5, 1), 90, 4))[0], new[] { (22, 1), (23, 2) }, walker, new FieldCamera(FieldTests.Room(), walker, 270));
-        var (rows, ready) = (new List<int>(), 0);
+        var (rows, ready, told) = (new List<int>(), 0, new List<int>());
         for (int i = 1; i <= 90 && ready == 0; i++)
         {
             f.Step(Press.Act);
+            if (f.Announces) told.Add(i - Finding.Opens);
             while (rows.Count < f.Listed) rows.Add(i - Finding.Opens);
             if (f.Ready) ready = i - Finding.Opens;
         }
         Assert.Equal(new[] { 21, 34 }, rows);
+        Assert.Equal(new[] { -6 }, told);
         Assert.Equal(47, ready);
         Assert.True(f.Quits);
     }

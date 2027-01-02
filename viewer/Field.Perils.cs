@@ -65,7 +65,7 @@ public partial class Field
     private void Throb(float moved)
     {
         if (_map == Quiet || moved <= 0 || Party.Hero == null || !Story.Now.Ache(moved, Wide)) return;
-        _sounds?.Play(Scalds);
+        Ring(Scalds, To(_walker.Shown));
         _tremor.Shake(AcheShakes, Wide ? AcheByAfar : AcheBy);
         GD.Print($"veleno: {string.Join(", ", Party.Afield.Select(f => $"{f.Name} {f.Hp}/{f.MaxHp}"))}");
     }
@@ -76,14 +76,14 @@ public partial class Field
         if (_ordeal.Rustles) Swish();
         if (_ordeal.Strikes && _ordeal.Kind == Harm.Snare)
         {
-            _sounds?.Play(Snared);
+            Ring(Snared, _walker.Shown, _walker.Facing, Mouth, Head);
             Clamp();
             GD.Print($"laccio in {_map}/{_zone}, Flynn a {_walker.Shown}");
         }
         else if (_ordeal.Strikes)
         {
-            _sounds?.Play(Scalds);
-            _sounds?.Play(Ouch + _whim.Next(2));
+            Ring(Scalds, To(_walker.Shown));
+            Ring(Ouch + _whim.Next(2), _walker.Shown, _walker.Facing, Mouth, Head);
             _tremor.Shake(ScaldShakes, ScaldBy);
             int lost = Party.Hero == null ? 0 : Story.Now.Scald(Scorch.Percent(_map, _zone), Scorch.Poisons(_map, _zone), _harms);
             GD.Print($"scottato a {_walker.Shown}: {lost} PV in tutto, {string.Join(", ", Party.Afield.Select(f => $"{f.Name} {f.Hp}/{f.MaxHp}{(f.Has((int)Ailment.Poison) ? " avvelenato" : "")}"))}");

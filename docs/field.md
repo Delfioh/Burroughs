@@ -277,6 +277,16 @@ Torches, water and wind (`Ambience`, `0x001D35D0`) are heard from the camera, in
   Only five two-channel waves (`184`, `1D4`, `1FC`, `201`, `202`) come out whole;
 - **silence** (`0x00275A8C`, resume `0x00275984`): with script `0F3`, with the menu open, at the end of a quest. In battle the map is taken down (`0x001BFDD8`). The noises stop and later start again from the beginning.
 
+**Sounds with a place, and sounds without.** The game has two ways to play a sound on the map, and who calls which was read caller by caller:
+
+- **from a point** (`0x002920E4`, `Field.Ring`): it fades and pans with the camera like the noises above, and stays where it was born. Flynn is no exception: floor under his feet, ±20 (`0x0025BEB8`); clothes 140 up
+  (`0x0027FF10`); voice 50 ahead and 150 up, 100 when he lands (`0x00271B44`, `0x00271CC8`); blade 150 ahead and 130 up, its cry 60 and 150 (`0x002C91C4`, `0x002C9220`); burns and poison at his feet. Then the map signs,
+  the gate in front of a passage, whoever greets you on the world map, and the panel of what you find (sound `200`, 30 above Flynn, 27 steps before its first line: `0x001E5884`). Measured in Pocky: the same step gives
+  0.325 left and 0.310 right, and the two change frame by frame as the camera moves;
+- **full and centered** (`0x002BF9E8`, `0x002B91C4`): picking up, lids, doors, columns of light, island gates, the void, the veil of a Domain, touching an enemy, the cry when the menu opens.
+
+On the world map distances are divided by three.
+
 ## Steam, mist and insects
 
 `MapObjTable`, table 3 (`PlumeSpot`, `0x001FA408`): 39 spots on nine maps, each with the name of a file `effect_editor/*.EPL`. An area holds at most sixteen.

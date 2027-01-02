@@ -65,7 +65,7 @@ public partial class Field
             Story.Now.Broken.Add(b.Row);
             _falling[b] = 0;
             if (_heaps.TryGetValue(b, out var heap)) Sway(heap.Player, 1);
-            if (_sounds?.At(Crash) is { } source) { _cries.Add((source, To(b.At) + Vector3.Up * 100)); AddChild(source); }
+            Ring(Crash, To(b.At) + Vector3.Up * 100);
             GD.Print($"abbattuto il mucchio {b.Row} in {_map}/{_zone}, Flynn a {_walker.Shown}");
         }
     }
