@@ -45,7 +45,7 @@ public partial class Battle
         {
             Bare();
             string falls = Path.Combine(_all, "battaglia", "morti"), table = Path.Combine(falls, "boss.tbb");
-            _bosses ??= File.Exists(table) ? BossDeath.ReadAll(File.ReadAllBytes(table)) : Array.Empty<BossDeath>();
+            _bosses ??= GameFiles.Exists(table) ? BossDeath.ReadAll(GameFiles.ReadAllBytes(table)) : Array.Empty<BossDeath>();
             _who = _foes.FirstOrDefault(f => f.Demon == demon);
             var how = _bosses.FirstOrDefault(b => b.Boss == boss && b.Demon == demon);
             if (_who == null || how == null) { (_dying, _who) = (null, null); return true; } // without a row of its own it fades away like the others, once the script is over

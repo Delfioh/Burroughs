@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,8 +28,8 @@ public sealed class GlbAhead
     public static void Begin(string path)
     {
         path = Path.GetFullPath(path);
-        if (Coming.Any(c => c.Path == path) || !File.Exists(path)) return;
-        Coming.Add((path, Task.Run(() => Read(File.ReadAllBytes(path), path))));
+        if (Coming.Any(c => c.Path == path) || !GameFiles.Exists(path)) return;
+        Coming.Add((path, Task.Run(() => Read(GameFiles.ReadAllBytes(path), path))));
         if (Coming.Count > Most) Coming.RemoveAt(0);
     }
 
@@ -47,7 +48,7 @@ public sealed class GlbAhead
     /// <summary>The pictures in a file as they are written, by number, without the reduced versions of another.</summary>
     internal static IEnumerable<(int Number, byte[] Png)> Within(string path)
     {
-        byte[] file = File.ReadAllBytes(path);
+        byte[] file = GameFiles.ReadAllBytes(path);
         int length = BitConverter.ToInt32(file, 12), start = 28 + length;
         var json = JsonNode.Parse(file.AsSpan(20, length)).AsObject();
         if (json["images"] is not JsonArray images || json["bufferViews"] is not JsonArray views) yield break;

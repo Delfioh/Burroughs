@@ -35,12 +35,12 @@ public partial class Field
     {
         if (!Wide) return;
         string walls = Path.Combine(folder, $"a{_map:000}_{WorldRegion.EyeWalls:00}.col");
-        if (_map == WorldRegion.Tokyo && File.Exists(walls)) _ground.Screen(Map4File.Parse(File.ReadAllBytes(walls)));
+        if (_map == WorldRegion.Tokyo && GameFiles.Exists(walls)) _ground.Screen(Map4File.Parse(GameFiles.ReadAllBytes(walls)));
         var moving = new List<Node3D>();
         for (int i = 0; i < 9; i++) // acqua, nuvole, lampioni: hanno un'animazione ciascuno, e un file
         {
             string file = Path.Combine(folder, $"m{_map:000}_vivo{i}.glb");
-            if (!File.Exists(file) || without.Contains($"vivo{i}") || GlbScene.Load(file, out _) is not { } alive) continue;
+            if (!GameFiles.Exists(file) || without.Contains($"vivo{i}") || GlbScene.Load(file, out _) is not { } alive) continue;
             dress(alive);
             moving.Add(alive);
         }
@@ -50,7 +50,7 @@ public partial class Field
         _tokens.Prepare(folder, dress);
         _token = new Token();
         string floors = Path.Combine(folder, "MapYukaTable.tbb");
-        var land = File.Exists(floors) ? TbcrFile.Parse(File.ReadAllBytes(floors)) : null;
+        var land = GameFiles.Exists(floors) ? TbcrFile.Parse(GameFiles.ReadAllBytes(floors)) : null;
         (_terrain, _quarters) = land != null ? (Terrain.Of(land, _map), Quarters.Of(land, _map)) : (null, null);
     }
 

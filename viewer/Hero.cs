@@ -27,7 +27,7 @@ public partial class Hero : Node3D
     private static int Hand(string folder, IEnumerable<int> worn)
     {
         string file = Path.Combine(folder, "MapSystemTable.tbb");
-        if (File.Exists(file) && TbcrFile.Parse(File.ReadAllBytes(file)).Tables[0] is var arms)
+        if (GameFiles.Exists(file) && TbcrFile.Parse(GameFiles.ReadAllBytes(file)).Tables[0] is var arms)
             for (int i = 0; i < arms.RowCount; i++)
                 if (worn.Contains(BitConverter.ToInt16(arms.Row(i)))) return Math.Clamp((int)BitConverter.ToInt16(arms.Row(i)[2..]), 0, 3);
         return 0;
@@ -98,12 +98,12 @@ public partial class Hero : Node3D
 
     internal static string[] Pieces(string folder, IEnumerable<int> worn)
     {
-        var all = Gear.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "ItemTable.tbb"))));
+        var all = Gear.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "ItemTable.tbb"))));
         var on = worn.Where(all.ContainsKey).Select(i => all[i]).ToArray();
         Gear Worn(GearKind kind) => on.FirstOrDefault(g => g.Kind == kind) ?? throw new InvalidDataException($"--vesti: {kind} is missing");
         string fits = Path.Combine(folder, "vesti.txt");
         var outfit = new Outfit();
-        if (File.Exists(fits)) using (var file = new StreamReader(fits)) outfit = Outfit.Load(file);
+        if (GameFiles.Exists(fits)) using (var file = new StreamReader(GameFiles.At(fits))) outfit = Outfit.Load(file);
         return outfit.Pieces(Worn(GearKind.Head), Worn(GearKind.Body), Worn(GearKind.Legs));
     }
 

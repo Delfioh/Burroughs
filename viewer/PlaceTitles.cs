@@ -19,10 +19,10 @@ internal sealed class PlaceTitles
     public PlaceTitles(string folder)
     {
         string zones = Path.Combine(folder, "zone.txt"), maps = Path.Combine(folder, "MapSystemTable.tbb");
-        if (File.Exists(zones)) using (var file = new StreamReader(zones)) _zones = ZoneName.Load(file).ToArray();
+        if (GameFiles.Exists(zones)) using (var file = new StreamReader(GameFiles.At(zones))) _zones = ZoneName.Load(file).ToArray();
         string domains = Path.Combine(folder, "dominii.txt");
-        if (File.Exists(domains)) using (var file = new StreamReader(domains)) _domains = DomainNames.Load(file);
-        if (File.Exists(maps)) _maps = TbcrFile.Parse(File.ReadAllBytes(maps));
+        if (GameFiles.Exists(domains)) using (var file = new StreamReader(GameFiles.At(domains))) _domains = DomainNames.Load(file);
+        if (GameFiles.Exists(maps)) _maps = TbcrFile.Parse(GameFiles.ReadAllBytes(maps));
     }
 
     public ZoneName Zone(int map, int part) => _zones.FirstOrDefault(n => n.Map == map && n.Part == part);

@@ -58,7 +58,7 @@ public partial class DemonPage : Node2D
         GameText Font(int size) => new(Path.Combine(folder, "caratteri", $"rodin_{size}_{size}.bcfnt"));
         (_text, _name, _small) = (Font(16), Font(14), Font(12));
         (_card, _sheet) = (new StatusSheet(folder), new StatusPages(folder, SkillBook.Of(folder)));
-        _whispers = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "levelupresult", "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Numbers);
+        _whispers = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "levelupresult", "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Numbers);
         _bits = new WindowBits(folder);
         // Il lampo si somma a ciò che copre: vuole un foglio suo.
         AddChild(_glow = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });

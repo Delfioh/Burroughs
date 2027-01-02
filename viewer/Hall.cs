@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using Godot;
@@ -33,7 +34,7 @@ public partial class Hall : SubViewportContainer
     public static Hall Of(string all)
     {
         string folder = Path.Combine(all, "rito");
-        if (Viewer.Blind || !File.Exists(Path.Combine(folder, Room + ".glb")) || !File.Exists(Path.Combine(folder, Keeper + ".glb")) || !File.Exists(Path.Combine(folder, Room + ".telecamera.json"))) return null;
+        if (Viewer.Blind || !GameFiles.Exists(Path.Combine(folder, Room + ".glb")) || !GameFiles.Exists(Path.Combine(folder, Keeper + ".glb")) || !GameFiles.Exists(Path.Combine(folder, Room + ".telecamera.json"))) return null;
         try { return new Hall(folder); }
         catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"No Mido's hall: {e.Message}"); return null; }
     }

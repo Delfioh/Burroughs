@@ -224,7 +224,7 @@ public partial class DevMenu : CanvasLayer
     private void Zones()
     {
         _names ??= new PlaceTitles(Where.Part("luoghi"));
-        var table = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EncountData.tbb")));
+        var table = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(Tables, "EncountData.tbb")));
         string First(EncounterArea a) => Told(Formation.Read(a.Groups[0].Group, table.Tables[2].Row(a.Groups[0].Group)));
         List("Battles by place", EncounterArea.ReadAll(table).Where(a => a.Groups.Length > 0).Select(a => ($"{a.Map}/{a.Part}  {(_names.Of(a.Map, a.Part) is { Length: > 0 } name ? name : $"(no name) {First(a)}")}{(a.After > 0 ? $"  (after flag {a.After})" : "")}", (Action)(() =>
             List(_names.Of(a.Map, a.Part), a.Groups.Select(g => g.Group).Distinct().Select(g => Formation.Read(g, table.Tables[2].Row(g))).Where(f => f.Demons.Length > 0)
@@ -233,7 +233,7 @@ public partial class DevMenu : CanvasLayer
 
     private void Stories()
     {
-        var table = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EventEncountData.tbb"))).Tables[0];
+        var table = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(Tables, "EventEncountData.tbb"))).Tables[0];
         List("Story battles", Enumerable.Range(0, table.RowCount).Select(i => Formation.ReadEvent(i, table.Row(i))).Where(f => f.Demons.Length > 0)
             .Select(f => ($"{f.Id}  {Told(f)}", (Action)(() => Fight($"--evento={f.Id}")))).ToArray(), Home);
     }
@@ -243,7 +243,7 @@ public partial class DevMenu : CanvasLayer
     private void Maps()
     {
         _names ??= new PlaceTitles(Where.Part("luoghi"));
-        var all = Landing.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Where.Part("luoghi"), "MapHaichiTable.tbb")))).Where(l => File.Exists(Path.Combine(Where.Part("luoghi"), $"m{l.Map:000}_{l.Part:00}.glb")))
+        var all = Landing.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(Where.Part("luoghi"), "MapHaichiTable.tbb")))).Where(l => GameFiles.Exists(Path.Combine(Where.Part("luoghi"), $"m{l.Map:000}_{l.Part:00}.glb")))
             .GroupBy(l => (l.Map, l.Part)).OrderBy(g => g.Key).ToArray();
         List(Story.Playing ? "Places" : "Places (load a story point first, or they are as at the start of a new game)", all.Select(g => ($"{g.Key.Map}/{g.Key.Part}  {_names.Of(g.Key.Map, g.Key.Part)}", (Action)(() =>
             List($"{_names.Of(g.Key.Map, g.Key.Part)}: where to arrive", g.OrderBy(l => l.Number).Select(l => ($"Arrival {l.Number}  ({l.At.X:0}, {l.At.Y:0}, {l.At.Z:0})", (Action)(() => Arrive(l.Map, l.Part, l.Number)))).ToArray(), Maps)))).ToArray(), Home);
@@ -259,8 +259,8 @@ public partial class DevMenu : CanvasLayer
 
     private void Files()
     {
-        List("Scenes", Directory.GetFiles(Where.Part("eventi"), "*.bf").Select(Path.GetFileNameWithoutExtension).Where(n => !n.StartsWith("e9")).OrderBy(n => n, StringComparer.Ordinal).Select(n => (n, (Action)(() =>
-            List(n, Flw0File.Parse(File.ReadAllBytes(Path.Combine(Where.Part("eventi"), n + ".bf"))).Procedures.Select(p => (p.Name, (Action)(() => Act(p.Name)))).ToArray(), Files)))).ToArray(), Home);
+        List("Scenes", GameFiles.List(Where.Part("eventi"), "*.bf").Select(Path.GetFileNameWithoutExtension).Where(n => !n.StartsWith("e9")).OrderBy(n => n, StringComparer.Ordinal).Select(n => (n, (Action)(() =>
+            List(n, Flw0File.Parse(GameFiles.ReadAllBytes(Path.Combine(Where.Part("eventi"), n + ".bf"))).Procedures.Select(p => (p.Name, (Action)(() => Act(p.Name)))).ToArray(), Files)))).ToArray(), Home);
     }
 
     private void Act(string scene)
@@ -340,7 +340,7 @@ public partial class DevMenu : CanvasLayer
                 break;
             }
             case "who": // the battles where someone is
-                foreach (var (kind, table, n) in new[] { ("story", TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EventEncountData.tbb"))).Tables[0], 0), ("battle", TbcrFile.Parse(File.ReadAllBytes(Path.Combine(Tables, "EncountData.tbb"))).Tables[2], 1) })
+                foreach (var (kind, table, n) in new[] { ("story", TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(Tables, "EventEncountData.tbb"))).Tables[0], 0), ("battle", TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(Tables, "EncountData.tbb"))).Tables[2], 1) })
                     GD.Print($"{what}, {kind}: " + string.Join("; ", Enumerable.Range(0, table.RowCount).Select(i => n == 0 ? Formation.ReadEvent(i, table.Row(i)) : Formation.Read(i, table.Row(i))).Where(f => Told(f).Contains(what, StringComparison.OrdinalIgnoreCase)).Select(f => $"{f.Id} {Told(f)}")));
                 break;
             case "weak": Fight(what); GetTree().CreateTimer(4).Timeout += () => { Open(); Helps(); ((Button)_list.GetChild(0)).EmitSignal(BaseButton.SignalName.Pressed); GD.Print("foes: ", string.Join(" ", Seek<Battle>(GetTree().Root).Foes())); Close(); }; break;

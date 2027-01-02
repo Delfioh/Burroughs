@@ -23,7 +23,7 @@ public sealed class SpriteSheet
     {
         (_folder, _named) = (folder, named ?? (name => name));
         string file = Path.GetFullPath(Path.Combine(folder, "ritagli.ttd"));
-        if (!Known.TryGetValue(file, out _table)) Known[file] = _table = SpriteTable.Parse(File.ReadAllBytes(file));
+        if (!Known.TryGetValue(file, out _table)) Known[file] = _table = SpriteTable.Parse(GameFiles.ReadAllBytes(file));
     }
 
     /// <summary>
@@ -137,7 +137,7 @@ public sealed class SpriteSheet
         if (_whole == null)
         {
             string file = Path.Combine(_folder, "gruppi.tgd");
-            _whole = File.Exists(file) ? SpriteGroup.ReadAll(File.ReadAllBytes(file)).Where(g => g.Numbers.Length > 0).GroupBy(g => g.Numbers[0] / 1000).ToDictionary(g => g.Key, g => g.First().Numbers) : new();
+            _whole = GameFiles.Exists(file) ? SpriteGroup.ReadAll(GameFiles.ReadAllBytes(file)).Where(g => g.Numbers.Length > 0).GroupBy(g => g.Numbers[0] / 1000).ToDictionary(g => g.Key, g => g.First().Numbers) : new();
         }
         if (texture >= 0 && _whole.TryGetValue(texture, out var pieces))
         {
@@ -174,7 +174,7 @@ public sealed class SpriteSheet
     private static Texture2D Shared(string file)
     {
         if (Shelf.TryGetValue(file, out var one)) { Shelf[file] = one with { Used = ++_uses }; return one.Texture; }
-        if (!File.Exists(file)) return null;
+        if (!GameFiles.Exists(file)) return null;
         var texture = HdPack.Load(file, out long weight);
         Shelf[file] = (texture, ++_uses, weight);
         _weight += weight;
@@ -204,7 +204,7 @@ public sealed class GameText
         _lift = lift;
         if (!Known.TryGetValue(file = Path.GetFullPath(file), out var one))
         {
-            var font = CtrFont.Parse(File.ReadAllBytes(file));
+            var font = CtrFont.Parse(GameFiles.ReadAllBytes(file));
             Known[file] = one = (font, new Texture2D[font.Sheets.Count]);
         }
         (_font, _sheets) = one;

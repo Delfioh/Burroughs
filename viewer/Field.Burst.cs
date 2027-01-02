@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System.IO;
 using Godot;
 using Burroughs.Field;
@@ -22,7 +23,7 @@ public partial class Field
     {
         (_burst, _bursting, _burstAge) = (null, null, -1);
         string file = Path.Combine(folder, "segni", Shards + ".glb");
-        if (Wide || !File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return;
+        if (Wide || !GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return;
         _things.AddChild(model);
         (_burst, _bursting) = (model, GlbScene.Player(model));
         model.Visible = false;

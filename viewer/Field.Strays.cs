@@ -28,7 +28,7 @@ public partial class Field
     private StrayMaze Den(Doorway door) => _dens.FirstOrDefault(d => d.Door == door.Id);
 
     /// <summary>Le frasi di Burroughs che cerca ci sono solo con una sonda dal 30/12 in poi.</summary>
-    private bool Searches => System.IO.File.Exists(System.IO.Path.Combine(_folder, "ibutu_scr.bf"));
+    private bool Searches => GameFiles.Exists(System.IO.Path.Combine(_folder, "ibutu_scr.bf"));
 
     /// <summary>Qui si è già cercato: "non c'è traccia di reliquie" (scr_ibutu_not).</summary>
     private bool Barren()

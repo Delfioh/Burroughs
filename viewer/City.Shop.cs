@@ -32,8 +32,8 @@ public partial class City
     private void Shop(int number, bool goods)
     {
         string folder = Path.Combine(_folder, "..", "negozi");
-        var table = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "ShopTable.tbb")));
-        var things = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(_folder, "..", "battaglia", "tabelle", "ItemTable.tbb")));
+        var table = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "ShopTable.tbb")));
+        var things = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, "..", "battaglia", "tabelle", "ItemTable.tbb")));
         var shop = Burroughs.Formats.Shop.ReadAll(table).First(s => s.Number == number && s.Goods == goods);
         var stage = _director.Stage;
         var sales = Story.Sales;
@@ -193,14 +193,14 @@ public partial class ShopView : Control
         string folder = Path.Combine(all, "interfaccia"), tables = Path.Combine(all, "battaglia", "tabelle");
         SpriteSheet Sheet(string name) => new(Path.Combine(folder, name));
         (_sheet, _numbers, _icons, _keys, _back) = (Sheet("shop"), Sheet("NUMBERFONT"), Sheet("icon"), Sheet("buttonhelp"), Sheet("commonbg"));
-        _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "shop", "gruppi.tgd"))).ToDictionary(g => g.Id);
+        _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "shop", "gruppi.tgd"))).ToDictionary(g => g.Id);
         (_text, _small) = (new GameText(Path.Combine(folder, "caratteri", "rodin_14_14.bcfnt")), new GameText(Path.Combine(folder, "caratteri", "rodin_12_12.bcfnt")));
         _bits = new WindowBits(folder);
         _sort = new SortPanel(folder, _text, _small);
         _book = SkillBook.Of(folder);
-        var things = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(tables, "ItemTable.tbb")));
+        var things = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(tables, "ItemTable.tbb")));
         (_things, _items, _gear) = (Thing.ReadAll(things), Item.ReadAll(things), Gear.ReadAll(things));
-        _skills = GameTables.Skills(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(tables, "SkillData.tbb"))));
+        _skills = GameTables.Skills(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(tables, "SkillData.tbb"))));
         (MouseFilter, TextureFilter) = (MouseFilterEnum.Ignore, HdPack.Filter);
     }
 

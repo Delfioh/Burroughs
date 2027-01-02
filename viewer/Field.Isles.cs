@@ -20,13 +20,13 @@ public partial class Field
         _isles = null;
         _stones.Clear();
         string floors = Path.Combine(folder, "MapYukaTable.tbb");
-        if (_maze != null || Wide || !File.Exists(floors)) return;
-        var isles = new Isles(Isle.ReadAll(TbcrFile.Parse(File.ReadAllBytes(floors))), _map, _zone);
+        if (_maze != null || Wide || !GameFiles.Exists(floors)) return;
+        var isles = new Isles(Isle.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(floors))), _map, _zone);
         if (isles.All.Count == 0) return;
         for (int i = 0; i < Isles.Footholds + Isles.Stairways; i++)
         {
             string name = $"m{_map:000}_blk{(i < Isles.Footholds ? 1 : 2):00}", file = Path.Combine(folder, "oggetti", name + ".glb");
-            if (!File.Exists(file) || GlbScene.Load(file, out _) is not { } model) { GD.Print($"{name} is missing: run the probe again"); return; }
+            if (!GameFiles.Exists(file) || GlbScene.Load(file, out _) is not { } model) { GD.Print($"{name} is missing: run the probe again"); return; }
             _things.AddChild(model);
             dress(model);
             model.Visible = false;

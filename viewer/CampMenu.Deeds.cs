@@ -21,7 +21,7 @@ public partial class CampMenu
     {
         if (Directory.Exists(Path.Combine(folder, "playlog"))) _deedSheet = new SpriteSheet(Path.Combine(folder, "playlog"));
         string file = Path.Combine(folder, "PlayLogTable.tbb");
-        if (File.Exists(file)) _logged = PlayLogLine.ReadAll(TbcrFile.Parse(File.ReadAllBytes(file))).ToArray();
+        if (GameFiles.Exists(file)) _logged = PlayLogLine.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(file))).ToArray();
     }
 
     private void OpenDeeds()

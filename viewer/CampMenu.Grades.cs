@@ -31,13 +31,13 @@ public partial class CampMenu
     private void ReadLevels(string folder)
     {
         string table = Path.Combine(folder, "ConfigTable.tbb"), texts = Path.Combine(folder, "config.mbm");
-        if (!File.Exists(table) || !File.Exists(texts) || !Directory.Exists(Path.Combine(folder, "config"))) return; // the probe's output is from an older version: the choice is made and nothing else
-        var tables = TbcrFile.Parse(File.ReadAllBytes(table)).Tables;
+        if (!GameFiles.Exists(table) || !GameFiles.Exists(texts) || !Directory.Exists(Path.Combine(folder, "config"))) return; // the probe's output is from an older version: the choice is made and nothing else
+        var tables = TbcrFile.Parse(GameFiles.ReadAllBytes(table)).Tables;
         // Three rows, according to which difficulty levels there are: the caption in 30 bytes, then the names in ten each. The other table is one line per level.
         _levelHead = GameTables.TextOf(tables[0].Row(0)[..30]);
         _levelNames = Enumerable.Range(0, tables[0].RowCount).Select(r => Enumerable.Range(0, 3).Select(i => GameTables.TextOf(tables[0].Row(r).Slice(30 + i * 10, 10))).ToArray()).ToArray();
         _levelHelp = Enumerable.Range(0, tables[1].RowCount).Select(r => GameTables.TextOf(tables[1].Row(r))).ToArray();
-        _levelLines = MessageFile.Parse(File.ReadAllBytes(texts));
+        _levelLines = MessageFile.Parse(GameFiles.ReadAllBytes(texts));
         _levelSheet = new SpriteSheet(Path.Combine(folder, "config"));
         AddChild(_levelGlow = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } }); // the panel background is added to what is under it
         AddChild(_levelFront = new Node2D());

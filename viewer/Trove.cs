@@ -31,7 +31,7 @@ public partial class Trove : Node3D
         foreach (var t in hoard.In(part))
         {
             string file = Path.Combine(folder, "tesori", t.Model + ".glb");
-            if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
+            if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
             AddChild(model);
             (model.Position, model.Rotation) = (To(t.At), new Vector3(0, Mathf.DegToRad(t.Facing), 0));
             dress(model);
@@ -142,7 +142,7 @@ public partial class LootPanel : Control
         (_text, _title) = (new GameText(Path.Combine(shared, "caratteri", "rodin_12_12.bcfnt")), new GameText(Path.Combine(shared, "caratteri", "rodin_14_14.bcfnt")));
         SpriteSheet Sheet(string name) => new(Path.Combine(shared, name));
         (_icons, _panel, _digits) = (Sheet("icon"), Sheet("mapnavi"), Sheet("NUMBERFONT"));
-        _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(shared, "mapnavi", "gruppi.tgd"))).ToDictionary(g => g.Id);
+        _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(shared, "mapnavi", "gruppi.tgd"))).ToDictionary(g => g.Id);
     }
 
     /// <param name="fresh">Che cosa, fra ciò che si è trovato, non si era mai avuto; vuoto se non cambia.</param>

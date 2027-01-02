@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using System.Linq;
@@ -26,11 +27,11 @@ public partial class Remarks : BattleBanner
     public Remarks(string folder, Action<int> say, Action hush) : base(folder)
     {
         (_say, _hush) = (say, hush);
-        _lines = File.ReadAllLines(Path.Combine(folder, List)).Select(l => l.Split(' ', 2)).Select(l => (int.Parse(l[0]), l[1])).ToArray();
-        if (Path.Combine(folder, Counts) is var counts && File.Exists(counts)) _counts = File.ReadAllLines(counts);
+        _lines = GameFiles.ReadAllLines(Path.Combine(folder, List)).Select(l => l.Split(' ', 2)).Select(l => (int.Parse(l[0]), l[1])).ToArray();
+        if (Path.Combine(folder, Counts) is var counts && GameFiles.Exists(counts)) _counts = GameFiles.ReadAllLines(counts);
     }
 
-    public static bool Fits(string folder) => File.Exists(Path.Combine(folder, List));
+    public static bool Fits(string folder) => GameFiles.Exists(Path.Combine(folder, List));
 
     /// <summary>Se sta parlando, o lo si legge ancora.</summary>
     public bool Busy => _text != null || Speaks;

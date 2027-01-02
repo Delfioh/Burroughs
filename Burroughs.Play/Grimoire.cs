@@ -40,8 +40,8 @@ public sealed class Grimoire
     public static Grimoire? Open(string folder, Cathedral? rules)
     {
         var read = new[] { "BibleCalcTable.tbb", "NKMBaseTable.tbb" }.Select(n => Path.Combine(folder, n)).ToArray();
-        if (rules == null || !read.All(File.Exists)) return null;
-        var t = read.Select(f => TbcrFile.Parse(File.ReadAllBytes(f))).ToArray();
+        if (rules == null || !read.All(GameFiles.Exists)) return null;
+        var t = read.Select(f => TbcrFile.Parse(GameFiles.ReadAllBytes(f))).ToArray();
         return new Grimoire(t[0], t[1], rules);
     }
 

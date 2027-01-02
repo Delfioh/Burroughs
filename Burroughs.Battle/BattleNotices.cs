@@ -45,7 +45,7 @@ public sealed class BattleNotices
     public static BattleNotices? Open(string folder)
     {
         var files = new[] { "common.mbm", "SkillInfoMess.mbm", "SkillHelpMess.tbb" }.Select(f => Path.Combine(folder, f)).ToArray();
-        return files.All(File.Exists) ? new BattleNotices(File.ReadAllBytes(files[0]), File.ReadAllBytes(files[1]), File.ReadAllBytes(files[2])) : null;
+        return files.All(GameFiles.Exists) ? new BattleNotices(GameFiles.ReadAllBytes(files[0]), GameFiles.ReadAllBytes(files[1]), GameFiles.ReadAllBytes(files[2])) : null;
     }
 
     private static Dictionary<int, Row> Rows(TblTable table)

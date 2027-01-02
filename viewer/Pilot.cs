@@ -367,7 +367,7 @@ public partial class Pilot : Node
     internal void Outfit(int number, string folder)
     {
         if (Lifted || Filmed || Party.Hero is not { } hero || !Heard.Add($"vestiti {number} {Story.Flags.Count}")) return;
-        var things = TbcrFile.Parse(System.IO.File.ReadAllBytes(System.IO.Path.Combine(folder, "battaglia", "tabelle", "ItemTable.tbb")));
+        var things = TbcrFile.Parse(GameFiles.ReadAllBytes(System.IO.Path.Combine(folder, "battaglia", "tabelle", "ItemTable.tbb")));
         var (worth, sacks) = (Worth.ReadAll(things), Worth.Sacks(things));
         int before = Story.Macca;
         // I sacchi si aprono al banco: dentro c'è una reliquia a sorte, e si vende subito.
@@ -382,7 +382,7 @@ public partial class Pilot : Node
             Story.Give(item, -many);
         }
         if (Story.Macca != before) GD.Print($"[pilota] vendute le reliquie: soldi {before} -> {Story.Macca}");
-        var shops = Shop.ReadAll(TbcrFile.Parse(System.IO.File.ReadAllBytes(System.IO.Path.Combine(folder, "negozi", "ShopTable.tbb")))).ToArray();
+        var shops = Shop.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(System.IO.Path.Combine(folder, "negozi", "ShopTable.tbb")))).ToArray();
         bool Sold(Ware w) => w.Offered(Story.Flags.Contains, q => Story.Quests.Is(q, 3));
         // Camminando il veleno porta tutti a un PV: qualche antidoto in borsa ce l'ha chiunque.
         if (Thing.ReadAll(things).Values.FirstOrDefault(t => t.Name == "Dis-Poison") is { } cure && worth.TryGetValue(cure.Id, out var fee) && shops.Any(s => s.Goods && s.Wares.Any(w => w.Item == cure.Id && Sold(w))))

@@ -26,7 +26,7 @@ public sealed class WindowBits
     {
         _numbers = new SpriteSheet(Path.Combine(folder, "NUMBERFONT"));
         _sheet = new SpriteSheet(folder = Path.Combine(folder, "messagewindow"));
-        _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Items.Select(i => i.Part).ToArray());
+        _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Items.Select(i => i.Part).ToArray());
     }
 
     /// <param name="shift">Quanto è più in là il bordo destro, su uno schermo più largo di 400.</param>

@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -48,7 +49,7 @@ public partial class Barroom : SubViewportContainer
         if (_built == name) return _pub != null;
         if (_pub != null) { _pub.Model.QueueFree(); _drinkers.Free(); }
         (_built, _pub) = (name, null);
-        if (!File.Exists(Path.Combine(_folder, name + ".glb"))) { GD.Print($"scene {name} is missing: run the probe again"); return false; }
+        if (!GameFiles.Exists(Path.Combine(_folder, name + ".glb"))) { GD.Print($"scene {name} is missing: run the probe again"); return false; }
         _pub = new FilmedScene(_world, _folder, name, name + "_0");
         _drinkers = new Drinkers(_world, _folder, name, _pub);
         _drinkers.Cast(System.Array.Empty<Burroughs.Formats.Patron>(), new System.Random((int)Viewer.Luck).Next);

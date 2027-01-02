@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,12 +41,12 @@ public partial class Mannequin : SubViewport
     public Mannequin(string all)
     {
         (_folder, TransparentBg, OwnWorld3D, RenderTargetUpdateMode) = (Path.Combine(all, "luoghi"), true, true, UpdateMode.Disabled);
-        _lights = Json.ParseString(File.ReadAllText(Path.Combine(all, "interfaccia", "status", Lamps)));
+        _lights = Json.ParseString(GameFiles.ReadAllText(Path.Combine(all, "interfaccia", "status", Lamps)));
     }
 
     private const string Lamps = "luci.json";
     /// <summary>Se la sonda ha già scritto ciò che serve: senza, si gioca lo stesso.</summary>
-    public static bool Has(string all) => File.Exists(Path.Combine(all, "interfaccia", "status", Lamps)) && File.Exists(Path.Combine(all, "luoghi", "vesti.txt"));
+    public static bool Has(string all) => GameFiles.Exists(Path.Combine(all, "interfaccia", "status", Lamps)) && GameFiles.Exists(Path.Combine(all, "luoghi", "vesti.txt"));
 
     public override void _Ready()
     {

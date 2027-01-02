@@ -62,7 +62,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
     private Piece Load(string name)
     {
         string file = Path.Combine(_folder, "sagome", name + ".glb");
-        if (!File.Exists(file)) return null;
+        if (!GameFiles.Exists(file)) return null;
         var model = GlbScene.Load(file, out var error) ?? throw new InvalidDataException($"{name}.glb: {error}");
         AddChild(model);
         model.Scale = Vector3.One * Scale_;
@@ -78,7 +78,7 @@ void fragment() { vec4 c = texture(icon, vec2(UV.x * part, UV.y)); ALBEDO = c.rg
     private MeshInstance3D Quad(string name, Shader shader, int priority)
     {
         string file = Path.Combine(_folder, "segni", name + ".png");
-        if (!File.Exists(file)) return null;
+        if (!GameFiles.Exists(file)) return null;
         var paint = new ShaderMaterial { Shader = shader, RenderPriority = priority };
         paint.SetShaderParameter("icon", HdPack.Load(file));
         var quad = new MeshInstance3D { Mesh = new QuadMesh(), MaterialOverride = paint, Visible = false };

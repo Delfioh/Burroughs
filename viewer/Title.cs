@@ -54,7 +54,7 @@ public partial class Title : Node3D
             _sounds = Sounds.Of(this, Path.Combine(folder, "..", "suoni"));
             var over = new CanvasLayer();
             AddChild(over);
-            over.AddChild(_menu = new TitleMenu(new GameText(Path.Combine(folder, "..", "interfaccia", "caratteri", "rodin_12_12.bcfnt")), TitleItem.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "TitleTable.tbb")))).ToArray()));
+            over.AddChild(_menu = new TitleMenu(new GameText(Path.Combine(folder, "..", "interfaccia", "caratteri", "rodin_12_12.bcfnt")), TitleItem.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "TitleTable.tbb")))).ToArray()));
             _menu.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             // Il quadro del titolo è una lastra: oltre 16:9 se ne vede la fine.
             over.AddChild(_sides = new Control { MouseFilter = Control.MouseFilterEnum.Ignore });

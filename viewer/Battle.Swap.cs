@@ -194,7 +194,7 @@ public partial class Battle
     /// <summary>One more enemy. null if we do not have its figure.</summary>
     private Fighter Enters(int demon, Func<EnemySprite, Vector3> where)
     {
-        if (demon <= 0 || demon >= _sheets.Length || !File.Exists(ArtOf(demon))) return null;
+        if (demon <= 0 || demon >= _sheets.Length || !GameFiles.Exists(ArtOf(demon))) return null;
         var f = Fighter.From(_sheets[demon], _names[demon].Name).Knowing(_passives);
         var sprite = EnemySprite.Load(ArtOf(demon));
         var at = where(sprite);

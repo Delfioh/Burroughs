@@ -24,7 +24,7 @@ public partial class Battle
     private async System.Threading.Tasks.Task<bool> Dissolves()
     {
         string script = Path.Combine(_all, "battaglia", "risultati", "btlfade");
-        if (_ending != Ending.Won || _formations[_group].Parts != Parting.Smoke || !File.Exists(script + ".bf")) return true;
+        if (_ending != Ending.Won || _formations[_group].Parts != Parting.Smoke || !GameFiles.Exists(script + ".bf")) return true;
         var battle = _battle;
         _menu.Visible = _label.Visible = false;
         await Tale().Tell(script, "test_proc");

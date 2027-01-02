@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using System.Linq;
@@ -51,7 +52,7 @@ public partial class Rite : SubViewportContainer
         _scene.Model.Visible = true;
         for (int i = 0; i < figures.Length; i++)
         {
-            if (Viewer.Blind || !File.Exists(figures[i]) || EnemySprite.Load(figures[i]) is not { } figure) continue;
+            if (Viewer.Blind || !GameFiles.Exists(figures[i]) || EnemySprite.Load(figures[i]) is not { } figure) continue;
             var stand = new SubViewport { Size = new Vector2I(Side, Side), TransparentBg = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
             world.AddChild(stand); // non qui sotto: il contenitore stira e disegna sullo schermo ogni finestra che ha
             stand.AddChild(figure);
@@ -59,7 +60,7 @@ public partial class Rite : SubViewportContainer
             figure.Position = new Vector2(Side / 2f, Side);
             GlbScene.Set(_scene.Model, "tex0", stand.GetTexture(), new[] { $"mat_devil{i + 1}" });
         }
-        if (!Viewer.Blind && File.Exists(child) && EnemySprite.Load(child) is { } born) world.AddChild(_child = born);
+        if (!Viewer.Blind && GameFiles.Exists(child) && EnemySprite.Load(child) is { } born) world.AddChild(_child = born);
         world.AddChild(_light = new ColorRect { Color = _still ? Colors.Transparent : Colors.Black });
         _scene.At(0, _camera);
     }
@@ -69,7 +70,7 @@ public partial class Rite : SubViewportContainer
     public static Rite For(string all, int[] demons, int child, bool stray, bool after = false, Func<int, int> ring = null, Action<int> silence = null)
     {
         string folder = Path.Combine(all, "rito"), name = (stray ? "jakyou_union2_ac" : $"jakyou_union{demons.Length}") + (after ? "_loop" : "");
-        if (!File.Exists(Path.Combine(folder, name + ".glb")) || !File.Exists(Path.Combine(folder, name + ".telecamera.json"))) return null;
+        if (!GameFiles.Exists(Path.Combine(folder, name + ".glb")) || !GameFiles.Exists(Path.Combine(folder, name + ".telecamera.json"))) return null;
         string Figure(int demon) => Path.Combine(all, "battaglia", "nemici", $"en{Party.PictureOf(demon):000}.bin");
         try { return new Rite(folder, name, new RiteCourse(demons.Length, stray), demons.Select(Figure).ToArray(), Figure(child)) { Ring = ring, Silence = silence }; }
         catch (Exception e) when (e is IOException or InvalidDataException) { GD.PrintErr($"No ritual: {e.Message}"); return null; }

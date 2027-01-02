@@ -58,10 +58,10 @@ public partial class Director : Node
         _town = Path.Combine(all, "citta");
         Stage = new EventStage(white) { Flags = Story.Flags, Log = Story.Quests, Battle = cues ?? new BattleCues(), Ambush = n => Story.Ambush = n, Duel = n => Story.Duel = n, Sequel = n => Story.Sequel = n, Beside = Story.Beside };
         string smoke = Path.Combine(_folder, "smoke_fade.tbl");
-        if (File.Exists(smoke)) Stage.SmokeTimes = SmokeFade.Read(File.ReadAllBytes(smoke));
+        if (GameFiles.Exists(smoke)) Stage.SmokeTimes = SmokeFade.Read(GameFiles.ReadAllBytes(smoke));
         string cuts = Path.Combine(_folder, "primi_piani.bin");
-        if (File.Exists(cuts)) using (var file = new BinaryReader(File.OpenRead(cuts))) Stage.Cuts = CloseCut.Read(file);
-        using (var table = new StreamReader(Path.Combine(_folder, "comandi.txt"))) _takes = CommandTable.Load(table);
+        if (GameFiles.Exists(cuts)) using (var file = new BinaryReader(GameFiles.OpenRead(cuts))) Stage.Cuts = CloseCut.Read(file);
+        using (var table = new StreamReader(GameFiles.At(Path.Combine(_folder, "comandi.txt")))) _takes = CommandTable.Load(table);
         _commands = Traced.Wanted || Traced.Seen != null ? new Traced(Stage, () => Passed, _takes) : Stage;
         GameText Font(string name) => new(Path.Combine(all, "interfaccia", "caratteri", name + ".bcfnt"));
         _text = Font("rodin_12_12");
@@ -75,20 +75,20 @@ public partial class Director : Node
                     ThingOf = ThingOf, LotName = i => i < Stage.Lots.Count ? Stage.Lots[i].Name : "",
                 } : null,
         };
-        var quests = new[] { "QuestData.tbb", "SubQuestData.tbb" }.Select(t => Path.Combine(_folder, t)).Where(File.Exists).Select(t => TbcrFile.Parse(File.ReadAllBytes(t))).ToArray();
+        var quests = new[] { "QuestData.tbb", "SubQuestData.tbb" }.Select(t => Path.Combine(_folder, t)).Where(GameFiles.Exists).Select(t => TbcrFile.Parse(GameFiles.ReadAllBytes(t))).ToArray();
         Stage.Lots = quests.Select(QuestLot.ReadAll).LastOrDefault(l => l.Count > 0) ?? Array.Empty<QuestLot>();
         Stage.Quests = quests.SelectMany(Quest.ReadAll).GroupBy(q => q.Number).ToDictionary(q => q.Key, q => q.First());
         Story.Quests.Settle(Stage.Quests.Values);
         Story.Quests.Book = () => Stage.Quests.Values;
         Story.Now.Escorts = quests.Select(Escort.ReadAll).LastOrDefault(e => e.Count > 0) ?? new();
         string notices = Path.Combine(_folder, "questsys.mbm");
-        DialoguePage Told(Quest quest, string file, int phrase) => !File.Exists(file) ? null : Dialogue.Parse(File.ReadAllBytes(file),
+        DialoguePage Told(Quest quest, string file, int phrase) => !GameFiles.Exists(file) ? null : Dialogue.Parse(GameFiles.ReadAllBytes(file),
             (code, at) => quest.Word(code, at, ThingName, n => Party.Roster?.NameOf(n) ?? "")).GetValueOrDefault(phrase)?.FirstOrDefault();
         Stage.About = q => Told(q, Path.Combine(_folder, $"quest{q.Number:000}.mbm"), 0);
         Stage.Noted = (q, step) => Told(q, Path.Combine(_folder, $"quest{q.Number:000}.mbm"), step);
         Stage.Counted = Counts;
         Stage.Asked = q => q.Phrase is { } phrase ? Told(q, notices, phrase)?.Text : null;
-        if (File.Exists(notices)) Stage.Notices = Dialogue.Parse(File.ReadAllBytes(notices), (code, _) => code switch { 0x11 => "{0}", 0x72 or 0x73 => "{what}", 0x78 => "{many}", 0x43 => "{who}", _ => "" });
+        if (GameFiles.Exists(notices)) Stage.Notices = Dialogue.Parse(GameFiles.ReadAllBytes(notices), (code, _) => code switch { 0x11 => "{0}", 0x72 or 0x73 => "{what}", 0x78 => "{many}", 0x43 => "{who}", _ => "" });
         (_all, _fights) = (all, cues != null);
     }
     /// <summary>In battaglia il demone che parla lo disegna la battaglia, sotto al menu.</summary>
@@ -158,8 +158,8 @@ public partial class Director : Node
     private const int Disabling = 1 << 10 | 1 << 1 | 1 << 2;
     /// <summary>Se quella procedura c'è: molte porte della tabella puntano a script di altre mappe.</summary>
     public bool Knows(string procedure) => procedure is { Length: > 1 } && (procedure[0] == 'e' && Numbered(procedure)
-        ? File.Exists(Path.Combine(_folder, procedure[..4] + ".bf"))
-        : InPlace(procedure) is var file && File.Exists(file + ".bf") && Flw0File.Parse(File.ReadAllBytes(file + ".bf")).Procedures.Any(p => p.Name == procedure));
+        ? GameFiles.Exists(Path.Combine(_folder, procedure[..4] + ".bf"))
+        : InPlace(procedure) is var file && GameFiles.Exists(file + ".bf") && Flw0File.Parse(GameFiles.ReadAllBytes(file + ".bf")).Procedures.Any(p => p.Name == procedure));
 
     private static bool Numbered(string procedure) => (procedure is ['e' or 'l' or 'm', _, _, _, '_', ..] || procedure is ['m', 's', _, _, '_', ..]) && int.TryParse(procedure[(procedure[1] == 's' ? 2 : 1)..4], out _);
 
@@ -182,11 +182,11 @@ public partial class Director : Node
     {
         if (_raises.TryGetValue(scene, out var known)) return known;
         string file = scene.Length > 4 ? Path.Combine(_folder, scene[..4] + ".bf") : "";
-        if (!File.Exists(file)) return _raises[scene] = Array.Empty<int>();
-        var script = Flw0File.Parse(File.ReadAllBytes(file));
+        if (!GameFiles.Exists(file)) return _raises[scene] = Array.Empty<int>();
+        var script = Flw0File.Parse(GameFiles.ReadAllBytes(file));
         // Chi manda contro un boss lascia che la bandiera la alzi la battaglia.
-        var duels = new[] { 0x0D0, 0x0D6, 0x04B }.SelectMany(c => script.Sent(scene, c, 1)).Select(d => Path.Combine(_all, "battaglia", "storia", $"BtlEvent{d[0]:000}.bf")).Where(File.Exists)
-            .Select(f => Flw0File.Parse(File.ReadAllBytes(f))).SelectMany(f => f.Procedures.SelectMany(p => f.Sent(p.Name, 0x001, 1)));
+        var duels = new[] { 0x0D0, 0x0D6, 0x04B }.SelectMany(c => script.Sent(scene, c, 1)).Select(d => Path.Combine(_all, "battaglia", "storia", $"BtlEvent{d[0]:000}.bf")).Where(GameFiles.Exists)
+            .Select(f => Flw0File.Parse(GameFiles.ReadAllBytes(f))).SelectMany(f => f.Procedures.SelectMany(p => f.Sent(p.Name, 0x001, 1)));
         _raises[scene] = script.Sent(scene, 0x001, 1).Concat(duels).Select(f => f[0]).ToArray();
         // E chi si limita ad aprire la porta conta per l'evento che ci sta dietro.
         return _raises[scene] = _raises[scene].Concat(new[] { 0x057, 0x0C6, 0x0C8 }.SelectMany(c => script.Named(scene, c)).SelectMany(Raises)).ToArray();
@@ -209,7 +209,7 @@ public partial class Director : Node
     public void StartAt(string folder, int map, string procedure)
     {
         string file = Path.Combine(folder, map > 100 ? $"l{map - 100:000}" : $"m{map:000}");
-        if (!File.Exists(file + ".bf") || Flw0File.Parse(File.ReadAllBytes(file + ".bf")) is var known && !known.Procedures.Any(p => p.Name == procedure)) { GD.PrintErr($"{procedure} is not in {Path.GetFileName(file)}"); return; }
+        if (!GameFiles.Exists(file + ".bf") || Flw0File.Parse(GameFiles.ReadAllBytes(file + ".bf")) is var known && !known.Procedures.Any(p => p.Name == procedure)) { GD.PrintErr($"{procedure} is not in {Path.GetFileName(file)}"); return; }
         (_event, _loaded) = (-1, null);
         Load(file);
         _script = new Script(_file, procedure, _commands, _shared, _takes);
@@ -289,7 +289,7 @@ public partial class Director : Node
 
     /// <summary>Se la città ha quella procedura.</summary>
     public bool KnowsInTown(string file, string procedure) =>
-        Path.Combine(_town, file + ".bf") is var path && File.Exists(path) && Flw0File.Parse(File.ReadAllBytes(path)).Procedures.Any(p => p.Name == procedure);
+        Path.Combine(_town, file + ".bf") is var path && GameFiles.Exists(path) && Flw0File.Parse(GameFiles.ReadAllBytes(path)).Procedures.Any(p => p.Name == procedure);
 
     /// <summary>Una procedura dello script di una battaglia. Il file si legge una volta: le battute restano quelle.</summary>
     /// <param name="value">Il numero che i testi dicono (F878).</param>
@@ -323,7 +323,7 @@ public partial class Director : Node
     /// <summary>Una procedura che risponde sì o no senza far vedere niente (0x003B9E20): sì è zero.</summary>
     public bool Passes(string procedure)
     {
-        _checks ??= Flw0File.Parse(File.ReadAllBytes(Path.Combine(_town, "check.bf")));
+        _checks ??= Flw0File.Parse(GameFiles.ReadAllBytes(Path.Combine(_town, "check.bf")));
         if (_checks.Procedures.All(p => p.Name != procedure)) return false;
         var aside = new EventStage { Flags = Story.Flags, Log = Story.Quests };
         var script = new Script(_checks, procedure, aside, _shared, _takes);
@@ -334,10 +334,10 @@ public partial class Director : Node
     /// <summary>Un testo della città, per numero.</summary>
     /// <summary>I testi di un negozio: dicono la cosa, quante e a quanto.</summary>
     public IReadOnlyDictionary<int, DialoguePage[]> ShopWords(string file) =>
-        Dialogue.Parse(File.ReadAllBytes(file), (code, what) => code switch { 0x72 => "{item}", 0x78 => what == 1 ? "{many}" : "{price}", _ => "" });
+        Dialogue.Parse(GameFiles.ReadAllBytes(file), (code, what) => code switch { 0x72 => "{item}", 0x78 => what == 1 ? "{many}" : "{price}", _ => "" });
 
     public string TownLine(string file, int number) =>
-        Dialogue.Parse(File.ReadAllBytes(Path.Combine(_town, file + ".mbm"))).TryGetValue(number, out var pages) && pages.Length > 0 ? pages[0].Text : "";
+        Dialogue.Parse(GameFiles.ReadAllBytes(Path.Combine(_town, file + ".mbm"))).TryGetValue(number, out var pages) && pages.Length > 0 ? pages[0].Text : "";
 
     private IReadOnlyDictionary<int, Thing> _things;
     public string ThingName(int item) => ThingOf(item)?.Name ?? $"{item}";
@@ -346,13 +346,13 @@ public partial class Director : Node
     private IReadOnlyDictionary<int, Worth> PriceList()
     {
         string file = Path.Combine(_town, "..", "battaglia", "tabelle", "ItemTable.tbb");
-        return _prices ??= File.Exists(file) ? Worth.ReadAll(TbcrFile.Parse(File.ReadAllBytes(file))) : new Dictionary<int, Worth>();
+        return _prices ??= GameFiles.Exists(file) ? Worth.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(file))) : new Dictionary<int, Worth>();
     }
 
     internal Thing ThingOf(int item)
     {
         string file = Path.Combine(_town, "..", "battaglia", "tabelle", "ItemTable.tbb");
-        _things ??= File.Exists(file) ? Thing.ReadAll(TbcrFile.Parse(File.ReadAllBytes(file))) : new Dictionary<int, Thing>();
+        _things ??= GameFiles.Exists(file) ? Thing.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(file))) : new Dictionary<int, Thing>();
         return _things.GetValueOrDefault(item);
     }
 
@@ -370,9 +370,9 @@ public partial class Director : Node
     private void Load(string path, bool goods = false, string lines = null, Func<int, int, string> fill = null)
     {
         _from = Path.GetFileName(path);
-        _file = Flw0File.Parse(File.ReadAllBytes(path + ".bf"));
+        _file = Flw0File.Parse(GameFiles.ReadAllBytes(path + ".bf"));
         lines ??= path;
-        Stage.Lines = File.Exists(lines + ".mbm") ? Dialogue.Parse(File.ReadAllBytes(lines + ".mbm"), (code, what) => fill?.Invoke(code, what) ?? code switch
+        Stage.Lines = GameFiles.Exists(lines + ".mbm") ? Dialogue.Parse(GameFiles.ReadAllBytes(lines + ".mbm"), (code, what) => fill?.Invoke(code, what) ?? code switch
         {
             // F841 un oggetto, F842 un demone, F874 la sua razza: il numero viene col codice.
             0x11 or 0x30 when _spot != null => _spot,
@@ -469,7 +469,7 @@ public partial class Director : Node
     public async System.Threading.Tasks.Task Announce()
     {
         string file = Path.Combine(_all, "interfaccia", "camp");
-        if (Silent || !File.Exists(file + ".bf") || !File.Exists(file + ".mbm")) return;
+        if (Silent || !GameFiles.Exists(file + ".bf") || !GameFiles.Exists(file + ".mbm")) return;
         await Tale().Tell(file, "SpSkillUse", lines: file);
         Tale().Hush();
     }
@@ -478,7 +478,7 @@ public partial class Director : Node
     private Burroughs.Formats.DialoguePage Counts(Quest q)
     {
         string file = Path.Combine(_all, "interfaccia", "QuestUITable.tbb");
-        _papers ??= File.Exists(file) && TbcrFile.Parse(File.ReadAllBytes(file)).Tables[0] is var notes ? Enumerable.Range(0, notes.RowCount).Select(i => GameTables.TextOf(notes.Row(i)[1..])).ToArray() : Array.Empty<string>();
+        _papers ??= GameFiles.Exists(file) && TbcrFile.Parse(GameFiles.ReadAllBytes(file)).Tables[0] is var notes ? Enumerable.Range(0, notes.RowCount).Select(i => GameTables.TextOf(notes.Row(i)[1..])).ToArray() : Array.Empty<string>();
         ThingOf(0);
         return CampMenu.Brief(q, _things, _papers);
     }
@@ -572,8 +572,8 @@ public partial class Director : Node
         if (Stage.Movie is not { } number) { Dark(); return; }
         if (_film != null) return;
         string file = Path.Combine(_films, Movies.Name(number) + ".ogv");
-        if (Silent || !File.Exists(file)) { if (!Silent) GD.PrintErr($"Movie {file} is missing: run the probe with --ffmpeg."); Stage.MovieEnded(); return; }
-        _film = new VideoStreamPlayer { Stream = new VideoStreamTheora { File = file }, Expand = true };
+        if (Silent || !GameFiles.Exists(file)) { if (!Silent) GD.PrintErr($"Movie {file} is missing: run the probe with --ffmpeg."); Stage.MovieEnded(); return; }
+        _film = new VideoStreamPlayer { Stream = new VideoStreamTheora { File = GameFiles.At(file) }, Expand = true };
         var frame = new AspectRatioContainer { Ratio = 400 / 240f };
         frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         // Sul 3DS il filmato copre tutto; qui sotto ci va il nero, perché può essere rimasto un lampo, e ai lati le quinte coi colori del filmato.

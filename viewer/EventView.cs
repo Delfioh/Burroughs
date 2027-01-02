@@ -58,8 +58,8 @@ public partial class EventView : Control
         (_stage, _window, _bits, _call, _text, _speaker, _events, MouseFilter) = (stage, window, bits, call, text, speaker, events, MouseFilterEnum.Ignore);
         TextureRepeat = TextureRepeatEnum.Mirror;
         string smoke = Path.Combine(events, "fumo.png"), people = Path.Combine(events, "NpcData.tbb"), backs = Path.Combine(events, "BgData.tbb");
-        if (File.Exists(smoke)) _smoke = HdPack.Load(smoke);
-        if (File.Exists(people) && File.Exists(backs)) _cast = new CastTable(File.ReadAllBytes(people), File.ReadAllBytes(backs));
+        if (GameFiles.Exists(smoke)) _smoke = HdPack.Load(smoke);
+        if (GameFiles.Exists(people) && GameFiles.Exists(backs)) _cast = new CastTable(GameFiles.ReadAllBytes(people), GameFiles.ReadAllBytes(backs));
     }
 
     public override void _Ready()
@@ -130,7 +130,7 @@ public partial class EventView : Control
     {
         if (_loaded.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_events, "..", "interfaccia", "BtlFilter", name + ".png");
-        return _loaded[name] = File.Exists(file) ? HdPack.Load(file) : null;
+        return _loaded[name] = GameFiles.Exists(file) ? HdPack.Load(file) : null;
     }
 
     /// <summary>La fascia di un incarico concluso, un foglio per volta.</summary>
@@ -161,7 +161,7 @@ public partial class EventView : Control
             if (!_standing.TryGetValue(one, out var sprite))
             {
                 string file = Where.Figure(one);
-                _standing[one] = sprite = File.Exists(file) ? EnemySprite.Load(file) : null;
+                _standing[one] = sprite = GameFiles.Exists(file) ? EnemySprite.Load(file) : null;
                 if (sprite != null) _actors.AddChild(sprite);
             }
             if (sprite == null) continue;
@@ -527,6 +527,6 @@ public partial class EventView : Control
     {
         if (_loaded.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_events, name + ".png");
-        return _loaded[name] = File.Exists(file) ? HdPack.Load(file) : null;
+        return _loaded[name] = GameFiles.Exists(file) ? HdPack.Load(file) : null;
     }
 }

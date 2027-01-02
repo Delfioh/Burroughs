@@ -38,7 +38,7 @@ public partial class TerminalScene : Node3D
     /// <summary>Ci si va, se la sonda l'ha preparato.</summary>
     public static bool Open(Node from, int number)
     {
-        if (!File.Exists(Path.Combine(Folder, "terminali.txt"))) { GD.PrintErr("The terminals are missing: run the probe with --solo terminali."); return false; }
+        if (!GameFiles.Exists(Path.Combine(Folder, "terminali.txt"))) { GD.PrintErr("The terminals are missing: run the probe with --solo terminali."); return false; }
         Story.Terminal = number;
         from.GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, "res://Terminal.tscn");
         return true;
@@ -55,7 +55,7 @@ public partial class TerminalScene : Node3D
             foreach (string seen in (Viewer.Argument("visti") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) Story.Terminals.Add(int.Parse(seen));
             AddChild(_director = new Director(Where.Data));
             TerminalSpot[] all;
-            using (var table = new StreamReader(Path.Combine(Folder, "terminali.txt"))) all = TerminalSpot.Load(table);
+            using (var table = new StreamReader(GameFiles.At(Path.Combine(Folder, "terminali.txt")))) all = TerminalSpot.Load(table);
             if (Story.TerminalName is { Length: > 0 } called) all = all.Select(t => t.Number == TerminalSpot.Named ? t with { Name = called } : t).ToArray();
             _halls = new[] { "terminal", "terminal2" }.Select(n => new FilmedScene(this, Folder, n, "ripresa_0", "ripresa_1", "ripresa_2")).ToArray();
             _terminal = new Terminal(Story.Terminal, all, Story.Terminals, Story.Flags.Contains) { Talks = () => _director.Running, Sound = _director.Play, Missing = Unbuilt };
@@ -87,16 +87,16 @@ public partial class TerminalScene : Node3D
     }
 
     /// <summary>Un luogo che la sonda non ha ancora estratto: meglio dirlo prima di partire.</summary>
-    private static bool Unbuilt(TerminalSpot to) => to.Town == null && !File.Exists(Path.Combine(Where.Part("luoghi"), $"m{to.Map:000}_{to.Part:00}.glb"));
+    private static bool Unbuilt(TerminalSpot to) => to.Town == null && !GameFiles.Exists(Path.Combine(Where.Part("luoghi"), $"m{to.Map:000}_{to.Part:00}.glb"));
 
     private void Stand()
     {
         string places = Where.Part("luoghi"), lights = Path.Combine(Folder, "luci.json");
-        if (!File.Exists(lights) || !File.Exists(Path.Combine(places, "vesti.txt"))) { GD.PrintErr("Flynn is missing in the terminal: run the probe again with --solo terminali."); return; }
+        if (!GameFiles.Exists(lights) || !GameFiles.Exists(Path.Combine(places, "vesti.txt"))) { GD.PrintErr("Flynn is missing in the terminal: run the probe again with --solo terminali."); return; }
         AddChild(_flynn = Hero.Bare(places));
         var bones = GlbScene.Skeletons(_flynn).First();
         foreach (string piece in Hero.Pieces(places, Party.Hero?.Worn.Select(g => g.Id).ToArray() ?? Hero.Uniform)) Hero.Put(places, piece, bones);
-        GlbScene.Shine(Json.ParseString(File.ReadAllText(lights)).AsGodotDictionary(), _flynn);
+        GlbScene.Shine(Json.ParseString(GameFiles.ReadAllText(lights)).AsGodotDictionary(), _flynn);
         _body = GlbScene.Player(_flynn);
         _body.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         _body.GetAnimation(Hero.Clip(Terminal.Rests)).LoopMode = Animation.LoopModeEnum.Linear;

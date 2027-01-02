@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using Godot;
@@ -38,7 +39,7 @@ public partial class GuestPane : Control
     /// <summary>La faccina di chi non è un demone; zero, la sua.</summary>
     public int Picture { set { if (_picture != value) (_picture, _hp) = (value, -1); } }
 
-    public static bool Fits(string shared) => File.Exists(Path.Combine(shared, "messagewindow", "ritagli.ttd")) && File.Exists(Path.Combine(shared, "faceiconall", "ritagli.ttd"));
+    public static bool Fits(string shared) => GameFiles.Exists(Path.Combine(shared, "messagewindow", "ritagli.ttd")) && GameFiles.Exists(Path.Combine(shared, "faceiconall", "ritagli.ttd"));
 
     public GuestPane() { }
     public GuestPane(string shared, GameText text, bool fights = false)

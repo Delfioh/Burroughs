@@ -107,7 +107,7 @@ public partial class CampMenu : Node2D
         if (GuestPane.Fits(folder)) _company = new GuestPane(folder, _small);
         (_book, _sounded, _heard) = (SkillBook.Of(folder), heard, sound => { Rings++; heard(sound); });
         _pages = new StatusPages(folder, _book);
-        TbcrFile Table(string file) => TbcrFile.Parse(File.ReadAllBytes(file));
+        TbcrFile Table(string file) => TbcrFile.Parse(GameFiles.ReadAllBytes(file));
         var commands = Table(Path.Combine(folder, "CampComTable.tbb"));
         _commands = CampCommand.ReadAll(commands);
         var helps = commands.Tables[0];
@@ -117,9 +117,9 @@ public partial class CampMenu : Node2D
         ReadMido(folder);
         _folder = folder;
         string hints = Path.Combine(folder, "PartyPanelHelp.tbb");
-        if (File.Exists(hints) && Table(hints).Tables[0] is var said) _hints = Enumerable.Range(0, said.RowCount).Select(i => GameTables.TextOf(said.Row(i)[1..])).ToArray();
+        if (GameFiles.Exists(hints) && Table(hints).Tables[0] is var said) _hints = Enumerable.Range(0, said.RowCount).Select(i => GameTables.TextOf(said.Row(i)[1..])).ToArray();
         string papers = Path.Combine(folder, "QuestUITable.tbb");
-        if (File.Exists(papers) && Table(papers).Tables[0] is var notes) _papers = Enumerable.Range(0, notes.RowCount).Select(i => GameTables.TextOf(notes.Row(i)[1..])).ToArray();
+        if (GameFiles.Exists(papers) && Table(papers).Tables[0] is var notes) _papers = Enumerable.Range(0, notes.RowCount).Select(i => GameTables.TextOf(notes.Row(i)[1..])).ToArray();
         var skills = Table(Path.Combine(tables, "SkillData.tbb"));
         (_skills, _passives) = (GameTables.Skills(skills), Passive.ReadAll(skills));
         var things = Table(Path.Combine(tables, "ItemTable.tbb"));
@@ -128,7 +128,7 @@ public partial class CampMenu : Node2D
         if (Mannequin.Has(all)) AddChild(_figure = new Mannequin(all));
         ReadSlots(folder);
         ReadCathedral(folder);
-        if (File.Exists(Path.Combine(folder, "SortMenuTable.tbb")) && Directory.Exists(Path.Combine(folder, "sortmenu"))) _sort = new SortPanel(folder, _text, _small);
+        if (GameFiles.Exists(Path.Combine(folder, "SortMenuTable.tbb")) && Directory.Exists(Path.Combine(folder, "sortmenu"))) _sort = new SortPanel(folder, _text, _small);
         ReadWindow(folder);
         ReadLevels(folder);
         ReadTones(folder);
@@ -147,7 +147,7 @@ public partial class CampMenu : Node2D
     }
 
     /// <summary>Whether the probe has put there everything that is needed.</summary>
-    public static bool Fits(string all) => File.Exists(Path.Combine(all, "interfaccia", "CampComTable.tbb")) && File.Exists(Path.Combine(all, "interfaccia", "faceiconall", "ritagli.ttd"));
+    public static bool Fits(string all) => GameFiles.Exists(Path.Combine(all, "interfaccia", "CampComTable.tbb")) && GameFiles.Exists(Path.Combine(all, "interfaccia", "faceiconall", "ritagli.ttd"));
 
     public bool Opened => Visible;
     /// <summary>Whether the menu button does anything. Outside a game, in the tests, always.</summary>

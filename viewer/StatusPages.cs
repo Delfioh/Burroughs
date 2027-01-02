@@ -31,7 +31,7 @@ public sealed class StatusPages
     {
         get
         {
-            if (!Tales.TryGetValue(_told, out var all)) Tales[_told] = all = File.Exists(_told) ? Dialogue.Parse(File.ReadAllBytes(_told)) : new Dictionary<int, DialoguePage[]>();
+            if (!Tales.TryGetValue(_told, out var all)) Tales[_told] = all = GameFiles.Exists(_told) ? Dialogue.Parse(GameFiles.ReadAllBytes(_told)) : new Dictionary<int, DialoguePage[]>();
             return all;
         }
     }
@@ -44,8 +44,8 @@ public sealed class StatusPages
         _small = new GameText(Path.Combine(folder, "caratteri", "rodin_12_12.bcfnt"));
         _faces = Sheet("faceiconall");
         string never = Path.Combine(folder, "mai_fuso.txt");
-        _unfused = File.Exists(never) ? File.ReadAllText(never) : "";
-        _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "status", "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Numbers);
+        _unfused = GameFiles.Exists(never) ? GameFiles.ReadAllText(never) : "";
+        _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "status", "gruppi.tgd"))).ToDictionary(g => g.Id, g => g.Numbers);
         _told = Path.Combine(folder, "profile.mbm");
     }
 

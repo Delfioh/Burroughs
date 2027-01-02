@@ -240,7 +240,7 @@ public partial class CampMenu
     private void ReadPartings(string folder)
     {
         string file = Path.Combine(folder, "partypanel.mbm");
-        if (File.Exists(file)) _partings = Dialogue.Parse(File.ReadAllBytes(file), (code, _) => code == 0x73 ? "{demon}" : null);
+        if (GameFiles.Exists(file)) _partings = Dialogue.Parse(GameFiles.ReadAllBytes(file), (code, _) => code == 0x73 ? "{demon}" : null);
     }
 
     /// <summary>

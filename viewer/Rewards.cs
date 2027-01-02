@@ -29,14 +29,14 @@ public sealed class Rewards
         (_page, _tale, _gone, _all) = (page, tale, gone, all);
         _script = Path.Combine(all, "battaglia", "risultati", "Result");
         string index = Path.Combine(all, "battaglia", "tabelle", "NKMSortIndex.tbb");
-        _races = File.Exists(index) ? GameTables.Races(TbcrFile.Parse(File.ReadAllBytes(index))) : Array.Empty<string>();
+        _races = GameFiles.Exists(index) ? GameTables.Races(TbcrFile.Parse(GameFiles.ReadAllBytes(index))) : Array.Empty<string>();
     }
 
     /// <summary>Un oggetto come lo mostra la schermata.</summary>
     /// <param name="fresh">Non se ne era mai avuto uno.</param>
     public static BattleResult.Found Of(int item, Thing thing, int many, bool fresh) => new(thing?.Name ?? $"{item}", thing == null ? 0 : LootPanel.IconOf(thing), many, fresh);
 
-    public static bool Ready(string all) => File.Exists(Path.Combine(all, "battaglia", "risultati", "Result.bf"));
+    public static bool Ready(string all) => GameFiles.Exists(Path.Combine(all, "battaglia", "risultati", "Result.bf"));
 
     /// <summary>Com'è la squadra adesso: da prendere prima di dare i punti.</summary>
     public static Dictionary<Fighter, Before> Standing() => Before.Of(Party.Squad);
@@ -107,6 +107,6 @@ public sealed class Rewards
     }
 
     /// <summary>Sono di Result.bf ma le mostra il programma: la 200 per il protagonista, la 201 per un demone con la sua razza.</summary>
-    private string Risen(Fighter f) => Dialogue.Parse(File.ReadAllBytes(_script + ".mbm"), (code, _) => code switch { 0x43 or 0x73 => f.Name, 0x75 => f.Race >= 0 && f.Race < _races.Length ? _races[f.Race] : "", _ => "" })
+    private string Risen(Fighter f) => Dialogue.Parse(GameFiles.ReadAllBytes(_script + ".mbm"), (code, _) => code switch { 0x43 or 0x73 => f.Name, 0x75 => f.Race >= 0 && f.Race < _races.Length ? _races[f.Race] : "", _ => "" })
         .TryGetValue(f.Hero ? 200 : 201, out var pages) && pages.Length > 0 ? pages[0].Text.Trim() : "";
 }

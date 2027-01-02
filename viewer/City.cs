@@ -51,8 +51,8 @@ public partial class City : Node3D
         {
             Story.Skip();
             AddChild(_director = new Director(all));
-            var rooms = new CityRooms(File.ReadAllBytes(Path.Combine(_folder, "NpcRoomTable.tbb")));
-            _town = new Town(new CityTable(File.ReadAllBytes(Path.Combine(_folder, "MikadoTable.tbb"))), rooms, Story.Flags, _director.Passes)
+            var rooms = new CityRooms(GameFiles.ReadAllBytes(Path.Combine(_folder, "NpcRoomTable.tbb")));
+            _town = new Town(new CityTable(GameFiles.ReadAllBytes(Path.Combine(_folder, "MikadoTable.tbb"))), rooms, Story.Flags, _director.Passes)
             {
                 Play = _director.StartInTown,
                 Talks = () => _director.Running,
@@ -186,7 +186,7 @@ public partial class City : Node3D
     private FilmedScene Model(string name)
     {
         if (_models.TryGetValue(name, out var known)) return known;
-        var shots = Enumerable.Range(0, 32).Select(i => $"{name}_{i}").TakeWhile(s => File.Exists(Path.Combine(_folder, s + ".telecamera.json"))).ToArray();
+        var shots = Enumerable.Range(0, 32).Select(i => $"{name}_{i}").TakeWhile(s => GameFiles.Exists(Path.Combine(_folder, s + ".telecamera.json"))).ToArray();
         // The ruined square uses the camera shots of the intact one.
         if (shots.Length == 0 && name == "akyura_park_break") shots = Enumerable.Range(0, 7).Select(i => $"akyura_park_{i}").ToArray();
         return _models[name] = new FilmedScene(this, _folder, name, shots);
@@ -258,7 +258,7 @@ public partial class City : Node3D
         _menu.Visible = !Camps;
         _menu.Part = (float)Math.Clamp(_time / Tick, 0, 1);
         bool drinks = ShowTavern(), open = !drinks && _counter == null && _town.Phase != Town.Phases.Gone && _town.Room == null && _town.Place != null;
-        string sign = open && _town.Point is { } point && File.Exists(Path.Combine(_folder, point + ".glb")) ? point : null;
+        string sign = open && _town.Point is { } point && GameFiles.Exists(Path.Combine(_folder, point + ".glb")) ? point : null;
         bool arrow = open && _spots.Length > 0 && _town.Place.Shot is 0 or 6, gate = arrow && _town.Leaving != null;
         if (open && _spots.Length > 0) sign = arrow ? "yaji" : "point";
         if (sign != null) Model(sign);
@@ -516,6 +516,6 @@ public partial class CityMenu : Control
     {
         if (_loaded.TryGetValue(number, out var known)) return known;
         string file = Path.Combine(_pictures, $"mikadoplace_{number:00}.png");
-        return _loaded[number] = File.Exists(file) ? HdPack.Load(file) : null;
+        return _loaded[number] = GameFiles.Exists(file) ? HdPack.Load(file) : null;
     }
 }

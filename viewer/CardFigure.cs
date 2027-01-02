@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System.IO;
 using Burroughs.Battle;
 using Godot;
@@ -50,7 +51,7 @@ public partial class CardFigure : SubViewport
         _sprite?.QueueFree();
         (_art, _sprite) = (art, null);
         string file = Path.Combine(_folder, $"en{art:000}.bin");
-        if (Viewer.Blind || !File.Exists(file)) return false;
+        if (Viewer.Blind || !GameFiles.Exists(file)) return false;
         AddChild(_sprite = EnemySprite.Load(file));
         return true;
     }

@@ -240,7 +240,7 @@ public partial class BattleMenu : Node2D
         _tall = new GameText(Path.Combine(folder, "caratteri", "rodin_14_14.bcfnt"));
         _said = Sheet("buttonhelp").Place(29).Position;
         using (var reader = new StreamReader(layoutFile)) _layout = HudLayout.Parse(reader);
-        var commands = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "BattleComTable.tbb")));
+        var commands = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "BattleComTable.tbb")));
         foreach (var (table, to) in new[] { (commands.Tables[0], _heroCommands), (commands.Tables[1], _demonCommands) })
             for (int i = 0; i < table.RowCount; i++)
                 if (table.Row(i)[1] != 0) to.Add(new Command(table.Row(i)[0], GameTables.TextOf(table.Row(i)[3..]), BitConverter.ToUInt16(table.Row(i)[0x5C..]), table.Row(i)[0x5B] != 0));

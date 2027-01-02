@@ -72,7 +72,7 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
         public static Ring Of(Node3D parent, string folder, string name, int clip)
         {
             string file = Path.Combine(folder, "segni", name + ".glb");
-            if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return null;
+            if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return null;
             parent.AddChild(model);
             model.Visible = false;
             var ring = new Ring { Model = model, Player = GlbScene.Player(model), Motion = GlbScene.Motion(model), _loops = clip == 0 };
@@ -171,7 +171,7 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
     {
         string file = Path.Combine(folder, "segni", name + ".png");
         if (!Pictures.TryGetValue(file, out var picture))
-            Pictures[file] = picture = File.Exists(file) ? HdPack.Load(file) : null;
+            Pictures[file] = picture = GameFiles.Exists(file) ? HdPack.Load(file) : null;
         return picture;
     }
 

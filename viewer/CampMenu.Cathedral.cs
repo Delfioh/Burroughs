@@ -54,12 +54,12 @@ public partial class CampMenu
     private void ReadCathedral(string folder)
     {
         string sheet = Path.Combine(folder, "fusion"), texts = Path.Combine(folder, "unite.mbm");
-        if (File.Exists(Path.Combine(sheet, "ritagli.ttd")) && File.Exists(Path.Combine(sheet, "gruppi.tgd")) && File.Exists(texts))
+        if (GameFiles.Exists(Path.Combine(sheet, "ritagli.ttd")) && GameFiles.Exists(Path.Combine(sheet, "gruppi.tgd")) && GameFiles.Exists(texts))
         {
-            foreach (var g in SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(sheet, "gruppi.tgd")))) _unionGroups[g.Id] = g.Items.Select(i => i.Part).ToArray();
-            _midoSays = MessageFile.Parse(File.ReadAllBytes(texts));
-            _midoLines = Dialogue.Parse(File.ReadAllBytes(texts));
-            _yields = MessageFile.Parse(File.ReadAllBytes(texts), (code, which) => code == 0x78 ? $"{{{which - 1}}}" : "").GetValueOrDefault(Yields);
+            foreach (var g in SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(sheet, "gruppi.tgd")))) _unionGroups[g.Id] = g.Items.Select(i => i.Part).ToArray();
+            _midoSays = MessageFile.Parse(GameFiles.ReadAllBytes(texts));
+            _midoLines = Dialogue.Parse(GameFiles.ReadAllBytes(texts));
+            _yields = MessageFile.Parse(GameFiles.ReadAllBytes(texts), (code, which) => code == 0x78 ? $"{{{which - 1}}}" : "").GetValueOrDefault(Yields);
             _union = new SpriteSheet(sheet);
             AddChild(_gleam = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });
             AddChild(_above = new Node2D());
@@ -67,10 +67,10 @@ public partial class CampMenu
             _above.Draw += () => OnTiles(_above, _overs);
         }
         string apps = Path.Combine(folder, "GauntletAppTable.tbb"), helps = Path.Combine(folder, "GauntletAppHelpMessage.tbb"), asks = Path.Combine(folder, "gauntletApp.mbm");
-        if (!File.Exists(apps) || !File.Exists(helps) || !File.Exists(asks)) return;
-        _appAsks = File.ReadAllBytes(asks);
-        _apps = GauntletApp.ReadAll(TbcrFile.Parse(File.ReadAllBytes(apps))).Where(a => Working.Contains(a.Id)).ToArray();
-        _appHelps = GauntletApp.Helps(TbcrFile.Parse(File.ReadAllBytes(helps)));
+        if (!GameFiles.Exists(apps) || !GameFiles.Exists(helps) || !GameFiles.Exists(asks)) return;
+        _appAsks = GameFiles.ReadAllBytes(asks);
+        _apps = GauntletApp.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(apps))).Where(a => Working.Contains(a.Id)).ToArray();
+        _appHelps = GauntletApp.Helps(TbcrFile.Parse(GameFiles.ReadAllBytes(helps)));
         AddChild(_bought = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } });
         _bought.Draw += DrawBought;
     }

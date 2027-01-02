@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -39,7 +40,7 @@ public static class Pace
     /// <summary>All'avvio.</summary>
     public static void Begin()
     {
-        try { if (int.TryParse(Viewer.Argument("fotogrammi-al-secondo") ?? (File.Exists(Kept) ? File.ReadAllText(Kept) : ""), out int kept) && Array.IndexOf(Choices, kept) >= 0) _frames = kept; }
+        try { if (int.TryParse(Viewer.Argument("fotogrammi-al-secondo") ?? (GameFiles.Exists(Kept) ? GameFiles.ReadAllText(Kept) : ""), out int kept) && Array.IndexOf(Choices, kept) >= 0) _frames = kept; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // si resta a 60
         if (!Tried) Engine.MaxFps = _frames;
     }

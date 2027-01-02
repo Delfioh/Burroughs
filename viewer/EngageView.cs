@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using System.Linq;
@@ -31,7 +32,7 @@ public partial class EngageView : Control
     public static EngageView Of(EventStage stage, GameText text, string interfaces)
     {
         string sheet = Path.Combine(interfaces, "event"), said = Path.Combine(interfaces, "guanto.txt");
-        return File.Exists(Path.Combine(sheet, "ritagli.ttd")) && File.Exists(said) ? new EngageView(stage, new SpriteSheet(sheet), text, File.ReadAllText(said).Trim()) : null;
+        return GameFiles.Exists(Path.Combine(sheet, "ritagli.ttd")) && GameFiles.Exists(said) ? new EngageView(stage, new SpriteSheet(sheet), text, GameFiles.ReadAllText(said).Trim()) : null;
     }
 
     public override void _Ready()

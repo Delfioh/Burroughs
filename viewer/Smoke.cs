@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System.Linq;
 using Burroughs.Field;
 using Godot;
@@ -22,7 +23,7 @@ void fragment() { vec2 uv = mix(UV, 1.0 - UV, flip); ALBEDO = vec3(0.527, 0.434,
     public void Put(string folder)
     {
         string file = System.IO.Path.Combine(folder, "segni", "fumo.png");
-        if (Viewer.Blind || !System.IO.File.Exists(file)) return;
+        if (Viewer.Blind || !GameFiles.Exists(file)) return;
         var paint = new ShaderMaterial { Shader = new Shader { Code = Code } };
         paint.SetShaderParameter("icon", HdPack.Load(file));
         (_paint, _square) = (paint, new QuadMesh { Size = new Vector2(2, 2) });

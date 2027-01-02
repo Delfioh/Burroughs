@@ -46,7 +46,7 @@ public partial class Field
         _joining = quest.Kind == QuestKind.Delivery ? quest.Needs.Where(n => n.What == QuestNeed.Foe).Select(n => n.Number).ToArray() : Array.Empty<int>();
         foreach (var (item, _) in _needed) Story.Bag.Remove(item); // per vedere se il gioco li dà davvero
         string file = ScenesOf(number);
-        var code = File.Exists(file) ? Flw0File.Parse(File.ReadAllBytes(file)).Code : null;
+        var code = GameFiles.Exists(file) ? Flw0File.Parse(GameFiles.ReadAllBytes(file)).Code : null;
         bool given = code != null && Enumerable.Range(1, code.Count - 1).Any(i => code[i].Op == Op.Comm && code[i].Operand == 0x61 && code[i - 1].Op == Op.PushIS && code[i - 1].Operand == number);
         if (!given) Story.Quests.Give(number, begins: false);
         GD.Print($"[pilota] incarico {number}, {quest.Name}: {(given ? "lo dà una sua scena" : Story.Quests.Begin(quest) ? "preso" : "NON preso")}");
@@ -57,8 +57,8 @@ public partial class Field
     {
         if (_scenes.TryGetValue(number, out string known)) return known;
         string folder = Path.Combine(_folder, "..", "eventi"), own = Path.Combine(folder, $"e{500 + number}.bf");
-        bool Ends(string file) => Flw0File.Parse(File.ReadAllBytes(file)).Code is var code && Enumerable.Range(1, code.Count - 1).Any(i => code[i] is { Op: Op.Comm, Operand: 0x63 } && code[i - 1] is { Op: Op.PushIS } n && n.Operand == number);
-        return _scenes[number] = File.Exists(own) ? own : Directory.GetFiles(folder, "e6*.bf").Concat(Directory.GetFiles(folder, "e7*.bf")).Order().FirstOrDefault(Ends) ?? own;
+        bool Ends(string file) => Flw0File.Parse(GameFiles.ReadAllBytes(file)).Code is var code && Enumerable.Range(1, code.Count - 1).Any(i => code[i] is { Op: Op.Comm, Operand: 0x63 } && code[i - 1] is { Op: Op.PushIS } n && n.Operand == number);
+        return _scenes[number] = GameFiles.Exists(own) ? own : GameFiles.List(folder, "e6*.bf").Concat(GameFiles.List(folder, "e7*.bf")).Order().FirstOrDefault(Ends) ?? own;
     }
     private readonly System.Collections.Generic.Dictionary<int, string> _scenes = new();
 
@@ -66,7 +66,7 @@ public partial class Field
     private bool Stalks(Pilot pilot)
     {
         if (_director.Stage.Quests.GetValueOrDefault(pilot.Chore) is not { Kind: QuestKind.Hunt } quest || !Story.Quests.Is(quest.Number, 1) || Story.Quests.Caught(quest)) return false;
-        var encounters = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(_folder, "..", "battaglia", "tabelle", "EncountData.tbb")));
+        var encounters = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, "..", "battaglia", "tabelle", "EncountData.tbb")));
         var wanted = quest.Needs.Where(n => n.What == QuestNeed.Foe && Story.Quests.Beaten(quest.Number, n.Number) < n.Many).Select(n => n.Number).ToHashSet();
         bool Among(int group) => Formation.Read(group, encounters.Tables[2].Row(group)).Demons.Any(wanted.Contains);
         double Share(EncounterArea a) => (double)a.Groups.Where(g => Among(g.Group)).Sum(g => g.Weight) / a.Groups.Sum(g => g.Weight);
@@ -117,8 +117,8 @@ public partial class Field
     /// <summary>Gli incarichi che lo script di questo vuole già fatti (064, domanda 3) e non lo sono.</summary>
     private int[] Before(int number)
     {
-        if (!File.Exists(ScenesOf(number)) || Story.Quests.Is(number, 3)) return Array.Empty<int>();
-        var code = Flw0File.Parse(File.ReadAllBytes(ScenesOf(number))).Code;
+        if (!GameFiles.Exists(ScenesOf(number)) || Story.Quests.Is(number, 3)) return Array.Empty<int>();
+        var code = Flw0File.Parse(GameFiles.ReadAllBytes(ScenesOf(number))).Code;
         return Enumerable.Range(2, code.Count - 2).Where(i => code[i].Op == Op.Comm && code[i].Operand == 0x64 && code[i - 1].Op == Op.PushIS && code[i - 2] is { Op: Op.PushIS, Operand: 3 })
             .Select(i => (int)code[i - 1].Operand).Where(q => q != number && _director.Stage.Quests.ContainsKey(q) && !Story.Quests.Is(q, 3)).Distinct().ToArray();
     }
@@ -127,9 +127,9 @@ public partial class Field
     private bool Tell(Pilot pilot)
     {
         string file = ScenesOf(pilot.Chore);
-        if (!File.Exists(file)) return false;
+        if (!GameFiles.Exists(file)) return false;
         var quest = _director.Stage.Quests.GetValueOrDefault(pilot.Chore);
-        foreach (string scene in Flw0File.Parse(File.ReadAllBytes(file)).Procedures.Select(p => p.Name).Where(_director.Knows))
+        foreach (string scene in Flw0File.Parse(GameFiles.ReadAllBytes(file)).Procedures.Select(p => p.Name).Where(_director.Knows))
         {
             if (scene == quest?.Mourns || scene == quest?.Quits) continue; // quelle di chi rinuncia: rimettono tutto da capo
             if (pilot.Heard.Contains(scene) || !_staged.Add($"{scene} {Story.Defeats}")) continue;

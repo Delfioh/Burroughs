@@ -22,12 +22,12 @@ public partial class Battle
 
     private string Talks => Path.Combine(_all, "battaglia", "trattative");
 
-    private bool CanTalk => _parley != null || File.Exists(Path.Combine(Talks, "talk.bf")) && File.Exists(Path.Combine(_all, "eventi", "comandi.txt"));
+    private bool CanTalk => _parley != null || GameFiles.Exists(Path.Combine(Talks, "talk.bf")) && GameFiles.Exists(Path.Combine(_all, "eventi", "comandi.txt"));
 
     private Negotiation Parley()
     {
         if (_parley != null) return _parley;
-        byte[] Of(string name) => Path.Combine(Talks, name) is var path && File.Exists(path) ? File.ReadAllBytes(path) : null;
+        byte[] Of(string name) => Path.Combine(Talks, name) is var path && GameFiles.Exists(path) ? GameFiles.ReadAllBytes(path) : null;
         return _parley = new Negotiation(ParleyTables.Read(TbcrFile.Parse(Of("TalkBaseData.tbb"))), _talkers, Of)
         {
             Fondness = Story.Fondness, Registered = Story.Registered, Apps = Story.Now.Apps,

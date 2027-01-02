@@ -21,7 +21,7 @@ public sealed class Drinkers
 
     public Drinkers(Node parent, string folder, string name, FilmedScene pub)
     {
-        FilmedScene Of(string file) => File.Exists(Path.Combine(folder, file + ".glb")) ? new FilmedScene(parent, folder, file) : null;
+        FilmedScene Of(string file) => GameFiles.Exists(Path.Combine(folder, file + ".glb")) ? new FilmedScene(parent, folder, file) : null;
         for (int i = 0; i < Seats; i++) (_people[i], _glows[i]) = (Of($"{name}_npc{i + 1}"), Of($"{name}_npc{i + 1}_add1"));
         for (int i = 0; i < Seats; i++) GlbScene.Together(new[] { _people[i], _glows[i] }.Where(o => o != null).Select(o => o.Model)); // il bagliore dopo la figura: se no lo copre, anche dove è trasparente
         foreach (var bones in pub.Model.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>())

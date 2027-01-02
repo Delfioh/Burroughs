@@ -125,9 +125,9 @@ public partial class Battle
     private void Shatter(Stander one, int kind)
     {
         string file = Path.Combine(_all, "battaglia", "morti", $"{kind:00}.glb");
-        if (!File.Exists(file) || DisplayServer.GetName() == "headless" || GlbScene.Load(file, out _) is not { } model) return;
+        if (!GameFiles.Exists(file) || DisplayServer.GetName() == "headless" || GlbScene.Load(file, out _) is not { } model) return;
         string centres = Path.Combine(_all, "battaglia", "morti", "centri.tbb");
-        _centres ??= File.Exists(centres) ? BossDeath.Centres(File.ReadAllBytes(centres)) : new();
+        _centres ??= GameFiles.Exists(centres) ? BossDeath.Centres(GameFiles.ReadAllBytes(centres)) : new();
         var frame = one.Sprite.Frame;
         var at = _centres.GetValueOrDefault(one.Sprite.Number);
         var (x, y, wide) = BossDeath.Around(at.X, at.Y, frame.Position.X, frame.Position.Y, frame.Size.X, frame.Size.Y);
@@ -214,7 +214,7 @@ public partial class Battle
     {
         if (_veilPictures.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_all, "interfaccia", "BtlFilter", name + ".png");
-        return _veilPictures[name] = File.Exists(file) ? HdPack.Load(file) : null;
+        return _veilPictures[name] = GameFiles.Exists(file) ? HdPack.Load(file) : null;
     }
 
     /// <summary>

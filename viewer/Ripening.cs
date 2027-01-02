@@ -29,11 +29,11 @@ public sealed class Ripening
         (_all, _page, _tale, _gone) = (all, page, tale, gone);
         string results = Path.Combine(all, "battaglia", "risultati"), kin = Path.Combine(all, "battaglia", "tabelle", "NKMBaseTable.tbb");
         (_result, _script, _voices) = (Path.Combine(results, "Result"), Path.Combine(results, "DevilLvUp"), Path.Combine(results, "demoni"));
-        _kin = File.Exists(kin) ? ParleySheet.ReadAll(TbcrFile.Parse(File.ReadAllBytes(kin))) : Array.Empty<ParleySheet>();
+        _kin = GameFiles.Exists(kin) ? ParleySheet.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(kin))) : Array.Empty<ParleySheet>();
         _book = SkillBook.Of(Path.Combine(all, "interfaccia"));
     }
 
-    public static bool Ready(string all) => File.Exists(Path.Combine(all, "battaglia", "risultati", "DevilLvUp.bf")) && Directory.Exists(Path.Combine(all, "battaglia", "risultati", "demoni"));
+    public static bool Ready(string all) => GameFiles.Exists(Path.Combine(all, "battaglia", "risultati", "DevilLvUp.bf")) && Directory.Exists(Path.Combine(all, "battaglia", "risultati", "demoni"));
 
     // Di chi e di che cosa si parla: i testi hanno i segnaposto, e questi li riempiono.
     private Fighter _who;
@@ -51,7 +51,7 @@ public sealed class Ripening
     {
         int tone = _who.Demon < _kin.Length ? _kin[_who.Demon].Tone : 0;
         string file = Path.Combine(_voices, "dMsg_" + Negotiation.ToneName(tone));
-        return File.Exists(file + ".mbm") ? file : Path.Combine(_voices, "dMsg_Unknown");
+        return GameFiles.Exists(file + ".mbm") ? file : Path.Combine(_voices, "dMsg_Unknown");
     }
 
     /// <summary>Lo dice il demone.</summary>
@@ -235,7 +235,7 @@ public sealed class Ripening
     private const int Murmurs = 0x8A, Victory = 0x3C;
 
     /// <summary>Una frase di ResultMsg che mostra il programma, non uno script.</summary>
-    private string Said(int number) => Dialogue.Parse(File.ReadAllBytes(_result + ".mbm"), (code, what) => Fill(code, what) ?? "").TryGetValue(number, out var pages) && pages.Length > 0 ? pages[0].Text.Trim() : "";
+    private string Said(int number) => Dialogue.Parse(GameFiles.ReadAllBytes(_result + ".mbm"), (code, what) => Fill(code, what) ?? "").TryGetValue(number, out var pages) && pages.Length > 0 ? pages[0].Text.Trim() : "";
 
     /// <summary>Se vuole trasformarsi, o se gli manca poco (stati 12 e 13): sta davanti a mezzo busto, senza schede.</summary>
     private async Task<bool> Evolve(Change change)

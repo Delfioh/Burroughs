@@ -153,7 +153,7 @@ public partial class Battle : Node3D
         _placeFolder = Path.Combine(folder, "posizioni");
         _mindFolder = Path.Combine(folder, "ia");
         string backdrops = Path.Combine(folder, "fondali");
-        if (Directory.Exists(backdrops)) _backdrops.AddRange(Directory.GetFiles(backdrops, "*.glb").OrderBy(f => f, StringComparer.Ordinal));
+        if (Directory.Exists(backdrops)) _backdrops.AddRange(GameFiles.List(backdrops, "*.glb").OrderBy(f => f, StringComparer.Ordinal));
         try { LoadTables(Path.Combine(folder, "tabelle")); }
         catch (Exception e) when (e is IOException or InvalidDataException)
         {
@@ -398,7 +398,7 @@ public partial class Battle : Node3D
         layer.AddChild(_banner = new BattleBanner(folder) { Heard = n => _sounds?.Play(n) });
         _notices = BattleNotices.Open(folder);
         string beaten = Path.Combine(folder, "comincia_nemico.txt");
-        _beaten = File.Exists(beaten) ? File.ReadAllText(beaten) : null;
+        _beaten = GameFiles.Exists(beaten) ? GameFiles.ReadAllText(beaten) : null;
         if (Rewards.Ready(_all)) layer.AddChild(_result = new BattleResult(folder) { Heard = n => _sounds?.Play(n), Hums = n => _sounds?.Music(n, falls: n == 0 ? Burroughs.Events.EventStage.MusicEnds : Burroughs.Events.EventStage.MusicYields), Rings = n => _sounds?.Ring(n) ?? 0, Silences = n => _sounds?.Silence(n) });
         _menu.Skills = _skills;
         _menu.PortraitOf = f => f.Hero ? "st_bu_pc001" : $"st_bu_en{_pictures[f.Demon]:000}";
@@ -416,7 +416,7 @@ public partial class Battle : Node3D
         if (Directory.Exists(Path.Combine(folder, "faceiconall"))) layer.AddChild(_worn = new EffectsPanel(folder) { PictureOf = Party.PictureOf, Crowd = f => f.Enemy && f.Demon >= 0 && f.Demon < _hordes.Length && _hordes[f.Demon] != null });
         _menu.Hears = sound => _sounds?.Play(sound);
         _menu.Aside = () => _worn?.Aside ?? 0;
-        if (File.Exists(Path.Combine(folder, "SortMenuTable.tbb")) && Directory.Exists(Path.Combine(folder, "sortmenu"))) layer.AddChild(_status = new StatusChoice(folder));
+        if (GameFiles.Exists(Path.Combine(folder, "SortMenuTable.tbb")) && Directory.Exists(Path.Combine(folder, "sortmenu"))) layer.AddChild(_status = new StatusChoice(folder));
         _menu.Fuses = Party.Cathedral != null ? Fuse : null;
         if (CampMenu.Fits(_all)) layer.AddChild(_bench = new CampMenu(_all, n => _sounds?.Play(n)));
         _menu.Talks = CanTalk;
@@ -746,8 +746,8 @@ public partial class Battle : Node3D
     private void Murmur(Fighter ward, Func<(int Idle, int Hurt, int Burns), int> which)
     {
         string file = Path.Combine(_all, "eventi", "SubQuestGuest.mbm");
-        if (ward.Ward == null || _murmurs == null && !File.Exists(file)) return;
-        _murmurs ??= BattleNotices.Company(File.ReadAllBytes(file));
+        if (ward.Ward == null || _murmurs == null && !GameFiles.Exists(file)) return;
+        _murmurs ??= BattleNotices.Company(GameFiles.ReadAllBytes(file));
         if (_murmurs(which(ward.Ward.Says), ward.Name) is { Length: > 0 } said) _banner?.Info(said);
     }
     private Func<int, string, string> _murmurs;
@@ -1126,9 +1126,9 @@ public partial class Battle : Node3D
 
     private void LoadTables(string folder)
     {
-        var index = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "NKMSortIndex.tbb")));
+        var index = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "NKMSortIndex.tbb")));
         (_names, _races) = (GameTables.Names(index), GameTables.Races(index));
-        var demons = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "NKMBaseTable.tbb")));
+        var demons = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "NKMBaseTable.tbb")));
         _demons = demons.Tables[0];
         _pictures = GameTables.Pictures(demons);
         _hordes = Horde.Files(demons);
@@ -1137,13 +1137,13 @@ public partial class Battle : Node3D
         _talkers = ParleySheet.ReadAll(demons);
         Hearken(folder);
         string numbers = Path.Combine(folder, "numeri.txt");
-        if (File.Exists(numbers)) using (var file = new StreamReader(numbers)) _numbers = BattleNumbers.Load(file);
-        var skills = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "SkillData.tbb")));
+        if (GameFiles.Exists(numbers)) using (var file = new StreamReader(GameFiles.At(numbers))) _numbers = BattleNumbers.Load(file);
+        var skills = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "SkillData.tbb")));
         (_skills, _passives) = (GameTables.Skills(skills), Passive.ReadAll(skills));
-        var encounters = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "EncountData.tbb")));
+        var encounters = TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "EncountData.tbb")));
         _areas = EncounterArea.ReadAll(encounters).OrderBy(a => a.Map == Naraku ? 0 : 1).ToArray();
         // It is asked for every demon of every group: listing the folder costs as much as a single query.
-        var drawn = Directory.Exists(_enemyFolder) ? Directory.GetFiles(_enemyFolder).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
+        var drawn = Directory.Exists(_enemyFolder) ? GameFiles.List(_enemyFolder).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
         bool Seen(int d) => d < _names.Length && (drawn.Contains(Path.GetFileName(ArtOf(d))) || HordeOf(d) != null); // for a horde it is the figures that count: 703–722 have no drawing of their own
         var groups = encounters.Tables[2];
         for (int i = 0; i < groups.RowCount; i++)
@@ -1151,7 +1151,7 @@ public partial class Battle : Node3D
             var one = Formation.Read(i, groups.Row(i));
             if (one.Demons.Length > 0 && one.Demons.All(Seen)) _formations.Add(one);
         }
-        TbcrFile Extra(string name) => File.Exists(Path.Combine(folder, name)) ? TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, name))) : null;
+        TbcrFile Extra(string name) => GameFiles.Exists(Path.Combine(folder, name)) ? TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, name))) : null;
         if (Extra("EventEncountData.tbb") is { } events)
             for (int i = 0; i < events.Tables[0].RowCount; i++)
             {
@@ -1163,7 +1163,7 @@ public partial class Battle : Node3D
         _drills = Extra("Systematic.tbb");
         if (Extra("PlayerGrow.tbb") is { } grow) _growth = Growth.Read(grow);
         string air = Path.Combine(folder, "BTLSTAGEFOG.TBL");
-        if (File.Exists(air)) _looks = StageLook.ReadAll(File.ReadAllBytes(air));
+        if (GameFiles.Exists(air)) _looks = StageLook.ReadAll(GameFiles.ReadAllBytes(air));
         if (Extra("MapAccessory.tbb") is { } skies) _skies = StageSky.ReadAll(skies);
         if (_formations.Count == 0) throw new InvalidDataException("no complete enemy group.");
     }
@@ -1440,7 +1440,7 @@ public partial class Battle : Node3D
         {
             Story.Skip();
             string rules = Path.Combine(_all, "eventi", "SubQuestData.tbb");
-            if (Story.Now.Escorts.Count == 0 && File.Exists(rules)) Story.Now.Escorts = Escort.ReadAll(TbcrFile.Parse(File.ReadAllBytes(rules)));
+            if (Story.Now.Escorts.Count == 0 && GameFiles.Exists(rules)) Story.Now.Escorts = Escort.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(rules)));
         }
         if (_guest == null && asked == null && Story.Now.Ward() is { } ward)
         {
@@ -1543,8 +1543,8 @@ public partial class Battle : Node3D
     private Decision Decide(Fighter self)
     {
         string file = Path.Combine(_mindFolder, (self.Guest ? _guestScript : _scripts[self.Demon]).ToUpperInvariant() + ".bf");
-        if (!File.Exists(file)) file = Path.Combine(_mindFolder, "TMP.bf");
-        return new EnemyMind(_battle, self, SkillOf).Decide(Flw0File.Parse(File.ReadAllBytes(file)));
+        if (!GameFiles.Exists(file)) file = Path.Combine(_mindFolder, "TMP.bf");
+        return new EnemyMind(_battle, self, SkillOf).Decide(Flw0File.Parse(GameFiles.ReadAllBytes(file)));
     }
 
     /// <summary>The first area where the group is met, starting from Naraku.</summary>
@@ -1558,7 +1558,7 @@ public partial class Battle : Node3D
     {
         who ??= _field.Where(e => e.Of > 0 && e.Who.Standing).Select(e => e.Who).FirstOrDefault();
         string script = Path.Combine(_placeFolder, "..", "schiere", "LegionScr"), table = Path.Combine(_placeFolder, "..", "schiere", "LegionMsgTable.tbb");
-        if (who == null || !_field.Any(e => e.Who == who && e.Of > 0) || !File.Exists(script + ".bf") || !File.Exists(table)) return;
+        if (who == null || !_field.Any(e => e.Who == who && e.Of > 0) || !GameFiles.Exists(script + ".bf") || !GameFiles.Exists(table)) return;
         Tale().Cues.Horde = who.Demon;
         if (!Speaks(who.Demon, word)) return;
         _sounds?.Play(HordeTalk.Murmur);
@@ -1570,8 +1570,8 @@ public partial class Battle : Node3D
     private bool Speaks(int demon, HordeWord word = HordeWord.Arrives)
     {
         string table = Path.Combine(_placeFolder, "..", "schiere", "LegionMsgTable.tbb");
-        if (!File.Exists(table)) return false;
-        return (Tale().Cues.Words ??= new HordeTalk(TbcrFile.Parse(File.ReadAllBytes(table)))).Line(demon, (int)word) > 0;
+        if (!GameFiles.Exists(table)) return false;
+        return (Tale().Cues.Words ??= new HordeTalk(TbcrFile.Parse(GameFiles.ReadAllBytes(table)))).Line(demon, (int)word) > 0;
     }
 
     /// <summary>The figures of an enemy that is a horde, or null if it is a single one or a piece of it is missing.</summary>
@@ -1579,12 +1579,12 @@ public partial class Battle : Node3D
     {
         if (_hordes[demon] is not { } name) return null;
         string file = Path.Combine(_placeFolder, "..", "schiere", name);
-        if (!File.Exists(file)) return null;
+        if (!GameFiles.Exists(file)) return null;
         float depth = name.StartsWith("00") ? 15 : name.StartsWith("02") ? -20 : 0; // 0x003344D4
-        byte[] bytes = File.ReadAllBytes(file);
+        byte[] bytes = GameFiles.ReadAllBytes(file);
         var all = Horde.Parse(bytes, depth);
         _middles[demon] = Horde.Middle(bytes, depth) is { } m ? new Vector3(m.X, m.Y, m.Z + Closer) : null;
-        return all.All(f => File.Exists(Path.Combine(_enemyFolder, $"en{f.Art:000}.bin"))) ? Horde.Lined(all) : null;
+        return all.All(f => GameFiles.Exists(Path.Combine(_enemyFolder, $"en{f.Art:000}.bin"))) ? Horde.Lined(all) : null;
     }
 
     /// <summary>The positions written in the group's file, one per enemy: one that the file does not name, or names with another drawing, keeps the default one (0x0033A250).</summary>
@@ -1594,8 +1594,8 @@ public partial class Battle : Node3D
         _since = 0;
         string file = Path.Combine(_placeFolder, group.PlacesFile);
         var none = new float?[group.Demons.Length];
-        if (!File.Exists(file)) return none;
-        var one = Arrangement.Parse(File.ReadAllBytes(file));
+        if (!GameFiles.Exists(file)) return none;
+        var one = Arrangement.Parse(GameFiles.ReadAllBytes(file));
         var places = one.Places;
         _opening = new Vector3(one.OpeningShift.X, one.OpeningShift.Y, one.OpeningShift.Z);
         if ((Viewer.Argument("senza") ?? "").Contains("spinta")) _opening = Vector3.Zero; // for the photos next to the save states, where the boss is written by hand
@@ -1684,7 +1684,7 @@ public partial class Battle : Node3D
             if (!_front.TryGetValue(one, out var stands))
             {
                 string file = Where.Figure(one);
-                if (!File.Exists(file)) continue;
+                if (!GameFiles.Exists(file)) continue;
                 Vector3 eye = _camera.GlobalPosition, ahead = -_camera.GlobalBasis.Z with { Y = 0 };
                 ahead = ahead.Normalized();
                 float far = (Seen - eye.Z) / ahead.Z;

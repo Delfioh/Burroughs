@@ -98,7 +98,7 @@ public partial class EnemySprite : Node2D
 
     private static (Image Image, NkdwFile File, int Width, int Height) Read(string nkdw)
     {
-        var (image, file) = (Image.LoadFromFile(Path.ChangeExtension(nkdw, ".png")), NkdwFile.Parse(File.ReadAllBytes(nkdw)));
+        var (image, file) = (Image.LoadFromFile(GameFiles.At(Path.ChangeExtension(nkdw, ".png"))), NkdwFile.Parse(GameFiles.ReadAllBytes(nkdw)));
         if (!Options.Fluid && !Options.Redraws) return (image, file, image.GetWidth(), image.GetHeight());
         // With our enhancements on, large bodies are put back in one piece, or they come apart where the game cut them.
         if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
@@ -120,7 +120,7 @@ public partial class EnemySprite : Node2D
     {
         int at = Coming.FindIndex(c => c.Path == nkdw);
         if (at >= 0) { var again = Coming[at]; Coming.RemoveAt(at); Coming.Add(again); return; }
-        if (Known.Exists(k => k.Path == nkdw) || !File.Exists(nkdw)) return;
+        if (Known.Exists(k => k.Path == nkdw) || !GameFiles.Exists(nkdw)) return;
         if (Coming.Count >= Most) Coming.RemoveAt(0);
         Coming.Add((nkdw, Task.Run(() => Read(nkdw))));
     }

@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,7 +45,7 @@ public static class Where
         : Path.Combine(Part("eventi"), "figure", $"npc{one.Number:000}.bin");
 
     public static string Layout => Viewer.Argument("disposizione")
-        ?? new[] { ProjectSettings.GlobalizePath("res://../config/hud_layouts.txt"), Path.Combine(Data, "..", "hud_layouts.txt") }.FirstOrDefault(File.Exists) ?? Path.Combine(Data, "..", "hud_layouts.txt");
+        ?? new[] { ProjectSettings.GlobalizePath("res://../config/hud_layouts.txt"), Path.Combine(Data, "..", "hud_layouts.txt") }.FirstOrDefault(GameFiles.Exists) ?? Path.Combine(Data, "..", "hud_layouts.txt");
 
     /// <summary>Gli argomenti: quelli della riga di comando e quelli di argomenti.txt.</summary>
     public static IReadOnlyList<string> Said
@@ -53,8 +54,8 @@ public static class Where
         {
             if (_said != null) return _said;
             _said = OS.GetCmdlineUserArgs();
-            if (Bases().FirstOrDefault(b => There(b) && File.Exists(Path.Combine(b, "argomenti.txt"))) is { } at)
-                _said = _said.Concat(File.ReadAllLines(Path.Combine(at, "argomenti.txt")).Select(l => l.Trim()).Where(l => l.StartsWith("--"))).ToArray();
+            if (Bases().FirstOrDefault(b => There(b) && GameFiles.Exists(Path.Combine(b, "argomenti.txt"))) is { } at)
+                _said = _said.Concat(GameFiles.ReadAllLines(Path.Combine(at, "argomenti.txt")).Select(l => l.Trim()).Where(l => l.StartsWith("--"))).ToArray();
 #if DEVELOPER
             _said = _own.Concat(_said).ToArray();
 #endif

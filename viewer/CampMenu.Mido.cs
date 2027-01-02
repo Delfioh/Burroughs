@@ -50,14 +50,14 @@ public partial class CampMenu
     private void ReadMido(string folder)
     {
         string table = Path.Combine(folder, "SearchTable.tbb"), script = Path.Combine(folder, "unite");
-        if (!File.Exists(table)) return;
-        var read = TbcrFile.Parse(File.ReadAllBytes(table));
+        if (!GameFiles.Exists(table)) return;
+        var read = TbcrFile.Parse(GameFiles.ReadAllBytes(table));
         _conditions = SearchLine.ReadAll(read);
         _topics = MidoTopic.ReadAll(read);
         if (read.Tables.Count > 2 && read.Tables[2] is var guides) _guides = Enumerable.Range(0, guides.RowCount).Select(i => GameTables.TextOf(guides.Row(i)[1..])).ToArray();
         string bible = Path.Combine(folder, "bible.mbm");
-        if (File.Exists(bible)) _bible = File.ReadAllBytes(bible);
-        if (File.Exists(script + ".bf")) _midoScript = script;
+        if (GameFiles.Exists(bible)) _bible = GameFiles.ReadAllBytes(bible);
+        if (GameFiles.Exists(script + ".bf")) _midoScript = script;
     }
 
     private bool CanTalk => _midoScript != null && Teller != null && HasCathedral;

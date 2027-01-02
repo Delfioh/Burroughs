@@ -36,8 +36,8 @@ internal sealed partial class SceneFlares : Control
     {
         if (number == 0) { _plays.Clear(); return 0; }
         string file = Path.Combine(_folder, $"EV_{number:000}.eft");
-        if (!File.Exists(file)) return 0;
-        var read = EffectFile.Parse(File.ReadAllBytes(file));
+        if (!GameFiles.Exists(file)) return 0;
+        var read = EffectFile.Parse(GameFiles.ReadAllBytes(file));
         _plays.Add(new EffectPlay(read, Point3.Zero, 1) { Dissolves = Options.Fluid });
         // Quanto dura lo si sa solo facendolo passare: la prova ha i suoi numeri a caso, ma i tempi stanno nel file.
         var trial = new EffectPlay(read, Point3.Zero, 1);
@@ -62,6 +62,6 @@ internal sealed partial class SceneFlares : Control
         if (_pictures.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_folder, "tex", name + ".tga");
         var image = new Image();
-        return _pictures[name] = File.Exists(file) && image.LoadTgaFromBuffer(File.ReadAllBytes(file)) == Error.Ok ? ImageTexture.CreateFromImage(image) : null;
+        return _pictures[name] = GameFiles.Exists(file) && image.LoadTgaFromBuffer(GameFiles.ReadAllBytes(file)) == Error.Ok ? ImageTexture.CreateFromImage(image) : null;
     }
 }

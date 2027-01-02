@@ -47,9 +47,9 @@ public partial class NameEntry : Control
         if (Directory.Exists(own))
         {
             (_sheet, _keys) = (new SpriteSheet(own), new SpriteSheet(Path.Combine(interfaces, "buttonhelp")));
-            _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(own, "gruppi.tgd")));
+            _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(own, "gruppi.tgd")));
         }
-        if (File.Exists(said)) _said = MessageFile.Parse(File.ReadAllBytes(said));
+        if (GameFiles.Exists(said)) _said = MessageFile.Parse(GameFiles.ReadAllBytes(said));
         Fill(name);
         if (Viewer.Argument("nome") == "chiede") Ask(Asks.Whether); // per le foto
     }

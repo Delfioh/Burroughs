@@ -17,7 +17,7 @@ public static class GlbScene
         var document = new GltfDocument();
         var state = new GltfState();
         var ahead = GlbAhead.Take(path);
-        error = ahead != null ? document.AppendFromBuffer(ahead.Slim, "", state) : document.AppendFromFile(path, state);
+        error = ahead != null ? document.AppendFromBuffer(ahead.Slim, "", state) : document.AppendFromFile(GameFiles.At(path), state);
         if (error != Error.Ok) return null;
         // Qui document non serve più, e .NET può buttarlo mentre Godot ci sta ancora lavorando: lo fa la raccolta fatta partire da un altro filo (GlbAhead). Cadeva caricando, una volta ogni tanto.
         var made = document.GenerateScene(state);

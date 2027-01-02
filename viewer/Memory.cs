@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using System.Linq;
@@ -45,7 +46,7 @@ public static class Memory
     private static long Resident()
     {
         const string status = "/proc/self/status";
-        if (!File.Exists(status)) return System.Environment.WorkingSet / 1048576;
+        if (!GameFiles.Exists(status)) return System.Environment.WorkingSet / 1048576;
         return File.ReadLines(status).Where(l => l.StartsWith("VmRSS")).Select(l => long.Parse(new string(l.Where(char.IsDigit).ToArray())) / 1024).FirstOrDefault();
     }
 }

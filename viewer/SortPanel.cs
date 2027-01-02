@@ -23,9 +23,9 @@ public sealed class SortPanel
     public SortPanel(string folder, GameText large, GameText small)
     {
         (_large, _small) = (large, small);
-        _labels = SortLabel.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "SortMenuTable.tbb"))));
+        _labels = SortLabel.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "SortMenuTable.tbb"))));
         _sheet = new SpriteSheet(folder = Path.Combine(folder, "sortmenu"));
-        _groups = SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "gruppi.tgd"))).ToDictionary(g => g.Id);
+        _groups = SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "gruppi.tgd"))).ToDictionary(g => g.Id);
     }
 
     public string HelpOf(int label) => label > 0 && label < _labels.Length ? _labels[label].Help : "";

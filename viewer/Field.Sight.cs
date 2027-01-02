@@ -30,7 +30,7 @@ public partial class Field
     private bool Behold()
     {
         string signs = Path.Combine(_folder, "segni");
-        if (_map != WorldRegion.Tokyo || _zone != 1 || Raised(TokyoSeen) || _director == null || !File.Exists(Path.Combine(signs, "lmap_fast.glb"))) return false;
+        if (_map != WorldRegion.Tokyo || _zone != 1 || Raised(TokyoSeen) || _director == null || !GameFiles.Exists(Path.Combine(signs, "lmap_fast.glb"))) return false;
         Settle(SightAt, _walker.Facing);
         _sight = new Sight { Board = new FilmedScene(this, signs, "lmap_fast") };
         GlbScene.Shine(_place, _sight.Board.Model);

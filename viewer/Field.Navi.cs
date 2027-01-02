@@ -17,8 +17,8 @@ public partial class Field
     private void Unfold(string folder, string shared, Node over)
     {
         string table = Path.Combine(folder, "MapNaviTable.tbb");
-        if (!File.Exists(table)) return;
-        _mapper = new Mapper(NaviTable.Read(TbcrFile.Parse(File.ReadAllBytes(table))), Story.Now.Charted);
+        if (!GameFiles.Exists(table)) return;
+        _mapper = new Mapper(NaviTable.Read(TbcrFile.Parse(GameFiles.ReadAllBytes(table))), Story.Now.Charted);
         if (NaviView.Fits(shared)) over.AddChild(_navi = new NaviView(shared, _mapper));
         foreach (string app in (Viewer.Argument("app") ?? "").Split(',', System.StringSplitOptions.RemoveEmptyEntries)) Story.Now.Apps.Add(int.Parse(app));
         if (Viewer.Argument("mappina")?.Contains("grande") == true) _navi?.Toggle();
@@ -56,7 +56,7 @@ public partial class Field
     internal static void Acquaint(uint id)
     {
         string table = Path.Combine(Where.Part("luoghi"), "MapHaichiTable.tbb");
-        _rows ??= !File.Exists(table) ? new() : Doorway.ReadAll(TbcrFile.Parse(File.ReadAllBytes(table))).GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First().Row);
+        _rows ??= !GameFiles.Exists(table) ? new() : Doorway.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(table))).GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First().Row);
         if (id != 0 && _rows.TryGetValue(id, out int row)) Story.Now.Spotted.Add(row);
     }
 

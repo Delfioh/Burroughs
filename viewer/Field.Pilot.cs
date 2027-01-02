@@ -282,12 +282,12 @@ public partial class Field
         if (_storeys.TryGetValue((door.Id, name), out var known)) return known;
         string path = lift ? Path.Combine(_folder, "mapsys_scr.bf") : Path.Combine(_folder, "..", "eventi", name.Split('_')[0] + ".bf");
         // Quello che da Naraku 9 scende in fondo (e502_01) viaggia col comando 0C1.
-        var script = File.Exists(path) ? Flw0File.Parse(File.ReadAllBytes(path)) : null;
+        var script = GameFiles.Exists(path) ? Flw0File.Parse(GameFiles.ReadAllBytes(path)) : null;
         var ways = script == null ? Array.Empty<Doorway>()
             : (lift || !Wide ? script.Sent(name, 0x0CA, 3).Concat(lift ? Array.Empty<int[]>() : script.Sent(name, 0x0C1, 3)) : script.Sent(name, 0x0CC, 3)).Where(to => lift || to[0] == _map).Select(to => door with { ToMap = to[0], ToPart = to[1], ToPlace = to[2] }).ToArray();
         if (!lift && name[0] == 'l') ways = Flights(name).Select(to => door with { ToMap = _map, ToPart = to.Part, ToPlace = to.Place }).ToArray();
         // Quello in fondo a Naraku riporta in piazza (comando 0C6): vale un'uscita.
-        if (lift && ways.Length == 0 && File.Exists(path) && Flw0File.Parse(File.ReadAllBytes(path)).Sent(name, 0x0C6, 1).Any()) ways = new[] { door with { Kind = DoorwayKind.Exit } };
+        if (lift && ways.Length == 0 && GameFiles.Exists(path) && Flw0File.Parse(GameFiles.ReadAllBytes(path)).Sent(name, 0x0C6, 1).Any()) ways = new[] { door with { Kind = DoorwayKind.Exit } };
         _rides.UnionWith(ways);
         return _storeys[(door.Id, name)] = ways;
     }
@@ -296,14 +296,14 @@ public partial class Field
     private IEnumerable<(int Part, int Place)> Flights(string name)
     {
         string path = Path.Combine(_folder, name.Split('_')[0] + ".bf");
-        if (!File.Exists(path)) yield break;
-        var script = Flw0File.Parse(File.ReadAllBytes(path));
+        if (!GameFiles.Exists(path)) yield break;
+        var script = Flw0File.Parse(GameFiles.ReadAllBytes(path));
         foreach (var to in script.Sent(name, 0x0EB, 2)) yield return (to[0], to[1]);
         foreach (var call in script.Sent(name, 0x0C8, 1))
         {
             string scene = Path.Combine(_folder, "..", "eventi", $"e{call[0]:000}.bf");
-            if (!File.Exists(scene)) continue;
-            var tale = Flw0File.Parse(File.ReadAllBytes(scene));
+            if (!GameFiles.Exists(scene)) continue;
+            var tale = Flw0File.Parse(GameFiles.ReadAllBytes(scene));
             foreach (var to in tale.Procedures.SelectMany(p => tale.Sent(p.Name, 0x0CC, 3)).Where(to => to[0] == _map).Select(to => (to[1], to[2])).Distinct()) yield return to;
         }
     }
@@ -349,7 +349,7 @@ public partial class Field
         if (Spot(door.ToMap, door.ToPart, door.ToPlace) is not { } spot || !WorldRegion.Has(spot.Map)) return false;
         var key = (spot.Map, spot.Part, spot.Number);
         if (!_outdoors.TryGetValue(key, out var paths))
-            _outdoors[key] = paths = new Footpaths(new Ground(Map4File.Parse(File.ReadAllBytes(Path.Combine(_folder, $"a{spot.Map:000}_{spot.Part:00}.col")))), spot.At, world: true);
+            _outdoors[key] = paths = new Footpaths(new Ground(Map4File.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, $"a{spot.Map:000}_{spot.Part:00}.col")))), spot.At, world: true);
         return _allDoors.Any(p => p.Map == spot.Map && (p.Kind == DoorwayKind.Place ? wanted(p) : Pilot.Now.Tells && Speaks(p) && Main(Script(p)) && !Pilot.Now.Heard.Contains(Script(p))) && paths.Route(p.At, p.At, 260) != null);
     }
 
@@ -395,7 +395,7 @@ public partial class Field
                 if (paths == null)
                 {
                     ulong since = Time.GetTicksMsec();
-                    var ground = new Ground(Map4File.Parse(File.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{door.ToPart:00}.col"))));
+                    var ground = new Ground(Map4File.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{door.ToPart:00}.col"))));
                     if (!Wide) Lay(ground, door.ToPart);
                     _elsewhere[key] = paths = Trails(ground, door.ToPart, landing.At, new Doorways(Doors(door.ToPart).Where(Fenced)), entering: true);
                     if (Time.GetTicksMsec() - since > 1000) GD.Print($"[pilota] mappa {_map}, zona {door.ToPart} da {landing.At}: {paths.Count} passi in {Time.GetTicksMsec() - since} ms");

@@ -56,7 +56,7 @@ public partial class BattleTale : Node
         _storm = Storm.Of(Path.Combine(all, "interfaccia"));
     }
 
-    public static bool Known(string all, string script) => script != null && File.Exists(Path.Combine(all, "battaglia", "storia", script + ".bf")) && File.Exists(Path.Combine(all, "eventi", "comandi.txt"));
+    public static bool Known(string all, string script) => script != null && GameFiles.Exists(Path.Combine(all, "battaglia", "storia", script + ".bf")) && GameFiles.Exists(Path.Combine(all, "eventi", "comandi.txt"));
 
     public override void _Ready() => AddChild(_director);
 
@@ -100,8 +100,8 @@ public partial class BattleTale : Node
     public void Open(string script)
     {
         (_name, Passed) = (script, 0);
-        _hooks = BattleHook.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(_folder, $"ProTable_{script}.tbb")))).ToArray();
-        var code = Flw0File.Parse(File.ReadAllBytes(Path.Combine(_folder, script + ".bf")));
+        _hooks = BattleHook.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, $"ProTable_{script}.tbb")))).ToArray();
+        var code = Flw0File.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, script + ".bf")));
         _knows = code.Procedures.Select(p => p.Name).ToHashSet();
         // Only if a procedure tied to the start brings them in. Encounter 24 has one that nobody calls, and there the enemy is on the field at once (measured in the original)
         Cues.Forget(absent: Hooks(BattleMoment.Start, null).Any(h => code.Calls(h.Procedure, EnemiesEnter)));
@@ -171,7 +171,7 @@ public partial class BattleTale : Node
     public void Cry(int demon, int kind)
     {
         string file = Path.Combine(_folder, "..", "tabelle", "devilVoceTable.tbb");
-        _cries ??= File.Exists(file) ? DemonVoices.Read(TbcrFile.Parse(File.ReadAllBytes(file))) : new DemonVoices();
+        _cries ??= GameFiles.Exists(file) ? DemonVoices.Read(TbcrFile.Parse(GameFiles.ReadAllBytes(file))) : new DemonVoices();
         if (_cries.Pick(Party.Roster?.KinOf(demon) ?? 0, kind, _throat.UpTo) is > 0 and var voice) _director.Stage.Voice?.Invoke(voice, 1);
     }
 

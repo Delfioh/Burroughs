@@ -188,7 +188,7 @@ public static class HdPack
 
     private static string NameOf(string file)
     {
-        if (_map is not { } map) return null;
+        if (_map is not { } map || GameFiles.Replaced(file.Split('#')[0])) return null; // what a mod brings wins over a pack
         string path = Path.GetRelativePath(Path.GetFullPath(Where.Data), Path.GetFullPath(file)).Replace('\\', '/');
         return map.GetValueOrDefault(path);
     }
@@ -263,8 +263,8 @@ public static class HdPack
     /// <param name="weight">How many bytes it takes.</param>
     public static ImageTexture Load(string file, out long weight)
     {
-        if (Large(file) is { } large && Measure(file) is var (width, height)) { weight = 16L * large.GetWidth() * large.GetHeight() / 3; return Texture(large, width, height); }
-        var image = Image.LoadFromFile(file);
+        if (Large(file) is { } large && Measure(GameFiles.At(file)) is var (width, height)) { weight = 16L * large.GetWidth() * large.GetHeight() / 3; return Texture(large, width, height); }
+        var image = Image.LoadFromFile(GameFiles.At(file));
         weight = image == null ? 0 : 4L * image.GetWidth() * image.GetHeight();
         return ImageTexture.CreateFromImage(image);
     }

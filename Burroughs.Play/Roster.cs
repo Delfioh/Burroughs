@@ -38,12 +38,12 @@ public sealed class Roster
     public static Roster? Open(string folder)
     {
         var read = new[] { "NKMBaseTable", "NKMSortIndex", "PlayerGrow", "ItemTable", "SkillData" }.Select(n => Path.Combine(folder, n + ".tbb")).ToArray();
-        if (!read.All(File.Exists)) return null;
-        var t = read.Select(f => TbcrFile.Parse(File.ReadAllBytes(f))).ToArray();
+        if (!read.All(GameFiles.Exists)) return null;
+        var t = read.Select(f => TbcrFile.Parse(GameFiles.ReadAllBytes(f))).ToArray();
         string events = Path.Combine(folder, "GrowEventTable.tbb"), worth = Path.Combine(folder, "InheritTable.tbb");
         return new Roster(t[0], t[1], t[2], t[3], t[4])
         {
-            Maturing = !File.Exists(events) || !File.Exists(worth) ? null : new(GrowEvents.Read(TbcrFile.Parse(File.ReadAllBytes(events))), Heirloom.ReadAll(TbcrFile.Parse(File.ReadAllBytes(worth)))),
+            Maturing = !GameFiles.Exists(events) || !GameFiles.Exists(worth) ? null : new(GrowEvents.Read(TbcrFile.Parse(GameFiles.ReadAllBytes(events))), Heirloom.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(worth)))),
         };
     }
 

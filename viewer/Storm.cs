@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System.IO;
 using Burroughs.Battle;
 using Burroughs.Play;
@@ -28,7 +29,7 @@ public sealed partial class Storm
     }
 
     /// <param name="folder">La cartella "interfaccia"; niente se la sonda non ha ancora estratto il foglio.</param>
-    public static Storm Of(string folder) => File.Exists(Path.Combine(folder, "wisp", "ritagli.ttd")) ? new Storm(Path.Combine(folder, "wisp")) : null;
+    public static Storm Of(string folder) => GameFiles.Exists(Path.Combine(folder, "wisp", "ritagli.ttd")) ? new Storm(Path.Combine(folder, "wisp")) : null;
 
     public bool Turns => _course != null;
     public void Rise() => (_course, _passed) = (new WhisperStorm(new GameRandom(Viewer.Luck)), 0);

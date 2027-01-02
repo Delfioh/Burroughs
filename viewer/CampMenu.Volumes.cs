@@ -36,7 +36,7 @@ public partial class CampMenu
     private void ReadTones(string folder)
     {
         string table = Path.Combine(folder, "..", "titolo", "TitleTable.tbb");
-        if (File.Exists(table)) _tones = TitleItem.ReadTones(TbcrFile.Parse(File.ReadAllBytes(table))).ToArray();
+        if (GameFiles.Exists(table)) _tones = TitleItem.ReadTones(TbcrFile.Parse(GameFiles.ReadAllBytes(table))).ToArray();
     }
 
     public bool HasTones => _levelSheet != null && _tones.Length >= Volumes.Rows;

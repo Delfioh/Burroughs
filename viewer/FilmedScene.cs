@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using System.Linq;
@@ -47,7 +48,7 @@ public sealed class FilmedScene
 
     private Shot Read(string file)
     {
-        var view = Json.ParseString(File.ReadAllText(file)).AsGodotDictionary();
+        var view = Json.ParseString(GameFiles.ReadAllText(file)).AsGodotDictionary();
         var (near, far) = (view["near"].AsSingle(), view["far"].AsSingle());
         if (view.TryGetValue("fog", out var fog) && fog.AsFloat32Array() is { Length: 5 } f)
         {

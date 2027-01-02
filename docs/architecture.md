@@ -28,6 +28,8 @@
 
 The viewer never opens the ROM. Game tables (`.tbb`), scripts (`.bf`) and texts (`.mbm`) are copied as they are and read by `Burroughs.Formats`. Models, textures and movies are converted. Some things are in the program rather than in the files: battle constants, enemy shapes, Domain layouts, zone names, the command table. The converter takes them from `code.bin` and writes them as text files.
 
+**One door.** Whoever reads the converted data asks `GameFiles` (`ReadAllBytes`, `Exists`, `List`, `At`), never `File` directly. With a mod on, a file that the mod has takes the place of the game's, and nobody else has to know.
+
 ## Time
 
 The game thinks in **thirty steps a second**. Classes with a `Step` or `Tick` method advance by one step and know nothing about frames. Scenes accumulate real time, run the steps that are due and blend between the last two, so movement is smooth at 60 frames while the rules stay the same.

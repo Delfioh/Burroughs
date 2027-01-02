@@ -37,7 +37,7 @@ public partial class City
         hall = _latest = hall < 0 ? _latest : hall;
         if (!back) Story.Now.Deeds.Add(Deed.Facilities); // 0x0038460C
         string folder = Path.Combine(_folder, "..", "taverna");
-        TbcrFile Table(string name) => TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, name + ".tbb")));
+        TbcrFile Table(string name) => TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, name + ".tbb")));
         _director.Stage.Leave();
         _director.Stage.Cover(false);
         Build(folder, hall);
@@ -58,14 +58,14 @@ public partial class City
     private static string HallName(string folder, int hall)
     {
         string file = Path.Combine(folder, "qcname.tbb");
-        return File.Exists(file) ? Patron.HallName(TbcrFile.Parse(File.ReadAllBytes(file)), hall) : "";
+        return GameFiles.Exists(file) ? Patron.HallName(TbcrFile.Parse(GameFiles.ReadAllBytes(file)), hall) : "";
     }
 
     private void Build(string folder, int hall)
     {
         string name = Tavern.SceneOf(hall);
         if (_built == name) return;
-        if (!File.Exists(Path.Combine(folder, name + ".glb"))) { GD.Print($"scene {name} is missing: run the probe again"); name = Tavern.SceneOf(Tavern.Pub); if (_built == name) return; }
+        if (!GameFiles.Exists(Path.Combine(folder, name + ".glb"))) { GD.Print($"scene {name} is missing: run the probe again"); name = Tavern.SceneOf(Tavern.Pub); if (_built == name) return; }
         if (_pub != null) { _pub.Model.QueueFree(); _drinkers.Free(); }
         _built = name;
         _pub = new FilmedScene(this, folder, name, Enumerable.Range(0, Slate + 1).Select(i => $"{name}_{i}").ToArray());
@@ -182,9 +182,9 @@ public partial class BoardView : Control
     {
         (_large, _small, _tiny, MouseFilter) = (large, small, tiny, MouseFilterEnum.Ignore);
         _bits = new WindowBits(Path.Combine(folder, ".."));
-        if (!File.Exists(Path.Combine(folder, "gruppi.tgd"))) { GD.Print("K's board is missing: run the probe again"); return; }
+        if (!GameFiles.Exists(Path.Combine(folder, "gruppi.tgd"))) { GD.Print("K's board is missing: run the probe again"); return; }
         _sheet = new SpriteSheet(folder);
-        foreach (var g in SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(folder, "gruppi.tgd")))) _groups[g.Id] = g.Items.Select(i => i.Part).ToArray();
+        foreach (var g in SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(folder, "gruppi.tgd")))) _groups[g.Id] = g.Items.Select(i => i.Part).ToArray();
     }
 
     public override void _Process(double delta) => QueueRedraw();

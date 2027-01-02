@@ -87,9 +87,9 @@ public partial class Field
         _titled = _titles.Zone(_map, _map == ZoneName.Domains ? 1 : _zone);
         (_floors, _zones) = (null, null);
         string system = Path.Combine(folder, "MapSystemTable.tbb"), floors = Path.Combine(folder, "MapYukaTable.tbb");
-        if (File.Exists(system) && File.Exists(floors))
+        if (GameFiles.Exists(system) && GameFiles.Exists(floors))
         {
-            var (table, rules) = (TbcrFile.Parse(File.ReadAllBytes(floors)), TbcrFile.Parse(File.ReadAllBytes(system)));
+            var (table, rules) = (TbcrFile.Parse(GameFiles.ReadAllBytes(floors)), TbcrFile.Parse(GameFiles.ReadAllBytes(system)));
             (_floors, _zones, _rustles) = (FloorTable.Of(rules, table, _map, _zone), FloorZones.Of(table, _map, _zone), FloorTable.Rustles(rules));
         }
         Tune();

@@ -73,10 +73,10 @@ public partial class CampMenu
     private void ReadSlots(string folder)
     {
         string sheet = Path.Combine(folder, "saveload"), lines = Path.Combine(folder, "SaveLoadUITable.tbb"), texts = Path.Combine(folder, "saveloadUI.mbm");
-        if (!new[] { Path.Combine(sheet, "ritagli.ttd"), Path.Combine(sheet, "gruppi.tgd"), lines, texts }.All(File.Exists)) return; // the probe's output is from an older version: Burroughs stays disabled
-        foreach (var g in SpriteGroup.ReadAll(File.ReadAllBytes(Path.Combine(sheet, "gruppi.tgd")))) _slotGroups[g.Id] = g.Items.Select(i => i.Part).ToArray();
-        _slotTexts = MessageFile.Parse(File.ReadAllBytes(texts));
-        _slotLines = SlotText.ReadAll(TbcrFile.Parse(File.ReadAllBytes(lines)));
+        if (!new[] { Path.Combine(sheet, "ritagli.ttd"), Path.Combine(sheet, "gruppi.tgd"), lines, texts }.All(GameFiles.Exists)) return; // the probe's output is from an older version: Burroughs stays disabled
+        foreach (var g in SpriteGroup.ReadAll(GameFiles.ReadAllBytes(Path.Combine(sheet, "gruppi.tgd")))) _slotGroups[g.Id] = g.Items.Select(i => i.Part).ToArray();
+        _slotTexts = MessageFile.Parse(GameFiles.ReadAllBytes(texts));
+        _slotLines = SlotText.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(lines)));
         if (_slotLines.Length >= 2) _slotSheet = new SpriteSheet(sheet);
     }
 

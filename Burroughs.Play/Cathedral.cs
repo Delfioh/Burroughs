@@ -79,9 +79,9 @@ public sealed class Cathedral
     public static Cathedral? Open(string folder)
     {
         var read = new[] { "UniteTbl.bin", "NKMBaseTable.tbb", "UniteTable.tbb", "InheritTable.tbb", "SkillData.tbb" }.Select(n => Path.Combine(folder, n)).ToArray();
-        if (!read.All(File.Exists)) return null;
-        var t = read.Skip(1).Select(f => TbcrFile.Parse(File.ReadAllBytes(f))).ToArray();
-        return new Cathedral(FusionTable.Parse(File.ReadAllBytes(read[0])), t[0], t[1], t[2], t[3]);
+        if (!read.All(GameFiles.Exists)) return null;
+        var t = read.Skip(1).Select(f => TbcrFile.Parse(GameFiles.ReadAllBytes(f))).ToArray();
+        return new Cathedral(FusionTable.Parse(GameFiles.ReadAllBytes(read[0])), t[0], t[1], t[2], t[3]);
     }
 
     public FusionSheet? Sheet(int demon) => demon >= 0 && demon < _sheets.Length ? _sheets[demon] : null;

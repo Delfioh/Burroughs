@@ -74,7 +74,7 @@ public partial class Battle
         if (_effects.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_all, "battaglia", "effetti", name + ".eft");
         EffectFile read = null;
-        try { if (File.Exists(file)) read = EffectFile.Parse(File.ReadAllBytes(file)); }
+        try { if (GameFiles.Exists(file)) read = EffectFile.Parse(GameFiles.ReadAllBytes(file)); }
         catch (InvalidDataException e) { GD.PrintErr($"effetto {name}: {e.Message}"); }
         return _effects[name] = read;
     }
@@ -84,7 +84,7 @@ public partial class Battle
         if (_effectPictures.TryGetValue(name, out var known)) return known;
         string file = Path.Combine(_all, "battaglia", "effetti", "tex", name + ".tga");
         var image = new Image();
-        bool good = File.Exists(file) && image.LoadTgaFromBuffer(File.ReadAllBytes(file)) == Error.Ok;
+        bool good = GameFiles.Exists(file) && image.LoadTgaFromBuffer(GameFiles.ReadAllBytes(file)) == Error.Ok;
         return _effectPictures[name] = good ? ImageTexture.CreateFromImage(image) : null;
     }
 

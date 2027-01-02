@@ -21,13 +21,13 @@ public sealed class SkillBook
     private SkillBook(string folder)
     {
         string names = Path.Combine(folder, "nomi_abilita.txt"), items = Path.Combine(folder, "ItemHelpMess.mbm"), plain = Path.Combine(folder, "BattleUI.mbm");
-        _names = File.Exists(names) ? File.ReadAllLines(names) : Array.Empty<string>();
-        _skills = MessageFile.Parse(File.ReadAllBytes(Path.Combine(folder, "SkillHelpMess.mbm")), (code, what) => code == 0x7D ? what switch { 14 => "\u0001", 15 => "\u0002", _ => "" } : "");
-        _strike = File.Exists(plain) ? MessageFile.Parse(File.ReadAllBytes(plain), (code, what) => code == 0x7D ? $"{(char)(Holes + what)}" : "").GetValueOrDefault(0) ?? "" : "";
+        _names = GameFiles.Exists(names) ? GameFiles.ReadAllLines(names) : Array.Empty<string>();
+        _skills = MessageFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "SkillHelpMess.mbm")), (code, what) => code == 0x7D ? what switch { 14 => "\u0001", 15 => "\u0002", _ => "" } : "");
+        _strike = GameFiles.Exists(plain) ? MessageFile.Parse(GameFiles.ReadAllBytes(plain), (code, what) => code == 0x7D ? $"{(char)(Holes + what)}" : "").GetValueOrDefault(0) ?? "" : "";
         string card = Path.Combine(folder, "camp.mbm");
-        if (File.Exists(card)) Stranger = MessageFile.Parse(File.ReadAllBytes(card)).GetValueOrDefault(2)?.Trim() ?? "";
-        if (File.Exists(card)) _card = MessageFile.Parse(File.ReadAllBytes(card), (code, what) => code == 0x7D ? $"{(char)(Holes + what)}" : "").GetValueOrDefault(0) ?? "";
-        _items = File.Exists(items) ? MessageFile.Parse(File.ReadAllBytes(items), (code, what) => code == 0x7D ? what switch { 0 => "\u0001", 1 => "\u0002", _ => $"{(char)(Holes + what)}" } : "") : new Dictionary<int, string>();
+        if (GameFiles.Exists(card)) Stranger = MessageFile.Parse(GameFiles.ReadAllBytes(card)).GetValueOrDefault(2)?.Trim() ?? "";
+        if (GameFiles.Exists(card)) _card = MessageFile.Parse(GameFiles.ReadAllBytes(card), (code, what) => code == 0x7D ? $"{(char)(Holes + what)}" : "").GetValueOrDefault(0) ?? "";
+        _items = GameFiles.Exists(items) ? MessageFile.Parse(GameFiles.ReadAllBytes(items), (code, what) => code == 0x7D ? what switch { 0 => "\u0001", 1 => "\u0002", _ => $"{(char)(Holes + what)}" } : "") : new Dictionary<int, string>();
     }
 
     /// <summary>Il nome vero, se la sonda l'ha trovato nel programma del gioco; altrimenti quello interno.</summary>

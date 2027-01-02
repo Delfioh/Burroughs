@@ -27,7 +27,7 @@ public sealed record ImportTables(Roster Roster)
     {
         string fight = Path.Combine(data, "battaglia", "tabelle"), places = Path.Combine(data, "luoghi");
         if (Roster.Open(fight) is not { } roster) return null;
-        TbcrFile? Table(params string[] at) => Path.Combine(at.Prepend(data).ToArray()) is var file && File.Exists(file) ? TbcrFile.Parse(File.ReadAllBytes(file)) : null;
+        TbcrFile? Table(params string[] at) => Path.Combine(at.Prepend(data).ToArray()) is var file && GameFiles.Exists(file) ? TbcrFile.Parse(GameFiles.ReadAllBytes(file)) : null;
         var (system, dens, doors) = (Table(places, "MapSystemTable.tbb"), Table(places, "ms_kekai_Table.tbb"), Table(places, "MapHaichiTable.tbb"));
         return new(roster)
         {

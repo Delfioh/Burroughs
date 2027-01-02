@@ -17,7 +17,7 @@ public partial class Fixtures : Node3D
         foreach (var f in fixtures)
         {
             string file = Path.Combine(folder, "oggetti", f.Model + ".glb");
-            if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
+            if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
             AddChild(model);
             (model.Position, model.Rotation) = (new Vector3(f.At.X, f.At.Y, f.At.Z), new Vector3(0, Mathf.DegToRad(f.Facing), 0));
             dress(model);
@@ -45,7 +45,7 @@ public partial class Fixtures : Node3D
         foreach (var b in boards)
         {
             string file = Path.Combine(folder, "oggetti", b.Model + ".glb");
-            if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
+            if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
             AddChild(model);
             (model.Position, model.Rotation) = (new Vector3(b.At.X, b.At.Y, b.At.Z), new Vector3(0, Mathf.DegToRad(b.Facing), 0));
             dress(model);

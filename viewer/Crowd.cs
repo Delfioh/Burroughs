@@ -38,7 +38,7 @@ public partial class Crowd : Node3D
         foreach (var person in people)
         {
             string file = Path.Combine(folder, "personaggi", $"npc_{person.Who.Model:00}.glb");
-            if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
+            if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) continue;
             AddChild(model);
             model.Position = new Vector3(person.At.X, person.At.Y, person.At.Z);
             model.Rotation = new Vector3(0, Mathf.DegToRad(person.Facing), 0);

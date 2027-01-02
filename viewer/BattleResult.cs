@@ -85,8 +85,8 @@ public partial class BattleResult : Node2D
         _shine.Draw += Shine;
         if (Ripening.Ready(Path.Combine(folder, ".."))) AddChild(Demon = new DemonPage(folder) { Heard = n => Heard?.Invoke(n), Hums = n => Hums?.Invoke(n) });
         string helps = Path.Combine(folder, "..", "battaglia", "risultati", "aiuti.tbb");
-        if (!File.Exists(helps)) return;
-        var table = TbcrFile.Parse(File.ReadAllBytes(helps)).Tables[1];
+        if (!GameFiles.Exists(helps)) return;
+        var table = TbcrFile.Parse(GameFiles.ReadAllBytes(helps)).Tables[1];
         _helps = Enumerable.Range(0, table.RowCount).Select(i => System.Text.Encoding.ASCII.GetString(table.Row(i)).TrimEnd('\0')).ToArray();
     }
 

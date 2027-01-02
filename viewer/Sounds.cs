@@ -39,7 +39,7 @@ public partial class Sounds : Node
     {
         _folder = folder;
         string list = Path.Combine(folder, "elenco.txt"), sides = Path.Combine(folder, "voice_pan.tbl");
-        if (File.Exists(list))
+        if (GameFiles.Exists(list))
             foreach (string line in File.ReadLines(list))
                 if (line.Split('\t') is { Length: >= 3 } p)
                 {
@@ -48,9 +48,9 @@ public partial class Sounds : Node
                     if (p.Length > 4) _sent[p[2]] = int.Parse(p[4]);
                     if (p.Length > 3 && p[3].StartsWith("STRM_ENV")) _ambient.Add(number);
                 }
-        if (!File.Exists(sides)) return;
+        if (!GameFiles.Exists(sides)) return;
         // 12 byte a voce: nome, lato (0 sinistra, 1 destra, 2 in mezzo), volume. Le proporzioni stanno in 0x002F4EDC.
-        byte[] t = File.ReadAllBytes(sides);
+        byte[] t = GameFiles.ReadAllBytes(sides);
         for (int i = 0; i + 12 <= t.Length; i += 12)
         {
             float loud = Volumes.Gain(t[i + 10]), near = 0.707f, far = t[i + 8] >= 2 ? 0.707f : 0.1f;
@@ -336,7 +336,7 @@ public partial class Sounds : Node
     private void Begin(string file, (float Left, float Right)? sides)
     {
         string key = Key(file, sides), path = Path.Combine(_folder, file);
-        if (_loaded.ContainsKey(key) || _coming.ContainsKey(key) || !File.Exists(path)) return;
+        if (_loaded.ContainsKey(key) || _coming.ContainsKey(key) || !GameFiles.Exists(path)) return;
         int sent = _sent.GetValueOrDefault(file);
         _coming[key] = Task.Run(() => Unroll(path, sides, sent));
     }
@@ -344,7 +344,7 @@ public partial class Sounds : Node
     private static Unrolled Unroll(string path, (float Left, float Right)? sides, int sent)
     {
         CtrWave wave;
-        try { wave = CtrWave.Parse(File.ReadAllBytes(path)); }
+        try { wave = CtrWave.Parse(GameFiles.ReadAllBytes(path)); }
         catch (Exception e) when (e is InvalidDataException or IOException) { return new(0, false, null, false, 0, 0, e.Message); }
         bool two = sides != null || wave.Channels.Length > 1;
         short[] Side(int channel) => SideReturn.Mix(wave.Channels[channel], wave.Rate, sent, wave.Loops ? wave.LoopStart : -1);
@@ -366,7 +366,7 @@ public partial class Sounds : Node
         string key = Key(file, sides);
         if (_loaded.TryGetValue(key, out var known)) return known;
         string path = Path.Combine(_folder, file);
-        if (!File.Exists(path)) return _loaded[key] = null;
+        if (!GameFiles.Exists(path)) return _loaded[key] = null;
         var one = _coming.Remove(key, out var making) ? making.GetAwaiter().GetResult() : Unroll(path, sides, _sent.GetValueOrDefault(file));
         if (one.Fault != null) { GD.PrintErr($"{file}: {one.Fault}"); return _loaded[key] = null; }
         var stream = new AudioStreamWav
@@ -384,7 +384,7 @@ public partial class Sounds : Node
     }
 
     /// <summary>Se per averlo bisogna fermarsi: chi gioca da solo può, chi guarda no.</summary>
-    private bool Slow(string file, (float Left, float Right)? sides) => !Hurried && !Viewer.Blind && !_loaded.ContainsKey(Key(file, sides)) && File.Exists(Path.Combine(_folder, file))
+    private bool Slow(string file, (float Left, float Right)? sides) => !Hurried && !Viewer.Blind && !_loaded.ContainsKey(Key(file, sides)) && GameFiles.Exists(Path.Combine(_folder, file))
         && !(_coming.TryGetValue(Key(file, sides), out var making) && making.IsCompleted);
 
     /// <summary>La musica chiesta e non ancora svolta, e la voce: partono appena pronte, una manciata di fotogrammi dopo.</summary>

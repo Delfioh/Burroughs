@@ -22,11 +22,11 @@ public sealed class Talkers
     {
         _folder = Path.Combine(all, "battaglia", "parlanti");
         string sheet = Path.Combine(_folder, "ritagli.ttd"), moves = Path.Combine(_folder, "moti.bin");
-        if (File.Exists(sheet)) Sheet = new SpriteSheet(_folder, name => name[^3..]);
+        if (GameFiles.Exists(sheet)) Sheet = new SpriteSheet(_folder, name => name[^3..]);
         if (Sheet != null) _table = Sheet.Table;
-        if (File.Exists(moves)) _moves = MotionPack.Parse(File.ReadAllBytes(moves), MotionPack.Talkers);
+        if (GameFiles.Exists(moves)) _moves = MotionPack.Parse(GameFiles.ReadAllBytes(moves), MotionPack.Talkers);
         string places = Path.Combine(_folder, "posti.txt");
-        if (Sheet == null && File.Exists(places))
+        if (Sheet == null && GameFiles.Exists(places))
             foreach (var p in File.ReadLines(places).Select(l => l.Split('\t'))) _places[int.Parse(p[0])] = new Vector2(int.Parse(p[1]), int.Parse(p[2]));
     }
 
@@ -41,7 +41,7 @@ public sealed class Talkers
         if (!_faces.TryGetValue(picture, out var face))
         {
             string file = Path.Combine(_folder, $"{picture:000}.png");
-            _faces[picture] = face = File.Exists(file) ? HdPack.Load(file) : null;
+            _faces[picture] = face = GameFiles.Exists(file) ? HdPack.Load(file) : null;
         }
         return face == null ? null : (face, new Rect2(_places.GetValueOrDefault(picture), face.GetSize()));
     }

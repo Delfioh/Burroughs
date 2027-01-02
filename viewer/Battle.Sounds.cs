@@ -35,7 +35,7 @@ public partial class Battle
     {
         if (_guest is not { } guest) return;
         string file = Path.Combine(_all, "battaglia", "tabelle", "btlGuestVoceTable.tbb");
-        _company ??= File.Exists(file) ? GuestVoices.Read(TbcrFile.Parse(File.ReadAllBytes(file))) : new GuestVoices();
+        _company ??= GameFiles.Exists(file) ? GuestVoices.Read(TbcrFile.Parse(GameFiles.ReadAllBytes(file))) : new GuestVoices();
         if (_company.Pick(guest.Ward != null ? guest.Demon : _guestNumber, guest.Ward != null, kind, _breath.UpTo) is not (> 0 and var voice)) return;
         Traced.Note($"voce {voice:D6}");
         _sounds.Say(voice);
@@ -60,7 +60,7 @@ public partial class Battle
     {
         _sounds = Sounds.Of(this, Path.Combine(_all, "suoni"));
         string book = Path.Combine(tables, "regia.txt");
-        if (File.Exists(book)) using (var file = new StreamReader(book)) _book = StagingBook.Load(file);
+        if (GameFiles.Exists(book)) using (var file = new StreamReader(GameFiles.At(book))) _book = StagingBook.Load(file);
     }
 
     /// <summary>

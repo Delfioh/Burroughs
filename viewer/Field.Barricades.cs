@@ -26,7 +26,7 @@ public partial class Field
         _falling.Clear();
         _wrongSide.Clear();
         string file = Path.Combine(folder, "oggetti", Barricade.Model + ".glb");
-        if (!File.Exists(file)) return;
+        if (!GameFiles.Exists(file)) return;
         foreach (var b in Standing(_zone))
         {
             if (GlbScene.Copy(file, out _) is not { } model) return;
@@ -78,7 +78,7 @@ public partial class Field
     {
         var closed = Standing(zone).ToList();
         if (closed.Count == 0) return new Footpaths(ground, from, shut, Wide);
-        ground = new Ground(Map4File.Parse(File.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{zone:00}.col"))));
+        ground = new Ground(Map4File.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{zone:00}.col"))));
         while (true)
         {
             Lay(ground, zone, closed);
@@ -103,7 +103,7 @@ public partial class Field
     private void Flank()
     {
         if (_way == null || _held != 45 || Standing(_zone).Where(b => !_falling.ContainsKey(b) && !_wrongSide.Contains(b) && Point.Distance(b.At, _walker.Body) < 420).MinBy(b => Point.Distance(b.At, _walker.Body)) is not { } side) return;
-        var ground = new Ground(Map4File.Parse(File.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{_zone:00}.col"))));
+        var ground = new Ground(Map4File.Parse(GameFiles.ReadAllBytes(Path.Combine(_folder, $"a{_map:000}_{_zone:00}.col"))));
         Lay(ground, _zone, Standing(_zone));
         if (new Footpaths(ground, _walker.Body, new Doorways(_doors.All.Where(Fenced)), Wide).Route(_walker.Body, side.At + Turn.Forward(side.Facing) * 280, 120) is { } round) { Follow(round.Append(side.At).ToArray(), null); return; }
         _wrongSide.Add(side);

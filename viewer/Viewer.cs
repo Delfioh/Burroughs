@@ -1,3 +1,5 @@
+using Burroughs.Formats;
+using Label = Godot.Label;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,7 +39,7 @@ public partial class Viewer : Node3D
         layer.AddChild(_label = new Label { Position = new Vector2(16, 12) });
 
         string folder = Where.Part("modelli");
-        if (Directory.Exists(folder)) _files.AddRange(Directory.GetFiles(folder, "*.glb").OrderBy(f => f, StringComparer.Ordinal));
+        if (Directory.Exists(folder)) _files.AddRange(GameFiles.List(folder, "*.glb").OrderBy(f => f, StringComparer.Ordinal));
         if (_files.Count == 0)
         {
             _label.Text = $"No .glb in {folder}\nRun the probe first: dotnet run --project Burroughs.Probe -- <smt4-extract folder>";

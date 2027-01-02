@@ -189,12 +189,12 @@ public partial class Field : Node3D
             Story.Skip();
             Learn(folder);
             string shared = Path.Combine(folder, "..", "interfaccia"), font = Path.Combine(shared, "caratteri", "rodin_12_12.bcfnt");
-            if (File.Exists(font))
+            if (GameFiles.Exists(font))
             {
                 Unfold(folder, shared, over);
                 over.AddChild(_title = new PlaceTitle(new GameText(Path.Combine(shared, "caratteri", "rodin_14_14.bcfnt"))));
                 _title.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-                over.AddChild(_loot = new LootPanel(shared, Thing.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "ItemTable.tbb"))))));
+                over.AddChild(_loot = new LootPanel(shared, Thing.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, "ItemTable.tbb"))))));
                 _loot.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             }
             string all = Path.Combine(folder, "..");
@@ -204,7 +204,7 @@ public partial class Field : Node3D
                 Changed = () => Clothe(folder), Storable = () => CanKeep, Keeper = Store, Opener = Reopen,
                 Naming = _titles.Of,
             });
-            if (File.Exists(Path.Combine(all, "eventi", "comandi.txt")))
+            if (GameFiles.Exists(Path.Combine(all, "eventi", "comandi.txt")))
             {
                 AddChild(_director = new Director(all));
                 if (_camp != null) (_camp.Board, _camp.Papers, _camp.Teller, _camp.Voices) = (_director.Stage, _director.Papers, _director, (_director.Utter, _director.Hush));
@@ -411,14 +411,14 @@ public partial class Field : Node3D
         else if (lord && ending == Battle.Ending.Won && _den != null) Claim();
         else if (sequel != null && _director != null) _director.Start(sequel);
         else if (Story.AfterBattle is { } next && _director?.Knows(next) == true) { Story.AfterBattle = null; _director.Start(next); }
-        else if (_director != null && Story.Quests.Hunted(_director.Stage.Quests.Values) is { } hunt && File.Exists(Path.Combine(_folder, "mapsys_scr.bf")))
+        else if (_director != null && Story.Quests.Hunted(_director.Stage.Quests.Values) is { } hunt && GameFiles.Exists(Path.Combine(_folder, "mapsys_scr.bf")))
         {
             // Una caccia finita la chiude lo script della mappa, appena si torna.
             Story.Quests.Active = hunt.Number;
             _director.StartOnMap(_folder, "scr_sbq_hunt_clear");
             GD.Print($"caccia finita: {hunt.Number} {hunt.Name}");
         }
-        else if (_director != null && revived && Charon.Collects(Story.Debt, Raised(Charon.Coins)) is { } asks && File.Exists(Path.Combine(_folder, "..", "battaglia", "risultati", "Result.bf")))
+        else if (_director != null && revived && Charon.Collects(Story.Debt, Raised(Charon.Coins)) is { } asks && GameFiles.Exists(Path.Combine(_folder, "..", "battaglia", "risultati", "Result.bf")))
             _director.StartInBattle(Path.Combine(_folder, "..", "battaglia", "risultati", "Result"), asks);
         else Summon();
         if (--_laps <= 0) return;
@@ -476,7 +476,7 @@ public partial class Field : Node3D
     private bool Lose()
     {
         string scripts = Path.Combine(_folder, "..", "battaglia", "risultati"), script = Story.Defeats > 0 && !Raised(Charon.Warned) ? "level_event" : "gameover";
-        if (_director == null || _kept == null || !File.Exists(Path.Combine(scripts, script + ".bf"))) return false;
+        if (_director == null || _kept == null || !GameFiles.Exists(Path.Combine(scripts, script + ".bf"))) return false;
         Story.Defeats++;
         Story.Rewind(_kept);
         (Story.Sequel, Story.AfterBattle, _lost, _passed, _press) = (null, null, true, 0, Press.None);
@@ -589,7 +589,7 @@ public partial class Field : Node3D
         var omen = _omens.FirstOrDefault(o => (_maze != null ? o.Domain == _maze.Number : o.Domain == 0 && o.Map == _map && o.Part == _zone) && o.Holds(Raised, Taken, guards));
         int last = Story.Now.Warned;
         Story.Now.Warned = omen?.Row ?? -1;
-        if (omen == null || omen.Row == last || !File.Exists(Path.Combine(_folder, "mapsys_scr.bf"))) return false;
+        if (omen == null || omen.Row == last || !GameFiles.Exists(Path.Combine(_folder, "mapsys_scr.bf"))) return false;
         _figure.Walk(false);
         _director.StartOnMap(_folder, "scr_boss_warning");
         GD.Print($"avviso di Burroughs, riga {omen.Row}");
@@ -639,9 +639,9 @@ public partial class Field : Node3D
         _folder = folder;
         string doors = Path.Combine(folder, "MapHaichiTable.tbb");
         _titles = new PlaceTitles(folder);
-        if (File.Exists(doors))
+        if (GameFiles.Exists(doors))
         {
-            var table = TbcrFile.Parse(File.ReadAllBytes(doors));
+            var table = TbcrFile.Parse(GameFiles.ReadAllBytes(doors));
             var rules = DoorwayRule.ReadAll(table).Concat(Maze.Rules).ToArray();
             (_allDoors, _rules) = (Doorway.ReadAll(table).ToArray(), rules);
             _landings = Landing.ReadAll(table).ToArray();
@@ -651,31 +651,31 @@ public partial class Field : Node3D
             _perils = Peril.ReadAll(table).ToArray();
         }
         string things = Path.Combine(folder, "MapObjTable.tbb");
-        if (File.Exists(things))
+        if (GameFiles.Exists(things))
         {
-            var table = TbcrFile.Parse(File.ReadAllBytes(things));
+            var table = TbcrFile.Parse(GameFiles.ReadAllBytes(things));
             _barricades = Barricade.ReadAll(table).ToArray();
             (_fixtures, _murmurs, _boards) = (Fixture.ReadAll(table).ToArray(), Murmur.ReadAll(table).ToArray(), Board.ReadAll(table).ToArray());
             var written = _boards.Where(b => b.Point != null).ToArray();
             (_allDoors, _rules) = (_allDoors.Concat(written.Select(b => b.Point)).ToArray(), _rules.Concat(written.Select(b => b.Rule)).ToArray());
         }
         string barriers = Path.Combine(folder, "ms_kekai_Table.tbb");
-        if (File.Exists(barriers)) (_barriers, _dens) = (Barrier.ReadAll(TbcrFile.Parse(File.ReadAllBytes(barriers))).ToArray(), StrayMaze.ReadAll(TbcrFile.Parse(File.ReadAllBytes(barriers))));
+        if (GameFiles.Exists(barriers)) (_barriers, _dens) = (Barrier.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(barriers))).ToArray(), StrayMaze.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(barriers))));
         string domains = Path.Combine(folder, "domini.txt");
-        if (File.Exists(domains)) using (var file = new StreamReader(domains)) _mazes = Maze.Load(file).ToArray();
+        if (GameFiles.Exists(domains)) using (var file = new StreamReader(GameFiles.At(domains))) _mazes = Maze.Load(file).ToArray();
         string people = Path.Combine(folder, "MapNpcTable.tbb");
-        if (File.Exists(people)) _people = MapPerson.ReadAll(_routes = TbcrFile.Parse(File.ReadAllBytes(people))).ToArray();
+        if (GameFiles.Exists(people)) _people = MapPerson.ReadAll(_routes = TbcrFile.Parse(GameFiles.ReadAllBytes(people))).ToArray();
         string sentries = Path.Combine(folder, "ms_k_enemy_Table.tbb");
-        if (File.Exists(sentries)) _guards = Sentry.ReadAll(TbcrFile.Parse(File.ReadAllBytes(sentries))).ToArray();
+        if (GameFiles.Exists(sentries)) _guards = Sentry.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(sentries))).ToArray();
         string treasures = Path.Combine(folder, "ms_takara_Table.tbb"), lots = Path.Combine(folder, "TakaraTable.tbb");
-        if (!File.Exists(treasures) || !File.Exists(lots)) return;
+        if (!GameFiles.Exists(treasures) || !GameFiles.Exists(lots)) return;
         var random = new GameRandom(uint.TryParse(Viewer.Argument("seme"), out uint seed) ? seed : (uint)System.Environment.TickCount);
-        _hoard = new Hoard(Treasure.ReadAll(TbcrFile.Parse(File.ReadAllBytes(treasures))), TreasureLot.ReadAll(TbcrFile.Parse(File.ReadAllBytes(lots))), random.UpTo,
+        _hoard = new Hoard(Treasure.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(treasures))), TreasureLot.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(lots))), random.UpTo,
             Story.Underway || Viewer.Argument("evento") != null ? Story.Flags : null, Story.Hoarded)
             { Bag = Story.Bag, Gives = Story.Give, SnaresOf = Snares(folder), Spots = Table("ms_search_Table") is { } spots ? RummageSpot.ReadAll(spots) : Array.Empty<RummageSpot>(),
                 Yields = Table("SearchPointTable") is { } yields ? RummageYield.ReadAll(yields) : Array.Empty<RummageYield>(), Sacks = Table("ItemTable") is { } items ? Sack.ReadAll(items) : Array.Empty<Sack>() };
 
-        TbcrFile Table(string name) => Path.Combine(folder, name + ".tbb") is var file && File.Exists(file) ? TbcrFile.Parse(File.ReadAllBytes(file)) : null;
+        TbcrFile Table(string name) => Path.Combine(folder, name + ".tbb") is var file && GameFiles.Exists(file) ? TbcrFile.Parse(GameFiles.ReadAllBytes(file)) : null;
     }
 
     /// <summary>Il posto in cui si vuole cercare, mentre qualcuno spiega che cosa sono le reliquie.</summary>
@@ -700,8 +700,8 @@ public partial class Field : Node3D
     private static Func<int, IEnumerable<int>> Snares(string folder)
     {
         string floors = Path.Combine(folder, "MapYukaTable.tbb");
-        if (!File.Exists(floors)) return _ => Array.Empty<int>();
-        var table = TbcrFile.Parse(File.ReadAllBytes(floors));
+        if (!GameFiles.Exists(floors)) return _ => Array.Empty<int>();
+        var table = TbcrFile.Parse(GameFiles.ReadAllBytes(floors));
         return map => FloorZones.Snares(table, map);
     }
 
@@ -828,7 +828,7 @@ public partial class Field : Node3D
     {
         string more = Path.Combine(_folder, $"a{_map:000}_99.col");
         bool shut = (_map, zone) switch { (17, 1) => Raised(198) && !Raised(264), (5, 1) => !Raised(1817), _ => false };
-        ground.Lay(Solid(_hoard?.In(zone).Select(t => t.Wall) ?? []).Concat(Solid(_fixtures.Where(f => f.Map == _map && f.Part == zone && f.Holds(Raised)).Select(f => f.Wall))).Concat((heaps ?? Standing(zone)).Select(b => b.Wall)), shut && File.Exists(more) ? Map4File.Parse(File.ReadAllBytes(more)) : null);
+        ground.Lay(Solid(_hoard?.In(zone).Select(t => t.Wall) ?? []).Concat(Solid(_fixtures.Where(f => f.Map == _map && f.Part == zone && f.Holds(Raised)).Select(f => f.Wall))).Concat((heaps ?? Standing(zone)).Select(b => b.Wall)), shut && GameFiles.Exists(more) ? Map4File.Parse(GameFiles.ReadAllBytes(more)) : null);
     }
 
     /// <summary>Chi c'è e che cosa si può toccare: dipende dalle bandiere.</summary>
@@ -875,7 +875,7 @@ public partial class Field : Node3D
         {
             _filmed = 0;
             string file = Path.Combine(_folder, $"cam{shot.Map:000}_{shot.Shot:00}.telecamera.json");
-            _film = File.Exists(file) && Json.ParseString(File.ReadAllText(file)).AsGodotDictionary() is var read
+            _film = GameFiles.Exists(file) && Json.ParseString(GameFiles.ReadAllText(file)).AsGodotDictionary() is var read
                 ? (read.TryGetValue("fovs", out var opening) ? opening.AsFloat32Array() : new[] { read["fov"].AsSingle() }, read["frames"].AsGodotArray().Select(r => r.AsFloat32Array()).ToArray()) : null;
         }
         else if (stage.Filmed == null) _film = null;
@@ -941,7 +941,7 @@ public partial class Field : Node3D
         if (_scan == null)
         {
             string signs = Path.Combine(_folder, "segni"), name = $"m{_map:000}_fast";
-            var sheet = File.Exists(Path.Combine(signs, name + ".glb")) ? new FilmedScene(this, signs, name) : null;
+            var sheet = GameFiles.Exists(Path.Combine(signs, name + ".glb")) ? new FilmedScene(this, signs, name) : null;
             if (sheet != null) GlbScene.Shine(_place, sheet.Model); // due dei suoi strati non hanno luce propria
             if (sheet != null) (sheet.Model.Position, sheet.Model.Rotation, sheet.Model.Visible) = (To(_walker.Shown), new Vector3(0, Mathf.DegToRad(_walker.Facing), 0), true);
             _scan = (new ScanShot(_walker.Shown, _walker.Facing, _eye.Eye, _eye.Look), sheet);
@@ -1058,7 +1058,7 @@ public partial class Field : Node3D
             if (!_standing.TryGetValue(one, out var sprite))
             {
                 string file = Where.Figure(one);
-                _standing[one] = sprite = File.Exists(file) ? EnemySprite.Load(file) : null;
+                _standing[one] = sprite = GameFiles.Exists(file) ? EnemySprite.Load(file) : null;
                 if (sprite != null) _stand.AddChild(sprite);
             }
             if (sprite == null) continue;
@@ -1089,7 +1089,7 @@ public partial class Field : Node3D
     /// <summary>La zona per luci, nebbia e incontri: nei Dominii numerati è sempre la 2 (0x001B8718), sulla mappa del mondo la 1 (0x001D4954).</summary>
     private int Air() => int.TryParse(Viewer.Argument("aria"), out int air) ? air : _maze != null ? _maze.Air : Wide ? 1 : _zone;
 
-    private bool Prepared(int map, int part) => MazeOf(map, part) != null || File.Exists(Path.Combine(_folder, $"m{map:000}_{part:00}.glb"));
+    private bool Prepared(int map, int part) => MazeOf(map, part) != null || GameFiles.Exists(Path.Combine(_folder, $"m{map:000}_{part:00}.glb"));
 
     /// <summary>Il labirinto montato: ogni pezzo si carica una volta sola e si ripete.</summary>
     private static Node3D Build(string folder, Maze maze)
@@ -1101,7 +1101,7 @@ public partial class Field : Node3D
             if (!stock.TryGetValue(model, out var first))
             {
                 string name = $"mr{maze.Air:00}_{model:00}.glb"; // i pezzi vanno con l'aria: mr01 a caso, mr02 numerati
-                if (!File.Exists(Path.Combine(folder, name))) name = $"mr02_{model:00}.glb"; // la sonda è di prima
+                if (!GameFiles.Exists(Path.Combine(folder, name))) name = $"mr02_{model:00}.glb"; // la sonda è di prima
                 stock[model] = first = GlbScene.Load(Path.Combine(folder, name), out var error) ?? throw new InvalidDataException($"{name}: {error}");
             }
             // Le copie dividono i materiali: li fa scorrere il primo, e lo script non va copiato.
@@ -1162,7 +1162,7 @@ public partial class Field : Node3D
         _hoard?.Enter(_map, _titles.Minutes(_map));
         foreach (var given in Given.Where(g => g.Map == _map)) Acquaint(given.Id);
         Settled(folder);
-        _ground = new Ground(_maze?.Collisions() ?? Map4File.Parse(File.ReadAllBytes(Path.Combine(folder, $"a{name[1..]}.col"))));
+        _ground = new Ground(_maze?.Collisions() ?? Map4File.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, $"a{name[1..]}.col"))));
         if (_zones != null) _ground.Slant(_zones.Slants, _zones.Lifts);
         if (_maze == null) _ground.Frame = PlaceView.Of(_map, _zone);
         if (_maze == null) foreach (var (foot, height) in Solid(_boards.Where(b => b.Map == _map && b.Part == _zone).Select(b => b.Wall))) _ground.AddBox(foot, height);
@@ -1170,7 +1170,7 @@ public partial class Field : Node3D
         _place = _maze != null ? Build(folder, _maze) : GlbScene.Load(Path.Combine(folder, name + ".glb"), out error) ?? throw new InvalidDataException($"{name}.glb: {error}");
         AddChild(_place);
         string[] without = (Viewer.Argument("senza") ?? "").Split(',');
-        byte[] air = File.ReadAllBytes(Path.Combine(folder, $"sky{_map:000}.tbl"));
+        byte[] air = GameFiles.ReadAllBytes(Path.Combine(folder, $"sky{_map:000}.tbl"));
         var look = FieldLook.Of(air, Air(), _aired = FieldLook.Instead(_map, _zone, Raised));
         Air(_place, look, without);
         if (FieldLook.Sky(air, Air()) is > 0 and var above && !without.Contains("cielo") && GlbScene.Load(Path.Combine(folder, $"sky_{above:00}.glb"), out _) is { } sky)
@@ -1266,11 +1266,11 @@ public partial class Field : Node3D
     /// <summary>I nemici della zona, oppure quelli messi in posa a mano.</summary>
     private void Roam(string folder, Action<Node3D> dress, string[] without)
     {
-        TbcrFile Table(string name) => TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, name)));
+        TbcrFile Table(string name) => TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(folder, name)));
         string sheet = Path.Combine(folder, "sagome.txt");
-        if (without.Contains("nemici") || !File.Exists(sheet)) return;
+        if (without.Contains("nemici") || !GameFiles.Exists(sheet)) return;
         ProwlerKinds kinds;
-        using (var file = new StreamReader(sheet)) kinds = ProwlerKinds.Load(file);
+        using (var file = new StreamReader(GameFiles.At(sheet))) kinds = ProwlerKinds.Load(file);
         _herd.Prepare(folder, kinds.All, dress);
         if (!Wide && Viewer.Argument("nemici") is { } posed)
         {
@@ -1336,7 +1336,7 @@ public partial class Field : Node3D
     {
         if (_place == null || _dressed == null || FieldLook.Instead(_map, _zone, Raised) is var row && row == _aired) return;
         string[] without = (Viewer.Argument("senza") ?? "").Split(',');
-        var look = _dressed = FieldLook.Of(File.ReadAllBytes(Path.Combine(_folder, $"sky{_map:000}.tbl")), Air(), _aired = row);
+        var look = _dressed = FieldLook.Of(GameFiles.ReadAllBytes(Path.Combine(_folder, $"sky{_map:000}.tbl")), Air(), _aired = row);
         Air(this, look, without);
         Strain(_folder, look, without);
         _shade?.From(look);
@@ -1348,7 +1348,7 @@ public partial class Field : Node3D
     private void Strain(string folder, FieldLook look, string[] without)
     {
         string filter = Path.Combine(folder, $"filtro_{look.Filter:000}.png");
-        var veil = without.Contains("filtro") || look.Filter == 0 || !File.Exists(filter) ? null : HdPack.Load(filter);
+        var veil = without.Contains("filtro") || look.Filter == 0 || !GameFiles.Exists(filter) ? null : HdPack.Load(filter);
         _glow.Show(look, veil, !without.Contains("bagliore"));
     }
 
@@ -1498,7 +1498,7 @@ public partial class Field : Node3D
         if (_due != null) { Fall(); return; }
         if (Wide && _token?.Now == Token.Mood.Shrinking) Grow(); // la scena è finita dov'era cominciata
         if (Stamp != _flags) Refresh(); // le bandiere le cambiano anche battaglie, trattative e menu, non solo gli eventi
-        if (_director != null && Story.Now.EstomaOver && File.Exists(Path.Combine(_folder, "mapsys_scr.bf")) && Story.Now.TakeEstomaOver()) { _figure.Walk(false); _director.StartOnMap(_folder, "scr_estma_off"); return; } // 0x001BB394
+        if (_director != null && Story.Now.EstomaOver && GameFiles.Exists(Path.Combine(_folder, "mapsys_scr.bf")) && Story.Now.TakeEstomaOver()) { _figure.Walk(false); _director.StartOnMap(_folder, "scr_estma_off"); return; } // 0x001BB394
         if (_unsaved && CanKeep) { _unsaved = false; Keep(Story.Auto); } // se adesso non si può, appena si può
         if (_director != null && Story.Quests.Tried(_director.Stage.Quests) is { } tried) Story.Duel = tried.Trial; // 0x001D8F44, 0x001C00C4
         if (_director != null && Story.Duel > 0) { _figure.Walk(false); Challenge(); return; }

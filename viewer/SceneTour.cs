@@ -39,7 +39,7 @@ public partial class SceneTour : Node
     {
         Traced.Seen = new();
         foreach (string folder in new[] { "eventi", "luoghi", "taverna", "citta" })
-            foreach (string file in Directory.Exists(Path.Combine(_all, folder)) ? Directory.GetFiles(Path.Combine(_all, folder), "*.bf").OrderBy(f => f).ToArray() : Array.Empty<string>())
+            foreach (string file in Directory.Exists(Path.Combine(_all, folder)) ? GameFiles.List(Path.Combine(_all, folder), "*.bf").OrderBy(f => f).ToArray() : Array.Empty<string>())
             {
                 string path = file[..^3], name = $"{folder}/{Path.GetFileName(path)}";
                 if (!name.StartsWith(which) && !(folder is "eventi" or "luoghi" && Path.GetFileName(path).StartsWith(which))) continue;
@@ -49,7 +49,7 @@ public partial class SceneTour : Node
         GD.Print($"[giro] {_left.Count} procedure");
     }
 
-    private Flw0File FileOf(string path) => _files.TryGetValue(path, out var file) ? file : _files[path] = Flw0File.Parse(File.ReadAllBytes(path + ".bf"));
+    private Flw0File FileOf(string path) => _files.TryGetValue(path, out var file) ? file : _files[path] = Flw0File.Parse(GameFiles.ReadAllBytes(path + ".bf"));
 
     public override void _Process(double delta)
     {

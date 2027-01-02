@@ -98,7 +98,7 @@ public partial class Field
     {
         Unclamp();
         string file = Path.Combine(_folder, "oggetti", "u006.glb");
-        if (!File.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return;
+        if (!GameFiles.Exists(file) || GlbScene.Copy(file, out _) is not { } model) return;
         AddChild(_snare = model);
         (model.Position, model.Rotation) = (To(_walker.Shown), new Vector3(0, Mathf.DegToRad(_walker.Facing), 0));
         Air(model, _dressed, System.Array.Empty<string>());

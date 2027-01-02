@@ -44,8 +44,8 @@ public sealed partial class Flashes : Node3D
     public void Strike(int number)
     {
         string file = Path.Combine(_folder, $"flash{number:00}.epl");
-        if (!File.Exists(file)) { if (number == 1) GD.Print("the terminal flashes are missing: run the probe again, --solo terminali"); return; }
-        if (!_files.TryGetValue(number, out var nodes)) _files[number] = nodes = FlashFile.Read(File.ReadAllBytes(file));
+        if (!GameFiles.Exists(file)) { if (number == 1) GD.Print("the terminal flashes are missing: run the probe again, --solo terminali"); return; }
+        if (!_files.TryGetValue(number, out var nodes)) _files[number] = nodes = FlashFile.Read(GameFiles.ReadAllBytes(file));
         _on.Add(new Flash(nodes, Spot, _dice.NextSingle, Size));
     }
 
@@ -119,7 +119,7 @@ public sealed partial class Flashes : Node3D
     {
         if (_pictures.TryGetValue(number, out var known)) return known;
         string file = Path.Combine(_folder, $"be_{number + 1:0000}.png");
-        return _pictures[number] = number >= 0 && File.Exists(file) ? HdPack.Load(file) : null;
+        return _pictures[number] = number >= 0 && GameFiles.Exists(file) ? HdPack.Load(file) : null;
     }
 
     private System.Numerics.Vector2 Size(int number) => Picture(number) is { } p ? new(p.GetWidth(), p.GetHeight()) : new(Flash.Unit);

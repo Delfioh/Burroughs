@@ -23,7 +23,7 @@ public partial class MirrorView : Control
     {
         string folder = Path.Combine(all, "interfaccia");
         (_shop, _card, MouseFilter, TextureFilter) = (shop, new StatusSheet(folder), MouseFilterEnum.Ignore, HdPack.Filter);
-        var things = Thing.ReadAll(TbcrFile.Parse(File.ReadAllBytes(Path.Combine(all, "battaglia", "tabelle", "ItemTable.tbb"))));
+        var things = Thing.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(Path.Combine(all, "battaglia", "tabelle", "ItemTable.tbb"))));
         _worn = new WornPanel(new SpriteSheet(Path.Combine(folder, "status")), new SpriteSheet(Path.Combine(folder, "icon")), new GameText(Path.Combine(folder, "caratteri", "rodin_12_12.bcfnt")), things);
         if (Mannequin.Has(all)) AddChild(_figure = new Mannequin(all));
     }

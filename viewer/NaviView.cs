@@ -40,15 +40,15 @@ public partial class NaviView : Control
     public bool Far { get; private set; }
     private bool Shrunk => Far && Big && _sheet == null;
 
-    public static bool Fits(string shared) => new[] { "automap", "icon", "mapnavi" }.All(n => File.Exists(Path.Combine(shared, n, "ritagli.ttd")) && Directory.EnumerateFiles(Path.Combine(shared, n), "*.png").Any());
+    public static bool Fits(string shared) => new[] { "automap", "icon", "mapnavi" }.All(n => GameFiles.Exists(Path.Combine(shared, n, "ritagli.ttd")) && GameFiles.List(Path.Combine(shared, n), "*.png").Any());
 
     public NaviView() { }
     public NaviView(string shared, Mapper mapper)
     {
         (_map, _icons, _panel, _mapper) = (new(Path.Combine(shared, "automap")), new(Path.Combine(shared, "icon")), new(Path.Combine(shared, "mapnavi")), mapper);
         string letters = Path.Combine(shared, "caratteri", "rodin_12_12.bcfnt");
-        if (File.Exists(letters)) _text = new GameText(letters);
-        if (File.Exists(letters = Path.Combine(shared, "caratteri", "rodin_16_16.bcfnt"))) _tall = new GameText(letters);
+        if (GameFiles.Exists(letters)) _text = new GameText(letters);
+        if (GameFiles.Exists(letters = Path.Combine(shared, "caratteri", "rodin_16_16.bcfnt"))) _tall = new GameText(letters);
         (MouseFilter, ClipContents, Visible) = (MouseFilterEnum.Ignore, true, false);
     }
 

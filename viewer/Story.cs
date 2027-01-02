@@ -51,11 +51,11 @@ public static class Story
         game.Roster = roster;
         game.Resume(saved);
         string towns = Path.Combine(Where.Data, "citta", "MikadoTable.tbb");
-        if (saved.Place?.Town is { } town && File.Exists(towns) && (_towns ??= new CityTable(File.ReadAllBytes(towns)).Maps.Select(m => m.Number).ToHashSet()).Contains(town) == false) throw new InvalidDataException($"screen {town} does not exist.");
+        if (saved.Place?.Town is { } town && GameFiles.Exists(towns) && (_towns ??= new CityTable(GameFiles.ReadAllBytes(towns)).Maps.Select(m => m.Number).ToHashSet()).Contains(town) == false) throw new InvalidDataException($"screen {town} does not exist.");
         if (saved.Place is not { Town: null } place) return;
         if (place.At is { Length: not 3 }) throw new InvalidDataException("the saved position does not have three numbers.");
         if (place.Map == ZoneName.Domains && (place.Part is > 0 and <= Maze.Count || place.Part == 0 && saved.Den is { Plan.Length: > 8, Mouth.At.Length: 3 })) return;
-        if (Directory.Exists(Where.Part("luoghi")) && !Directory.EnumerateFiles(Where.Part("luoghi"), $"a{place.Map:000}_*.col").Any()) throw new InvalidDataException($"map {place.Map} does not exist.");
+        if (Directory.Exists(Where.Part("luoghi")) && !GameFiles.List(Where.Part("luoghi"), $"a{place.Map:000}_*.col").Any()) throw new InvalidDataException($"map {place.Map} does not exist.");
     }
 
     public static Playthrough Now { get; private set; } = Fresh();
@@ -163,7 +163,7 @@ public static class Story
         get
         {
             string at = Path.Combine(Where.Part("negozi"), "ShopSale.tbb");
-            return Now.SalesNow(_offers ??= File.Exists(at) ? SaleRow.ReadAll(TbcrFile.Parse(File.ReadAllBytes(at))).ToArray() : Array.Empty<SaleRow>());
+            return Now.SalesNow(_offers ??= GameFiles.Exists(at) ? SaleRow.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(at))).ToArray() : Array.Empty<SaleRow>());
         }
     }
     public static int Ambush { get => Now.Ambush; set => Now.Ambush = value; }
@@ -223,7 +223,7 @@ public static class Party
 
     private static GauntletApp[] _apps;
     /// <summary>Le App del gioco; nessuna se la sonda è di prima.</summary>
-    public static GauntletApp[] Apps => _apps ??= Path.Combine(Where.Part("interfaccia"), "GauntletAppTable.tbb") is var file && File.Exists(file) ? GauntletApp.ReadAll(TbcrFile.Parse(File.ReadAllBytes(file))) : Array.Empty<GauntletApp>();
+    public static GauntletApp[] Apps => _apps ??= Path.Combine(Where.Part("interfaccia"), "GauntletAppTable.tbb") is var file && GameFiles.Exists(file) ? GauntletApp.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(file))) : Array.Empty<GauntletApp>();
 
     /// <summary>Se un'App è attiva. Senza la tabella non si può comprare niente, e allora Scout c'è lo stesso: la storia chiede di reclutare.</summary>
     public static bool Active(int app) => !Story.Underway || Story.Now.Apps.Contains(app) || app == Playthrough.Scout && Apps.Length == 0;

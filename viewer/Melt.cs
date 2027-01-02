@@ -1,3 +1,4 @@
+using Burroughs.Formats;
 using System;
 using System.IO;
 using Godot;
@@ -95,7 +96,7 @@ public partial class Melt : CanvasLayer
 
         public Weave(string file)
         {
-            if (!Viewer.Blind && File.Exists(file)) _tile = HdPack.Load(file);
+            if (!Viewer.Blind && GameFiles.Exists(file)) _tile = HdPack.Load(file);
             SetAnchorsPreset(LayoutPreset.FullRect);
             TextureRepeat = TextureRepeatEnum.Enabled;
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };

@@ -49,16 +49,16 @@ void fragment() {
     {
         _plumes.Clear();
         string table = Path.Combine(folder, "MapObjTable.tbb"), effects = Path.Combine(folder, "effetti");
-        if (_maze != null || Wide || !File.Exists(table)) return;
-        var here = PlumeSpot.ReadAll(TbcrFile.Parse(File.ReadAllBytes(table))).Where(s => s.Map == _map && s.Part == _zone).Take(PlumeSpot.Most).ToArray();
+        if (_maze != null || Wide || !GameFiles.Exists(table)) return;
+        var here = PlumeSpot.ReadAll(TbcrFile.Parse(GameFiles.ReadAllBytes(table))).Where(s => s.Map == _map && s.Part == _zone).Take(PlumeSpot.Most).ToArray();
         if (here.Length == 0) return;
         if (!Directory.Exists(effects)) { GD.Print("the effects placed on the map are missing: run the probe again, --solo luoghi"); return; }
         var dice = new System.Random((int)Viewer.Luck);
         foreach (var spot in here)
         {
             string file = Path.Combine(effects, spot.Name + ".epl");
-            if (!File.Exists(file) || PlumeSheet.Read(File.ReadAllBytes(file)) is not { } sheet) continue;
-            var picture = Image.LoadFromFile(Path.Combine(effects, $"be_{sheet.Picture + 1:0000}.png"));
+            if (!GameFiles.Exists(file) || PlumeSheet.Read(GameFiles.ReadAllBytes(file)) is not { } sheet) continue;
+            var picture = Image.LoadFromFile(GameFiles.At(Path.Combine(effects, $"be_{sheet.Picture + 1:0000}.png")));
             var mesh = new ImmediateMesh();
             _things.AddChild(new MeshInstance3D
             {

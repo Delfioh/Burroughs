@@ -69,7 +69,7 @@ public partial class Battle
     }
 
     /// <summary>The drawings of a horde, in the order in which its file lists them.</summary>
-    private IEnumerable<int> ArtsOf(int demon) => Path.Combine(_placeFolder, "..", "schiere", _hordes[demon]) is var file && File.Exists(file) ? Horde.Parse(File.ReadAllBytes(file)).Select(f => f.Art) : Array.Empty<int>();
+    private IEnumerable<int> ArtsOf(int demon) => Path.Combine(_placeFolder, "..", "schiere", _hordes[demon]) is var file && GameFiles.Exists(file) ? Horde.Parse(GameFiles.ReadAllBytes(file)).Select(f => f.Art) : Array.Empty<int>();
 }
 
 /// <summary>The "Status" window of Y: the enemies or our own. It is the Sort one, with another title (rows 10 and 9 of SortMenuTable).</summary>
