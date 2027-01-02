@@ -684,6 +684,7 @@ public partial class CampMenu : Node2D
         else if (_page == Page.Grades) { }
         else if (_page is Page.Skills or Page.Things) DrawList();
         else DrawSquad();
+        if (Behind) Tappable(Touchable.Panel, 0, new Rect2(0, 0, 320, 145)); // under the strip, which is marked later
         if (_page == Page.Pieces) DrawWorn();
         if (Strip is var (commands, chosen)) DrawStrip(commands, chosen);
         DrawStockSort();

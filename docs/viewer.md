@@ -39,6 +39,7 @@ In Equip, Save, Load and at the blacksmith the stick, or WASD, turns Flynn's fig
 - **Scroll bars** (`Rail`, `0x0026ADCC`; measured in Pocky in the menu, in battle and in a shop). Touching the bar takes the list there, and it follows the finger. The entry is the height of the finger divided by that of the bar, times how many entries there are. The list moves and the cursor keeps its place in the window, until there is no more list to move (`Rolling.Jump`, `0x002892C0`).
 - **List arrows.** A tap moves one row when the finger is lifted. Held, they move one row at every step from the tenth step on (`Tapping.Beats`).
 - **Arrows beside "Stock"** (`0x001C4CC8`). A tap turns the page when the finger is lifted; held, they do nothing. With the buttons too, the new page comes in from that side in ten steps, with the offsets of the answer windows (`StageChoice.Comes`). Meanwhile the Stock has no cursor and buttons do nothing.
+- **The party behind the command strips.** A short tap anywhere on it, from any of the seven strips, opens Status on whoever was looked at last, as choosing Status and then Party would; B goes back to those. Held, it does nothing. Measured in Pocky, function not found; its sound is that of the choice, and was not measured.
 - Whatever is under the finger turns green. Ours: these places are a few points wider to the touch than they are drawn.
 
 ## Options
@@ -65,9 +66,10 @@ themselves, like the space between two legs), and loose bits from 130 to 58.
 - A new pack can use the path of each picture among the converted data instead of hashes: `interfaccia/status/status_up001.png`.
 - A large texture declares the size of the original (`SetSizeOverride`), so places and cutouts stay in the game's points. With a pack on, pictures are read with mipmaps, and what the pack lacks goes through the upscaling filter.
 - Packs that use the emulators' newer hash (`use_new_hash` in `pack.json`) are not recognized: it is computed on compressed data, which the converter does not keep.
+- On the pack that was tried, almost everything replaced is portraits, event pictures and menu faces; of the enemies in battle it has six pictures. Video memory in a full tour of the menus goes from 110 to 384 MB.
 - No pack is included, and none may be added to the repository.
 
-**Clean Edges** (`Options.Clean`, `StageGlow`). The original adds to the screen a reduced, blurred and tinted copy of itself, and that copy leaves colored, blurry edges around every figure (see [field.md](field.md)). With this on, the same tint and strength are applied to each point instead of the copy: light and color stay, the edges go. Off by default. `--contorni=1` turns it on for once. It also saves reads of the screen.
+**Clean Edges** (`Options.Clean`, `StageGlow`). The original adds to the screen a reduced, blurred and tinted copy of itself, and that copy leaves colored, blurry edges around every figure (see [field.md](field.md)). With this on, the same tint and strength are applied to each point instead of the copy: light and color stay, the edges go. Off by default. `--contorni=1` turns it on for once. It also saves reads of the screen. Measured on a desktop card in eight areas: the share of outline points with a color that no correction of the whole screen explains goes from 49.6 to 9.7 (median), and from 24.6 to 2.3 on a battle backdrop; average light within 1.2 levels of 255. Not measured on battle figures, which do not hold still between two photos.
 
 **3D Resolution** (`Relief`, arithmetic in `Burroughs.Field.Sharpness`). In automatic mode, when 60 frames a second are not reached, the 3D world alone goes down to 85, 70, 60 or 50%. At the bottom it tries the full size once, and stays there if the time is the same. It goes up again when there is room. What each place could sustain is remembered.
 
