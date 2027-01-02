@@ -20,13 +20,15 @@ public sealed class GlbAhead
     public byte[] Slim { get; private init; }
     /// <summary>Le immagini, con i loro livelli, secondo il numero che hanno nel file; niente per quelle che sono solo un livello di un'altra.</summary>
     public IReadOnlyDictionary<int, Image> Pictures { get; private init; }
+    /// <summary>Which of them come from a pack (<see cref="HdPack"/>).</summary>
+    public IReadOnlySet<int> Large { get; private init; }
 
     /// <summary>Comincia a leggere un modello che servirà fra poco. Va chiamata dal filo principale, come Take.</summary>
     public static void Begin(string path)
     {
         path = Path.GetFullPath(path);
         if (Coming.Any(c => c.Path == path) || !File.Exists(path)) return;
-        Coming.Add((path, Task.Run(() => Read(File.ReadAllBytes(path)))));
+        Coming.Add((path, Task.Run(() => Read(File.ReadAllBytes(path), path))));
         if (Coming.Count > Most) Coming.RemoveAt(0);
     }
 
@@ -42,7 +44,20 @@ public sealed class GlbAhead
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException) { return null; } // ci riprova chi carica, e l'errore lo dice lui
     }
 
-    private static GlbAhead Read(byte[] file)
+    /// <summary>The pictures in a file as they are written, by number, without the reduced versions of another.</summary>
+    internal static IEnumerable<(int Number, byte[] Png)> Within(string path)
+    {
+        byte[] file = File.ReadAllBytes(path);
+        int length = BitConverter.ToInt32(file, 12), start = 28 + length;
+        var json = JsonNode.Parse(file.AsSpan(20, length)).AsObject();
+        if (json["images"] is not JsonArray images || json["bufferViews"] is not JsonArray views) yield break;
+        var reduced = images.SelectMany(i => i["extras"]?["levels"]?.AsArray().Select(l => (int)l) ?? Array.Empty<int>()).ToHashSet();
+        for (int i = 0; i < images.Count; i++)
+            if (!reduced.Contains(i) && images[i]["bufferView"] is { } at && views[(int)at] is { } view)
+                yield return (i, file.AsSpan(start + ((int?)view["byteOffset"] ?? 0), (int)view["byteLength"]).ToArray());
+    }
+
+    private static GlbAhead Read(byte[] file, string path)
     {
         int length = BitConverter.ToInt32(file, 12), start = 28 + length;
         var json = JsonNode.Parse(file.AsSpan(20, length)).AsObject();
@@ -59,7 +74,8 @@ public sealed class GlbAhead
             return one;
         }
         var used = materials.SelectMany(m => m["extras"]["images"].AsArray()).Select(i => (int)i).Where(i => i >= 0).Distinct();
-        var pictures = used.ToDictionary(i => i, i => Whole(i, images[i]["extras"]?["levels"]?.AsArray().Select(l => (int)l).ToArray(), Plain));
+        var large = new HashSet<int>();
+        var pictures = used.ToDictionary(i => i, i => HdPack.Large(path, i, Plain) is { } hd && large.Add(i) ? hd : Whole(i, images[i]["extras"]?["levels"]?.AsArray().Select(l => (int)l).ToArray(), Plain));
 
         // Al loro posto un puntino, uno per tutte: Godot vuole trovarne quante ne dice il file.
         using var point = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8); // using anche perché non sparisca a metà lavoro
@@ -81,7 +97,7 @@ public sealed class GlbAhead
         Put(20 + wide, body + padded);
         file.AsSpan(start - 4, 4 + body).CopyTo(slim.AsSpan(24 + wide));
         dot.CopyTo(slim, 28 + wide + body);
-        return new GlbAhead { Slim = slim, Pictures = pictures };
+        return new GlbAhead { Slim = slim, Pictures = pictures, Large = large };
     }
 
     /// <summary>
