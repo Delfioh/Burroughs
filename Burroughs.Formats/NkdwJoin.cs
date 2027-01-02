@@ -14,11 +14,36 @@ public static class NkdwJoin
     private const int Margin = 2;
 
     /// <summary>A tile inside a joined piece, in points of the picture.</summary>
-    private readonly record struct Tile(int U, int V, int W, int H, int X, int Y);
-    private sealed class Region { public Tile[] Tiles; public int W, H, X, Y; }
+    internal readonly record struct Tile(int U, int V, int W, int H, int X, int Y);
+    internal sealed class Region { internal Tile[] Tiles; public int W, H, X, Y; }
+
+    /// <summary>Where each piece went, to lay out a larger version of the same picture in the same way.</summary>
+    public sealed class Layout
+    {
+        internal List<Region> Regions; internal int Width, Height, From;
+
+        /// <param name="rgba">The same picture, so many times larger.</param>
+        /// <returns>The picture to cut from, as many times larger than the one of <see cref="Join"/>.</returns>
+        public byte[] Enlarged(byte[] rgba, int times)
+        {
+            var (wide, high, row, rows) = (Width * times, Height * times, From * times, rgba.Length / 4 / (From * times));
+            var to = new byte[wide * high * 4];
+            foreach (var r in Regions)
+                foreach (var t in r.Tiles)
+                    for (int j = 0; j < t.H * times; j++)
+                    {
+                        int v = t.V * times + j, left = Math.Max(0, t.U * times), right = Math.Min(row, (t.U + t.W) * times);
+                        if (v < 0 || v >= rows || right <= left) continue;
+                        rgba.AsSpan((v * row + left) * 4, (right - left) * 4).CopyTo(to.AsSpan((((r.Y + t.Y) * times + j) * wide + (r.X + t.X) * times + left - t.U * times) * 4));
+                    }
+            return to;
+        }
+    }
 
     /// <returns>The same figure with whole pieces, and the picture that they are cut from.</returns>
-    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height)
+    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height) => Join(file, rgba, width, height, out _);
+
+    public static (NkdwFile File, byte[] Rgba, int Width, int Height) Join(NkdwFile file, byte[] rgba, int width, int height, out Layout layout)
     {
         var regions = new List<Region>();
         var made = new List<(NkdwPart Part, Region Of, int U, int V)[]>();
@@ -68,6 +93,7 @@ public static class NkdwJoin
                         if (rgba[from + 3] >= to[at + 3]) rgba.AsSpan(from, 4).CopyTo(to.AsSpan(at, 4));
                     }
         var poses = made.Select(pose => pose.Select(m => m.Part with { U = m.Part.U - m.U + m.Of.X, V = m.Part.V - m.V + m.Of.Y, Texture = 0 }).ToArray()).ToArray();
+        layout = new Layout { Regions = regions, Width = wide, Height = high, From = width };
         return (file.With(poses), to, wide, high);
     }
 

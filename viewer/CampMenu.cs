@@ -142,7 +142,7 @@ public partial class CampMenu : Node2D
         AddChild(over);
         over.AddChild(_foot = new Node2D());
         _foot.Draw += DrawSpoken;
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = HdPack.Filter;
         Visible = false;
     }
 

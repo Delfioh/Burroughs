@@ -119,7 +119,7 @@ public sealed partial class Flashes : Node3D
     {
         if (_pictures.TryGetValue(number, out var known)) return known;
         string file = Path.Combine(_folder, $"be_{number + 1:0000}.png");
-        return _pictures[number] = number >= 0 && File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+        return _pictures[number] = number >= 0 && File.Exists(file) ? HdPack.Load(file) : null;
     }
 
     private System.Numerics.Vector2 Size(int number) => Picture(number) is { } p ? new(p.GetWidth(), p.GetHeight()) : new(Flash.Unit);

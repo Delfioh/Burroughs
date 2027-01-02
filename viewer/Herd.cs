@@ -41,7 +41,7 @@ public partial class Herd : Node3D
     {
         (_folder, _kinds, _dress) = (Path.Combine(folder, "sagome"), kinds, dress);
         string icon = Path.Combine(folder, "segni", "enemyicon.png");
-        if (System.IO.File.Exists(icon)) _icon = ImageTexture.CreateFromImage(Image.LoadFromFile(icon));
+        if (System.IO.File.Exists(icon)) _icon = HdPack.Load(icon);
     }
 
     /// <summary>Via tutti: la zona ricomincia.</summary>

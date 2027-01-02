@@ -95,7 +95,7 @@ public partial class Melt : CanvasLayer
 
         public Weave(string file)
         {
-            if (!Viewer.Blind && File.Exists(file)) _tile = ImageTexture.CreateFromImage(Image.LoadFromFile(file));
+            if (!Viewer.Blind && File.Exists(file)) _tile = HdPack.Load(file);
             SetAnchorsPreset(LayoutPreset.FullRect);
             TextureRepeat = TextureRepeatEnum.Enabled;
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };

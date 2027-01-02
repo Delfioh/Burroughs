@@ -50,6 +50,16 @@ In Equip, Save, Load and at the blacksmith the stick, or WASD, turns Flynn's fig
 
 **Upscaling Filter** (`Options.Redraws`, `Upscale`). Off, 2D, 2D + 3D. It is a shader that works while drawing, so there are no enlarged pictures in memory and no loading. For each pixel it reads the nine neighbors in the picture. If they are equal it stops there. Otherwise colors flow between similar neighbors, and a diagonal edge is rebuilt at 45, 30 or 60 degrees, following the published xBR method with our own code. Letters are rebuilt from their shape (`Upscale.Letters`). For models, `Upscale.Staged` rewrites the shaders when they load: a texture seen from closer than its own resolution is read with a Catmull-Rom curve in five reads; from very close, small steps, which are compression blocks, are flattened with a B-spline while strong edges stay. Edges are not rebuilt there, because rock and walls looked like oil painting. `--ingrandisci=0`, `1` or `2` forces a value.
 
+**HD Textures** (`HdPack`, `TexturePack`, `CityHash`). Large pictures in place of the game's own. Packs made for Citra and Azahar are understood as they are, from a folder or a zip. They name each file by the original texture, `tex1_{width}x{height}_{hash}_{format}.png`, and the hash is CityHash64 of the decoded texture, last row first; the formats 0 to 4 of the 3DS are hashed as they are in memory. The first time, every converted picture of a size that the pack has is hashed in the background, and the list is kept in `user://packs`. Sheets of letters are looked for when they are needed. On the pack that was tried, 1,425 of 1,575 names find a converted picture and 5 more a sheet of letters; most of the others belong to models, which do not use packs yet.
+
+- A pack goes in a folder called `packs` next to `uscita`, or in the app's own folder. On a phone its zip can stay in Download. `--pacchetto=path` uses one for once, `--pacchetto=0` none.
+- A new pack can use the path of each picture among the converted data instead of hashes: `interfaccia/status/status_up001.png`.
+- A large texture declares the size of the original (`SetSizeOverride`), so places and cutouts stay in the game's points. With a pack on, pictures are read with mipmaps, and what the pack lacks goes through the upscaling filter.
+- Packs that use the emulators' newer hash (`use_new_hash` in `pack.json`) are not recognized: it is computed on compressed data, which the converter does not keep.
+- No pack is included, and none may be added to the repository.
+
+**Clean Edges** (`Options.Clean`, `StageGlow`). The original adds to the screen a reduced, blurred and tinted copy of itself, and that copy leaves colored, blurry edges around every figure (see [field.md](field.md)). With this on, the same tint and strength are applied to each point instead of the copy: light and color stay, the edges go. Off by default. `--contorni=1` turns it on for once. It also saves reads of the screen.
+
 **3D Resolution** (`Relief`, arithmetic in `Burroughs.Field.Sharpness`). In automatic mode, when 60 frames a second are not reached, the 3D world alone goes down to 85, 70, 60 or 50%. At the bottom it tries the full size once, and stays there if the time is the same. It goes up again when there is room. What each place could sustain is remembered.
 
 ## Anti-aliasing and two limits on Android

@@ -28,6 +28,7 @@ public partial class Meter : CanvasLayer
     {
         GetTree().AutoAcceptQuit = false;
         Pace.Begin();
+        HdPack.Begin(Options.Pack);
         Watch.Begin();
         GetTree().ProcessFrame += () => { double now = _clock.Elapsed.TotalMilliseconds; Share(2, now - _mark); _mark = now; };
         RenderingServer.FramePreDraw += () => { double now = _clock.Elapsed.TotalMilliseconds; Share(0, now - _mark); _mark = now; };

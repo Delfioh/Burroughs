@@ -171,7 +171,7 @@ void fragment() { vec4 c = texture(icon, part.xy + UV * part.zw); ALBEDO = c.rgb
     {
         string file = Path.Combine(folder, "segni", name + ".png");
         if (!Pictures.TryGetValue(file, out var picture))
-            Pictures[file] = picture = File.Exists(file) ? ImageTexture.CreateFromImage(Image.LoadFromFile(file)) : null;
+            Pictures[file] = picture = File.Exists(file) ? HdPack.Load(file) : null;
         return picture;
     }
 

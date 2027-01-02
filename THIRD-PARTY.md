@@ -8,10 +8,11 @@ The MIT license in [LICENSE](LICENSE) covers the code written for Burroughs. It 
 | The extractor of smt4-recomp | `tools/extract`, reduced to the two outputs Burroughs needs | MIT, Copyright (c) 2026 felip |
 | The single-screen layout of smt4-recomp | `config/hud_layouts.txt` | MIT, Copyright (c) 2026 felip |
 | [Zakuro](https://github.com/fearkov/zakuro) (`zakuro-fs`) | fetched by Cargo when `tools/extract` is built, not included here | MIT, Copyright (c) 2026 fearkov |
+| [CityHash](https://github.com/google/cityhash), rewritten in C# | `Burroughs.Formats/CityHash.cs` | MIT, Copyright (c) 2011 Google, Inc. |
 | [Godot Engine](https://godotengine.org) | not included; needed to build and run | MIT |
 | [ffmpeg](https://ffmpeg.org) | not included; optional, converts the movies | LGPL/GPL |
 
-The full text of the license of smt4-recomp:
+The full text of the license of smt4-recomp; CityHash has the same one, with its own copyright line:
 
 > MIT License. Copyright (c) 2026 felip
 >

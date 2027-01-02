@@ -176,9 +176,9 @@ public partial class FinaleView : Control
         SpriteSheet Sheet(string name) => new(Path.Combine(folder, name));
         _keys = Sheet("buttonhelp");
         // Dietro alla domanda il fondale 131, la capsula nel verde, a <-56, -8> sullo schermo alto (0x001E1318).
-        if (Path.Combine(Where.Part("eventi"), "fondali", "131.png") is var pod && File.Exists(pod)) _pod = ImageTexture.CreateFromImage(Image.LoadFromFile(pod));
+        if (Path.Combine(Where.Part("eventi"), "fondali", "131.png") is var pod && File.Exists(pod)) _pod = HdPack.Load(pod);
         // Nell'elenco i dodici ritagli hanno tutti il numero 0, uno per tavola, ed è la tavola intera.
-        _tables = Enumerable.Range(1, Credits.Tables).Select(i => (Texture2D)ImageTexture.CreateFromImage(Image.LoadFromFile(Path.Combine(folder, "credit", $"staff{i:000}.png")))).ToArray();
+        _tables = Enumerable.Range(1, Credits.Tables).Select(i => (Texture2D)HdPack.Load(Path.Combine(folder, "credit", $"staff{i:000}.png"))).ToArray();
         _text = new GameText(Path.Combine(folder, "caratteri", "rodin_14_14.bcfnt"));
         var lines = TbcrFile.Parse(File.ReadAllBytes(Path.Combine(folder, "clearSave.tbb"))).Tables[0];
         _helps = Enumerable.Range(0, lines.RowCount).Select(i => GameTables.TextOf(lines.Row(i))).ToArray();

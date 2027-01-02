@@ -258,6 +258,18 @@ public partial class TitleMenu : Control
 
     public bool Works(int i) => i == 0 || i == Exit || i == Extras || i == Load && _saved || i == Audio && Tunes;
 
+    /// <summary>Ours are more than the black under the title would hold: they start a little higher.</summary>
+    private int Top => _tweaks ? 138 : 163;
+    private double _since;
+
+    /// <summary>While a pack is being read, its line changes by itself.</summary>
+    public override void _Process(double delta)
+    {
+        if (!_tweaks || (_since += delta) < 0.25) return;
+        _since = 0;
+        QueueRedraw();
+    }
+
     public TitleMenu() { }
     public TitleMenu(GameText text, TitleItem[] items) => (_text, _items, MouseFilter) = (text, items.Append(new TitleItem("Options", "")).Append(new TitleItem("Exit Game", "")).ToArray(), MouseFilterEnum.Ignore);
 
@@ -274,11 +286,12 @@ public partial class TitleMenu : Control
         const float Small = 0.55f * 1.25f;
         var lines = Lines;
         Taps.Clear();
+        if (_tweaks) DrawRect(new Rect2((middle - 105) * zoom, (Top - 4) * zoom, 210 * zoom, GetViewportRect().Size.Y), new Color(0, 0, 0, 0.85f)); // or the letters get lost in those of the title
         for (int i = 0; i < lines.Length; i++)
         {
-            Taps.Put(Transform2D.Identity, new Rect2((middle - 70) * zoom, ((_tweaks ? 153 : 163) + 10 * i) * zoom, 140 * zoom, 10 * zoom), 0, i);
+            Taps.Put(Transform2D.Identity, new Rect2((middle - 70) * zoom, (Top + 10 * i) * zoom, 140 * zoom, 10 * zoom), 0, i);
             float dim = (_tweaks ? Options.Works(i) : Works(i)) ? 1 : 0.55f;
-            DrawSetTransform(new Vector2((middle - _text.Width(lines[i]) * Small / 2) * zoom, ((_tweaks ? 153 : 163) + 10 * i) * zoom), 0, new Vector2(zoom, zoom) * Small);
+            DrawSetTransform(new Vector2((middle - _text.Width(lines[i]) * Small / 2) * zoom, (Top + 10 * i) * zoom), 0, new Vector2(zoom, zoom) * Small);
             _text.Draw(this, lines[i], Vector2.Zero, (i == Chosen ? new Color(0.36f, 0.95f, 0.12f) : new Color(0.9f, 0.9f, 0.9f)) * new Color(dim, dim, dim));
         }
         if (!_tweaks) return;

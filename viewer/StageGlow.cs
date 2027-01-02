@@ -22,6 +22,8 @@ uniform int veil_blend = -1;
 uniform float veil_shown;
 uniform sampler2D pure : filter_nearest, repeat_disable; // the signs alone, with nothing covering them
 uniform bool signed_ = false;
+// Ours, not the game's (Options.Clean): the same tint and strength on the point itself instead of the blurred copy, which sticks out of every outline and leaves colored edges.
+uniform bool clean = false;
 vec3 veiled(vec3 c, vec2 uv) {
   if (veil_blend < 0) return c;
   vec3 v = textureLod(veil, uv * vec2(400.0, 240.0) / vec2(512.0, 256.0), 0.0).rgb;
@@ -51,9 +53,9 @@ void fragment() {
   vec2 at = (SCREEN_UV * vec2(400.0, 240.0) + spread) / (vec2(400.0, 240.0) + 2.0 * spread);
   vec3 c = textureLod(screen, SCREEN_UV, 0.0).rgb, plain = c;
   c = veiled(c, SCREEN_UV);
-  if (glow.a > 0.0) c = min(c + glow.rgb * glow.a * reduced(at, grid), 1.0);
-  if (sharp > 0.0) c = mix(c, textureLod(screen, at, 0.0).rgb, sharp);
-  if (halo > 0.0) c = min(c + glow.rgb * halo * fine(at, vec2(256.0)), 1.0);
+  if (glow.a > 0.0) c = min(c + glow.rgb * glow.a * (clean ? plain : reduced(at, grid)), 1.0);
+  if (sharp > 0.0) c = mix(c, clean ? plain : textureLod(screen, at, 0.0).rgb, sharp);
+  if (halo > 0.0) c = min(c + glow.rgb * halo * (clean ? plain : fine(at, vec2(256.0))), 1.0);
   // the game's screen cuts the colors (StageShader.Lost). Three times, once per pass, would be too much: against the pictures
   // of the game it matches once only, and the reason is not clear.
   c = max(c - vec3(3.5, 1.5, 3.5) / 255.0, 0.0);
@@ -94,6 +96,7 @@ void fragment() {
         if (look == null) return;
         var material = (ShaderMaterial)Material;
         material.SetShaderParameter("glow", new Vector4(look.Glow.X, look.Glow.Y, look.Glow.Z, look.Glow.W));
+        material.SetShaderParameter("clean", Options.Clean);
         material.SetShaderParameter("sharp", look.Sharp);
         material.SetShaderParameter("halo", look.Halo);
     }
@@ -110,6 +113,7 @@ void fragment() {
         material.SetShaderParameter("veil_blend", filter == null ? -1 : look.FilterBlend);
         material.SetShaderParameter("veil_shown", look.FilterShown);
         material.SetShaderParameter("glow", glows && look.GlowKind == 3 ? new Vector4(look.Glow.X, look.Glow.Y, look.Glow.Z, look.Glow.W) : Vector4.Zero);
+        material.SetShaderParameter("clean", Options.Clean);
         material.SetShaderParameter("sharp", 0);
         material.SetShaderParameter("halo", 0);
         material.SetShaderParameter("grid", new Vector2(200, 120));
