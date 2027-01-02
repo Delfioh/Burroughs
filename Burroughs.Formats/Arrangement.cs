@@ -7,26 +7,28 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Il posto di un nemico, nello spazio 3D della battaglia: il pavimento è a y 0, la telecamera sta verso +z.</summary>
-/// <param name="Unit">Il suo numero tra i combattenti: i nemici cominciano da 4.</param>
-/// <param name="Part">Uguale a Unit, tranne nei nemici fatti di più pezzi.</param>
-/// <param name="Demon">Il demone, come numero nelle tabelle.</param>
-/// <param name="Art">Il suo disegno: battle/devil/en{Art:000}.bin.</param>
+/// <summary>
+/// Where an enemy stands in the 3D space of the battle: the floor is at y 0, the camera is towards +z.
+/// </summary>
+/// <param name="Unit">Its number among the fighters: enemies start from 4.</param>
+/// <param name="Part">Same as Unit, except in enemies made of several parts.</param>
+/// <param name="Demon">The demon, as a number in the tables.</param>
+/// <param name="Art">Its drawing: battle/devil/en{Art:000}.bin.</param>
 public readonly record struct Place(int Unit, int Part, int Demon, int Art, Vector3 Position);
 
 /// <summary>
-/// Dove stanno i nemici di un gruppo e di quanto si corregge la telecamera: battle/pos_arrange/00_NNNN.earg, con NNNN il
-/// numero del gruppo (01_NNNN per gli incontri degli eventi). Letto come fanno 0x003D9854 e 0x0033A250.
+/// Where the enemies of a group stand, and how much the camera is corrected: battle/pos_arrange/00_NNNN.earg, where NNNN is the group (01_NNNN for event encounters). Read as
+/// 0x003D9854 and 0x0033A250 do.
 /// </summary>
 public sealed class Arrangement
 {
     /// <summary>
-    /// Dove si mette chi arriva a battaglia cominciata (0x0033AA2C): a sinistra di tutti se fra il primo e -20 c'è posto, se no a sinistra di uno che ha un vuoto
-    /// prima di sé; se non c'è posto, in mezzo, anche sopra gli altri. Il gioco guarda anche a destra dell'ultimo, ma col conto alla rovescia (|x| - 20): non ci
-    /// sta mai nessuno, e qui è lo stesso. Lascia due pixel e mezzo fra una figura e l'altra. I vuoti li misura coi valori assoluti, come nel gioco.
+    /// Where an enemy that arrives during the battle stands (0x0033AA2C): to the left of everyone if there is room between the first and -20, otherwise to the left of one that has a
+    /// gap before it; if there is no room, in the middle, even over the others. The game also looks to the right of the last one, but with the sum reversed (|x| - 20), so nobody
+    /// ever fits there, and here it is the same. It leaves two and a half pixels between figures. Gaps are measured with absolute values, as in the game.
     /// </summary>
-    /// <param name="standing">Chi c'è: dov'è, quanti pixel ha a sinistra del suo punto, quanto è grande un pixel.</param>
-    /// <param name="left">Lo stesso per chi arriva, e quanto è largo in tutto.</param>
+    /// <param name="standing">Who is there: position, pixels to the left of its point, size of a pixel.</param>
+    /// <param name="left">The same for the one arriving, and its full width.</param>
     public static float Gap(IEnumerable<(float X, int Left, float Unit)> standing, int left, int width, float unit)
     {
         const float Apart = 2.5f, Edge = 20;
@@ -41,11 +43,11 @@ public sealed class Arrangement
     }
 
     /// <summary>
-    /// I posti d'ufficio (0x0023F8F8), per chi non ne ha uno scritto nel file: uno accanto all'altro, due pixel e mezzo fra una figura e la vicina, la fila intera
-    /// centrata. Se è più larga del suo spazio comincia dal bordo sinistro e a destra esce. Uno solo sta in mezzo.
+    /// The default places (0x0023F8F8), for those that the file does not place: side by side, two and a half pixels apart, the whole row centered. If the row is wider than its space
+    /// it starts from the left edge and overflows on the right. A single one stands in the middle.
     /// </summary>
-    /// <param name="shapes">Quanto è larga ogni figura, in pixel, e quanto è grande un pixel.</param>
-    /// <param name="row">La fila: 0 quella di tutti, 1 davanti a una schiera, 2 in fondo.</param>
+    /// <param name="shapes">Width of each figure in pixels, and size of a pixel.</param>
+    /// <param name="row">The row: 0 the usual one, 1 in front of a horde, 2 at the back.</param>
     public static Vector3[] Abreast(IReadOnlyList<(int Width, float Unit)> shapes, int row = 0)
     {
         const float Apart = 2.5f;
@@ -65,11 +67,13 @@ public sealed class Arrangement
     private const int CameraSize = 0x118, PlaceSize = 24, WithCamera = 1100;
 
     public int Version { get; private init; }
-    /// <summary>Di quanto si sposta la telecamera quando la battaglia si apre; poi scivola fino a <see cref="CameraShift"/>.</summary>
+    /// <summary>How far it stays moved for the whole battle. Only in story encounters, for bosses taller than the screen.</summary>
     public Vector3 OpeningShift { get; private init; }
-    /// <summary>Di quanto resta spostata per tutta la battaglia. Solo negli incontri della storia, per i boss più alti dello schermo.</summary>
+    /// <summary>
+    /// In how many steps, thirty a second, it slides from one to the other: usually the file does not say and they are 120 (0x0023FD80, 0x002400DC).
+    /// </summary>
     public Vector3 CameraShift { get; private init; }
-    /// <summary>In quanti passi, trenta al secondo, scivola dall'uno all'altro: di solito il file non lo dice e sono 120 (0x0023FD80, 0x002400DC).</summary>
+    /// <summary>In how many steps, thirty a second, it slides from one to the other: usually the file does not say and they are 120 (0x0023FD80, 0x002400DC).</summary>
     public int Slides { get; private init; } = 120;
     public IReadOnlyList<Place> Places { get; private init; } = Array.Empty<Place>();
 
@@ -85,7 +89,7 @@ public sealed class Arrangement
         int at = BinaryPrimitives.ReadUInt16LittleEndian(file[8..]);
         int size = BinaryPrimitives.ReadInt32LittleEndian(file[12..]);
         if (file[10] != 1) throw new InvalidDataException($"Arrangement of type {file[10]}, expected 1.");
-        // il gioco toglie sempre i 280 byte della telecamera dal conto, anche quando poi non li legge
+        // the game always subtracts the 280 bytes of the camera, even when it then does not read them
         if (at < 16 || size < CameraSize || at + (long)size > file.Length) throw new InvalidDataException("Truncated arrangement.");
 
         Vector3 opening = default, shift = default;

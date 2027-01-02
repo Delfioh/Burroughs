@@ -5,12 +5,12 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>I versi dei demoni (battle/devilVoceTable.tbb, 100 byte per razza): numeri di file in snd/voice.</summary>
+/// <summary>The demons' cries (battle/devilVoceTable.tbb, 100 bytes per race): file numbers in snd/voice.</summary>
 public sealed class DemonVoices
 {
-    /// <summary>Dove comincia ogni gruppo nella riga e quanti posti ha (0x002954CC, 0x004398BC): parla, è colpito o contrariato, si lamenta, ride.</summary>
+    /// <summary>Where each group starts in the row and how many places it has (0x002954CC, 0x004398BC): talks, is hit or upset, complains, laughs.</summary>
     private static readonly (int At, int Count)[] Groups = { (0x04, 8), (0x24, 8), (0x44, 5), (0x58, 3) };
-    /// <summary>Il verso di chi comincia la battaglia, e di chi saluta contento.</summary>
+    /// <summary>The cry of whoever starts the battle, and of whoever says goodbye happy.</summary>
     public const int Glad = 3;
     public const int Speaks = 0;
 
@@ -31,8 +31,10 @@ public sealed class DemonVoices
 
     public IEnumerable<int> Numbers => _races.Values.SelectMany(g => g).SelectMany(v => v).Where(v => v != 0).Distinct();
 
-    /// <summary>Uno a caso fra il primo e l'ultimo che c'è; 0 se quella razza tace.</summary>
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso (0x0023EC3C).</param>
+    /// <summary>
+    /// A random one between the first and the last that exist; 0 if that race is silent.
+    /// </summary>
+    /// <param name="upTo">A random number from 0 to the given one, included (0x0023EC3C).</param>
     public int Pick(int race, int kind, Func<int, int> upTo)
     {
         if (kind < 0 || kind >= Groups.Length || !_races.TryGetValue(race, out var groups)) return 0;

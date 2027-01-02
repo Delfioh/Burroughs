@@ -6,36 +6,36 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Quanto pesa la difficoltà scelta (0x0023EBF0). Nove numeri nel gioco: qui quelli di cui si sa l'uso.</summary>
-/// <param name="ToEnemies">Moltiplica i danni ai nemici.</param>
-/// <param name="AllyAccuracy">Moltiplica la probabilità di colpire di chi non è nemico.</param>
-/// <param name="ToAllies">Moltiplica i danni alla squadra.</param>
-/// <param name="AilmentsToAllies">Moltiplica la probabilità che la squadra prenda uno stato alterato.</param>
-/// <param name="AllySmirk">Moltiplica la probabilità di Smirk di protagonista e demoni.</param>
-/// <param name="EnemySmirk">Lo stesso per i nemici.</param>
-/// <param name="Opening">Moltiplica la probabilità che la battaglia la cominci la squadra.</param>
+/// <summary>
+/// The weight of the chosen difficulty (0x0023EBF0). The game has nine numbers: these are the ones whose use is known.
+/// </summary>
+/// <param name="ToEnemies">Multiplies damage to enemies.</param>
+/// <param name="AllyAccuracy">Multiplies the hit chance of non-enemies.</param>
+/// <param name="ToAllies">Multiplies damage to the party.</param>
+/// <param name="AilmentsToAllies">Multiplies the chance that the party gets an ailment.</param>
+/// <param name="AllySmirk">Multiplies the Smirk chance of protagonist and demons.</param>
+/// <param name="EnemySmirk">The same for enemies.</param>
+/// <param name="Opening">Multiplies the chance that the party goes first.</param>
 public sealed record Difficulty(float ToEnemies, float AllyAccuracy, float ToAllies, float AilmentsToAllies, float AllySmirk, float EnemySmirk, float Opening = 1);
 
 /// <summary>
-/// I numeri della battaglia che non stanno in nessuna tabella ma nel programma. La sonda li legge dall'eseguibile di chi
-/// ha il gioco e li scrive accanto alle altre tabelle; senza, si usano delle stime.
+/// Battle numbers that are in the program and in no table. The converter reads them from the user's own executable and writes them next to the other tables; without them, estimates
+/// are used.
 /// </summary>
-/// <param name="Power">Moltiplicatore di attacco e difesa per i potenziamenti da −3 a 3 (0x00439A94).</param>
-/// <param name="Agility">Lo stesso per colpire e schivare (0x00439AB0).</param>
-/// <param name="Estimated">Vero se i numeri non sono quelli del gioco.</param>
+/// <param name="Power">Multiplier of attack and defense for buffs from −3 to 3 (0x00439A94).</param>
+/// <param name="Agility">The same for hitting and dodging (0x00439AB0).</param>
+/// <param name="Estimated">True if the numbers are not the game's.</param>
 public sealed record BattleNumbers(float[] Power, float[] Agility, Difficulty[] Difficulties, bool Estimated)
 {
     private const uint LoadedAt = 0x00100000, PowerAt = 0x00439A94, AgilityAt = 0x00439AB0, DifficultyAt = 0x00439AE8;
     private const int DifficultyFloats = 9;
 
-    /// <summary>
-    /// Stime nostre. Di vero c'è solo l'1,6 in cima, scritto nella documentazione pubblica del codice.
-    /// </summary>
+    /// <summary> Our estimates. Only the 1.6 at the top is known, from public documentation. </summary>
     public static readonly BattleNumbers Guess = new(
         new[] { 1 / 1.6f, 1 / 1.4f, 1 / 1.2f, 1, 1.2f, 1.4f, 1.6f }, new[] { 1 / 1.3f, 1 / 1.2f, 1 / 1.1f, 1, 1.1f, 1.2f, 1.3f },
         new[] { new Difficulty(1, 1, 1, 1, 1, 1) }, true);
 
-    /// <returns>I numeri, o null se a quegli indirizzi c'è altro: succede con una versione del gioco diversa dalla USA 1.0.</returns>
+    /// <returns>The numbers, or null if those addresses hold something else, as in a version other than USA 1.0.</returns>
     public static BattleNumbers? Read(ReadOnlySpan<byte> code)
     {
         if (code.Length < DifficultyAt - LoadedAt + DifficultyFloats * 4) return null;

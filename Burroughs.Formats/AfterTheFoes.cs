@@ -5,10 +5,10 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Che cosa resta com'era ai pezzi trasparenti di un fondale di battaglia. Il gioco stende prima ciò che è pieno, poi i mostri, poi ciò che
-/// è trasparente. Per i mostri spegne la nebbia (registro 0xE0 della GPU) e lascia vedere il retro delle facce (0x40), e non se lo segna:
-/// chi viene dopo crede che i registri siano ancora i suoi e non li riscrive, finché un pezzo diverso non rimette in pari i conti.
-/// Chi venga prima dipende dalla distanza: gli elenchi sono letti nei comandi mandati alla GPU, un fondale alla volta.
+/// What stays as it was for the transparent parts of a battle background. The game draws what is solid first, then the enemies, then what is transparent. For the
+/// enemies it turns fog off (GPU register 0xE0) and shows back faces (0x40), and does not record it: whatever comes next believes the registers are still its own
+/// and does not write them again, until a different part sets them straight. Which part comes first depends on distance, so these lists were read from the commands
+/// sent to the GPU, one background at a time.
 /// </summary>
 public static class AfterTheFoes
 {
@@ -33,7 +33,7 @@ public static class AfterTheFoes
         ("b005_39", "eff"),
     };
 
-    /// <summary>I pochi a cui il gioco nasconde davvero il retro, come chiede il file. Agli altri no.</summary>
+    /// <summary>The few whose back faces the game really hides, as the file asks. The others are not hidden.</summary>
     private static readonly (string Places, string Materials)[] Backless =
     {
         ("b001_01", "room01"),
@@ -48,8 +48,8 @@ public static class AfterTheFoes
     };
 
     /// <summary>
-    /// Chi si tiene le due luci dei mostri (registri 0x1C0, 0x1C2 e 0x143 della GPU) al posto della luce neutra che chiede: le sole parti ambiente sommano a più di uno,
-    /// quindi è luce piena. Letti nei comandi mandati alla GPU. Restano fuori quelli per cui la lettura dava due valori diversi.
+    /// The parts that keep the enemies' two lights (GPU registers 0x1C0, 0x1C2 and 0x143) instead of the neutral light that they ask for: the ambient terms alone add up to more than
+    /// one, so it is full light. Read from the commands sent to the GPU. Those for which two different values were read are left out.
     /// </summary>
     private static readonly (string Places, string Materials)[] Foelit =
     {
@@ -61,10 +61,10 @@ public static class AfterTheFoes
     /// <summary>I materiali trasparenti rischiarati dalle luci dei mostri.</summary>
     public static IReadOnlyList<string> Lit(string backdrop) => Find(Foelit, backdrop);
 
-    /// <summary>I materiali che la nebbia non tocca benché la chiedano.</summary>
+    /// <summary>The materials that fog does not touch although they ask for it.</summary>
     public static IReadOnlyList<string> Clear(string backdrop) => Find(Fogless, backdrop);
 
-    /// <summary>I materiali trasparenti che si vedono da una parte sola.</summary>
+    /// <summary>The transparent materials that are seen from one side only.</summary>
     public static IReadOnlyList<string> OneSided(string backdrop) => Find(Backless, backdrop);
 
     private static string[] Find((string Places, string Materials)[] table, string backdrop) =>
