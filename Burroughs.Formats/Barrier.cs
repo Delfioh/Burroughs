@@ -6,10 +6,10 @@ using System.Text;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Una barriera (map/all/ms_kekai_Table.tbb, tabella 0, 36 byte): il passaggio che la mostra, fra quali bandiere c'è, in quale
-/// Dominio porta, e lo script che parte in fondo, davanti al padrone di casa.
+/// A barrier (map/all/ms_kekai_Table.tbb, table 0, 36 bytes): the passage that shows it, between which flags it exists, which Domain it leads to, and the script
+/// that starts at the end, in front of its master.
 /// </summary>
-/// <param name="Area">Mappa e zona di EncountData da cui vengono gli incontri là dentro: per il Dominio 1 è la (24, 6), misurata in Pocky.</param>
+/// <param name="Area">Map and zone of EncountData for the encounters inside: for Domain 1 it is (24, 6), measured in the original.</param>
 public sealed record Barrier(uint Door, int After, int Until, int Maze, string Script, (int Map, int Part) Area = default)
 {
     public static IEnumerable<Barrier> ReadAll(TbcrFile table)

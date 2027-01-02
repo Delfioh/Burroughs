@@ -6,43 +6,43 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un tremolio: da che passo della sua fase, per quanti (-1 finché non ne arriva un altro) e di quanto, nello spazio della scena.</summary>
+/// <summary>A shake: from which step of its phase, for how many (-1 until another one comes) and how far, in scene units.</summary>
 public readonly record struct Tremble(int Step, int Lasts, float Across, float Up);
 
-/// <summary>Un lampo sul petto di chi muore: quale effetto, e di quanto è spostato.</summary>
+/// <summary>A flash on the chest of the one dying: which effect, and its offset.</summary>
 public readonly record struct DeathFlash(string File, float Across, float Up, int Step);
 
 /// <summary>
-/// Come muore un boss: una riga della seconda tabella di battle/BossDeadTable.tbb, cercata per numero del boss e del demone (0x00337DD4), con i tempi
-/// del suo modello, che stanno nella prima (0x003385DC). I modelli sono battle/dead_effect/dead_effectNN.bcmdl, tre per file: entrata, attesa in giro, uscita.
+/// How a boss dies: a row of the second table of battle/BossDeadTable.tbb, found by boss and demon number (0x00337DD4), with the timing of its model, which is in
+/// the first (0x003385DC). The models are battle/dead_effect/dead_effectNN.bcmdl, three per file: entrance, looping wait, exit.
 /// </summary>
 public sealed class BossDeath
 {
     public const int Big = 15, Small = 16;
-    /// <summary>Il lato del quadrato dei più grandi, in punti del disegno (0x00340DC4). Chi non ci sta esce tagliato.</summary>
+    /// <summary>Side of the square of the largest ones, in points of the drawing (0x00340DC4). What does not fit is cut.</summary>
     public const int BigSide = 512;
 
     public int Boss { get; private init; }
     public int Demon { get; private init; }
     public int Model { get; private init; }
-    /// <summary>Lo script aspetta che l'attesa sia ben avviata prima di andare avanti; senza, l'attesa fa un giro solo.</summary>
+    /// <summary>The script waits until the wait is well under way before going on; without this, the wait makes a single loop.</summary>
     public bool Holds { get; private init; }
     /// <summary>Se la figura e la telecamera sanno tremare (0x003DD208).</summary>
     public bool FigureTrembles { get; private init; }
     public bool ViewTrembles { get; private init; }
-    /// <summary>La luce del fondale quando la tinta è piena: ferma vale mezzo.</summary>
+    /// <summary>Light of the background when the tint is full: at rest it is a half.</summary>
     public Vector3 Tint { get; private init; }
     public (int Step, int Lasts) Darkens { get; private init; }
     public (int Step, int Lasts) Clears { get; private init; }
-    /// <summary>Il passo dell'attesa oltre il quale lo script prosegue.</summary>
+    /// <summary>The step of the wait after which the script goes on.</summary>
     public int Heeds { get; private init; }
-    /// <summary>I due movimenti della telecamera durante l'uscita, e quando torna al suo posto (0x00345DD0).</summary>
+    /// <summary>The camera's two movements during the exit, and when it goes back (0x00345DD0).</summary>
     public CameraMove[] Moves { get; private init; } = Array.Empty<CameraMove>();
     public (int Step, int Lasts) Returns { get; private init; }
-    /// <summary>Per ogni fase i tremolii della figura e quelli della telecamera.</summary>
+    /// <summary>For each phase, the shakes of the figure and those of the camera.</summary>
     public Tremble[][] Figure { get; private init; } = Array.Empty<Tremble[]>();
     public Tremble[][] View { get; private init; } = Array.Empty<Tremble[]>();
-    /// <summary>Il primo parte durante l'attesa, gli altri due nell'uscita.</summary>
+    /// <summary>The first starts during the wait, the other two in the exit.</summary>
     public DeathFlash[] Flashes { get; private init; } = Array.Empty<DeathFlash>();
     private int CentreX { get; init; }
     private int CentreY { get; init; }
@@ -51,9 +51,9 @@ public sealed class BossDeath
     public int Bursts => Model is Big or Small ? 0x107 : 0x109;
 
     /// <summary>
-    /// Il quadrato di disegno che il modello porta addosso, nelle coordinate del file del demone (0x0023ABD4, 0x0023ADC4). Per i grandi i due numeri della
-    /// riga sono uno spostamento dal centro della figura, per gli altri sono il centro. La bandierina a +0x98 è accesa proprio in chi ha il centro più in
-    /// alto della metà, e serve al gioco per non contarlo due volte: qui non c'è bisogno.
+    /// The square of the drawing that the model carries, in the coordinates of the demon's file (0x0023ABD4, 0x0023ADC4). For large ones the row's two numbers are
+    /// an offset from the center of the figure, for the others they are the center. The mark at +0x98 is set for those whose center is higher than half, so that
+    /// the game does not count it twice; it is not needed here.
     /// </summary>
     public (float X, float Y, float Side) Square(float x, float y, float width, float height)
     {
@@ -63,8 +63,8 @@ public sealed class BossDeath
     }
 
     /// <summary>
-    /// Il quadrato centrato su un punto del disegno, largo quanto serve perché la figura ci stia intera; 0 vuol dire a metà (0x00340A08, 0x00340C30).
-    /// Vale per i boss e per i demoni di <see cref="Centres"/>.
+    /// The square centered on a point of the drawing, wide enough for the whole figure; 0 means halfway (0x00340A08, 0x00340C30). For bosses and for the demons in
+    /// <see cref="Centres"/>.
     /// </summary>
     public static (float X, float Y, float Side) Around(int centreX, int centreY, float x, float y, float width, float height)
     {
@@ -74,7 +74,7 @@ public sealed class BossDeath
         return (atX - side / 2, atY - side / 2, side);
     }
 
-    /// <summary>battle/devil/DeadEffectOffset.tbb: i disegni larghi o storti che cadono attorno a un punto diverso dal centro, 29 righe, per numero di disegno.</summary>
+    /// <summary>battle/devil/DeadEffectOffset.tbb: wide or uneven drawings that fall around a point other than the center, 29 rows, by drawing number.</summary>
     public static Dictionary<int, (int X, int Y)> Centres(byte[] file)
     {
         var rows = TbcrFile.Parse(file).Tables[0].Bytes.ToArray();
@@ -86,7 +86,7 @@ public sealed class BossDeath
 
     private const int Times = 28, Row = 156, Name = 20;
 
-    /// <summary>La seconda tabella dichiara righe da 124 byte, ma sono 156: 79 giuste giuste, e il gioco le scorre così (0x00337DD4).</summary>
+    /// <summary>The second table declares rows of 124 bytes, but they are 156: exactly 79, and the game walks them that way (0x00337DD4).</summary>
     public static BossDeath[] ReadAll(byte[] file)
     {
         var tables = TbcrFile.Parse(file).Tables;
@@ -123,8 +123,8 @@ public sealed class BossDeath
 }
 
 /// <summary>
-/// Un tremolio in corso, trenta passi al secondo (0x002580A8): a ogni passo una distanza a caso fra metà e tutta, e una delle due direzioni, a sorte, non cambia
-/// lato. Negli ultimi tre passi si spegne.
+/// A shake in progress, thirty steps a second (0x002580A8): at each step a random distance between half and full, and one of the two axes, at random, does not
+/// change side. It fades in the last three steps.
 /// </summary>
 public sealed class Trembler
 {
@@ -156,14 +156,14 @@ public sealed class Trembler
         _age++;
     }
 
-    /// <summary>In centesimi interi, come il gioco.</summary>
+    /// <summary>In whole hundredths, like the game.</summary>
     private float One(float most) => _dice.Next((int)(most * 50), (int)(most * 100) + 1) * 0.01f;
     private int Either() => _dice.Next(2) * 2 - 1;
 }
 
 /// <summary>
-/// Un boss che sta morendo, un passo per volta, trenta al secondo (0x003DA318): il disegno lascia il posto al modello, le crepe si accendono, resta così finché lo
-/// script non lo lascia andare, e poi si spezza.
+/// A boss that is dying, one step at a time (0x003DA318): the drawing gives way to the model, the cracks light up, it stays like that until the script lets it go,
+/// and then it breaks.
 /// </summary>
 public sealed class BossDying
 {
@@ -174,27 +174,26 @@ public sealed class BossDying
     private bool _let, _heeded;
     private int _rounds, _tinting = -1, _clearing = -1;
 
-    /// <param name="lasts">Quanti passi durano le tre animazioni.</param>
+    /// <param name="lasts">Steps of the three animations.</param>
     public BossDying(BossDeath how, int[] lasts, Random dice) => (How, _lasts, _figure, _view) = (how, lasts, new Trembler(dice), new Trembler(dice));
 
     public BossDeath How { get; }
     public Phase Now { get; private set; }
-    /// <summary>Il passo dell'animazione che si vede.</summary>
+    /// <summary>The step of the animation on screen.</summary>
     public int At { get; private set; } = -1;
     public bool Over => Now == Phase.Over;
-    /// <summary>Lo script che l'ha chiesta può andare avanti.</summary>
+    /// <summary>The script that asked for it can go on.</summary>
     public bool Heeded => Over || !How.Holds || _heeded;
     public Vector2 Figure => _figure.At;
     public Vector2 View => _view.At;
-    /// <summary>La luce del fondale.</summary>
     public Vector3 Light { get; private set; } = SceneTint.Still;
-    /// <summary>Di quanto la telecamera è più lontana del solito.</summary>
+    /// <summary>How much farther than usual the camera is.</summary>
     public float Back { get; private set; }
 
-    /// <summary>Lo script la lascia finire (0x003DC244): l'uscita comincia al passo dopo, senza chiudere il giro (0x002270C0, provato in Pocky).</summary>
+    /// <summary>The script lets it end (0x003DC244): the exit starts at the next step, without closing the loop (0x002270C0, verified in the original).</summary>
     public void Let() => _let = true;
 
-    /// <returns>I suoni e i lampi che partono in questo passo.</returns>
+    /// <returns>The sounds and flashes that start at this step.</returns>
     public (int Sound, DeathFlash? Flash) Step()
     {
         if (Over) return default;
@@ -209,7 +208,7 @@ public sealed class BossDying
         }
         else if (Now == Phase.Enters && At == 0) said.Sound = How.Starts;
 
-        // l'attesa conta i passi di tutti i giri: chi trema dal passo zero non ricomincia a ogni giro (0x00226FE0)
+        // the wait counts the steps of all loops: a shake from step zero does not start again at each loop (0x00226FE0)
         int step = Now == Phase.Waits ? _rounds * _lasts[1] + At : At;
         Trembles(step);
         if (Now == Phase.Enters && step == How.Darkens.Step) _tinting = 0;
@@ -237,8 +236,8 @@ public sealed class BossDying
     }
 
     /// <summary>
-    /// Il colore arriva piano e poi di colpo: a ogni passo il gioco divide quanto manca per i passi che restano, ma partendo sempre da mezzo (0x003454F8).
-    /// Se ne va invece a passo costante (0x0034559C).
+    /// The color arrives slowly and then all at once: at each step the game divides what is missing by the steps left, but always starting from a half (0x003454F8). It leaves at a
+    /// constant rate (0x0034559C).
     /// </summary>
     private void Lights()
     {

@@ -8,8 +8,8 @@ using Burroughs.Models;
 namespace Burroughs.Probe;
 
 /// <summary>
-/// La mappa del mondo (map/L001, L002, L003): finisce fra i luoghi col numero che ha nel gioco, 101, 102 e 103, così il visore la carica come una
-/// zona qualunque. Il modello è a riquadri: per ogni zona se ne unisce uno solo, con quelli che lì si accendono.
+/// The overworld (map/L001, L002, L003): it goes among the places with the number that it has in the game, 101, 102 and 103, so the viewer loads it like any zone.
+/// The model is made of tiles: for every zone a single one is joined, with those that are switched on there.
 /// </summary>
 internal static class WorldProbe
 {
@@ -38,7 +38,7 @@ internal static class WorldProbe
             foreach (var (full, part) in parts)
             {
                 File.Copy(full, Path.Combine(places, $"a{map:000}_{part:00}.col"), true);
-                // Il dieci sono muri solo per la telecamera, il 99 non lo carica nessuno.
+                // Number ten is walls for the camera only, number 99 is not loaded by anyone.
                 if (part is 0 or >= WorldRegion.EyeWalls) continue;
                 var on = WorldRegion.Lit(code, map, part, pieces.Length);
                 File.WriteAllBytes(Path.Combine(places, $"m{map:000}_{part:00}.glb"), GlbJoin.Join($"m{map:000}_{part:00}", pieces.Where((_, i) => on[i]).ToArray(), light));

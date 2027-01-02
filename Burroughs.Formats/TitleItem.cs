@@ -2,18 +2,18 @@ using System.Collections.Generic;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una voce del menu del titolo (title/TitleTable.tbb): nome e riga di spiegazione.</summary>
+/// <summary>An entry of the title menu (title/TitleTable.tbb): name and help line.</summary>
 public sealed record TitleItem(string Name, string Help)
 {
     private const int Label = 22, Size = 86, Long = 150;
 
-    /// <summary>Il file dichiara righe lunghe zero: la misura vera sta solo nel programma.</summary>
+    /// <summary>The file declares zero-length rows: the real size is only in the program.</summary>
     public static IEnumerable<TitleItem> ReadAll(TbcrFile table)
     {
         return Read(table, 0, Size);
     }
 
-    /// <summary>Le tre righe di "Audio Settings", nella seconda tabella.</summary>
+    /// <summary>The three rows of "Audio Settings", in the second table.</summary>
     public static IEnumerable<TitleItem> ReadTones(TbcrFile table) => Read(table, 1, Long);
 
     private static IEnumerable<TitleItem> Read(TbcrFile table, int which, int size)

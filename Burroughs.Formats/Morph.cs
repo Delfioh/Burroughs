@@ -2,24 +2,27 @@ using System;
 
 namespace Burroughs.Formats;
 
-/// <summary>Di quanto si sposta ogni nodo di una griglia stesa su un ritaglio, perché il ritaglio finisca sopra un altro. I nodi vanno per righe; il primo e l'ultimo stanno sui bordi.</summary>
+/// <summary>
+/// How far each node of a grid laid on a cutout moves, so that the cutout lands on another one. Nodes go by rows; the first and the last are on the edges.
+/// </summary>
 public sealed record MorphGrid(int Across, int Down, float[] X, float[] Y);
 
 /// <summary>
-/// La via di mezzo fra due disegni dello stesso pezzo. Non è del gioco, che ridisegna un'ala o un braccio in un'altra posizione e lo scambia di colpo. Si cerca dov'è finito ogni punto del primo disegno nel
-/// secondo: prima il movimento di tutto il pezzo (il baricentro e la direzione in cui è disteso), poi nodo per nodo, confrontando i colori attorno e tenendo i vicini d'accordo. Il primo disegno si piega verso il
-/// secondo e il secondo parte piegato come il primo, così in mezzo coincidono e sfumano uno nell'altro senza figure doppie.
+/// The midway between two drawings of the same piece. Not in the game, which redraws a wing or an arm in another position and swaps it at once. Every point of the
+/// first drawing is looked for in the second: first the movement of the whole piece (its center of mass and the direction that it stretches in), then node by node,
+/// comparing the colors around and keeping neighbors in agreement. The first drawing bends towards the second and the second starts bent like the first, so halfway
+/// they coincide and fade into each other without double figures.
 /// </summary>
 public static class Morph
 {
     private const int Most = 34;
 
-    /// <summary>Un ritaglio già grande come si vede, coi colori moltiplicati per la trasparenza.</summary>
+    /// <summary>A cutout already at its visible size, with colors multiplied by transparency.</summary>
     internal sealed class Cut
     {
         public int W, H; public float X, Y; public float[] C;
-        /// <summary>I pezzi grandi si guardano a maglie più larghe.</summary>
-        public int Rough => Math.Clamp((int)Math.Sqrt(W * H / 2500.0), 1, 5);
+        /// <summary>Large pieces are examined with a coarser mesh.</summary>
+        public int Rough => Math.Clamp((int)Math.Sqrt(W * H / 2500.0), 1, 3);
         public double Weight, Cx, Cy, Angle, Long;
 
         public Cut(NkdwPart p, byte[] rgba, int width, int height)
@@ -43,11 +46,11 @@ public static class Morph
             (xx, yy, xy) = (xx / Weight - Cx * Cx, yy / Weight - Cy * Cy, xy / Weight - Cx * Cy);
             Angle = 0.5 * Math.Atan2(2 * xy, xx - yy);
             double mean = (xx + yy) / 2, apart = Math.Sqrt((xx - yy) * (xx - yy) / 4 + xy * xy);
-            Long = (mean + apart) / Math.Max(mean - apart, 0.1); // quanto è disteso: di uno tondo la direzione non vuol dire niente
+            Long = (mean + apart) / Math.Max(mean - apart, 0.1); // how stretched it is: the direction of a round one means nothing
         }
     }
 
-    /// <summary>Quanto sono diversi un punto di uno e un punto dell'altro; fuori dal ritaglio non c'è niente.</summary>
+    /// <summary>How different a point of one is from a point of the other; outside the cutout there is nothing.</summary>
     private static float Apart(Cut a, int x, int y, Cut b, int u, int v)
     {
         bool inA = x >= 0 && y >= 0 && x < a.W && y < a.H, inB = u >= 0 && v >= 0 && u < b.W && v < b.H;
@@ -58,10 +61,10 @@ public static class Morph
         return sum;
     }
 
-    /// <summary>Quanto sono diversi due ritagli messi uno sull'altro nel modo migliore, senza piegarli: 0 uguali, 1 o più niente in comune.</summary>
+    /// <summary>How different two cutouts are when laid over each other in the best way, without bending: 0 the same, 1 or more nothing in common.</summary>
     internal static double Unlike(Cut a, Cut b) => a.Weight + b.Weight is var all && all <= 0 ? 2 : Align(a, b).Cost * 4 * a.Rough * a.Rough / (all * 2.2);
 
-    /// <returns>Le griglie dei due ritagli, ognuna verso l'altro; niente se non si somigliano abbastanza.</returns>
+    /// <returns>The grids of the two cutouts, each towards the other; nothing if they are not alike enough.</returns>
     internal static (MorphGrid There, MorphGrid Back)? Between(Cut a, Cut b)
     {
         if (a.Weight < 12 || b.Weight < 12) return null;
@@ -69,10 +72,12 @@ public static class Morph
         return Left(a, b, there) < Differs && Left(b, a, back) < Differs ? (there, back) : null;
     }
 
-    /// <summary>Oltre, dopo la piega i due disegni sono ancora diversi per più di così: sono due cose diverse, e piegarle una nell'altra si vedrebbe.</summary>
+    /// <summary>
+    /// Beyond this, the two drawings are still too different after bending: they are two different things, and bending one into the other would show.
+    /// </summary>
     private const double Differs = 0.45;
 
-    /// <summary>Quanto resta di diverso fra il primo piegato e il secondo, da 0 a 1.</summary>
+    /// <summary>What difference is left between the first, bent, and the second, from 0 to 1.</summary>
     private static double Left(Cut a, Cut b, MorphGrid way)
     {
         double sum = 0, all = 0;
@@ -92,7 +97,7 @@ public static class Morph
 
     private static MorphGrid Flow(Cut a, Cut b)
     {
-        int rough = a.Rough, Cell = 6 * rough; // i pezzi grandi si guardano a maglie più larghe, se no ci vorrebbero secondi
+        int rough = a.Rough, Cell = 6 * rough; // large pieces use a coarser mesh, otherwise it would take seconds
         int nx = Math.Clamp((a.W + Cell / 2) / Cell, 1, Most) + 1, ny = Math.Clamp((a.H + Cell / 2) / Cell, 1, Most) + 1;
         float sx = a.W / (float)(nx - 1), sy = a.H / (float)(ny - 1);
         var (fx, fy, weight) = (new float[nx * ny], new float[nx * ny], new float[nx * ny]);
@@ -109,7 +114,7 @@ public static class Morph
                         if ((int)(i * sx) + u is var px && (int)(j * sy) + v is var py && px >= 0 && py >= 0 && px < a.W && py < a.H) weight[n] += a.C[(py * a.W + px) * 4 + 3];
             }
 
-        // Poi ogni nodo per conto suo, prima a passi grandi e poi piccoli, senza staccarsi dai vicini.
+        // Then each node by itself, first in large steps and then in small ones, without leaving its neighbors.
         foreach (var (step, near, every) in new[] { (4, 9, 2), (2, 7, 1), (1, 6, 1), (1, 5, 1) })
         {
             var (reach, skip) = (near * rough, every * rough);
@@ -130,12 +135,12 @@ public static class Morph
                 }
             for (int again = 0; again < 2; again++) Soften(fx, fy, weight, nx, ny);
         }
-        // da qui in poi contano gli spostamenti sullo schermo
+        // from here on, movements on the screen count
         for (int n = 0; n < fx.Length; n++) (fx[n], fy[n]) = (fx[n] + b.X - a.X, fy[n] + b.Y - a.Y);
         return new MorphGrid(nx, ny, fx, fy);
     }
 
-    /// <summary>Il movimento di tutto il pezzo: fermo, spostato, spostato e girato. Le misure sono nei punti di ognuno dei due.</summary>
+    /// <summary>The movement of the whole piece: still, moved, moved and turned. Sizes are in the points of each of the two.</summary>
     private static (double Cost, double Turn, float X, float Y) Align(Cut a, Cut b)
     {
         float dx = (float)(b.Cx - a.Cx), dy = (float)(b.Cy - a.Cy);
@@ -143,7 +148,7 @@ public static class Morph
         if (Whole(a, b, dx, dy, 0, 0, 0) is var moved && moved < best.Cost) best = (moved, 0, dx, dy);
         if (a.Long < 1.6 || b.Long < 1.6) return best;
         double by = b.Angle - a.Angle;
-        by -= Math.Round(by / Math.PI) * Math.PI; // la direzione non ha un verso
+        by -= Math.Round(by / Math.PI) * Math.PI; // the direction has no sense
         if (Math.Abs(by) < 1.3 && Whole(a, b, dx, dy, by, a.Cx, a.Cy) is var turned && turned < best.Cost * 0.97) best = (turned, by, dx, dy);
         return best;
     }

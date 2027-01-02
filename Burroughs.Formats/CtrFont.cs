@@ -6,23 +6,20 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <param name="X">Dove sta il disegno nel foglio; <paramref name="Left"/> quanto spostarlo, <paramref name="Advance"/> quanto avanzare.</param>
+/// <param name="X">Where the drawing is in the sheet; <paramref name="Left"/> how far to move it, <paramref name="Advance"/> how far to advance.</param>
 public readonly record struct Glyph(int Sheet, int X, int Y, int Width, int Left, int Advance);
 
-/// <summary>
-/// Un carattere del 3DS (.bcfnt) con i fogli a 8 bit di sola opacità, come i "rodin" del gioco. I codici sono Shift-JIS: per
-/// l'inglese bastano quelli da 32 a 126.
-/// </summary>
+/// <summary> A 3DS font (.bcfnt) with 8-bit opacity sheets, like the game's "rodin" ones. Codes are Shift-JIS: for English, 32 to 126 are enough. </summary>
 public sealed class CtrFont
 {
     private const int A8 = 8;
 
     public int SheetWidth { get; private init; }
     public int SheetHeight { get; private init; }
-    /// <summary>Altezza di un disegno e distanza tra le righe.</summary>
+    /// <summary>Height of a drawing and distance between lines.</summary>
     public int GlyphHeight { get; private init; }
     public int LineHeight { get; private init; }
-    /// <summary>Un byte di opacità per pixel, un foglio dopo l'altro.</summary>
+    /// <summary>Height of a drawing and distance between lines.</summary>
     public IReadOnlyList<byte[]> Sheets { get; private init; } = Array.Empty<byte[]>();
     public IReadOnlyDictionary<int, Glyph> Glyphs { get; private init; } = new Dictionary<int, Glyph>();
 
@@ -81,7 +78,7 @@ public sealed class CtrFont
         return new CtrFont { SheetWidth = width, SheetHeight = height, GlyphHeight = cellHeight, LineHeight = line, Sheets = sheets, Glyphs = glyphs };
     }
 
-    /// <summary>I pixel del 3DS sono a quadretti da 8x8, e dentro ogni quadretto a zig zag.</summary>
+    /// <summary>3DS pixels are in 8x8 tiles, and in zigzag order inside each tile.</summary>
     private static byte[] Untile(ReadOnlySpan<byte> from, int width, int height)
     {
         var to = new byte[width * height];

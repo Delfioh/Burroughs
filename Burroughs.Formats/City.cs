@@ -4,11 +4,11 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Che cosa succede scegliendo un posto (0x003B8624).</summary>
+/// <summary>What happens when a place is chosen (0x003B8624).</summary>
 public enum PlaceKind
 {
     Nothing = 0,
-    /// <summary>Un'altra schermata della città.</summary>
+    /// <summary>Another screen of the town.</summary>
     Map = 1,
     /// <summary>Un sotterraneo: mappa, zona e punto d'arrivo.</summary>
     Dungeon = 2,
@@ -16,44 +16,52 @@ public enum PlaceKind
     Event = 7,
     /// <summary>Un altro elenco sulla stessa schermata.</summary>
     List = 8,
-    /// <summary>Una stanza con gente dentro.</summary>
+    /// <summary>A room with people in it.</summary>
     Room = 9,
     Rest = 10,
 }
 
-/// <summary>Una schermata della città: riga da 136 byte della tabella 0 di mikado/MikadoTable.tbb.</summary>
-/// <param name="List">Quale elenco di posti.</param>
-/// <param name="Points">La tabella coi nomi dei segni luminosi sui posti; null se si usa la freccia.</param>
-/// <param name="Changed">Il plastico da usare quando una delle due bandiere c'è.</param>
-/// <param name="Rooted">Da qui il tasto indietro non porta da nessuna parte.</param>
+/// <summary>
+/// A screen of the town: 136-byte row of table 0 of mikado/MikadoTable.tbb.
+/// </summary>
+/// <param name="List">Which list of places.</param>
+/// <param name="Points">The table with the names of the lit marks on the places; null if the arrow is used.</param>
+/// <param name="Changed">The model to use when one of the two flags is raised.</param>
+/// <param name="Rooted">From here the back key leads nowhere.</param>
 public sealed record CityMap(int Number, int List, string Name, string Entry, string Model, int? Points, int[] ChangedBy, string Changed, bool Rooted);
 
-/// <summary>Un posto dove andare: riga da 208 byte.</summary>
-/// <param name="Id">Più righe possono avere lo stesso: vince la prima che si può mostrare. Zero non esclude nessuno.</param>
-/// <param name="Shot">Da dove lo si guarda, contando le telecamere del plastico.</param>
-/// <param name="Point">Il segno luminoso; negativo se non ne ha.</param>
-/// <param name="Check">Una procedura di check.bf che deve rispondere zero.</param>
+/// <summary>
+/// A place to go to: 208-byte row.
+/// </summary>
+/// <param name="Id">Several rows can share one: the first that can be shown wins. Zero excludes nobody.</param>
+/// <param name="Shot">Where it is seen from, counting the model's cameras.</param>
+/// <param name="Point">The lit mark; negative if it has none.</param>
+/// <param name="Check">A procedure of check.bf that must answer zero.</param>
 /// <param name="Picture">tex/stex/mikadomenu/mikadoplace_NN.</param>
-/// <param name="Talk">Una procedura di talk.bf al posto della solita domanda.</param>
-/// <param name="Asks">Una procedura della mappa da eseguire prima di partire: se risponde altro da zero si resta.</param>
+/// <param name="Talk">A procedure of talk.bf instead of the usual question.</param>
+/// <param name="Asks">A procedure of the map to run before leaving: if it does not answer zero, Flynn stays.</param>
 public sealed record CityPlace(string Name, int Id, PlaceKind Kind, int Shot, int Point, string? Check, int Needs, int Unless, int Event, string EventName,
     int To, int Part, int Spot, int Picture, string? Talk, string? Asks, string About)
 {
-    /// <summary>Ci aspetta la storia, che con un incarico secondario in corso è ferma: Burroughs lo dice e si resta dove si è (+0x7C, 0x003B9200). Ventiquattro righe.</summary>
+    /// <summary>
+    /// A room with people in it: npc_room/NpcRoomTable.tbb, 108-byte rows.
+    /// </summary>
+    /// <param name="Scenes">The events that replace it, from one flag to another.</param>
     public bool Tells { get; init; }
 }
 
-/// <summary>Una stanza con gente dentro: npc_room/NpcRoomTable.tbb, righe da 108.</summary>
-/// <param name="Scenes">Gli eventi che la sostituiscono, da una bandiera a un'altra.</param>
+/// <summary>A room with people in it: npc_room/NpcRoomTable.tbb, 108-byte rows.</summary> <param name="Scenes">The events that replace it, from one flag to another.</param>
 public sealed record CityRoom(int Number, int Backdrop, CityRoomScene[] Scenes);
 public sealed record CityRoomScene(int From, int Until, int Event, string Name);
 
-/// <summary>Qualcuno in una stanza: righe da 212.</summary>
-/// <param name="Group">Chi ha lo stesso numero, diverso da zero, sta in una voce sola dell'elenco.</param>
-/// <param name="Depth">Chi sta davanti a chi.</param>
+/// <summary>
+/// Someone in a room: 212-byte rows.
+/// </summary>
+/// <param name="Group">Those with the same number, other than zero, share one entry of the list.</param>
+/// <param name="Depth">Who stands in front of whom.</param>
 public sealed record CityPerson(int Room, int Figure, bool Bust, int Side, int Group, int Depth, int[] Needs, int[] Unless, string Procedure, string Name);
 
-/// <summary>La città (mikado/MikadoTable.tbb): schermate, elenchi di posti e nomi dei segni.</summary>
+/// <summary>The town (mikado/MikadoTable.tbb): screens, lists of places and names of the marks.</summary>
 public sealed class CityTable
 {
     private const int MapSize = 136, PlaceSize = 208, NameSize = 32, Lists = 8;
@@ -73,8 +81,7 @@ public sealed class CityTable
     public IReadOnlyList<CityPlace> List(int number) => _lists[number];
     public string? Point(CityMap map, int number) => map.Points is { } t && _points.TryGetValue(t, out var names) && number >= 0 && number < names.Length ? names[number] : null;
 
-    /// <summary>I posti da mostrare, nell'ordine della tabella.</summary>
-    /// <param name="passes">Se una procedura di check.bf lascia passare.</param>
+    /// <summary>The places to show, in the table's order.</summary> <param name="passes">Whether a procedure of check.bf lets it through.</param>
     public CityPlace[] Open(int list, Func<int, bool> flag, Func<string, bool> passes)
     {
         var shown = new List<CityPlace>();
@@ -96,7 +103,7 @@ public sealed class CityTable
 
     internal static int U16(byte[] row, int at) => BitConverter.ToUInt16(row, at);
     internal static string Text(byte[] row, int at, int size) => GameTables.TextOf(row.AsSpan(at, Math.Min(size, row.Length - at)));
-    /// <summary>Per dire "nessuna procedura" la tabella scrive lo zero come lettera.</summary>
+    /// <summary>For "no procedure" the table writes zero as a letter.</summary>
     private static string? Named(byte[] row, int at, int size) => row[at] is 0 or (byte)'0' ? null : Text(row, at, size);
 
     private static CityMap Map(byte[] r)
@@ -110,7 +117,7 @@ public sealed class CityTable
         U16(r, 0x3C), U16(r, 0x3E), BitConverter.ToInt32(r, 0x40), Text(r, 0x44, 16), U16(r, 0x54), U16(r, 0x56), U16(r, 0x58), U16(r, 0x5A), Named(r, 0x5C, 16), Named(r, 0x6C, 16), Text(r, 0x80, 80)) { Tells = r.Length > 0x7C && r[0x7C] != 0 };
 }
 
-/// <summary>Le stanze (npc_room/NpcRoomTable.tbb) e chi ci si trova.</summary>
+/// <summary>The rooms (npc_room/NpcRoomTable.tbb) and who is in them.</summary>
 public sealed class CityRooms
 {
     private const int RoomSize = 108, PersonSize = 212, SceneSize = 24, Scenes = 3, Crowd = 8;
@@ -128,11 +135,11 @@ public sealed class CityRooms
 
     public CityRoom? Room(int number) => _rooms.FirstOrDefault(r => r.Number == number);
 
-    /// <summary>Chi c'è adesso: al massimo otto (0x0026DF40).</summary>
+    /// <summary>The entries of the list: one person, or everyone in the same group.</summary>
     public CityPerson[] In(int room, Func<int, bool> flag) =>
         _people.Where(p => p.Room == room && p.Needs.All(f => f == 0 || flag(f)) && !p.Unless.Any(f => f != 0 && flag(f))).Take(Crowd).ToArray();
 
-    /// <summary>Le voci dell'elenco: da soli, oppure tutti quelli dello stesso gruppo.</summary>
+    /// <summary>The entries of the list: one person, or everyone in the same group.</summary>
     public static CityPerson[][] Entries(IReadOnlyList<CityPerson> people) =>
         people.Select((p, i) => (p, i)).GroupBy(x => x.p.Group == 0 ? (0, x.i) : (x.p.Group, 0)).Select(g => g.Select(x => x.p).ToArray()).ToArray();
 }

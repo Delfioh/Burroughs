@@ -5,12 +5,12 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Conta quali comandi del gioco (COMM) chiedono gli script. È la misura del lavoro: l'interprete è piccolo,
-/// i comandi vanno rifatti uno per uno.
+/// Counts which of the game's commands (COMM) the scripts ask for. It is the measure of the work: the interpreter is small, the commands must be written one by
+/// one.
 /// </summary>
 public sealed class ScriptCensus
 {
-    /// <summary>Comandi registrati dal gioco: da 0 a 631 e pochi oltre.</summary>
+    /// <summary>Commands registered by the game: from 0 to 631 and few more.</summary>
     public const int NativeCommands = 632;
 
     private readonly Dictionary<int, int> _calls = new();
@@ -40,8 +40,8 @@ public sealed class ScriptCensus
             .OrderByDescending(c => c.Item3).ThenByDescending(c => c.Value).ThenBy(c => c.Key);
 
     /// <summary>
-    /// In che ordine rifare i comandi per avere prima possibile script completi: ogni volta si sceglie lo script a cui
-    /// manca meno. Restituisce, dopo ogni passo, quanti comandi servono e quanti script girano per intero.
+    /// In which order to write the commands to have complete scripts as soon as possible: the script that misses the least is chosen every time. Returns, after
+    /// each step, how many commands are needed and how many scripts run in full.
     /// </summary>
     public List<(int Commands, int Scripts)> Path()
     {

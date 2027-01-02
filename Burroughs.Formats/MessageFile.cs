@@ -7,12 +7,12 @@ using System.Text;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// I testi del gioco (.mbm, MSG2). Solo l'alfabeto latino a larghezza doppia, che è quello della versione USA: il resto
-/// diventa "?". I codici F8 diventano a capo, oppure ciò che risponde <c>fill</c> al codice e al suo primo argomento.
+/// The game's texts (.mbm, MSG2). Only the full-width Latin alphabet, the one of the USA version: the rest becomes "?". The F8 codes become line breaks, or
+/// whatever <c>fill</c> answers to the code and its first argument.
 /// </summary>
 public static class MessageFile
 {
-    /// <summary>Il nome di chi parla: dopo il codice, fino a uno zero. Non fa parte del testo.</summary>
+    /// <summary>The speaker's name: after the code, up to a zero. Not part of the text.</summary>
     private const int Speaker = 0x12;
 
     public static Dictionary<int, string> Parse(ReadOnlySpan<byte> d, Func<int, int, string>? fill = null)
@@ -24,8 +24,8 @@ public static class MessageFile
     }
 
     /// <summary>
-    /// Le righe piene. Il numero in testa al file conta solo quelle: la tabella invece ha una riga per ogni numero, anche vuota, e
-    /// finisce dove comincia il primo testo. e005 ha undici testi, l'ultimo è il numero 100.
+    /// The filled rows. The number at the head of the file counts only those: the table instead has a row for every number, empty ones too, and ends where the
+    /// first text starts. e005 has eleven texts, the last one is number 100.
     /// </summary>
     internal static List<(int Id, int From, int Size)> Rows(ReadOnlySpan<byte> d)
     {
@@ -66,7 +66,7 @@ public static class MessageFile
         return text.ToString().TrimEnd('\n');
     }
 
-    /// <summary>Quanti numeri da 2 byte seguono un codice F8.</summary>
+    /// <summary>How many 2-byte numbers follow an F8 code.</summary>
     internal static int Arguments(int code) => code switch { 1 or 2 => 0, 0x7B or 0x13 => 4, 0x14 or 0x7C => 2, _ => 1 };
 
     /// <summary>Un testo senza codici, a larghezza semplice o doppia.</summary>
@@ -81,12 +81,13 @@ public static class MessageFile
         return text.ToString();
     }
 
-    /// <summary>Una lettera o una cifra a larghezza doppia.</summary>
+    /// <summary>A full-width letter or digit.</summary>
     internal static int Double(char c) => c switch { >= 'a' and <= 'z' => 0x8281 + c - 'a', >= 'A' and <= 'Z' => 0x8260 + c - 'A', >= '0' and <= '9' => 0x824F + c - '0', _ => 0x8140 };
 
     /// <summary>
-    /// Il gioco fa il contrario: porta anche le lettere strette a larghezza piena (0x002BD1B0, tabella a 0x004095AC) e disegna quel codice. Nei caratteri da 14 e da 16 i due disegni sono
-    /// uguali (confrontati punto per punto), tranne barre, tilde e sottolineato. Ciò che qui non ha una lettera stretta resta col suo codice, che è lo stesso con cui il carattere è numerato.
+    /// The game does the opposite: it turns narrow letters into full-width ones too (0x002BD1B0, table at 0x004095AC) and draws that code. In the 14 and 16 fonts
+    /// the two drawings are the same (compared dot by dot), except bars, tilde and underscore. What has no narrow letter here keeps its code, which is the one that
+    /// the font is numbered by.
     /// </summary>
     private static char Half(int code) => code switch
     {

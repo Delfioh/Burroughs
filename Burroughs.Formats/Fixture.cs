@@ -5,8 +5,8 @@ using System.Numerics;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Una cosa posata su una mappa finché dura un pezzo di storia (map/all/MapObjTable.tbb, tabella 2, 16 byte; la legge 0x0024AF28 e la
-/// posa 0x0027CFxx): quale modello (map/unit/uNNN), dove, voltata come, e fra quali bandiere c'è. La barriera del Dominio è una di queste.
+/// Something placed on a map for a part of the story (map/all/MapObjTable.tbb, table 2, 16 bytes; read by 0x0024AF28 and placed by 0x0027CFxx): which model
+/// (map/unit/uNNN), where, turned how, and between which flags it exists. The barrier of a Domain is one of these.
 /// </summary>
 public sealed record Fixture(int Map, int Part, int Unit, Vector3 At, float Facing, int After, int Until)
 {
@@ -23,7 +23,7 @@ public sealed record Fixture(int Map, int Part, int Unit, Vector3 At, float Faci
         }
     }
 
-    /// <summary>Il muro che le sta attorno (0x0027AF3C): base e altezza; null se ci si passa.</summary>
+    /// <summary>The wall around it (0x0027AF3C): base and height; null if it can be walked through.</summary>
     public (Vector3[] Foot, float Height)? Wall => Unit switch
     {
         10 => Around(1000, 300, 15),
@@ -37,7 +37,7 @@ public sealed record Fixture(int Map, int Part, int Unit, Vector3 At, float Faci
 
     private (Vector3[], float) Around(float width, float height, float depth) => Box(At, Facing, width, height, depth);
 
-    /// <summary>La base comincia dal lato davanti, come nella memoria del gioco: allo spigolo chi spinge per primo decide dove si finisce.</summary>
+    /// <summary>The base starts from the front side, as in the game's memory: at a corner, the one that pushes first decides where Flynn ends up.</summary>
     public static (Vector3[] Foot, float Height) Box(Vector3 at, float facing, float width, float height, float depth)
     {
         var (sin, cos) = MathF.SinCos(facing * MathF.PI / 180);

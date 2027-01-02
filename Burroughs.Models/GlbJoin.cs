@@ -8,12 +8,12 @@ using System.Text.Json.Nodes;
 namespace Burroughs.Models;
 
 /// <summary>
-/// Più GLB scritti da <see cref="GlbWriter"/> in uno solo, uno accanto all'altro. Immagini e materiali uguali si tengono una volta: i riquadri
-/// della mappa del mondo sono settanta e usano le stesse venti texture. Le animazioni dello scheletro non passano: chi ne ha resta un file suo.
+/// Several GLB files written by <see cref="GlbWriter"/> in a single one, side by side. Equal pictures and materials are kept once: the overworld has seventy tiles
+/// that use the same twenty textures. Skeleton animations do not go through: a model that has them stays a file of its own.
 /// </summary>
 public static class GlbJoin
 {
-    /// <param name="light">Le luci di tutto l'insieme, se i pezzi non ne hanno.</param>
+    /// <param name="light">The lights of the whole, if the pieces have none.</param>
     public static byte[] Join(string name, IReadOnlyList<byte[]> models, StageLight? light = null)
     {
         using var bin = new MemoryStream();

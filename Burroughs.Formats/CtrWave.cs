@@ -5,15 +5,15 @@ using static System.Buffers.Binary.BinaryPrimitives;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Un suono registrato: le onde brevi e le voci (.bcwav, CWAV) e i brani a blocchi (.bcstm, CSTM). Nel gioco sono tutti ADPCM del
-/// processore sonoro del 3DS: 14 campioni in 8 byte, con otto coppie di coefficienti per canale. Si leggono anche i PCM a 8 e 16 bit.
+/// A recorded sound: short waves and voices (.bcwav, CWAV) and music in blocks (.bcstm, CSTM). In the game they are all ADPCM of the 3DS sound processor: 14
+/// samples in 8 bytes, with eight pairs of coefficients per channel. 8 and 16-bit PCM are read too.
 /// </summary>
 public sealed class CtrWave
 {
     public int Rate { get; }
     public bool Loops { get; }
     public int LoopStart { get; }
-    /// <summary>Un vettore per canale, tutti lunghi uguali.</summary>
+    /// <summary>One array per channel, all of the same length.</summary>
     public short[][] Channels { get; }
     public int Length => Channels[0].Length;
     public double Seconds => Length / (double)Rate;
@@ -71,7 +71,7 @@ public sealed class CtrWave
     private static int Count(int channels, int frames) =>
         channels is >= 1 and <= 8 && frames is > 0 and < 1 << 28 ? channels : throw new InvalidDataException("Sound with impossible numbers.");
 
-    /// <summary>I coefficienti di un canale e i due campioni di prima, che passano da un blocco al successivo.</summary>
+    /// <summary>A channel's coefficients and the two previous samples, which carry over from one block to the next.</summary>
     private struct Adpcm
     {
         public readonly short[] Factors;

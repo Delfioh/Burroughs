@@ -7,25 +7,26 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un pezzo del disegno: un rettangolo della texture e dove va, in pixel dello schermo superiore (400x240).</summary>
-/// <param name="Alpha">Da 0 a 100.</param>
-/// <param name="Layer">Quale pezzo del corpo è: lo stesso numero in tutte le pose.</param>
-/// <param name="Shadow">Un'ombra per terra.</param>
+/// <summary>
+/// A piece of the drawing: a rectangle of the texture and where it goes, in pixels of the upper screen (400x240).
+/// </summary>
+/// <param name="Alpha">From 0 to 100.</param>
+/// <param name="Layer">Which piece of the body it is: the same number in every pose.</param>
+/// <param name="Shadow">A shadow on the ground.</param>
 public readonly record struct NkdwPart(float X, float Y, float Width, float Height, float U, float V, float SourceWidth,
     float SourceHeight, int Texture, int Alpha, int Layer, bool Shadow)
 {
-    /// <summary>Se il disegno va piegato, dove vanno i suoi nodi; e quanto, da 0 a 1 (<see cref="Morph"/>).</summary>
+    /// <summary>If the drawing must be bent, where its nodes go; and how much, from 0 to 1 (<see cref="Morph"/>).</summary>
     public MorphGrid Bend { get; init; }
     public float Bent { get; init; }
 }
 
-/// <summary>Da <paramref name="Time"/> in poi si mostra la posa <paramref name="Pose"/>. Scala in percentuale.</summary>
+/// <summary>From <paramref name="Time"/> on, pose <paramref name="Pose"/> is shown. Scale as a percentage.</summary>
 public readonly record struct NkdwKey(int Pose, int Time, float X, float Y, float ScaleX, float ScaleY);
 
 /// <summary>
-/// Un nemico in battaglia (battle/devil/en*.bin): figure ritagliate e pose che si alternano.
-/// Intestazione da 40 byte, poi nomi delle texture (32), pezzi (40), pose (4), chiavi (24), animazioni (4).
-/// L'ordine e le misure sono quelli della funzione 0x00295300 del gioco.
+/// An enemy in battle (battle/devil/en*.bin): figures cut out and poses that alternate. A 40-byte header, then texture names (32), pieces (40), poses (4), keys
+/// (24), animations (4). Order and sizes are those of the game's function 0x00295300.
 /// </summary>
 public sealed class NkdwFile
 {
@@ -34,12 +35,15 @@ public sealed class NkdwFile
     public IReadOnlyList<string> Textures { get; private init; } = Array.Empty<string>();
     public IReadOnlyList<NkdwPart[]> Poses { get; private init; } = Array.Empty<NkdwPart[]>();
     public IReadOnlyList<NkdwKey[]> Animations { get; private init; } = Array.Empty<NkdwKey[]>();
-    /// <summary>Il punto a terra sotto il nemico: da lì lo si appoggia dove serve. Sempre alla stessa altezza, salvo due disegni su seicento.</summary>
+    /// <summary>The point on the ground under the enemy: it is placed by that point. Always at the same height, except for two drawings in six hundred.</summary>
     public (int X, int Y) Ground { get; private init; }
-    /// <summary>Il riquadro che la figura occupa, nelle stesse coordinate dei pezzi: su questo si misura come cade (0x0023ABD4).</summary>
+    /// <summary>The box that the figure takes, in the same coordinates as the pieces: its fall is measured on it (0x0023ABD4).</summary>
     public (int X, int Y, int Width, int Height) Frame { get; private init; }
-    /// <summary>A che altezza da terra ha il petto e a quale i piedi, in pixel: lì si aprono gli effetti (0x0033E338, 0x0033E2DC).</summary>
+    /// <summary>How high its chest and its feet are from the ground, in pixels: effects open there (0x0033E338, 0x0033E2DC).</summary>
     public (int Chest, int Feet) Heights { get; private init; }
+
+    /// <summary>The same file with other pieces: see <see cref="NkdwJoin"/>.</summary>
+    internal NkdwFile With(NkdwPart[][] poses) => new() { Textures = Textures, Poses = poses, Animations = Animations, Ground = Ground, Frame = Frame, Heights = Heights };
 
     public static bool IsNkdw(ReadOnlySpan<byte> data) => data.StartsWith("NKDW"u8);
 
@@ -87,8 +91,7 @@ public sealed class NkdwFile
     }
 
     /// <summary>
-    /// La chiave da mostrare dopo <paramref name="ticks"/> battiti. Un battito è un sessantesimo di secondo.
-    /// L'ultima chiave chiude il giro e vale come la prima.
+    /// The key to show after <paramref name="ticks"/> ticks. A tick is a sixtieth of a second. The last key closes the loop and counts as the first.
     /// </summary>
     public NkdwKey At(int animation, double ticks)
     {
@@ -101,13 +104,21 @@ public sealed class NkdwFile
         return shown;
     }
 
-    /// <summary>Oltre, lo stesso pezzo non si è mosso: è stato rimesso altrove, e si passa di colpo.</summary>
+    /// <summary>Beyond this, the same piece has not moved: it was put elsewhere, and it switches at once.</summary>
     private const float Leaps = 24;
-    /// <summary>Per due pose, quale pezzo diventa quale (-1 se se ne va) e come si piega.</summary>
-    public sealed record Step(int[] To, (MorphGrid There, MorphGrid Back)?[] Ways);
+    /// <summary>For two poses, which piece becomes which (-1 if it leaves) and how it bends.</summary>
+    public sealed record Step(int[] To, (MorphGrid There, MorphGrid Back)?[] Ways)
+    {
+        /// <summary>For pieces that are swapped, leave or arrive: how far what is under them moves meanwhile, so that they go along with it. One list per pose.</summary>
+        public (float X, float Y)[] Out { get; init; }
+        public (float X, float Y)[] In { get; init; }
+    }
     private readonly ConcurrentDictionary<(int, int), Step> _steps = new();
 
-    /// <summary>Cerca le vie di mezzo di tutta l'animazione. Ci mette qualche decimo di secondo: va chiamata in sottofondo, e intanto <see cref="Tween(int, double, List{NkdwPart})"/> fa senza.</summary>
+    /// <summary>
+    /// Looks for the midways of the whole animation. It takes some tenths of a second: call it in the background, while <see cref="Tween(int, double,
+    /// List{NkdwPart})"/> does without.
+    /// </summary>
     public void Study(int animation, byte[] rgba, int width, int height)
     {
         var keys = Animations[animation];
@@ -115,7 +126,7 @@ public sealed class NkdwFile
         {
             var step = (keys[i].Pose, keys[i + 1].Pose);
             if (step.Item1 == step.Item2 || _steps.ContainsKey(step)) continue;
-            // la strada al contrario è la stessa, letta dall'altra parte
+            // the way back is the same, read from the other side
             _steps[step] = _steps.TryGetValue((step.Item2, step.Item1), out var back) ? Turned(back, Poses[step.Item1].Length) : Pair(Poses[step.Item1], Poses[step.Item2], rgba, width, height);
         }
     }
@@ -125,12 +136,13 @@ public sealed class NkdwFile
         var (to, ways) = (new int[count], new (MorphGrid, MorphGrid)?[count]);
         Array.Fill(to, -1);
         for (int i = 0; i < way.To.Length; i++) if (way.To[i] is >= 0 and var k) (to[k], ways[k]) = (i, way.Ways[i] is var (there, back) ? (back, there) : null);
-        return new Step(to, ways);
+        static (float, float)[] Back((float X, float Y)[] way) => Array.ConvertAll(way, d => (-d.X, -d.Y));
+        return new Step(to, ways) { Out = Back(way.In), In = Back(way.Out) };
     }
 
     /// <summary>
-    /// Prima chi tiene il suo disegno, poi chi è stato ridisegnato: il numero dello strato non basta, perché in certe figure è solo l'ordine e da una posa all'altra passa a un altro pezzo. Si provano le coppie
-    /// vicine, dalla più somigliante.
+    /// First the pieces that keep their drawing, then the redrawn ones: the layer number is not enough, because in some figures it is only the order and goes to
+    /// another piece from one pose to the next. Close pairs are tried, starting from the most alike.
     /// </summary>
     public static Step Pair(NkdwPart[] old, NkdwPart[] next, byte[] rgba, int width, int height)
     {
@@ -157,21 +169,51 @@ public sealed class NkdwFile
         foreach (var (_, i, k) in close)
             if (to[i] < 0 && !taken[k] && Morph.Between(seen[i], seenNext[k]) is { } way) (to[i], ways[i], taken[k]) = (k, way, true);
 
-        // chi resta senza somigliare a nessuno si scambia come prima con quello del suo strato
+        // those that look like nobody swap with the one of their layer, as before
         for (int i = 0; i < old.Length; i++) if (to[i] < 0 && Nearest(next, old[i], taken) is >= 0 and var k) (to[i], taken[k]) = (k, true);
-        return new Step(to, ways);
+        return new Step(to, ways) { Out = Carried(old, to, old, next, ways, false), In = Carried(next, to, old, next, ways, true) };
+    }
+
+    /// <summary>How far each piece of a pose is carried: by its own partner if it has one, otherwise by the piece with a partner that covers it most.</summary>
+    private static (float X, float Y)[] Carried(NkdwPart[] these, int[] to, NkdwPart[] old, NkdwPart[] next, (MorphGrid There, MorphGrid Back)?[] ways, bool later)
+    {
+        (float X, float Y) Way(int i)
+        {
+            var (p, q) = (old[i], next[to[i]]);
+            if (ways[i] is var (there, _)) { int n = there.Down / 2 * there.Across + there.Across / 2; return (there.X[n], there.Y[n]); }
+            return (q.X + q.Width / 2 - p.X - p.Width / 2, q.Y + q.Height / 2 - p.Y - p.Height / 2);
+        }
+        bool Sure(int i) => to[i] >= 0 && (ways[i] != null || Same(old[i], next[to[i]]));
+        var carried = new (float X, float Y)[these.Length];
+        for (int k = 0; k < these.Length; k++)
+        {
+            int own = later ? Array.IndexOf(to, k) : to[k] >= 0 ? k : -1, by = -1;
+            float most = 0;
+            if (own >= 0 && Sure(own)) continue; // these move by themselves
+            for (int i = 0; i < old.Length; i++)
+            {
+                if (!Sure(i)) continue;
+                var (p, q) = (later ? next[to[i]] : old[i], these[k]);
+                float wide = MathF.Min(p.X + p.Width, q.X + q.Width) - MathF.Max(p.X, q.X), high = MathF.Min(p.Y + p.Height, q.Y + q.Height) - MathF.Max(p.Y, q.Y);
+                if (wide > 0 && high > 0 && wide * high > most) (by, most) = (i, wide * high);
+            }
+            var far = by >= 0 ? Way(by) : own >= 0 ? Way(own) : default;
+            if (MathF.Abs(far.X) + MathF.Abs(far.Y) <= Leaps) carried[k] = far;
+        }
+        return carried;
     }
 
     private static bool Same(NkdwPart p, NkdwPart q) => (p.U, p.V, p.SourceWidth, p.SourceHeight, p.Texture) == (q.U, q.V, q.SourceWidth, q.SourceHeight, q.Texture);
 
-    /// <summary>I pezzi ridisegnati si scambiano nell'ultima parte dell'attesa: prima ognuno sta com'è, se no la figura sarebbe sempre un po' doppia.</summary>
+    /// <summary>Redrawn pieces swap in the last part of the wait: before that each stays as it is, otherwise the figure would always be slightly double.</summary>
     private const float Swaps = 0.5f;
 
     /// <summary>
-    /// La via di mezzo fra la chiave di adesso e la prossima. Non è del gioco, che cambia posa e basta, in media ogni cinque battiti. Il pezzo di uno strato che tiene lo stesso disegno si sposta, cresce e
-    /// sfuma a poco a poco; quello ridisegnato entra sopra il vecchio, che se ne va solo quando il nuovo c'è: in mezzo la figura non diventa mai trasparente.
+    /// The midway between the current key and the next. Not in the game, which just switches pose, every five ticks on average. A layer's piece that keeps the same
+    /// drawing moves, grows and fades little by little; a redrawn one comes in over the old one, which leaves only when the new one is there, so the figure never
+    /// turns transparent.
     /// </summary>
-    /// <returns>La posa, senza numero suo: dove sta e quanto è grande.</returns>
+    /// <returns>The pose, without a number of its own: where it is and how large.</returns>
     public NkdwKey Tween(int animation, double ticks, List<NkdwPart> parts)
     {
         parts.Clear();
@@ -184,7 +226,7 @@ public sealed class NkdwFile
         return Tween(from, to, Poses[from.Pose], Poses[to.Pose], to.Time > from.Time ? (float)((now - from.Time) / (to.Time - from.Time)) : 0, parts, _steps.GetValueOrDefault((from.Pose, to.Pose)));
     }
 
-    /// <param name="t">Quanta strada si è fatta dalla prima alla seconda, da 0 a 1.</param>
+    /// <param name="t">How far along the way from the first to the second, from 0 to 1.</param>
     public static NkdwKey Tween(NkdwKey from, NkdwKey to, NkdwPart[] old, NkdwPart[] next, float t, List<NkdwPart> parts,
         Step step = null)
     {
@@ -192,55 +234,59 @@ public sealed class NkdwFile
         float swap = Math.Clamp((t - (1 - Swaps)) / Swaps, 0, 1);
         float Mix(float a, float b) => a + (b - a) * t;
         NkdwPart Seen(NkdwPart p, float much) => p with { Alpha = (int)MathF.Round(p.Alpha * Math.Clamp(much, 0, 1)) };
-        // di chi è ogni pezzo della seconda posa
+        // who each piece of the second pose belongs to
         Span<int> goes = stackalloc int[old.Length], of = stackalloc int[next.Length];
         of.Fill(-1);
         for (int i = 0; i < old.Length; i++) if ((goes[i] = step?.To[i] ?? Beside(old, i, next)) is >= 0 and var k) of[k] = i;
 
-        void Both(NkdwPart p, NkdwPart q, (MorphGrid There, MorphGrid Back)? way)
+        NkdwPart Going(int i) => step?.Out is { } far ? old[i] with { X = old[i].X + far[i].X * t, Y = old[i].Y + far[i].Y * t } : old[i];
+        NkdwPart Coming(int k) => step?.In is { } far ? next[k] with { X = next[k].X - far[k].X * (1 - t), Y = next[k].Y - far[k].Y * (1 - t) } : next[k];
+
+        void Both(int i, int k, (MorphGrid There, MorphGrid Back)? way)
         {
+            var (p, q) = (old[i], next[k]);
             if (Same(p, q) && MathF.Abs(p.X - q.X) + MathF.Abs(p.Y - q.Y) <= Leaps)
                 parts.Add(p with { X = Mix(p.X, q.X), Y = Mix(p.Y, q.Y), Width = Mix(p.Width, q.Width), Height = Mix(p.Height, q.Height), Alpha = (int)MathF.Round(Mix(p.Alpha, q.Alpha)) });
             else if (way is var (there, back))
             {
-                // piegati coincidono: il nuovo entra sopra il vecchio a metà strada, e il vecchio se ne va quando è coperto
+                // when bent they coincide: the new one comes in over the old one halfway, and the old one leaves when covered
                 parts.Add(Seen(p, (1 - t) / 0.3f) with { Bend = there, Bent = t });
                 if (t > 0.3f) parts.Add(Seen(q, (t - 0.3f) / 0.4f) with { Bend = back, Bent = 1 - t });
             }
             else
             {
-                if (swap < 1) parts.Add(Seen(p, 2 - 2 * swap));
-                if (swap > 0) parts.Add(Seen(q, 2 * swap));
+                if (swap < 1) parts.Add(Seen(Going(i), 2 - 2 * swap));
+                if (swap > 0) parts.Add(Seen(Coming(k), 2 * swap));
             }
         }
-        void Leaves(NkdwPart p) { if (swap < 1) parts.Add(Seen(p, 2 - 2 * swap)); }
-        void Comes(NkdwPart q) { if (swap > 0) parts.Add(Seen(q, 2 * swap)); }
+        void Leaves(int i) { if (swap < 1) parts.Add(Seen(Going(i), 2 - 2 * swap)); }
+        void Comes(int k) { if (swap > 0) parts.Add(Seen(Coming(k), 2 * swap)); }
 
-        // Chi sta davanti a chi lo dice la posa più vicina; chi è solo nell'altra va subito sopra quello che là ha sotto.
+        // The closest pose decides who is in front of whom; what is only in the other one goes right above what it has under it there.
         if (t < 0.5f)
         {
-            for (int k = 0; k < next.Length && of[k] < 0; k++) Comes(next[k]);
+            for (int k = 0; k < next.Length && of[k] < 0; k++) Comes(k);
             for (int i = 0; i < old.Length; i++)
             {
-                if (goes[i] < 0) { Leaves(old[i]); continue; }
-                Both(old[i], next[goes[i]], step?.Ways[i]);
-                for (int k = goes[i] + 1; k < next.Length && of[k] < 0; k++) Comes(next[k]);
+                if (goes[i] < 0) { Leaves(i); continue; }
+                Both(i, goes[i], step?.Ways[i]);
+                for (int k = goes[i] + 1; k < next.Length && of[k] < 0; k++) Comes(k);
             }
         }
         else
         {
-            for (int i = 0; i < old.Length && goes[i] < 0; i++) Leaves(old[i]);
+            for (int i = 0; i < old.Length && goes[i] < 0; i++) Leaves(i);
             for (int k = 0; k < next.Length; k++)
             {
-                if (of[k] < 0) { Comes(next[k]); continue; }
-                Both(old[of[k]], next[k], step?.Ways[of[k]]);
-                for (int i = of[k] + 1; i < old.Length && goes[i] < 0; i++) Leaves(old[i]);
+                if (of[k] < 0) { Comes(k); continue; }
+                Both(of[k], k, step?.Ways[of[k]]);
+                for (int i = of[k] + 1; i < old.Length && goes[i] < 0; i++) Leaves(i);
             }
         }
         return @from with { X = Mix(from.X, to.X), Y = Mix(from.Y, to.Y), ScaleX = Mix(from.ScaleX, to.ScaleX), ScaleY = Mix(from.ScaleY, to.ScaleY) };
     }
 
-    /// <summary>Finché nessuno ha studiato le due pose: quello dello stesso strato che viene allo stesso posto.</summary>
+    /// <summary>Until the two poses have been studied: the one of the same layer that comes at the same place.</summary>
     private static int Beside(NkdwPart[] from, int one, NkdwPart[] all)
     {
         int nth = 0;

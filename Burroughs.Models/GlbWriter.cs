@@ -22,17 +22,17 @@ public sealed class GlbResult
     public int Triangles { get; init; }
     public int Bones { get; init; }
     public int Animations { get; init; }
-    /// <summary>Ciò che nel GLB non è come nel gioco.</summary>
+    /// <summary>What in the GLB is not as in the game.</summary>
     public IReadOnlyList<string> Notes { get; init; } = System.Array.Empty<string>();
 }
 
 /// <summary>
-/// Scrive un modello 3DS come GLB: geometria, scheletro, animazioni scheletriche, prima texture di ogni materiale.
-/// I materiali escono senza luci (KHR_materials_unlit): gli shader del 3DS vanno rifatti in Godot, qui non si imitano.
+/// Writes a 3DS model as GLB: geometry, skeleton, skeleton animations, first texture of each material. Materials come out without lights (KHR_materials_unlit): the
+/// 3DS's shaders must be redone in Godot, they are not imitated here.
 /// </summary>
 public sealed class GlbWriter
 {
-    /// <summary>In coda al nome dei materiali che sommano la luce invece di coprire.</summary>
+    /// <summary>At the end of the name of materials that add light instead of covering.</summary>
     public const string AdditiveSuffix = "#add";
     private const int Float = 5126, UShort = 5123;
 
@@ -55,19 +55,15 @@ public sealed class GlbWriter
     private GlbWriter(H3D scene, H3DModel model, float fps, bool draft, bool stages, bool figure) =>
         (_scene, _model, _fps, _draft, _stages, _figure) = (scene, model, fps, draft, stages, figure);
 
-    /// <param name="fps">Fotogrammi al secondo delle animazioni: il file non lo dice.</param>
-    /// <param name="draft">Solo per contare: le texture si decodificano ma non si comprimono in PNG, che è la parte lenta.</param>
-    /// <param name="stages">
-    /// Per chi esegue gli stadi del 3DS come il visore: ogni materiale porta negli "extras" il suo shader e tutte le sue
-    /// texture, le coordinate restano quelle del file e i colori dei vertici non passano per lo spazio lineare.
-    /// Un programma qualsiasi lo apre lo stesso, ma con texture spostate e colori un po' slavati.
-    /// </param>
-    /// <param name="light">Le luci del posto, da mettere accanto al modello.</param>
-    /// <param name="figure">Chi cammina prende tre luci sue, e riflette: vedi <see cref="StageShader.Write"/>.</param>
+    /// <param name="fps">Frames per second of the animations: the file does not say.</param> <param name="draft">Only for counting: textures are decoded but not
+    /// compressed to PNG, which is the slow part.</param> <param name="stages"> For those who run the 3DS's stages, like the viewer: each material carries its
+    /// shader and all its textures in "extras", coordinates stay those of the file and vertex colors do not go through linear space. Any program opens it all the
+    /// same, but with textures out of place and slightly washed-out colors. </param> <param name="light">The lights of the place, to put next to the model.</param>
+    /// <param name="figure">Walking figures take three lights of their own, and reflect: see <see cref="StageShader.Write"/>.</param>
     public static GlbResult Write(H3D scene, int modelIndex = 0, float fps = 30, bool draft = false, bool stages = false, StageLight? light = null, bool figure = false) =>
         new GlbWriter(scene, scene.Models[modelIndex], fps, draft, stages, figure).Build(light);
 
-    /// <summary>In un file con più modelli, l'animazione che porta il nome di uno è solo sua: le morti dei boss sono fatte così.</summary>
+    /// <summary>In a file with several models, an animation with the name of one belongs to that one alone: the deaths of bosses are made like this.</summary>
     private bool Mine(string animation) => _scene.Models.Count < 2 || animation == _model.Name || !_scene.Models.Any(m => m.Name == animation);
 
     private GlbResult Build(StageLight? light)
@@ -76,7 +72,7 @@ public sealed class GlbWriter
         int bones = _model.Skeleton.Count;
         ReadBind();
 
-        // Nodi 0..n-1: le ossa, con gli stessi indici del modello. Poi la radice e le mesh.
+        // Nodes 0..n-1: the bones, with the same indices as in the model. Then the root and the meshes.
         var rest = new Matrix4x4[bones];
         for (int i = 0; i < bones; i++)
         {
@@ -107,7 +103,8 @@ public sealed class GlbWriter
         for (int m = 0; m < _model.Materials.Count; m++) AddMaterial(_model.Materials[m], _tints[m]);
         var top = Enumerable.Range(0, bones).Where(i => _model.Skeleton[i].ParentIndex < 0).ToList();
         var groups = new List<(string, int)>();
-        // Chi copre chi, come la chiave del gioco (0x003F8910): strato, precedenza di cui contano solo quattro bit, materiale; a pari merito stesso posto, e decide la distanza.
+        // What covers what, like the game's key (0x003F8910): layer, priority of which only four bits count, material; when even they share the same place, and
+        // distance decides.
         var keys = _model.Meshes.Select(m => (m.Layer, m.Priority & 15, m.MaterialIndex)).ToArray();
         var order = keys.Distinct().Order().ToArray();
         for (int m = 0; m < _model.Meshes.Count; m++) AddMesh(m, System.Array.IndexOf(order, keys[m]), top, groups);
@@ -115,7 +112,7 @@ public sealed class GlbWriter
 
         var root = new JsonObject { ["name"] = _model.Name ?? "modello", ["children"] = Array(top.ToArray()) };
         var world = SkeletonPose.Affine(_model.WorldTransform);
-        // Molti file lasciano a zero la trasformazione del modello: vuol dire "nessuna".
+        // Many files leave the model's transform at zero: it means "none".
         if (Matrix4x4.Invert(world, out _) && world != Matrix4x4.Identity) root["matrix"] = Array(Floats(world).ToArray());
         var extras = new JsonObject();
         if (Visibility(groups) is { } visibility) extras["visibility"] = visibility;
@@ -125,7 +122,7 @@ public sealed class GlbWriter
         if (_stages)
         {
             var motions = _scene.MaterialAnimations.Where(a => Mine(a.Name)).Select(a => (a.Name, Motion: Motion(a))).Where(m => m.Motion != null).ToArray();
-            // Di solito ce n'è una sola, e gira per conto suo. Chi ne ha di più (forzieri, cristalli) le lega ai gesti: vanno per nome.
+            // Usually there is a single one, and it runs on its own. Models with more (chests, crystals) tie them to gestures: they go by name.
             if (motions.Length > 0) extras["motion"] = motions[0].Motion;
             if (motions.Length > 1) extras["motions"] = new JsonObject(motions.Skip(1).DistinctBy(m => m.Name).Select(m => KeyValuePair.Create(m.Name, (JsonNode?)m.Motion)));
         }
@@ -194,8 +191,8 @@ public sealed class GlbWriter
         if (!float.IsFinite(animation.FramesCount) || animation.FramesCount is < 0 or > 36000)
             throw new InvalidDataException($"Animation {animation.FramesCount} frames long.");
 
-        // Un campione per fotogramma del gioco: è quanto il 3DS mostra davvero. Un secondo subito prima del fotogramma
-        // dopo dice se il valore ci arriva scorrendo o a scatto: gli scatti non vanno ammorbiditi.
+        // One sample per frame of the game: that is what the 3DS really shows. A second one right before the next frame tells whether the value gets there
+        // gradually or in a jump: jumps must not be smoothed.
         int last = (int)MathF.Ceiling(animation.FramesCount);
         float At(int f) => MathF.Min(f, animation.FramesCount);
         float Before(int f) => At(f) + (At(f + 1) - At(f)) * 0.999f;
@@ -221,8 +218,8 @@ public sealed class GlbWriter
             }
             bool between = pose.HasBetween(bone);
             Channel(bone, "translation", between, parts.Select(p => Row(p.T)).ToArray(), closing.Select(p => Row(p.T)).ToArray(), Row(t0));
-            // Un osso specchiato a riposo: chi carica ricava giro e scala dalla matrice e ne sceglie un'altra coppia. Se poi si muove
-            // solo una delle due, l'altra non le corrisponde più: qui si scrivono insieme o per niente.
+            // A bone mirrored at rest: the loader derives rotation and scale from the matrix and picks another pair. If then only one of the two moves, the other
+            // no longer matches it: here they are written together or not at all.
             bool mirrored = (s0.X < 0 || s0.Y < 0 || s0.Z < 0) && parts.Any(p => Far(Row(p.R), Row(r0)) >= 1e-5f || Far(Row(p.S), Row(s0)) >= 1e-5f);
             Channel(bone, "rotation", between, parts.Select(p => Row(p.R)).ToArray(), closing.Select(p => Row(p.R)).ToArray(), Row(r0), mirrored);
             Channel(bone, "scale", between, parts.Select(p => Row(p.S)).ToArray(), closing.Select(p => Row(p.S)).ToArray(), Row(s0), mirrored);
@@ -243,7 +240,7 @@ public sealed class GlbWriter
             {
                 at.Add(At(f) / _fps);
                 to.AddRange(values[f]);
-                // A scatto: un attimo prima del fotogramma dopo il valore è ancora quello di adesso.
+                // In jumps: right before the next frame the value is still the current one.
                 if (f == last || !between || Before(f) <= At(f)) continue;
                 float jump = Far(values[f], values[f + 1]);
                 if (jump < 1e-4f || Far(ends[f], values[f]) > jump * 0.1f) continue;
@@ -274,11 +271,11 @@ public sealed class GlbWriter
     private static float[] Row(Vector3 v) => new[] { v.X, v.Y, v.Z };
     private static float[] Row(Quaternion q) => new[] { q.X, q.Y, q.Z, q.W };
 
-    // ----- Visibilità -----
+    // ----- Visibility -----
 
     /// <summary>
-    /// Quali parti sono nascoste, a riposo e durante ogni animazione. glTF non lo sa dire: finisce negli "extras" della
-    /// radice, e chi carica lo applica. Senza, le parti che il gioco nasconde mentre le sposta si vedono saltare in giro.
+    /// Which parts are hidden, at rest and during each animation. glTF cannot say it: it goes in the root's "extras", and the loader applies it. Without it, the
+    /// parts that the game hides while moving them are seen jumping around.
     /// </summary>
     private JsonObject? Visibility(List<(string Node, int Group)> meshes)
     {
@@ -318,7 +315,7 @@ public sealed class GlbWriter
     {
         var mesh = _model.Meshes[index];
         var all = mesh.GetVertices();
-        // Un colore di tre valori è pieno: l'opacità che manca vale 1 (così disegna il 3DS), non 0.
+        // A three-value color is opaque: the missing opacity is 1 (this is how the 3DS draws), not 0.
         if (mesh.Attributes.Any(a => a.Name == PICAAttributeName.Color && a.Elements < 4)) for (int i = 0; i < all.Length; i++) all[i].Color.W = 1;
         ApplyFixed(mesh, all);
         for (int s = 0; s < mesh.SubMeshes.Count; s++)
@@ -358,7 +355,7 @@ public sealed class GlbWriter
             var color = material != null && (_stages || _tints[mesh.MaterialIndex].UsesVertexColor && painted)
                 ? new float[vertices.Count * 4] : null;
             var second = _stages && Has(mesh, PICAAttributeName.TexCoord1) ? new float[vertices.Count * 2] : null;
-            // Senza colori propri il vertice parte dal colore del materiale, o dal nero se lo accende la luce.
+            // Without colors of its own a vertex starts from the material's color, or from black if light turns it on.
             var blank = material == null || material.MaterialParams.Flags.HasFlag(H3DMaterialFlags.IsVertexLightingEnabled)
                 ? new Vector4(0, 0, 0, 1) : material.MaterialParams.DiffuseColor.ToVector4() with { W = 1 };
 
@@ -369,7 +366,7 @@ public sealed class GlbWriter
                 var n = new Vector3(x.Normal.X, x.Normal.Y, x.Normal.Z);
                 if (skinned && !smooth)
                 {
-                    // Pelle rigida: il vertice è nelle coordinate del suo unico osso.
+                    // Rigid skin: the vertex is in the coordinates of its only bone.
                     int bone = Palette(sub, x.Indices[0]);
                     p = Vector3.Transform(p, _bind[bone]);
                     n = Vector3.TransformNormal(n, Matrix4x4.Transpose(_inverseBind[bone]));
@@ -405,7 +402,7 @@ public sealed class GlbWriter
                     var from = m.Set == 0 ? x.TexCoord0 : m.Set == 1 ? x.TexCoord1 : x.TexCoord2;
                     var to = Vector4.Transform(new Vector4(from.X, from.Y, 0, 1), m.Transform);
                     uv[v * 2] = to.X;
-                    uv[v * 2 + 1] = 1 - to.Y; // il 3DS conta dal basso, glTF dall'alto
+                    uv[v * 2 + 1] = 1 - to.Y; // the 3DS counts from below, glTF from above
                 }
             }
 
@@ -435,7 +432,7 @@ public sealed class GlbWriter
         }
     }
 
-    /// <summary>Il 3DS mescola i colori così come sono scritti; glTF li vuole lineari.</summary>
+    /// <summary>The 3DS mixes colors as they are written; glTF wants them linear.</summary>
     private static float Linear(float c)
     {
         c = Math.Clamp(c, 0, 1);
@@ -452,7 +449,7 @@ public sealed class GlbWriter
     private static bool Has(H3DMesh mesh, PICAAttributeName name) =>
         mesh.Attributes.Any(a => a.Name == name) || mesh.FixedAttributes.Any(a => a.Name == name);
 
-    /// <summary>Attributi uguali per tutta la mesh: il 3DS li tiene una volta sola.</summary>
+    /// <summary>Attributes that are the same for the whole mesh: the 3DS keeps them once.</summary>
     private static void ApplyFixed(H3DMesh mesh, PICAVertex[] vertices)
     {
         foreach (var fixedOne in mesh.FixedAttributes)
@@ -465,7 +462,7 @@ public sealed class GlbWriter
                 {
                     case PICAAttributeName.Position: v.Position = value + mesh.PositionOffset; break;
                     case PICAAttributeName.Normal: v.Normal = value; break;
-                    // Nessun colore fisso è trasparente per scelta: lo zero è la quarta cifra che nel file non c'è (solo nelle scene del titolo).
+                    // No fixed color is transparent by choice: the zero is the fourth digit that the file does not have (only in the title's scenes).
                     case PICAAttributeName.Color: v.Color = value.W == 0 ? value with { W = 1 } : value; break;
                     case PICAAttributeName.TexCoord0: v.TexCoord0 = value; break;
                     case PICAAttributeName.TexCoord1: v.TexCoord1 = value; break;
@@ -495,7 +492,7 @@ public sealed class GlbWriter
 
     // ----- Materiali -----
 
-    /// <summary>Quale texture mostrare: la prima accesa che esiste nel file.</summary>
+    /// <summary>Which texture to show: the first enabled one that exists in the file.</summary>
     private int SlotOf(H3DMaterial material)
     {
         for (int slot = 0; slot < 3; slot++)
@@ -558,7 +555,7 @@ public sealed class GlbWriter
         else if (StageShader.Blends(p))
         {
             to["alphaMode"] = "BLEND";
-            // glTF non ha la somma: la si scrive accanto, e chi carica (il visore, il gioco) la applica.
+            // glTF has no addition: it is written beside it, and the loader (the viewer, the game) applies it.
             if (p.BlendFunction.ColorDstFunc == PICABlendFunc.One && p.BlendFunction.ColorEquation == PICABlendEquation.FuncAdd) to["name"] = $"{material.Name}{AdditiveSuffix}";
         }
         if (p.FaceCulling == PICAFaceCulling.Never) to["doubleSided"] = true;
@@ -566,7 +563,7 @@ public sealed class GlbWriter
         _materials.Add((JsonNode)to);
     }
 
-    /// <summary>Lo shader del materiale, quali immagini usa e come sono messe le coordinate da ferme.</summary>
+    /// <summary>The material's shader, which pictures it uses and how coordinates are placed at rest.</summary>
     private JsonObject Stages(H3DMaterial material)
     {
         var images = new JsonArray();
@@ -583,18 +580,18 @@ public sealed class GlbWriter
             extras[$"v{slot}"] = Array(v.X, v.Y, v.Z);
         }
         extras["images"] = images;
-        // Le morti dei nemici hanno un segnaposto: il gioco cerca "dami" nel nome (0x00310914) e lì mette il disegno di chi cade.
+        // The deaths of enemies have a placeholder: the game looks for "dami" in the name (0x00310914) and puts the drawing of the fallen one there.
         int standIn = Enumerable.Range(0, 3).FirstOrDefault(s => material.EnabledTextures[s] && NameOf(material, s)?.Contains("dami") == true, -1);
         if (standIn >= 0) extras["stand_in"] = standIn;
         if (StageShader.Shadowed(material) is { } shadow) extras["shadow"] = shadow;
-        // Dove i due gruppi di luci sono separati, quelle delle figure non toccano i materiali del secondo.
+        // Where the two groups of lights are separate, those of the figures do not touch the materials of the second.
         var around = material.MaterialParams.LightSetIndex == 1 ? _around : null;
         bool figure = _figure && around == null;
         extras["shader"] = StageShader.Write(material, levels, figure, figure ? Gloss(material.MaterialParams) : null, around);
         return extras;
     }
 
-    /// <summary>La curva del riflesso di un materiale, se la usa e il file ce l'ha.</summary>
+    /// <summary>The curve of a material's reflection, if it uses one and the file has it.</summary>
     private float[]? Gloss(H3DMaterialParams p)
     {
         if (!p.FragmentFlags.HasFlag(H3DFragmentFlags.IsLUTDist0Enabled)) return null;
@@ -604,7 +601,7 @@ public sealed class GlbWriter
         return curve?.Table;
     }
 
-    /// <summary>Come il materiale sposta le coordinate: u e v nuove sono il prodotto di queste righe per (u, v, 1).</summary>
+    /// <summary>How the material moves coordinates: the new u and v are the product of these rows by (u, v, 1).</summary>
     private static (Vector3 U, Vector3 V) Rows(H3DTextureCoord coord)
     {
         var m = SkeletonPose.Affine(coord.GetTransform());
@@ -612,8 +609,8 @@ public sealed class GlbWriter
     }
 
     /// <summary>
-    /// Le animazioni dei materiali: texture che scorrono, girano o si ingrandiscono, immagini che si alternano, e il colore che pulsa. Un valore per fotogramma, solo
-    /// per ciò che si muove, più quello finale: chi gira in ciclo non lo usa, chi si ferma si ferma lì.
+    /// Material animations: textures that scroll, turn or grow, pictures that alternate, and pulsing color. One value per frame, only for what moves, plus the
+    /// final one: a looping animation does not use it, one that stops stops there.
     /// </summary>
     private JsonObject? Motion(H3DMaterialAnim animation)
     {
@@ -650,7 +647,7 @@ public sealed class GlbWriter
                 moves[$"u{slot}"] = Short(us);
                 moves[$"v{slot}"] = Short(vs);
             }
-            // Immagini che si danno il cambio: per ogni fotogramma il numero di quella da mostrare.
+            // Alternating pictures: for each frame, the number of the one to show.
             for (int slot = 0; slot < 3; slot++)
                 if (group.FirstOrDefault(e => e.TargetType == (H3DTargetType)((int)H3DTargetType.MaterialMapper0Texture + 2 * slot))?.Content is H3DAnimTexture { Value.Exists: true } turns)
                 {
@@ -712,8 +709,8 @@ public sealed class GlbWriter
     }
 
     /// <summary>
-    /// Le versioni ridotte che stanno nel file dietro a quella intera, ognuna la metà di quella prima. Il gioco usa queste e
-    /// si ferma all'ultima: inventarne altre, fino a un pixel solo, da lontano spegne i disegni fitti in una tinta unita.
+    /// The reduced versions that are in the file after the full one, each half of the one before. The game uses these and stops at the last: making up others, down
+    /// to a single pixel, turns dense drawings into a flat tint from afar.
     /// </summary>
     public static IEnumerable<H3DTexture> Smaller(H3DTexture texture)
     {
@@ -728,7 +725,7 @@ public sealed class GlbWriter
         }
     }
 
-    /// <summary>I byte di un'immagine nel formato del 3DS.</summary>
+    /// <summary>The bytes of a picture in the 3DS's format.</summary>
     public static int SizeOf(PICATextureFormat format, int width, int height) => width * height * format switch
     {
         PICATextureFormat.RGBA8 => 32,
@@ -753,9 +750,8 @@ public sealed class GlbWriter
     // ----- glTF -----
 
     /// <summary>
-    /// La stessa matrice si scompone in quattro modi: girare di 180° attorno a un asse equivale a cambiare segno alla scala
-    /// degli altri due. Per un osso specchiato .NET ne sceglie uno a ogni fotogramma, e la parte fa una piroetta tra
-    /// l'uno e l'altro. Qui si prende quello più vicino al fotogramma prima.
+    /// The same matrix can be decomposed in four ways: turning 180° around an axis is the same as changing the sign of the other two scales. For a mirrored bone
+    /// .NET picks one at every frame, and the part spins between one and the other. Here the closest to the previous frame is taken.
     /// </summary>
     private static (Vector3 S, Quaternion R, Vector3 T) Split(Matrix4x4 m, Vector3 scale, Quaternion turn)
     {
@@ -768,9 +764,9 @@ public sealed class GlbWriter
                      (new Vector3(-1, 1, -1), new Quaternion(0, 1, 0, 0)), (new Vector3(-1, -1, 1), new Quaternion(0, 0, 1, 0)),
                  })
         {
-            // S·D · D·R: in .NET il prodotto a·b applica prima b.
+            // S·D · D·R: in .NET the product a·b applies b first.
             var q = r * half;
-            if (Quaternion.Dot(turn, q) < 0) q = Quaternion.Negate(q); // q e −q sono uguali, ma tra loro si fa la strada lunga
+            if (Quaternion.Dot(turn, q) < 0) q = Quaternion.Negate(q); // q and −q are the same, but the way between them is the long one
             float size = MathF.Max(scale.Length(), 1e-6f);
             float distance = (1 - Quaternion.Dot(turn, q)) + (s * flip - scale).Length() / size * 0.25f;
             if (distance >= closest - 1e-6f) continue;
@@ -783,12 +779,12 @@ public sealed class GlbWriter
     private static (Vector3 S, Quaternion R, Vector3 T) Split(Matrix4x4 m)
     {
         if (Matrix4x4.Decompose(m, out var s, out var r, out var t)) return (s, Quaternion.Normalize(r), t);
-        // Scala zero su un asse: capita alle ossa nascoste. La rotazione non conta più.
+        // Zero scale on an axis: it happens with hidden bones. Rotation no longer counts.
         return (new Vector3(new Vector3(m.M11, m.M12, m.M13).Length(), new Vector3(m.M21, m.M22, m.M23).Length(),
             new Vector3(m.M31, m.M32, m.M33).Length()), Quaternion.Identity, m.Translation);
     }
 
-    /// <summary>System.Numerics per righe con vettore riga: in memoria è già l'ordine per colonne che vuole glTF.</summary>
+    /// <summary>System.Numerics is by rows with row vectors: in memory it is already the column order that glTF wants.</summary>
     private static IEnumerable<float> Floats(Matrix4x4 m) => new[]
     {
         m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44,

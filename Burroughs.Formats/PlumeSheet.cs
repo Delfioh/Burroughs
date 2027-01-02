@@ -6,60 +6,67 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Come si muovono le particelle: su per una linea, ondeggiando, via da un punto da ogni parte, in tondo su una sfera, o a caso lì dentro. Nell'editor degli effetti P-SMOKE, P-SPARK, P-SPHRE e P-ATOM.</summary>
+/// <summary>
+/// How particles move: up along a line, swaying, away from a point in every direction, round on a sphere, or at random inside it. In the effect editor P-SMOKE,
+/// P-SPARK, P-SPHRE and P-ATOM.
+/// </summary>
 public enum PlumeKind { Smoke = 1, Spark = 2, Orbit = 4, Atom = 9 }
 
-/// <summary>Un valore che va da un capo all'altro della vita di una particella, e quanto ognuna può restare sotto (da 0 a 1).</summary>
+/// <summary>A value that goes from one end to the other of a particle's life, and how far below it each one can stay (from 0 to 1).</summary>
 public readonly record struct PlumeSpan(float From, float To, float Spread);
 
 /// <summary>
-/// Una fonte di particelle posata su una mappa: un file `effect_editor/*.EPL` da 640 byte. I nomi e i posti dei campi li dice l'editor, che nel programma è rimasto
-/// (0x0044FEB0 per il fumo, 0x00451BB8 per P-ATOM). Il gioco ha altri dieci generi, che sulle mappe non si usano.
+/// A particle source placed on a map: an `effect_editor/*.EPL` file of 640 bytes. Names and places of the fields come from the editor, which is still in the
+/// program (0x0044FEB0 for smoke, 0x00451BB8 for P-ATOM). The game has ten more kinds, which are not used on maps.
 /// </summary>
-/// <param name="Life">Quanti passi vive una particella (LIFE di EMITTER).</param>
-/// <param name="Count">Quante ne nascono a ogni passo, e quanto può mancarne.</param>
-/// <param name="Picture">Il numero dell'immagine: `effect/tex/be_NNNN`, contando da zero (0x002FC16C).</param>
+/// <param name="Life">How many steps a particle lives (LIFE of EMITTER).</param>
+/// <param name="Count">How many are born at each step, and how many can be missing.</param>
+/// <param name="Picture">The picture's number: `effect/tex/be_NNNN`, counting from zero (0x002FC16C).</param>
 public sealed record PlumeSheet(PlumeKind Kind, int Life, int Count, float CountSpread, int Picture)
 {
     public const int Size = 640;
     private const int Variant = 0x15C;
 
-    /// <summary>Come il nodo la volta. Nel file il giro è scritto al contrario: solo così i quattro getti con l'ora nel nome (SM03, 06, 09, 12) vanno in quattro versi, e il 06 come in Pocky.</summary>
+    /// <summary>
+    /// How the node turns it. In the file the turn is written in reverse: only so do the four jets with the hour in their name (SM03, 06, 09, 12) go four ways, and
+    /// 06 as in the original.
+    /// </summary>
     public Quaternion Facing { get; init; } = Quaternion.Identity;
-    /// <summary>Al primo passo ce n'è già un po', di ogni età.</summary>
+    /// <summary>At the first step there are already some, of every age.</summary>
     public bool Running { get; init; }
-    /// <summary>Per quanti passi ne nascono (LIFE del nodo); 0, sempre.</summary>
+    /// <summary>For how many steps they are born (LIFE of the node); 0, always.</summary>
     public int Lasts { get; init; }
-    /// <summary>I colori e le grandezze con le tappe in mezzo, quando ce ne sono.</summary>
+    /// <summary>Colors and sizes with their stops in between, when there are any.</summary>
     public FlashTint? Hues { get; init; }
     public FlashSpan? Sizes { get; init; }
-    /// <summary>Quanto una scintilla cade in più a ogni passo.</summary>
+    /// <summary>How much faster a spark falls at each step.</summary>
     public float Falls { get; init; }
-    /// <summary>I colori da piccola a vecchia: rosso, verde, blu.</summary>
+    /// <summary>The colors from young to old: red, green, blue.</summary>
     public (byte R, byte G, byte B) Young { get; init; }
     public (byte R, byte G, byte B) Old { get; init; }
-    /// <summary>Quanto si vede al massimo, e le parti di vita in cui compare e svanisce.</summary>
+    /// <summary>How visible it is at most, and the parts of its life in which it appears and fades.</summary>
     public int Alpha { get; init; }
     public float Appears { get; init; }
     public float Fades { get; init; }
-    /// <summary>Si somma a ciò che copre (0x0025741C).</summary>
+    /// <summary>Added to what it covers (0x0025741C).</summary>
     public bool Glows { get; init; }
     /// <summary>
-    /// Nei lampi, chi le sta davanti la copre (0x002DF3CC); se no si vede attraverso tutto. Sulle mappe è sempre falso, eppure i muri la coprono (misurato in Pocky, 3-2): lì non si guarda.
+    /// In the flashes, what is in front covers it (0x002DF3CC); otherwise it shows through everything. On maps it is always false, and yet walls do cover it
+    /// (measured in the original, 3-2): there it is not looked at.
     /// </summary>
     public bool Deep { get; init; }
-    /// <summary>La grandezza, e l'angolo in radianti; senza <see cref="Turns"/> non gira.</summary>
+    /// <summary>The size, and the angle in radians; without <see cref="Turns"/> it does not turn.</summary>
     public PlumeSpan Scale { get; init; }
     public PlumeSpan Angle { get; init; }
     public bool Turns { get; init; }
-    /// <summary>Quanto lontano nasce; per P-ATOM il raggio della sfera, che cambia in <see cref="Settles"/> passi.</summary>
+    /// <summary>How far away it is born; for P-ATOM the radius of the sphere, which changes in <see cref="Settles"/> steps.</summary>
     public PlumeSpan Radius { get; init; }
     public float EndSpread { get; init; }
     public int Settles { get; init; }
-    /// <summary>Quanto va a ogni passo (To non conta), e quanto si perde o si guadagna a ogni passo.</summary>
+    /// <summary>How far it goes at each step (To does not count), and how much is lost or gained at each step.</summary>
     public PlumeSpan Speed { get; init; }
     public float Pull { get; init; }
-    /// <summary>L'ondeggiare del fumo: quanto è largo da giovane e da vecchio, e di quanti radianti avanza.</summary>
+    /// <summary>The swaying of smoke: how wide when young and when old, and how many radians it advances.</summary>
     public PlumeSpan Sway { get; init; }
     public float SwaySpread { get; init; }
     public PlumeSpan SwaySpeed { get; init; }
@@ -71,7 +78,7 @@ public sealed record PlumeSheet(PlumeKind Kind, int Life, int Count, float Count
         return Read(node);
     }
 
-    /// <summary>La fonte di un nodo. Chi la porta ingrandisce le misure, non i tempi (0x002E5B24, 0x002DD08C).</summary>
+    /// <summary>A node's source. Whoever carries it enlarges sizes, not times (0x002E5B24, 0x002DD08C).</summary>
     public static PlumeSheet Read(FlashNode node)
     {
         var kind = (PlumeKind)((int)node.Kind & 0xFF);
@@ -88,7 +95,7 @@ public sealed record PlumeSheet(PlumeKind Kind, int Life, int Count, float Count
             Sizes = d[0x60] > 0 && node.Span(0x60) is var s ? s with { From = s.From * node.Zoom, To = s.To * node.Zoom, Stops = Array.ConvertAll(s.Stops, x => (x.Value * node.Zoom, x.At)) } : null,
         };
         if (atom) return sheet with { Radius = new(L(0xC8), L(0xD0), P(0xCC)), EndSpread = P(0xD4), Settles = node.Whole(0xD8), Speed = new(L(0xDC), 0, P(0xE0)), Pull = L(0xE4) };
-        // P-SPHRE: il raggio cambia per tutta la vita; la velocità è in radianti (0x002F293C ingrandisce solo le misure).
+        // P-SPHRE: the radius changes for the whole life; speed is in radians (0x002F293C enlarges only sizes).
         if (kind == PlumeKind.Orbit) return sheet with { Radius = new(L(0xC8), L(0xD0), P(0xCC)), EndSpread = P(0xD4), Speed = new(P(0xD8), 0, P(0xDC)), Pull = P(0xE0), Falls = L(0xE4) };
         if (spark) return sheet with { Radius = new(L(0xC8), 0, P(0xCC)), Speed = new(L(0xD0), 0, P(0xD4)), Pull = L(0xD8), Falls = L(0xDC) };
         return sheet with
@@ -99,7 +106,7 @@ public sealed record PlumeSheet(PlumeKind Kind, int Life, int Count, float Count
     }
 }
 
-/// <summary>Dove sta una fonte di particelle (map/all/MapObjTable.tbb, tabella 3, 24 byte; 0x001FA408). In una zona ce ne stanno sedici.</summary>
+/// <summary>Where a particle source is (map/all/MapObjTable.tbb, table 3, 24 bytes; 0x001FA408). A zone holds sixteen.</summary>
 public sealed record PlumeSpot(int Map, int Part, Vector3 At, string Name)
 {
     public const int Most = 16;

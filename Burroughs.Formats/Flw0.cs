@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Istruzioni di FlowScript, uguali in tutti i giochi Atlus che lo usano.</summary>
+/// <summary>FlowScript instructions, the same in all the Atlus games that use it.</summary>
 public enum Op : ushort
 {
     PushI, PushF, PushIX, PushIF, PushReg, PopIX, PopFX, Proc, Comm, End, Jump, Call, Run, Goto,
@@ -15,14 +15,13 @@ public enum Op : ushort
     PushIS, PushLIX, PushLFX, PopLIX, PopLFX, PushStr, PopReg,
 }
 
-/// <param name="Index">Posizione nella sezione del codice: è quella a cui puntano le etichette.</param>
-/// <param name="Operand">I 16 bit accanto all'istruzione.</param>
-/// <param name="Wide">I 32 bit che seguono PushI e PushF; 0 per le altre.</param>
+/// <param name="Index">Position in the code section, which is what labels point to.</param> <param name="Operand">The 16 bits next to the instruction.</param>
+/// <param name="Wide">The 32 bits that follow PushI and PushF; 0 for the others.</param>
 public readonly record struct Instruction(int Index, Op Op, ushort Operand, uint Wide);
 
 public readonly record struct Label(string Name, int Index);
 
-/// <summary>Uno script .bf (FLW0): procedure, salti, istruzioni.</summary>
+/// <summary>A .bf script (FLW0): procedures, jumps, instructions.</summary>
 public sealed class Flw0File
 {
     public const int OpCount = (int)Op.PopReg + 1;
@@ -33,10 +32,12 @@ public sealed class Flw0File
     public IReadOnlyList<Instruction> Code { get; private init; } = Array.Empty<Instruction>();
     private byte[] Texts { get; init; } = Array.Empty<byte>();
 
-    /// <summary>Se da qualche parte lo script chiama quel comando.</summary>
+    /// <summary>Whether the script calls that command anywhere.</summary>
     public bool Calls(int command) => Code.Any(c => c.Op == Op.Comm && c.Operand == command);
 
-    /// <summary>I numeri che una procedura passa a un comando, una volta per ogni chiamata: il primo è quello che il comando legge per primo, cioè l'ultimo messo.</summary>
+    /// <summary>
+    /// The numbers that a procedure passes to a command, once per call: the first is the one that the command reads first, that is, the last one pushed.
+    /// </summary>
     public IEnumerable<int[]> Sent(string procedure, int command, int count)
     {
         var code = Body(procedure);
@@ -45,7 +46,7 @@ public sealed class Flw0File
                 yield return Enumerable.Range(1, count).Select(n => code[i - n].Op == Op.PushI ? (int)code[i - n].Wide : code[i - n].Operand).ToArray();
     }
 
-    /// <summary>I nomi di procedura che una procedura passa a un comando, sotto a un numero: gli eventi che la seguono.</summary>
+    /// <summary>The procedure names that a procedure passes to a command, under a number: the events that follow it.</summary>
     public IEnumerable<string> Named(string procedure, int command)
     {
         var code = Body(procedure);
@@ -62,11 +63,11 @@ public sealed class Flw0File
         return Code.Where(c => c.Index >= order[which].Index && c.Index < end).ToArray();
     }
 
-    /// <summary>Il testo che lo script passa a quel comando la prima volta che lo chiama.</summary>
+    /// <summary>The text that the script passes to that command the first time it calls it.</summary>
     public string? Awaited(int command) => Enumerable.Range(1, Math.Max(0, Code.Count - 1)).Where(i => Code[i].Op == Op.Comm && Code[i].Operand == command && Code[i - 1].Op == Op.PushStr)
         .Select(i => TextAt(Code[i - 1].Operand)).FirstOrDefault();
 
-    /// <summary>Il testo che comincia a quel byte della sezione dei testi: nomi di file e di procedure.</summary>
+    /// <summary>The text that starts at that byte of the text section: names of files and procedures.</summary>
     public string TextAt(int at)
     {
         var rest = Texts.AsSpan(Math.Min(at, Texts.Length));
@@ -74,7 +75,7 @@ public sealed class Flw0File
         return Plain(end < 0 ? rest : rest[..end]);
     }
 
-    /// <summary>Le parole d'ordine sono scritte in caratteri larghi (Shift-JIS, `82 60` è la A): si riportano a quelli che si battono sulla tastiera.</summary>
+    /// <summary>Passwords are written in wide characters (Shift-JIS, `82 60` is A): they are brought back to those typed on a keyboard.</summary>
     private static string Plain(ReadOnlySpan<byte> bytes)
     {
         var text = new StringBuilder();
@@ -94,7 +95,7 @@ public sealed class Flw0File
 
     public int LabelSize { get; private init; }
     public bool BigEndian { get; private init; }
-    /// <summary>Byte del messaggio incorporato (0 se i testi stanno in un .mbm a parte).</summary>
+    /// <summary>Bytes of the embedded message (0 if the texts are in a separate .mbm).</summary>
     public int EmbeddedMessageBytes { get; private init; }
 
     public static bool IsFlw0(ReadOnlySpan<byte> data) =>
@@ -117,7 +118,7 @@ public sealed class Flw0File
             int type = I32(data, h, big), size = I32(data, h + 4, big), n = I32(data, h + 8, big), at = I32(data, h + 12, big);
             if (size < 0 || n < 0 || at < 0 || (long)at + (long)size * n > data.Length)
             {
-                // Le stringhe mancanti non impediscono di leggere il codice.
+                // Missing strings do not prevent reading the code.
                 if (type == 4) continue;
                 throw new InvalidDataException($"Section {type} outside the file.");
             }
@@ -128,7 +129,7 @@ public sealed class Flw0File
                 case 1: jumps = ReadLabels(body, size, n, big); if (n > 0) labelSize = size; break;
                 case 2: code = ReadCode(body, size, big); break;
                 case 3: message = body.Length; break;
-                case 4: texts = data[at..].ToArray(); break; // la lunghezza scritta può essere più corta: e531 dice 48 e ne usa 120
+                case 4: texts = data[at..].ToArray(); break; // the written length can be shorter: e531 says 48 and uses 120
                 default: throw new InvalidDataException($"Section of unknown type {type}.");
             }
         }
@@ -139,7 +140,7 @@ public sealed class Flw0File
         };
     }
 
-    /// <summary>Le sezioni sono poche: il verso giusto è quello in cui il loro numero è piccolo.</summary>
+    /// <summary>There are few sections: the right byte order is the one in which their number is small.</summary>
     private static bool LooksLittle(ReadOnlySpan<byte> data) =>
         BinaryPrimitives.ReadUInt32LittleEndian(data[16..]) <= BinaryPrimitives.ReadUInt32BigEndian(data[16..]);
 

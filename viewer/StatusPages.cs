@@ -145,7 +145,7 @@ public sealed class StatusPages
         if (who.Skills.Length == 0) // anche Flynn a inizio partita (visto in Pocky)
         {
             foreach (int part in new[] { 577, 578, 579 }) _status.Draw(on, part, Vector2.Zero);
-            string said = listed ? "No skills are available." : "Its skills are unknown."; // scritte nel programma: 0x00188010 e 0x0018841C
+            string said = listed ? "No skills." : "Skills not known yet."; // our words; the original has its own in the program, 0x00188010 and 0x0018841C
             var line = _status.Place(580);
             _small.Draw(on, said, line.Position + new Vector2((int)((line.Size.X - _small.Width(said)) / 2), 0), Colors.White);
         }

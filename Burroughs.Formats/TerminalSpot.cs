@@ -8,29 +8,31 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un terminale: riga da 36 byte di una tabella che sta dentro il programma (0x00432CF8).</summary>
-/// <param name="Number">Il posto nella tabella: è il numero che portano i punti di tipo 8 sulle mappe, e lo zero è quello di Mikado.</param>
-/// <param name="Map">La mappa in cui si trova; oltre la 200 è una schermata della città.</param>
-/// <param name="World">Si viaggia solo fra terminali dello stesso mondo: 0 Mikado e Tokyo, 1 e 2 le altre due Tokyo (0x002FBFCC).</param>
-/// <param name="Other">Usa il secondo dei due modelli.</param>
-/// <param name="Greeting">Quale procedura di tmnl_scr.bf saluta chi arriva.</param>
+/// <summary>
+/// A terminal: a 36-byte row of a table inside the program (0x00432CF8).
+/// </summary>
+/// <param name="Number">Its place in the table: the number carried by points of kind 8 on maps; zero is Mikado's.</param>
+/// <param name="Map">The map that it is on; beyond 200 it is a screen of the city.</param>
+/// <param name="World">Travel is only between terminals of the same world: 0 Mikado and Tokyo, 1 and 2 the other two Tokyos (0x002FBFCC).</param>
+/// <param name="Other">It uses the second of the two models.</param>
+/// <param name="Greeting">Which procedure of tmnl_scr.bf greets those who arrive.</param>
 public sealed record TerminalSpot(int Number, int Map, int Part, int Spot, int World, bool Other, string Name, int Greeting)
 {
     public const int Many = 20;
-    /// <summary>Quello di Naraku, a cui dà il nome chi gioca (e064_01).</summary>
+    /// <summary>Naraku's, which the player gives a name to (e064_01).</summary>
     public const int Named = 1;
     private const int At = 0x432CF8 - 0x100000, Size = 36, Towns = 200;
 
-    /// <summary>La sua riga di SortMenuTable, dove sta la guida (0x001DA288); 0 se il gioco non ne ha una.</summary>
+    /// <summary>Its row in SortMenuTable, where the help line is (0x001DA288); 0 if the game has none.</summary>
     public int Label => Map switch
     {
         > Towns => 0x3D, >= 1 and <= 8 => 0x33 + Map, 10 => 0x40, 22 => 0x41, 23 => 0x42, 25 => 0x45, 26 => 0x43, 27 => 0x44, 28 => 0x46, >= 31 and <= 34 => 0x28 + Map, _ => 0,
     };
 
-    /// <summary>La schermata della città, se è là.</summary>
+    /// <summary>The screen of the city, if it is there.</summary>
     public int? Town => Map >= Towns ? Map - Towns : null;
 
-    /// <returns>Null se il programma non è quello che ci si aspetta (USA 1.0).</returns>
+    /// <returns>Null if the program is not the expected one (USA 1.0).</returns>
     public static TerminalSpot[]? Read(ReadOnlySpan<byte> code)
     {
         if (code.Length < At + Many * Size) return null;
@@ -51,7 +53,7 @@ public sealed record TerminalSpot(int Number, int Map, int Part, int Spot, int W
         foreach (var t in all) to.WriteLine(string.Join(';', new[] { t.Number, t.Map, t.Part, t.Spot, t.World, t.Other ? 1 : 0, t.Greeting }.Select(n => n.ToString(CultureInfo.InvariantCulture)).Append(t.Name)));
     }
 
-    /// <exception cref="FormatException">Una riga non è come la scrive <see cref="Save"/>.</exception>
+    /// <exception cref="FormatException">A row is not as <see cref="Save"/> writes it.</exception>
     public static TerminalSpot[] Load(TextReader from)
     {
         var all = new List<TerminalSpot>();

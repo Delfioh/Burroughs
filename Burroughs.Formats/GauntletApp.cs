@@ -4,21 +4,23 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Se un'App si può prendere: già presa, pronta, troppo cara, o non ancora in vetrina.</summary>
+/// <summary>Whether an App can be bought: already owned, ready, too expensive, or not on display yet.</summary>
 public enum AppState { Owned, Ready, Dear, Hidden }
 
-/// <summary>Un'App del Guanto (item/GauntletAppTable.tbb).</summary>
-/// <param name="Kind">La categoria: 0 la squadra, 1 i demoni, 2 Flynn e la mappa, 3 le fusioni, 4 le trattative.</param>
-/// <param name="Order">Il posto fra tutte, che decide i pari merito.</param>
-/// <param name="Level">Il livello di Flynn da cui compare.</param>
-/// <param name="Flags">Le bandiere che devono essere tutte alzate.</param>
-/// <param name="Needs">Le App da avere prima.</param>
+/// <summary>
+/// A Gauntlet App (item/GauntletAppTable.tbb).
+/// </summary>
+/// <param name="Kind">The category: 0 the party, 1 demons, 2 Flynn and the map, 3 fusions, 4 negotiations.</param>
+/// <param name="Order">Its place among all of them, which breaks ties.</param>
+/// <param name="Level">Flynn's level from which it appears.</param>
+/// <param name="Flags">The flags that must all be raised.</param>
+/// <param name="Needs">The Apps needed first.</param>
 public sealed record GauntletApp(int Id, string Name, int Kind, int Order, int Cost, int Level, int[] Flags, int[] Needs)
 {
     public const int Row = 0x40;
-    /// <summary>Il posto in ordine alfabetico.</summary>
+    /// <summary>Its place in alphabetical order.</summary>
     public int Letter { get; init; }
-    /// <summary>L'App della Cattedrale delle Ombre.</summary>
+    /// <summary>The Cathedral of Shadows App.</summary>
     public const int Fusion = 24;
 
     public static GauntletApp[] ReadAll(TbcrFile file)
@@ -27,7 +29,7 @@ public sealed record GauntletApp(int Id, string Name, int Kind, int Order, int C
         return Enumerable.Range(0, table.RowCount).Select(i => Read(table.Row(i))).Where(a => a.Id != 0).OrderBy(a => a.Order).ToArray();
     }
 
-    /// <summary>L'aiuto di ogni App, per numero (item/GauntletAppHelpMessage.tbb).</summary>
+    /// <summary>The help of each App, by number (item/GauntletAppHelpMessage.tbb).</summary>
     public static Dictionary<int, string> Helps(TbcrFile file)
     {
         var table = file.Tables[0];
@@ -48,7 +50,7 @@ public sealed record GauntletApp(int Id, string Name, int Kind, int Order, int C
         return all.Where(v => v != 0).ToArray();
     }
 
-    /// <summary>0x00282C44: compare con il livello, le bandiere e le App che chiede; poi contano i punti.</summary>
+    /// <summary>0x00282C44: it appears with the level, flags and Apps that it asks for; then points count.</summary>
     public AppState StateFor(int heroLevel, int points, Func<int, bool> raised, Func<int, bool> bought) =>
         bought(Id) ? AppState.Owned : heroLevel < Level || !Flags.All(raised) || !Needs.All(bought) ? AppState.Hidden : Cost > points ? AppState.Dear : AppState.Ready;
 }

@@ -6,15 +6,17 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Qualcuno in piedi su una mappa (map/all/MapNpcTable.tbb, tabella 0, 52 byte). La stessa persona può avere più righe: valgono le bandiere.</summary>
-/// <param name="After">La bandiera che lo fa comparire; 0 nessuna.</param>
-/// <param name="Until">Quella che lo fa sparire.</param>
-/// <param name="Script">La procedura di chi gli parla; "0" se non risponde.</param>
+/// <summary>
+/// Someone standing on a map (map/all/MapNpcTable.tbb, table 0, 52 bytes). The same person can have several rows: flags decide.
+/// </summary>
+/// <param name="After">The flag that makes them appear; 0 none.</param>
+/// <param name="Until">The one that makes them disappear.</param>
+/// <param name="Script">The procedure run when talked to; "0" if they do not answer.</param>
 /// <param name="Model">character/npc/npc_NN.bam</param>
-/// <param name="Route">La strada che percorre; niente se sta fermo.</param>
+/// <param name="Route">The path that they walk; none if they stand still.</param>
 public sealed record MapPerson(int Map, int Part, int After, int Until, string Script, Vector3 At, float Facing, int Model, int? Route = null)
 {
-    /// <summary>Se ha qualcosa da dire.</summary>
+    /// <summary>Whether they have something to say.</summary>
     public bool Talks => Script is not ("" or "0");
 
 
@@ -35,8 +37,8 @@ public sealed record MapPerson(int Map, int Part, int After, int Until, string S
     }
 
     /// <summary>
-    /// Le strade di una zona (tabella 1, 12 byte): una riga con mappa, zona e numero, poi i punti, fino a 999998 (0x001E3408). Chi cammina porta il numero con cui
-    /// sono state lette, non quello scritto (0x0021E070).
+    /// The paths of a zone (table 1, 12 bytes): a row with map, zone and number, then the points, up to 999998 (0x001E3408). Walkers carry the number in the order
+    /// of reading, not the written one (0x0021E070).
     /// </summary>
     public static IEnumerable<Vector3[]> Routes(TbcrFile table, int map, int part)
     {

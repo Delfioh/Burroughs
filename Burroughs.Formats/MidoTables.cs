@@ -5,15 +5,15 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una condizione della ricerca: i numeri sono quelli della tabella.</summary>
+/// <summary>A search condition: the numbers are those of the table.</summary>
 public enum SearchKind { Include = 0, Demon = 1, Race = 2, SkillName = 3, SkillType = 4, Affinity = 5, Compendium = 6, NoElements = 7, TopTen = 8, NewOnly = 9, More = 10, EvenMore = 11, Additional = 12, Exclude = 13 }
 
-/// <summary>Una riga della pagina delle condizioni (unite/SearchTable.tbb, tabella 0, 144 byte).</summary>
+/// <summary>A row of the conditions page (unite/SearchTable.tbb, table 0, 144 bytes).</summary>
 public sealed record SearchLine(SearchKind Kind, string Name, string Help)
 {
-    /// <summary>Apre e chiude le righe che vengono dopo, fino alla prossima così.</summary>
+    /// <summary>Opens and closes the rows after it, up to the next one of this kind.</summary>
     public bool Folds => Kind is SearchKind.More or SearchKind.EvenMore or SearchKind.Additional;
-    /// <summary>Si accende e si spegne, senza niente da scegliere.</summary>
+    /// <summary>Switches on and off, with nothing to choose.</summary>
     public bool Toggles => Kind is SearchKind.TopTen or SearchKind.NewOnly or SearchKind.Compendium or SearchKind.NoElements;
 
     public static SearchLine[] ReadAll(TbcrFile file) => Rows(file.Tables[0]).Select(r => new SearchLine((SearchKind)r[0], Text(r, 4, 60), Text(r, 64, r.Length - 64))).ToArray();
@@ -27,7 +27,7 @@ public sealed record SearchLine(SearchKind Kind, string Name, string Help)
     }
 }
 
-/// <summary>Una cosa da chiedere a Mido (tabella 1, 64 byte): il titolo, la procedura di unite.bf che risponde, e la bandiera senza cui non c'è.</summary>
+/// <summary>Something to ask Mido (table 1, 64 bytes): the title, the procedure of unite.bf that answers, and the flag without which it is not there.</summary>
 public sealed record MidoTopic(int Id, int Flag, int Procedure, string Title)
 {
     public static MidoTopic[] ReadAll(TbcrFile file) =>

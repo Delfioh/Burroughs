@@ -27,7 +27,7 @@ internal static class ScriptProbe
             }
             all.Add(script);
             string[] parts = f.Name.Split('/');
-            // battle/AI (i nemici) e battle/event (le scene) sono lavori diversi: si contano a parte.
+            // battle/AI (the enemies) and battle/event (the scenes) are different jobs: they are counted apart.
             string group = parts.Length == 1 ? "(radice)" : parts[0] == "battle" && parts.Length > 2 ? $"battle/{parts[1]}" : parts[0];
             if (!groups.TryGetValue(group, out var census)) groups[group] = census = new ScriptCensus();
             census.Add(script);

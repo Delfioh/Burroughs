@@ -6,15 +6,15 @@ using System.Text;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Una cosa che fa parte di un luogo e ci resta (map/all/MapObjTable.tbb, tabella 0, 32 byte): una figura, un muro attorno, e i cartelli
-/// un testo da leggere. La monta 0x0021E3C0, il muro è di 0x0027B100, il punto di chi legge di 0x00277E4C.
+/// Something that belongs to a place and stays there (map/all/MapObjTable.tbb, table 0, 32 bytes): a figure, a wall around it and, for signs, a text to read. Set
+/// up by 0x0021E3C0; the wall is from 0x0027B100, the reader's point from 0x00277E4C.
 /// </summary>
-/// <param name="Figure">map/obj/obj_NN.bam. Da 100 in su non è una figura e il gioco non la disegna: 102 dice dove finisce una scala a pioli che è già nel modello (0x002C8B2C).</param>
-/// <param name="Floor">A che altezza sta il punto da cui si legge: di solito la sua, per la figura 6 la dice la riga.</param>
-/// <param name="Script">La procedura della mappa (msNN_kan_X), o "0".</param>
+/// <param name="Figure">map/obj/obj_NN.bam. From 100 up it is not a figure and the game does not draw it: 102 says where a ladder that is already in the model ends
+/// (0x002C8B2C).</param>
+/// <param name="Floor">Height of the point from which it is read: usually its own, for figure 6 the row says it.</param>
+/// <param name="Script">The map's procedure (msNN_kan_X), or "0".</param>
 public sealed record Board(int Row, int Map, int Part, int Figure, Vector3 At, float Facing, float Floor, string Script)
 {
-    /// <summary>Se si vede.</summary>
     public bool Drawn => Figure < 100;
     public string Model => $"obj_{Figure:00}";
 
@@ -35,7 +35,7 @@ public sealed record Board(int Row, int Map, int Part, int Figure, Vector3 At, f
 
     private Vector3 Ahead => new(MathF.Sin(Facing * MathF.PI / 180), 0, MathF.Cos(Facing * MathF.PI / 180));
 
-    /// <summary>I quattro punti della base del muro che le sta attorno, e quanto è alto; null se ci si passa attraverso.</summary>
+    /// <summary>The four base points of the wall around it, and its height; null if it can be walked through.</summary>
     public (Vector3[] Foot, float Height)? Wall
     {
         get
@@ -57,7 +57,7 @@ public sealed record Board(int Row, int Map, int Part, int Figure, Vector3 At, f
         }
     }
 
-    /// <summary>Il punto da cui la si legge, 60 davanti; null se non c'è niente da leggere. Il numero è quello del gioco: 0x1000 e la riga.</summary>
+    /// <summary>The point from which it is read, 60 in front; null if there is nothing to read. The number is the game's: 0x1000 plus the row.</summary>
     public Doorway? Point => Figure is 6 or 7 or 9 or 11 && Script is not ("" or "0")
         ? new Doorway(0x1000 + (uint)Row, 0, Map, Part, DoorwayKind.Board, 0, 0, 0, new Vector3(At.X, Floor, At.Z) + Ahead * 60, Facing, 11) { Row = 0x1000 + Row }
         : null;

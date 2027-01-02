@@ -6,14 +6,14 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Che cosa dice in battaglia chi accompagna Flynn (battle/btlGuestVoceTable.tbb, righe da 80 byte, 0x00245BE8): il numero dell'ospite o, se è uno da
-/// proteggere, il suo demone; poi tre gruppi di sei voci, numeri di file in snd/voice.
+/// What those who go with Flynn say in battle (battle/btlGuestVoceTable.tbb, 80-byte rows, 0x00245BE8): the guest's number or, for someone to protect, its demon;
+/// then three groups of six voices, numbers of files in snd/voice.
 /// </summary>
 public sealed class GuestVoices
 {
     /// <summary>
-    /// All'inizio della battaglia (0x00338E6C) e quando tocca a lui (0x00309268). Il terzo gruppo è per quando lo rimettono in piedi (0x00346C3C: bit 0x80 del
-    /// risultato, che mette solo 0x003BD2EC), e non si sente mai: quella funzione salta chi ha il segno 0x20, che è l'ospite (misurato: Flynn 7, Walter 0x21).
+    /// At the start of the battle (0x00338E6C) and on their turn (0x00309268). The third group is for when they are revived (0x00346C3C: bit 0x80 of the result,
+    /// which only 0x003BD2EC sets), and it is never heard: that function skips those with mark 0x20, which is the guest (measured: Flynn 7, Walter 0x21).
     /// </summary>
     public const int Greets = 0, Acts = 1, Raised = 2;
     private const int Size = 80, Groups = 3, Each = 6;
@@ -38,8 +38,10 @@ public sealed class GuestVoices
 
     public IEnumerable<int> Numbers => _guests.Values.Concat(_wards.Values).SelectMany(g => g).SelectMany(v => v).Distinct();
 
-    /// <summary>Una a caso, mai la stessa di prima: chi ne ha una sola la dice una volta sì e una no.</summary>
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
+    /// <summary>
+    /// A random one, never the same as before: those who have only one say it every other time.
+    /// </summary>
+    /// <param name="upTo">A random number from 0 to the given one, included.</param>
     public int Pick(int guest, bool ward, int kind, Func<int, int> upTo)
     {
         if (!(ward ? _wards : _guests).TryGetValue(guest, out var groups)) return _last = 0;

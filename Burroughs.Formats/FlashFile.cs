@@ -6,13 +6,13 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un colore che cambia lungo una vita, con al più due tappe in mezzo (0x002698F4). Da 0 a 1.</summary>
+/// <summary>A color that changes along a life, with two stops at most in between (0x002698F4). From 0 to 1.</summary>
 public sealed record FlashTint(Vector4 From, Vector4 To, (Vector4 Colour, float At)[] Stops)
 {
     public Vector4 Now(int step, int life) => FlashSpan.Walk(step, life, From, To, Stops, Vector4.Lerp);
 }
 
-/// <summary>Un numero che cambia allo stesso modo (0x00269768).</summary>
+/// <summary>A number that changes in the same way (0x00269768).</summary>
 public sealed record FlashSpan(float From, float To, (float Value, float At)[] Stops)
 {
     public float Now(int step, int life) => Walk(step, life, From, To, Stops, (a, b, share) => a + (b - a) * share);
@@ -31,20 +31,22 @@ public sealed record FlashSpan(float From, float To, (float Value, float At)[] S
     }
 }
 
-/// <summary>I generi di figure che stanno nei quattro lampi del terminale, col nome che hanno nell'editor degli effetti.</summary>
+/// <summary>The kinds of figure in the terminal's four flashes, with the names that they have in the effect editor.</summary>
 public enum FlashKind
 {
     Smoke = 0x101, Spark = 0x102, Orbit = 0x104, Screen = 0x502, Board = 0x701, Rays = 0xA01, Beams = 0xA04, Shards = 0xA05, Ring = 0xC01, Crown = 0xC02, Arcs = 0xD03, Swirl = 0xF04, Bands = 0x1003,
 }
 
-/// <summary>Una figura di un effetto: quando comincia, dov'è, com'è voltata e quanto è ingrandita. I suoi numeri si leggono dal posto che hanno nel file.</summary>
-/// <param name="Picture">L'immagine `effect/tex/be_NNNN`, contando da zero.</param>
-/// <param name="Film">Le immagini che si porta dentro, una dopo l'altra; vuoto se usa <paramref name="Picture"/>.</param>
+/// <summary>
+/// A figure of an effect: when it starts, where it is, how it is turned and enlarged. Its numbers are read by their place in the file.
+/// </summary>
+/// <param name="Picture">The picture `effect/tex/be_NNNN`, counting from zero.</param>
+/// <param name="Film">The pictures that it carries, one after the other; empty if it uses <paramref name="Picture"/>.</param>
 public sealed record FlashNode(FlashKind Kind, string Name, int Start, Vector3 At, Quaternion Facing, float Zoom, byte[] Data, int Picture, FlashFrame[] Film)
 {
-    /// <summary>Lascia stare il suo verso e mostra la faccia a chi guarda (bit 0x20 di +0x68).</summary>
+    /// <summary>It ignores its own turn and faces the viewer (bit 0x20 of +0x68).</summary>
     public bool Faces { get; init; }
-    /// <summary>L'effetto che le sue particelle portano in testa (tipo 5 a +0x1C dei dati; 0x0030F244).</summary>
+    /// <summary>The effect that its particles carry (kind 5 at +0x1C of the data; 0x0030F244).</summary>
     public FlashNode? Inner { get; init; }
 
     public int Whole(int at) => BinaryPrimitives.ReadInt32LittleEndian(Data.AsSpan(at));
@@ -66,13 +68,13 @@ public sealed record FlashNode(FlashKind Kind, string Name, int Start, Vector3 A
         return new(Real(at + 4), Real(at + 8), stops.ToArray());
     }
 
-    /// <summary>Un punto della figura, nel posto dell'effetto.</summary>
+    /// <summary>A point of the figure, in the effect's space.</summary>
     public Vector3 Place(Vector3 own) => At + Vector3.Transform(own * Zoom, Facing);
 }
 
 /// <summary>
-/// Un effetto intero (`effect_editor/*.EPL`; 0x002A51DC): quanti nodi a 0x80, dove cominciano a 0x88, 192 byte l'uno. I nomi e i posti dei campi di ogni genere li dice l'editor rimasto
-/// nel programma (tabelle da 0x0044FEB0 a 0x0045E390).
+/// A whole effect (`effect_editor/*.EPL`; 0x002A51DC): number of nodes at 0x80, where they start at 0x88, 192 bytes each. Names and places of each kind's fields
+/// come from the editor left in the program (tables from 0x0044FEB0 to 0x0045E390).
 /// </summary>
 public static class FlashFile
 {
@@ -82,16 +84,17 @@ public static class FlashFile
     {
         int I(int at) => BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at));
         float F(int at) => BinaryPrimitives.ReadSingleLittleEndian(file.AsSpan(at));
-        // Il file comincia con uno spostamento, che vale per tutte le parti (misurato in Pocky: le scie del secondo lampo girano attorno a nodo + intestazione + posto del lampo).
+        // The file starts with an offset that applies to every part (measured in the original: the trails of the second flash turn around node + header + place of
+        // the flash).
         var all = new List<FlashNode>();
-        // Dentro ci sono solo i dati, senza nodo: posto e misura glieli dà chi lo porta.
+        // Inside there is only the data, without a node: whoever carries it gives it place and size.
         FlashNode Within(int p) => new((FlashKind)(I(p + 4) << 8 | I(p + 0xC)), "", 0, default, Quaternion.Identity, 1, file[(p + I(p + 0x10))..(p + I(p + 0x10) + I(p + 0x14))],
             I(p + 0x20) > 0 && I(p + 0x24) == 4 ? I(p + I(p + 0x20)) : 0, Array.Empty<FlashFrame>());
         for (int i = 0; i < I(Count); i++)
         {
             int o = I(First) + NodeSize * i, p = I(o + 0x90);
             int kind = I(p + 4) << 8 | I(p + 0xC), data = p + I(p + 0x10);
-            // Col bit 2 usa l'immagine di un altro nodo.
+            // With bit 2 it uses another node's picture.
             int from = (I(o + 0x98) & 2) != 0 ? I(I(First) + NodeSize * I(o + 0x94) + 0x90) : p, image = I(from + 0x20) == 0 ? 0 : from + I(from + 0x20);
             var film = image > 0 && image + 4 <= file.Length && Encoding.ASCII.GetString(file, image, 4) == "TLP0" ? FlashFrame.ReadPack(file, image) : Array.Empty<FlashFrame>();
             all.Add(new((FlashKind)kind, Encoding.ASCII.GetString(file, o + 0x9C, 8).TrimEnd('\0'), I(o + 0x80), new(F(0) + F(o + 0x40), F(4) + F(o + 0x44), F(8) + F(o + 0x48)),
@@ -101,16 +104,18 @@ public static class FlashFile
         return all;
     }
 
-    /// <summary>Raggi e fasce scartano il numero scritto nel file e usano sempre la loro immagine (0x002D1674, poi 0x00324420, 0x00321590 e 0x00316C24).</summary>
+    /// <summary>
+    /// Rays and bands discard the number written in the file and always use their own picture (0x002D1674, then 0x00324420, 0x00321590 and 0x00316C24).
+    /// </summary>
     private static int? Own(FlashKind kind) => kind switch { FlashKind.Beams => 0x12, FlashKind.Shards => 0x13, FlashKind.Bands => 0x14, _ => null };
 }
 
-/// <summary>Le immagini che il fumo dei lampi si porta dentro: 256 colori, una tavolozza mescolata a blocchi di otto, trasparenza da 0 a 128.</summary>
+/// <summary>The pictures that the smoke of the flashes carries: 256 colors, a palette shuffled in blocks of eight, transparency from 0 to 128.</summary>
 public sealed record FlashFrame(int Width, int Height, byte[] Rgba)
 {
     private const int Head = 0x40, Palette = 1024, Indexed = 0x13;
 
-    /// <summary>TLP0: quante a +4, poi una riga da sedici byte per ognuna; ogni immagine comincia al suo TMX0, otto byte dopo l'inizio.</summary>
+    /// <summary>TLP0: how many at +4, then a sixteen-byte row for each; every picture starts at its TMX0, eight bytes after the beginning.</summary>
     internal static FlashFrame[] ReadPack(byte[] file, int at)
     {
         int many = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at + 4));

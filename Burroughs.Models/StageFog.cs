@@ -4,14 +4,14 @@ using System.Numerics;
 namespace Burroughs.Models;
 
 /// <summary>
-/// La nebbia scritta in un ambiente (.bcenv, blocco CFOG), che SPICA salta. In battaglia e a piedi il gioco la sostituisce con quella delle
-/// sue tabelle; il titolo la usa com'è. Contando dalla sigla: colore a 0xB0, poi a 0x38C tipo (1 cresce dritta), inizio, fine, densità.
+/// The fog written in an environment (.bcenv, CFOG block), which SPICA skips. In battle and on foot the game replaces it with the one of its tables; the title uses
+/// it as it is. Counting from the signature: color at 0xB0, then at 0x38C kind (1 grows linearly), start, end, density.
 /// </summary>
 public sealed record StageFog(Vector3 Color, float Start, float End)
 {
     private const int ColorAt = 0xB0, KindAt = 0x38C, Straight = 1;
 
-    /// <summary>Null se non c'è, o se è di un tipo che non sappiamo stendere.</summary>
+    /// <summary>Null if there is none, or if it is of a kind not handled here.</summary>
     public static StageFog? Read(ReadOnlySpan<byte> file)
     {
         int at = file.IndexOf("CFOG"u8);

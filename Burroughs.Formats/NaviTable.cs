@@ -6,50 +6,54 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una zona sulla mappina: dove comincia, quanto è grande, e dove sta nel disegno del luogo intero (map/all/MapNaviTable.tbb, tabella 0, 20 byte).</summary>
-/// <param name="Id">Il numero con cui la chiamano segni, passaggi e ciò che si è scoperto. Una zona a più piani ne ha più d'uno.</param>
-/// <param name="Brush">Quanto largo si scopre attorno a Flynn (<see cref="NaviTable.Brushes"/>).</param>
-/// <param name="X0">Il primo e l'ultimo quadretto, da 500 unità, contati dall'origine della zona.</param>
-/// <param name="Low">Fra quali altezze vale, in centinaia di unità: il gioco non lo guarda mai, il piano lo dicono i punti d'arrivo e le rampe.</param>
-/// <param name="At">Dove cade l'origine della zona nel disegno, a 12 pixel per quadretto.</param>
+/// <summary>
+/// A zone on the minimap: where it starts, its size, and where it is in the drawing of the whole place (map/all/MapNaviTable.tbb, table 0, 20 bytes).
+/// </summary>
+/// <param name="Id">The number that marks, passages and discovered parts call it by. A zone with several floors has more than one.</param>
+/// <param name="Brush">How wide an area is uncovered around Flynn (<see cref="NaviTable.Brushes"/>).</param>
+/// <param name="X0">The first and last square, of 500 units, counted from the zone's origin.</param>
+/// <param name="Low">The heights that it holds between, in hundreds of units: the game never looks at it, arrival points and ramps decide the floor.</param>
+/// <param name="At">Where the zone's origin falls in the drawing, at 12 pixels per square.</param>
 public sealed record NaviFloor(int Map, int Zone, int Id, int Brush, int X0, int Z0, int X1, int Z1, int Low, int High, Vector2 At)
 {
-    /// <summary>Le caselle che si scoprono: due quadretti per lato (0x002F5898).</summary>
+    /// <summary>The cells that get uncovered: two per side of a square (0x002F5898).</summary>
     public int Across => Half(X1 - X0 + 1);
     public int Down => Half(Z1 - Z0 + 1);
     private static int Half(int v) => (v + (v < 0 ? 1 : 0)) >> 1;
 }
 
-/// <summary>Che cos'è un segno. Dal quinto in su sono i puntini sulla mappa del mondo.</summary>
+/// <summary>What a mark is. From the fifth up they are the dots on the overworld.</summary>
 public enum NaviKind { Piece = 0, Line = 1, Way = 2, Third = 3, Room = 4, DotA = 5, DotB = 6 }
 
-/// <summary>Qualcosa da disegnare sulla mappina (tabella 1, 20 byte).</summary>
-/// <param name="Number">Quale segno della zona: 0 è la zona stessa.</param>
-/// <param name="Level">Il piano. Si disegna solo quello su cui si è.</param>
-/// <param name="After">Le bandiere: dopo questa, e finché non si accende l'altra. 0 se non importa.</param>
-/// <param name="Big">Il ritaglio grande e quello piccolo, a mille per texture.</param>
-/// <param name="Nudge">Di quanto spostare il piccolo, che sta a metà di <paramref name="At"/>.</param>
+/// <summary>
+/// Something to draw on the minimap (table 1, 20 bytes).
+/// </summary>
+/// <param name="Number">Which mark of the zone: 0 is the zone itself.</param>
+/// <param name="Level">The floor. Only the current one is drawn.</param>
+/// <param name="After">The flags: after this one, and until the other is raised. 0 if it does not matter.</param>
+/// <param name="Big">The large and the small cutout, a thousand per texture.</param>
+/// <param name="Nudge">How far to move the small one, which is at half of <paramref name="At"/>.</param>
 public sealed record NaviMark(int Map, int Floor, int Number, int Level, int After, int Until, NaviKind Kind, int Big, int Small, Vector2 At, Vector2 Nudge)
 {
     public bool Holds(Func<int, bool> flag) => (After == 0 || flag(After)) && (Until == 0 || !flag(Until));
 }
 
-/// <summary>Caselle che si scoprono solo stando in un certo rettangolo (tabella 2, 16 byte): dove due strade si passano accanto con un muro in mezzo.</summary>
+/// <summary>Cells uncovered only from within a given rectangle (table 2, 16 bytes): where two roads run side by side with a wall in between.</summary>
 public sealed record NaviGuard(int Floor, int X0, int Y0, int X1, int Y1, Vector2 Low, Vector2 High)
 {
     public bool Bars(int across, int down, Vector2 foot) =>
         across >= X0 && down >= Y0 && across <= X1 && down <= Y1 && !(foot.X >= Low.X && foot.Y >= Low.Y && foot.X <= High.X && foot.Y <= High.Y);
 }
 
-/// <summary>Un riquadro che copre un pezzo di zona finché non se n'è scoperto un segno (tabella 3, 12 byte; 0x0039EC80). Ce n'è solo nella mappa 23.</summary>
+/// <summary>A box that covers part of a zone until one of its marks is discovered (table 3, 12 bytes; 0x0039EC80). Only map 23 has them.</summary>
 public sealed record NaviPatch(int Map, int Floor, int[] Until, Vector2 At, Vector2 Size);
 
 /// <summary>
-/// Il disegno di un mondo (tex/stex/mapnavi/big_map00N): a riquadri da 64 pixel, cinque per sette, che si scoprono intorno a Flynn (0x00399F28).
+/// The drawing of a world (tex/stex/mapnavi/big_map00N): tiles of 64 pixels, five by seven, uncovered around Flynn (0x00399F28).
 /// </summary>
-/// <param name="Picture">Il numero del ritaglio.</param>
-/// <param name="Corner">Quale punto del mondo sta nell'angolo in alto a sinistra.</param>
-/// <param name="Scale">Pixel per unità.</param>
+/// <param name="Picture">The cutout's number.</param>
+/// <param name="Corner">Which point of the world is in the top left corner.</param>
+/// <param name="Scale">Pixels per unit.</param>
 public sealed record WorldSheet(int Picture, Vector2 Corner, Vector2 Scale)
 {
     public const int Tile = 64, Across = 5, Down = 7;
@@ -62,7 +66,7 @@ public sealed record WorldSheet(int Picture, Vector2 Corner, Vector2 Scale)
     public Vector2 Foot(Vector2 at) => (at - Corner) * Scale;
 
     private static readonly Vector2[] Near = { new(0, 0), new(-8, 0), new(8, 0), new(0, -8), new(0, 8) }, Wide = { new(0, 0), new(-14, 0), new(14, 0), new(0, -14), new(0, 14), new(-14, 14) };
-    /// <summary>A quanti pixel da Flynn si guarda quale riquadro scoprire: ogni mondo ha i suoi, e in certe parti qualcuno in più.</summary>
+    /// <summary>How many pixels from Flynn to look for the tile to uncover: each world has its own, and a few more in some parts.</summary>
     public IEnumerable<Vector2> Reach(Vector2 at)
     {
         var all = (Picture == 7000 ? Wide : Near).AsEnumerable();
@@ -77,12 +81,12 @@ public sealed record WorldSheet(int Picture, Vector2 Corner, Vector2 Scale)
 /// <summary>La mappina dei luoghi (App Mapper): MapNaviTable.tbb, letta come fa 0x0039D8B8.</summary>
 public sealed class NaviTable
 {
-    /// <summary>Un quadretto, in unità, e una casella che si scopre.</summary>
+    /// <summary>A square, in units, and a cell that gets uncovered.</summary>
     public const float Square = 500, Cell = 1000;
-    /// <summary>I pixel di un'unità sulla mappina grande; la piccola è la metà (0x0039D8B8).</summary>
+    /// <summary>Pixels per unit on the large minimap; the small one is half (0x0039D8B8).</summary>
     public const float Scale = 0.024f;
 
-    /// <summary>I nove punti attorno a Flynn in cui si scopre la casella, quattro misure (0x00404BD0).</summary>
+    /// <summary>The nine points around Flynn where the cell is uncovered, in four sizes (0x00404BD0).</summary>
     public static readonly IReadOnlyList<Vector2[]> Brushes = new[] { Ring(-500, 500), Ring(-100, 100), Ring(-700, 700), Ring(-300, 100, 300) };
     private static Vector2[] Ring(float low, float high, float down = 0)
     {
@@ -112,7 +116,7 @@ public sealed class NaviTable
     }
 
     private delegate T? Reader<T>(byte[] row) where T : class;
-    /// <summary>Le righe fino a quella che chiude la tabella.</summary>
+    /// <summary>The rows up to the one that closes the table.</summary>
     private static T[] Rows<T>(TblTable table, int size, Reader<T> read) where T : class
     {
         var all = new List<T>();

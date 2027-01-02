@@ -6,7 +6,7 @@ using SPICA.PICA.Commands;
 
 namespace Burroughs.Models;
 
-/// <summary>Le texture Atlus (.stex): un'intestazione da 0x80 byte davanti ai pixel del 3DS.</summary>
+/// <summary>Atlus textures (.stex): a 0x80-byte header in front of the 3DS's pixels.</summary>
 public sealed record StexImage(int Width, int Height, byte[] Rgba)
 {
     public static bool IsStex(ReadOnlySpan<byte> data) => data.StartsWith("STEX"u8);
@@ -35,7 +35,7 @@ public sealed record StexImage(int Width, int Height, byte[] Rgba)
             (0x675B, _) => PICATextureFormat.ETC1A4,
             _ => throw new InvalidDataException($"Unknown pixel format: {layout:X4}, {type:X4}."),
         };
-        // La misura scritta nell'intestazione a volte è più grande dei dati: si calcola dal formato.
+        // The size written in the header is sometimes larger than the data: it is computed from the format.
         if (width is < 8 or > 2048 || height is < 8 or > 2048) throw new InvalidDataException($"Texture of {width}x{height}.");
         long size = GlbWriter.SizeOf(format, width, height);
         if (at < 0 || at + size > data.Length) throw new InvalidDataException("Some pixels are missing.");

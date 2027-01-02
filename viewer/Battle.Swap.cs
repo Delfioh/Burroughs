@@ -307,7 +307,7 @@ public partial class Battle
         if (mode == AutoMode.Pinpoint && !Party.Active(AutoPinpoint) || mode != AutoMode.Off && Story.Flags.Contains(NoAuto)) return true;
         _auto = mode;
         _menu.Auto = mode;
-        _banner.Keep(mode switch { AutoMode.Plain => "Switching to Auto-Battle. Cancel with the B Button.", AutoMode.Pinpoint => "Switching to Auto-Pinpoint. Cancel with the B Button.", _ => null });
+        _banner.Keep(mode switch { AutoMode.Plain => "Auto-Battle on. Press B to stop.", AutoMode.Pinpoint => "Auto-Pinpoint on. Press B to stop.", _ => null });
         if (mode == AutoMode.Off) return true;
         _sounds?.Play(BattleMenu.Decides);
         var who = _menu.Actor;

@@ -10,12 +10,12 @@ using SPICA.Formats.CtrH3D.Model;
 
 namespace Burroughs.Models;
 
-/// <summary>Apre i modelli del gioco: .bcmdl (CGFX) e .bam (CGFX dentro un contenitore Atlus, ATBC).</summary>
+/// <summary>Opens the game's models: .bcmdl (CGFX) and .bam (CGFX inside an Atlus container, ATBC).</summary>
 public static class CgfxFile
 {
     /// <summary>
-    /// Tutti i CGFX del file, come (inizio, misura). In un .bam il primo può stare molto avanti: prima ci sono gli
-    /// effetti (EPLSIGN). Per non scambiare dati qualsiasi per un modello si controllano anche ordine dei byte e misura.
+    /// All the CGFX of the file, as (start, size). In a .bam the first one can be far ahead: effects come first (EPLSIGN). To avoid taking any data for a model,
+    /// byte order and size are checked too.
     /// </summary>
     public static List<(int Start, int Size)> Find(ReadOnlySpan<byte> data)
     {
@@ -36,7 +36,7 @@ public static class CgfxFile
         return found;
     }
 
-    /// <summary>Restituisce null se il file non contiene nessun CGFX (qualche .bam è solo l'intestazione).</summary>
+    /// <summary>Returns null if the file holds no CGFX (some .bam are only the header).</summary>
     public static H3D? Open(byte[] data)
     {
         H3D? all = null;
@@ -53,8 +53,8 @@ public static class CgfxFile
     }
 
     /// <summary>
-    /// Le ossa che si girano sempre verso la telecamera, come i quadratini dei nemici sulla mappa: anche questo SPICA lo legge e
-    /// non lo riporta. Un osso non ha sigla: si riconosce da nome, genitore e misure.
+    /// The bones that always turn towards the camera, like the small squares of the enemies on the map: SPICA reads this too and does not report it. A bone has no
+    /// signature: it is recognized by name, parent and sizes.
     /// </summary>
     private static void FindBoards(H3D scene, ReadOnlySpan<byte> cgfx)
     {
@@ -79,8 +79,8 @@ public static class CgfxFile
     }
 
     /// <summary>
-    /// Le animazioni scritte come matrici già pronte, una per fotogramma (i coperchi di certi forzieri): SPICA le riconosce ma lascia
-    /// l'elenco vuoto. Una traccia: nome a 4, tipo 9 a 8, poi da 0x10 inizio, fine, un segno, e fine - inizio + 2 matrici 3x4 per righe.
+    /// Animations written as ready-made matrices, one per frame (the lids of some chests): SPICA recognizes them but leaves the list empty. A track: name at 4,
+    /// kind 9 at 8, then from 0x10 start, end, a flag, and end - start + 2 matrices of 3x4 by rows.
     /// </summary>
     internal static void FillMatrices(H3D scene, ReadOnlySpan<byte> cgfx)
     {
@@ -119,9 +119,9 @@ public static class CgfxFile
     }
 
     /// <summary>
-    /// Quale nebbia e quale gruppo di luci vuole ogni materiale: SPICA legge i numeri ma non li riporta. La nebbia conta perché un ambiente ne ha una sola, la 0,
-    /// e i quattro materiali dell'arena del Minotaur (b002_02) chiedono la 1: lì il gioco non ne stende nessuna, anche se la
-    /// tabella ne prevede una. Verificato nel gioco nei due versi, scrivendo 1 a Naraku e 0 nell'arena.
+    /// Which fog and which group of lights each material wants: SPICA reads the numbers but does not report them. Fog matters because an environment has a single
+    /// one, number 0, and the four materials of the Minotaur's arena (b002_02) ask for number 1: there the game lays none, even if the table has one. Checked in
+    /// the game both ways, by writing 1 in Naraku and 0 in the arena.
     /// </summary>
     private static void NumberFogs(H3D scene, ReadOnlySpan<byte> cgfx)
     {

@@ -7,17 +7,16 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un personaggio cambia faccia: quale delle sue pose, e con che vestito.</summary>
+/// <summary>A character changes face: which pose, and in which outfit.</summary>
 public readonly record struct DialogueFace(int Person, int Pose, int Dress = 1, int Shade = 1);
 
-/// <param name="Voice">Il numero della voce registrata (1007 è snd/voice/001007.bcwav), 0 se è muta. Sta in quattro byte: dall'evento 66 in poi due non bastano.</param>
-/// <param name="Person">Chi parla, con il numero di NpcData.tbb: gli altri in scena si scuriscono. Null se il testo non lo dice.</param>
-/// <param name="Faces">Chi cambia faccia quando la pagina comincia.</param>
-/// <param name="Tints">Da quale lettera il testo cambia colore, e quale: 0 è quello di sempre.</param>
-/// <param name="Manner">Come va detta la voce, vedi <see cref="VoiceManner"/>: 0 o 1 quasi tutte.</param>
+/// <param name="Voice">Number of the recorded voice (1007 is snd/voice/001007.bcwav), 0 if silent. It takes four bytes: from event 66 on two are not
+/// enough.</param> <param name="Person">Who speaks, as a number of NpcData.tbb: the others on stage get darker. Null if the text does not say.</param> <param
+/// name="Faces">Who changes face when the page starts.</param> <param name="Tints">From which letter the text changes color, and to which: 0 is the usual
+/// one.</param> <param name="Manner">How the voice is played, see <see cref="VoiceManner"/>: 0 or 1 for almost all.</param>
 public sealed record DialoguePage(string Speaker, string Text, int Voice, int? Person = null, DialogueFace[]? Faces = null, (int At, int Color)[]? Tints = null, int Manner = 1)
 {
-    /// <summary>Mette un nome o una cifra al suo posto. I colori che cominciano dopo si spostano con le parole.</summary>
+    /// <summary>Puts a name or a figure in its place. Colors that start later move with the words.</summary>
     public DialoguePage Put(string hole, string? word)
     {
         string text = Text;
@@ -32,18 +31,19 @@ public sealed record DialoguePage(string Speaker, string Text, int Voice, int? P
     }
 }
 
-/// <summary>I modi di una voce che contano (0x001066AC, 0x002BC210). Li usano una battuta dell'evento 185 e i saluti di sedici fra botteghe e centri.</summary>
+/// <summary>The manners of a voice that matter (0x001066AC, 0x002BC210). Used by a line of event 185 and by the greetings of sixteen shops and centers.</summary>
 public static class VoiceManner
 {
-    /// <summary>A metà volume.</summary>
+    /// <summary>At half volume.</summary>
     public const int Soft = 3;
-    /// <summary>Non la ferma nessuno: né chi gira pagina, né la voce dopo.</summary>
+    /// <summary>Nothing stops it: neither turning the page nor the next voice.</summary>
     public const int Kept = 4;
 }
 
 /// <summary>
-/// Le battute degli eventi (.mbm): lo stesso formato degli altri testi, ma coi codici che lì si saltano. F812 dice chi parla, fino a uno
-/// zero; F871 lo stesso, ma chi è lo sa il gioco; F87A il suo numero; F87B la faccia che fa; F813 la voce registrata; F804 il colore di ciò che segue; F802 aspetta il tasto e pulisce la finestra, quindi divide un messaggio in più pagine.
+/// The lines of the events (.mbm): the same format as the other texts, with the codes that are skipped there. F812 says who speaks, up to a zero; F871 the same, but the game knows
+/// who; F87A their number; F87B the face they make; F813 the recorded voice; F804 the color of what follows; F802 waits for the key and clears the window, so it splits a message
+/// into pages.
 /// </summary>
 public static class Dialogue
 {
@@ -91,11 +91,11 @@ public static class Dialogue
                 if (i + arguments * 2 > b.Length) throw new InvalidDataException("A control code of the text is truncated.");
                 if (code == 1) text.Append('\n');
                 else if (code == 2) Close();
-                else if (code == 0x13) (manner, voice) = (U16(b, i), U16(b, i + 4) | U16(b, i + 6) << 16); // 0x002B3934: due numeri da quattro byte
+                else if (code == 0x13) (manner, voice) = (U16(b, i), U16(b, i + 4) | U16(b, i + 6) << 16); // 0x002B3934: two four-byte numbers
                 else if (code == 4) (tints ??= new()).Add((text.Length, U16(b, i)));
                 else if (code == 0x7A) person = U16(b, i);
                 else if (code == 0x7B) (faces ??= new()).Add(new(U16(b, i), U16(b, i + 2), U16(b, i + 4), U16(b, i + 6)));
-                else if (code == 0x71) { if (fill?.Invoke(code, arguments > 0 ? U16(b, i) : 0) is { Length: > 0 } who) speaker = who; } // sta sempre in testa: è la targhetta
+                else if (code == 0x71) { if (fill?.Invoke(code, arguments > 0 ? U16(b, i) : 0) is { Length: > 0 } who) speaker = who; } // always first: it is the name plate
                 else if (fill != null) text.Append(fill(code, arguments > 0 ? U16(b, i) : 0));
                 i += arguments * 2;
                 continue;

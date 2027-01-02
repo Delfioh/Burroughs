@@ -7,14 +7,14 @@ using System.Text;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// I nomi delle abilità come li vede chi gioca (Agi, Bufu, Zan…). Nella versione USA non sono in nessun file: stanno nel
-/// programma. Dove, non si sa: si cercano le prime due, Agi e Agilao, e si guarda come continuano.
+/// The names of the skills as players see them (Agi, Bufu, Zan…). In the USA version they are in no file: they are in the program. Their place is not known: the
+/// first two, Agi and Agilao, are searched for, then what follows is checked.
 /// </summary>
 public static class SkillNames
 {
     private const uint LoadedAt = 0x00100000;
 
-    /// <returns>I nomi: il primo è quello dell'abilità 1. Vuoto se non si trovano; <paramref name="how"/> racconta dove erano.</returns>
+    /// <returns>The names: the first is that of skill 1. Empty if they are not found; <paramref name="how"/> tells where they were.</returns>
     public static string[] Find(byte[] code, int count, out string how)
     {
         foreach (bool wide in new[] { false, true })
@@ -22,19 +22,19 @@ public static class SkillNames
             byte[] first = Bytes("Agi", wide), second = Bytes("Agilao", wide);
             foreach (int p in Everywhere(code, second, 1))
             {
-                // una riga dopo l'altra, tutte larghe uguale
+                // one row after the other, all of the same width
                 for (int stride = first.Length; stride <= 128 && stride <= p; stride++)
                 {
                     int start = p - stride;
                     if (!code.AsSpan(start).StartsWith(first)) continue;
-                    // una riga vera comincia dopo uno zero; senza questo, testi attaccati uno all'altro sembrano righe
+                    // a real row starts after a zero; without this, texts joined together look like rows
                     var rows = Collect(code, Enumerable.Range(0, count).Select(i => (long)start + i * (long)stride)
                         .Select(at => at > 0 && at < code.Length && code[at - 1] != 0 ? -1 : at));
                     if (rows.Length < 100) continue;
                     how = $"{rows.Length} in a table at 0x{LoadedAt + start:X8}, rows of {stride} bytes{(wide ? ", double-width characters" : "")}";
                     return rows;
                 }
-                // oppure un elenco di indirizzi
+                // or a list of addresses
                 var address = new byte[4];
                 BinaryPrimitives.WriteUInt32LittleEndian(address, LoadedAt + (uint)p);
                 foreach (int q in Everywhere(code, address, 4))
@@ -76,10 +76,10 @@ public static class SkillNames
         }
     }
 
-    /// <summary>L'indirizzo scritto in quel punto, come posizione nel file; −1 se il punto è fuori.</summary>
+    /// <summary>The address written at that point, as a position in the file; −1 if the point is outside.</summary>
     private static long At(byte[] code, long at) => at >= 0 && at + 4 <= code.Length ? BinaryPrimitives.ReadUInt32LittleEndian(code.AsSpan((int)at)) - (long)LoadedAt : -1;
 
-    /// <summary>I testi in quei punti, fino al primo che non è un testo.</summary>
+    /// <summary>The texts at those points, up to the first that is not a text.</summary>
     private static string[] Collect(byte[] code, IEnumerable<long> places)
     {
         var all = new List<string>();

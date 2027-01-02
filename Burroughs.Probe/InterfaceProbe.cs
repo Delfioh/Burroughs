@@ -7,10 +7,10 @@ using Burroughs.Models;
 
 namespace Burroughs.Probe;
 
-/// <summary>I ritagli dell'interfaccia: controlla tutte le famiglie e prepara per il visore quelle dei menu.</summary>
+/// <summary>The interface's cutouts: checks all the families and prepares those of the menus for the viewer.</summary>
 internal static class InterfaceProbe
 {
-    /// <summary>I nomi inglesi delle abilità stanno solo nel programma del gioco, che smt4-extract scrive accanto ai file.</summary>
+    /// <summary>The English names of the skills are only in the game's program, which smt4-extract writes next to the files.</summary>
     private static void FindNames(Report report, string root, string folder)
     {
         if (TableProbe.Executable(root) is not { } code) { report.Line("Skill names: exefs/code.bin is missing. Write it with smt4-extract <rom> <folder> --only code"); return; }
@@ -32,20 +32,22 @@ internal static class InterfaceProbe
         else report.Line("How many are left for a quest: the sentences are not where USA 1.0 has them");
     }
 
-    /// <summary>Quanti ne mancano a un incarico, nell'ordine di TallyKind (accanto a 0x002E8558 e 0x002E876C).</summary>
+    /// <summary>How many a quest still needs, in the order of TallyKind (next to 0x002E8558 and 0x002E876C).</summary>
     private static readonly int[] Counted = { 0x2E86E4, 0x2E8724, 0x2E8980, 0x2E89C0, 0x2E89E0, 0x2E8944 };
-    /// <summary>Che cosa dice la pagina History di chi non è nato da una fusione: sta in mezzo al disegno della pagina, in lettere larghe.</summary>
+    /// <summary>What the History page says of those not born from a fusion: in the middle of the page's drawing code, in wide letters.</summary>
     private const int Loaded = 0x100000, Unfused = 0x1CD714;
-    /// <summary>La scritta che dice di toccare il Guanto, accanto a chi lo apre (0x002D7B58).</summary>
+    /// <summary>The text that says to touch the Gauntlet, next to what opens it (0x002D7B58).</summary>
     private const int TouchMe = 0x2D7CC4;
 
-    /// <summary>Quella della battaglia che cominciano i nemici: in mezzo alla funzione che la mostra (0x003AE354), in lettere normali.</summary>
+    /// <summary>The one for a battle where the enemies go first: in the middle of the function that shows it (0x003AE354), in normal letters.</summary>
     private const int Beaten = 0x3AE4B4;
 
-    /// <summary>Che cosa dice Burroughs a chi sta fermo: nove righe con la voce e il testo (0x001E2AF0). E quando c'è un'App nuova (0x002DFE88), che ha la voce 400004.</summary>
+    /// <summary>
+    /// What Burroughs says to those who stand still: nine rows with voice and text (0x001E2AF0). And when there is a new App (0x002DFE88), which has voice 400004.
+    /// </summary>
     private const int Idle = 0x447AB0, IdleRow = 0x60, IdleRows = 9, FreshApp = 0x40450C, FreshVoice = 400004;
 
-    /// <returns>Prima l'App nuova, poi le frasi in fila: voce, spazio, testo.</returns>
+    /// <returns>First the new App, then the lines in a row: voice, space, text.</returns>
     private static string[] Murmurs(byte[] code)
     {
         if (code.Length < Idle - Loaded + IdleRow * IdleRows) return Array.Empty<string>();
@@ -57,7 +59,7 @@ internal static class InterfaceProbe
     private static string? Plain(ReadOnlySpan<byte> code, int address)
     {
         var from = code[Math.Min(address - Loaded, code.Length)..];
-        int ends = from[..Math.Min(from.Length, 0x31)].IndexOf((byte)0); // la copia si ferma a 0x31 lettere (0x0026CA40)
+        int ends = from[..Math.Min(from.Length, 0x31)].IndexOf((byte)0); // the copy stops at 0x31 letters (0x0026CA40)
         return ends > 4 && from[..ends].IndexOfAnyExceptInRange((byte)' ', (byte)'~') < 0 ? System.Text.Encoding.ASCII.GetString(from[..ends]) : null;
     }
 
@@ -65,11 +67,11 @@ internal static class InterfaceProbe
     {
         var from = code[Math.Min(address - Loaded, code.Length)..];
         if (from.Length < 4 || from[0] is not (0x81 or 0x82 or (byte)'%')) return null;
-        // Le lettere larghe tornano normali: il carattere del gioco le disegna strette.
+        // Wide letters go back to normal: the game's font draws them narrow.
         return string.Concat(GameTables.TextOf(from[..Math.Min(from.Length, 256)]).Select(c => c == '\u3000' ? ' ' : c == '\u2019' ? '\'' : c is >= '\uFF01' and <= '\uFF5E' ? (char)(c - 0xFEE0) : c));
     }
 
-    /// <summary>Le altre famiglie sono sfondi, mappe e altri ritratti: tante, e questi menu non le usano.</summary>
+    /// <summary>The other families are backgrounds, maps and other portraits: many, and these menus do not use them.</summary>
     private static readonly string[] Wanted =
     {
         "battle", "battlelow", "commandmenu", "event", "NUMBERFONT", "number_font", "partypanel", "messagewindow", "common", "commonbg", "icon",
@@ -103,7 +105,7 @@ internal static class InterfaceProbe
                 {
                     textures++;
                     var image = files.FirstOrDefault(g => g.Name.Equals($"tex/stex/{table.Name}/{texture}.stex", StringComparison.OrdinalIgnoreCase)).Full;
-                    image ??= files.FirstOrDefault(g => g.Name.Equals($"tex/stex/{table.Name}/{texture}.cmp", StringComparison.OrdinalIgnoreCase)).Full; // le mappine sono compresse
+                    image ??= files.FirstOrDefault(g => g.Name.Equals($"tex/stex/{table.Name}/{texture}.cmp", StringComparison.OrdinalIgnoreCase)).Full; // minimaps are compressed
                     if (image == null) continue;
                     var data = File.ReadAllBytes(image);
                     var stex = StexImage.Parse(Lz11.Is(data) ? Lz11.Unpack(data) : data);
@@ -127,9 +129,9 @@ internal static class InterfaceProbe
         foreach (string text in new[] { "camp/CampComTable.tbb", "camp/SortMenuTable.tbb", "camp/PartyPanelHelp.tbb", "camp/partypanel.mbm", "camp/camp.bf", "camp/camp.mbm", "camp/PlayLogTable.tbb", "camp/config.mbm", "camp/ConfigTable.tbb", "name/name.mbm", "event/quest/QuestUITable.tbb", "item/ItemHelpMess.mbm", "saveLoadUI/SaveLoadUITable.tbb", "saveLoadUI/saveloadUI.mbm", "status/profile.mbm", "clear_save/clearSave.bf", "clear_save/clearSave.mbm", "clear_save/clearSave.tbb", "unite/unite.mbm", "bible/bible.mbm", "unite/unite.bf", "unite/SearchTable.tbb", "item/GauntletAppTable.tbb", "item/GauntletAppHelpMessage.tbb", "camp/gauntletApp.mbm" })
             if (files.FirstOrDefault(f => f.Name == text).Full is { } said) File.Copy(said, Path.Combine(folder, Path.GetFileName(text)), true);
         if (files.FirstOrDefault(f => f.Name == "battle/SkillHelpMess.mbm").Full is { } help) File.Copy(help, Path.Combine(folder, "SkillHelpMess.mbm"), true);
-        foreach (string text in new[] { "Common/common.mbm", "SkillInfoMess.mbm", "SkillHelpMess.tbb", "BattleUI.mbm" }) // gli avvisi della battaglia
+        foreach (string text in new[] { "Common/common.mbm", "SkillInfoMess.mbm", "SkillHelpMess.tbb", "BattleUI.mbm" }) // the notices of the battle
             if (files.FirstOrDefault(f => f.Name == "battle/" + text).Full is { } told) File.Copy(told, Path.Combine(folder, Path.GetFileName(text)), true);
-        // Le luci di Flynn in piedi, dal fabbro e in Equip.
+        // Flynn's lights when standing, at the blacksmith's and in Equip.
         if (files.FirstOrDefault(f => f.Name == "status/status.bcenv").Full is { } lamps && CgfxFile.Open(File.ReadAllBytes(lamps)) is { } air && StageLight.Read(air, figures: true) is { } light)
             File.WriteAllText(Path.Combine(folder, "status", "luci.json"), light.ToJson().ToJsonString());
         else report.Line("Status lights: not read");

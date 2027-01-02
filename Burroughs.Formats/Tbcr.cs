@@ -6,14 +6,14 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una sottotabella TBL1: righe tutte della stessa misura.</summary>
+/// <summary>A TBL1 subtable: rows all of the same size.</summary>
 public sealed class TblTable
 {
     private readonly ReadOnlyMemory<byte> _rows;
 
     public int RowSize { get; }
     public int RowCount { get; }
-    /// <summary>Byte in coda che non bastano per una riga intera (in un file sano è 0).</summary>
+    /// <summary>Bytes at the end that are not enough for a whole row (0 in a healthy file).</summary>
     public int Leftover { get; }
 
     internal TblTable(ReadOnlyMemory<byte> rows, int rowSize)
@@ -24,10 +24,10 @@ public sealed class TblTable
         Leftover = rowSize > 0 ? rows.Length % rowSize : rows.Length;
     }
 
-    /// <summary>Le righe di fila: certe tabelle ne dichiarano di 4 byte e poi ci mettono altro.</summary>
+    /// <summary>The rows joined together: some tables declare 4-byte rows and then hold something else.</summary>
     internal ReadOnlyMemory<byte> Bytes => _rows;
 
-    /// <summary>Le stesse righe con un'altra misura: GuestParamData ne dichiara una sbagliata, e il gioco usa la sua.</summary>
+    /// <summary>The same rows with another size: GuestParamData declares a wrong one, and the game uses its own.</summary>
     internal TblTable Cut(int rowSize) => new(_rows, rowSize);
 
     public ReadOnlySpan<byte> Row(int index)
@@ -38,9 +38,8 @@ public sealed class TblTable
 }
 
 /// <summary>
-/// Un file .tbb: contenitore TBCR di sottotabelle TBL1.
-/// TBCR: magic, u32 base, u32 numero, u32[] offset relativi alla base.
-/// TBL1: magic, u32 byte di dati, u32 byte per riga, u32 misura dell'intestazione (16), righe.
+/// A .tbb file: a TBCR container of TBL1 subtables. TBCR: magic, u32 base, u32 number, u32[] offsets relative to the base. TBL1: magic, u32 data bytes, u32 bytes
+/// per row, u32 header size (16), rows.
 /// </summary>
 public sealed class TbcrFile
 {

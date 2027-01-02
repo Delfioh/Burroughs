@@ -4,8 +4,8 @@ using System.IO;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// La compressione LZ11 di Nintendo (i file .cmp): primo byte 0x11, tre byte di lunghezza, poi gruppi di otto pezzi annunciati
-/// da un byte di segni. Un pezzo è un byte com'è, oppure una copia di qualcosa già uscito.
+/// Nintendo's LZ11 compression (the .cmp files): first byte 0x11, three bytes of length, then groups of eight pieces announced by a byte of flags. A piece is a
+/// byte as it is, or a copy of something already written.
 /// </summary>
 public static class Lz11
 {

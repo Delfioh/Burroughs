@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Quale immagine per quale faccia: event/NpcData.tbb e BgData.tbb. La prima tabella è l'elenco dei personaggi; poi ce n'è una per chi ha più
-/// facce, che comincia col suo numero e ha dodici pose di dieci numeri: il mezzo busto (tex/bustup.ttd) e nove primi piani
-/// (tex/BUSTUPCHAR.ttd), tre vestiti per tre sfumature. Letto come fa 0x002AEF6C.
+/// Which picture for which face: event/NpcData.tbb and BgData.tbb. The first table lists the characters; then there is one for each character with several faces,
+/// which starts with its number and has twelve poses of ten numbers: the bust (tex/bustup.ttd) and nine close-ups (tex/BUSTUPCHAR.ttd), three outfits by three
+/// shades. Read as 0x002AEF6C does.
 /// </summary>
 public sealed class CastTable
 {
@@ -29,9 +29,9 @@ public sealed class CastTable
 
     public int? Bust(int person, int pose) => Read(person, pose, 0);
     public int? Close(int person, int pose, int dress = 1, int shade = 1) => dress is >= 1 and <= 3 && shade is >= 1 and <= 3 ? Read(person, pose, 1 + (dress - 1) * 3 + shade - 1) : null;
-    /// <summary>L'immagine di un fondale dei primi piani, contato da uno.</summary>
+    /// <summary>The picture of a close-up's background, counted from one.</summary>
     public int? Backdrop(int number) => Of(_backdrops, number);
-    /// <summary>L'immagine ferma del comando 095 (tex/bg.ttd), contata da uno.</summary>
+    /// <summary>The still picture of command 095 (tex/bg.ttd), counted from one.</summary>
     public int? Picture(int number) => Of(_pictures, number);
 
     private static int? Of(TblTable? table, int number) => table is { } all && number >= 1 && number * 2 <= all.Bytes.Length ? BitConverter.ToInt16(all.Bytes.Span[((number - 1) * 2)..]) : null;

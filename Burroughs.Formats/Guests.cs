@@ -4,17 +4,17 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Un ospite: chi combatte accanto alla squadra senza farne parte (Yonatan, Walter, Isabeau, e altri nella storia). GuestParamData ha
-/// una tabella per ognuno e una riga per livello: si prende quella del livello del protagonista (0x003C8650).
+/// A guest: someone who fights next to the party without being part of it (Yonatan, Walter, Isabeau, and others in the story). GuestParamData has a table for each
+/// and a row per level: the one of the protagonist's level is used (0x003C8650).
 /// </summary>
-/// <param name="Script">Il file di battle/AI che decide per lui.</param>
+/// <param name="Script">The battle/AI file that decides for them.</param>
 public sealed record GuestSheet(int Level, int Hp, int Mp, int[] Stats, Strike Strike, Resistance[] Resistances, string Script)
 {
-    /// <summary>Quante volte su cento Death's Door lo lascia a un punto, se è malato (0x003380A0).</summary>
+    /// <summary>How many times out of 100 Death's Door leaves them with one HP, if they are sick (0x003380A0).</summary>
     public int Doomed { get; init; }
-    /// <summary>La sua faccina, un numero di "faceiconall" (0x00261C94).</summary>
+    /// <summary>Their small face, a number in "faceiconall" (0x00261C94).</summary>
     public int Face { get; init; }
-    /// <summary>Il file dichiara 84, ma il codice conta 92 (0x002B6DF8): 99 righe esatte, una per livello.</summary>
+    /// <summary>The file declares 84, but the code counts 92 (0x002B6DF8): exactly 99 rows, one per level.</summary>
     private const int RowSize = 92;
 
     public static GuestSheet Read(ReadOnlySpan<byte> r)
@@ -35,7 +35,10 @@ public sealed record GuestSheet(int Level, int Hp, int Mp, int[] Stats, Strike S
 
     public const int Merkabah = 92, Lucifer = 93;
 
-    /// <summary>L'ospite numero 3, 4, 5, 92 o 93 (0x002B6D94) al livello chiesto; null se la tabella non ce l'ha. Merkabah (92) e Lucifer (93) hanno una riga sola, che vale a ogni livello.</summary>
+    /// <summary>
+    /// Guest number 3, 4, 5, 92 or 93 (0x002B6D94) at the given level; null if the table does not have it. Merkabah (92) and Lucifer (93) have a single row, which
+    /// holds at every level.
+    /// </summary>
     public static GuestSheet? Find(TbcrFile guests, int who, int level)
     {
         var t = guests.Tables[who switch { 4 => 1, 5 => 2, 93 => 3, 92 => 4, _ => 0 }];

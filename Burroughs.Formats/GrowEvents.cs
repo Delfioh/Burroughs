@@ -4,9 +4,11 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Ciò che succede ai demoni che crescono (battle/GrowEventTable.tbb): di quanto cambia di valore un'abilità che muta, e i doni.</summary>
-/// <param name="Shifts">Per il valore dell'abilità, cinque percentuali: due in meno, uno in meno, uguale, uno in più, due in più.</param>
-/// <param name="Gifts">Per numero di fila, dodici oggetti comuni e poi dodici rari.</param>
+/// <summary>
+/// What happens to demons as they grow (battle/GrowEventTable.tbb): how much a mutating skill changes in worth, and the gifts.
+/// </summary>
+/// <param name="Shifts">For the skill's worth, five percentages: two less, one less, same, one more, two more.</param>
+/// <param name="Gifts">By row number, twelve common items and then twelve rare ones.</param>
 public sealed record GrowEvents(IReadOnlyDictionary<int, int[]> Shifts, IReadOnlyDictionary<int, int[]> Gifts)
 {
     public const int Kinds = 12;

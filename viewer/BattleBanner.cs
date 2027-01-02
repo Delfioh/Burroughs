@@ -88,7 +88,7 @@ public partial class BattleBanner : Node2D
     public void Robbed(int had, int taken, int ahead) => (_purse, _taken, _ahead) = (new Burroughs.Events.SideTag(null, had), taken, Math.Max(0, ahead));
     /// <summary>For how many steps it is seen: then the game moves on.</summary>
     public const int PurseLasts = PurseRuns + 21 + 5;
-    /// <summary>When "Some of your Macca is gone!" can be read: the panel is leaving (measured).</summary>
+    /// <summary>When the notice of stolen macca can be read: the panel is leaving (measured).</summary>
     public const int PurseTold = 33;
     private const int PurseRuns = 8, PurseDown = 44;
 

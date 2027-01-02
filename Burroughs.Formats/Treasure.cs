@@ -6,39 +6,41 @@ using System.Text;
 
 namespace Burroughs.Formats;
 
-/// <summary>Che cosa c'è per terra da raccogliere. I numeri sono quelli del gioco, e a ognuno corrisponde un modello (0x0027C640).</summary>
+/// <summary>What lies on the ground to be picked up. The numbers are the game's, and each has its model (0x0027C640).</summary>
 public enum TreasureKind
 {
-    /// <summary>I cristalli, che si riformano: ne luccica uno solo per zona.</summary>
+    /// <summary>Crystals, which form again: only one per zone glitters.</summary>
     Crystal = 0, CrystalDeep = 6,
     Body = 1,
-    /// <summary>Un oggetto lasciato lì dalla storia: sparisce quando si accende la sua bandiera.</summary>
+    /// <summary>An item left there by the story: it disappears when its flag is raised.</summary>
     Keepsake = 2,
     Chest = 3, ChestChained = 4, ChestPlain = 5,
     Locker = 7,
 }
 
-/// <summary>Un punto in cui si raccoglie qualcosa (map/all/ms_takara_Table.tbb, 40 byte).</summary>
-/// <param name="Row">Il numero della riga: con quello il gioco ricorda i forzieri aperti e i cristalli presi.</param>
-/// <param name="After">La bandiera che deve essere accesa, 0 se non importa; <paramref name="Until"/> quella che deve essere spenta.</param>
-/// <param name="Raises">La bandiera che si accende raccogliendo.</param>
-/// <param name="Fixed">L'oggetto, se è sempre quello; altrimenti si estrae da <paramref name="Lot"/>.</param>
-/// <param name="Script">L'evento che parte dopo, se c'è.</param>
+/// <summary>
+/// A point where something is picked up (map/all/ms_takara_Table.tbb, 40 bytes).
+/// </summary>
+/// <param name="Row">The row number: the game remembers opened chests and taken crystals by it.</param>
+/// <param name="After">The flag that must be raised, 0 if it does not matter; <paramref name="Until"/> the one that must not.</param>
+/// <param name="Raises">The flag raised by picking it up.</param>
+/// <param name="Fixed">The item, if it is always the same; otherwise it is drawn from <paramref name="Lot"/>.</param>
+/// <param name="Script">The event that starts afterwards, if any.</param>
 public sealed record Treasure(int Row, int Map, int Part, Vector3 At, float Facing, TreasureKind Kind, int After, int Until, int Raises, int Fixed, int Lot, string Script)
 {
     public bool IsCrystal => Kind is TreasureKind.Crystal or TreasureKind.CrystalDeep;
-    /// <summary>Resta dov'è, aperto. Ci si deve mettere davanti.</summary>
+    /// <summary>It stays where it is, open. Flynn must stand in front of it.</summary>
     public bool IsChest => Kind is TreasureKind.Chest or TreasureKind.ChestChained or TreasureKind.ChestPlain;
-    /// <summary>Una volta aperto non si può più prendere niente.</summary>
+    /// <summary>Once opened, nothing more can be taken.</summary>
     public bool Once => IsChest || Kind is TreasureKind.Locker or TreasureKind.Body;
 
-    /// <summary>Come <see cref="Doorway.Group"/> (0x0027CD20): -1 per i sette forzieri della mappa 18, zero per tutti gli altri.</summary>
+    /// <summary>Like <see cref="Doorway.Group"/> (0x0027CD20): -1 for the seven chests of map 18, zero for all the others.</summary>
     public int Group { get; init; }
 
-    /// <summary>Lo stesso punto, visto come un passaggio: serve solo a mettergli sopra il segno.</summary>
+    /// <summary>The same point, seen as a passage: only used to put the mark over it.</summary>
     public Doorway Spot => new(0x2000u + (uint)Row, 0, Map, Part, 0, 0, 0, 0, At, Facing, 0) { Group = Group };
 
-    /// <summary>Il muro che gli sta attorno, aperto o chiuso che sia (0x0027B424); null se ci si passa, come attraverso cristalli e caduti.</summary>
+    /// <summary>The wall around it, whether open or closed (0x0027B424); null if it can be walked through, like crystals and the fallen.</summary>
     public (Vector3[] Foot, float Height)? Wall => IsChest ? Fixture.Box(At, Facing, 80, 70, 36) : Kind == TreasureKind.Locker ? Fixture.Box(At, Facing, 60, 70, 36) : null;
 
     /// <summary>map/unit/, senza estensione.</summary>
@@ -65,10 +67,10 @@ public sealed record Treasure(int Row, int Map, int Part, Vector3 At, float Faci
     public bool Holds(Func<int, bool> flag) => (After == 0 || flag(After)) && (Until == 0 || !flag(Until));
 }
 
-/// <summary>Che cosa può uscire da un forziere (map/all/TakaraTable.tbb): fino a quattro oggetti con un peso, e una bandiera che li ammette.</summary>
+/// <summary>What can come out of a chest (map/all/TakaraTable.tbb): up to four items with a weight, and a flag that allows them.</summary>
 public sealed record TreasureLot((int Item, int Weight, int Flag)[] Entries)
 {
-    /// <summary>La tabella 0 dice quale riga della 1.</summary>
+    /// <summary>Table 0 says which row of table 1.</summary>
     public static TreasureLot[] ReadAll(TbcrFile table)
     {
         var lots = Enumerable.Range(0, table.Tables[1].RowCount).Select(i =>
@@ -81,11 +83,11 @@ public sealed record TreasureLot((int Item, int Weight, int Flag)[] Entries)
     }
 
     /// <summary>
-    /// 0x0021E6F8. Il numero va da 0 al totale meno uno e si prende il primo a cui la somma arriva, compresa: il primo della lista ha
-    /// quindi un punto in più di quanto dice il suo peso, e l'ultimo uno in meno. È così nel gioco.
+    /// 0x0021E6F8. The number goes from 0 to the total minus one and the first one that the sum reaches, included, is taken: so the first of the list has one point
+    /// more than its weight says, and the last one less. It is so in the game.
     /// </summary>
-    /// <param name="upTo">Un numero a caso da 0 a quello dato, compreso.</param>
-    /// <returns>0 se non c'è niente da prendere.</returns>
+    /// <param name="upTo">A random number from 0 to the given one, included.</param>
+    /// <returns>0 if there is nothing to take.</returns>
     public int Draw(Func<int, int> upTo, Func<int, bool> flag)
     {
         var here = Entries.Where(e => e.Item != 0 && (e.Flag == 0 || flag(e.Flag))).ToArray();
@@ -97,16 +99,18 @@ public sealed record TreasureLot((int Item, int Weight, int Flag)[] Entries)
     }
 }
 
-/// <summary>Come si chiama un oggetto e di che famiglia è: basta per nominarlo e dargli l'icona, qualunque cosa sia.</summary>
-/// <param name="Family">1 si usa, 2-8 si porta addosso (<see cref="GearKind"/>), 9 reliquia, 10 e 11 merce, 0 importante.</param>
-/// <param name="Element">Per ciò che si usa: di che elemento è, 10 se cura. Per gli oggetti importanti: quale icona, 0 la chiave, 15 il carretto degli incarichi (`+0x53`).</param>
+/// <summary>
+/// An item's name and family: enough to name it and give it its icon, whatever it is.
+/// </summary>
+/// <param name="Family">1 is used, 2-8 is worn (<see cref="GearKind"/>), 9 relic, 10 and 11 goods, 0 key item.</param>
+/// <param name="Element">For what is used: its element, 10 if it heals. For key items: which icon, 0 the key, 15 the quest cart (`+0x53`).</param>
 public sealed record Thing(int Id, string Name, int Family, int Element = -1)
 {
-    /// <summary>Il posto fra le cose del suo genere, e quello in ordine alfabetico. Reliquie e sacchetti non li hanno.</summary>
+    /// <summary>Its place among things of its kind, and the one in alphabetical order. Relics and bags do not have them.</summary>
     public int Rank { get; init; }
     public int Letter { get; init; }
 
-    /// <summary>In ItemTable i sei gruppi non sono in ordine di numero: da dove comincia ognuno.</summary>
+    /// <summary>In ItemTable the six groups are not in number order: where each one starts.</summary>
     private static readonly int[] First = { 831, 1, Gear.First, 951, 1151, 1951 };
 
     public static IReadOnlyDictionary<int, Thing> ReadAll(TbcrFile itemTable)
