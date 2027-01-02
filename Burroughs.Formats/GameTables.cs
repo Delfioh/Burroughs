@@ -5,12 +5,12 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una sottotabella di cui conosciamo la misura della riga, letta nel codice del gioco.</summary>
+/// <summary>A subtable whose row size is known, read in the game's code.</summary>
 public readonly record struct KnownTable(string File, int Table, int RowSize, string What);
 
 /// <summary>
-/// Tabelle e campi noti di SMT IV (USA 1.0.0). Le posizioni vengono dal codice disassemblato, non dal dump:
-/// finché <see cref="Check"/> non le conferma sui file veri vanno prese per ipotesi.
+/// Known tables and fields of SMT IV (USA 1.0.0). The positions come from the disassembled code, not from the dump: until <see cref="Check"/> confirms them on the
+/// real files they are hypotheses.
 /// </summary>
 public static class GameTables
 {
@@ -36,8 +36,8 @@ public static class GameTables
     };
 
     /// <summary>
-    /// Quante righe hanno valori possibili nei campi noti. Una tabella letta nel posto giusto sta vicino al 100%;
-    /// una letta male scende subito, perché un livello preso a caso supera 99 più volte su due.
+    /// How many rows have possible values in the known fields. A table read in the right place is close to 100%; a misread one drops at once, because a level taken
+    /// at random is above 99 more than half of the time.
     /// </summary>
     public static (int Good, int Used) Check(TblTable table, Func<Demon, bool> test)
     {
@@ -65,7 +65,7 @@ public static class GameTables
         return (good, used);
     }
 
-    /// <summary>Nomi (battle/NKMSortIndex.tbb, tabella 1) e disegni (tabella 3: numero del file en*) di tutti i demoni.</summary>
+    /// <summary>Names (battle/NKMSortIndex.tbb, table 1) and drawings (table 3: number of the en* file) of all the demons.</summary>
     public static DemonName[] Names(TbcrFile index)
     {
         TblTable names = index.Tables[1], art = index.Tables[3];
@@ -76,16 +76,18 @@ public static class GameTables
     }
 
     /// <summary>
-    /// Quale disegno ha ogni demone in battaglia (NKMBaseTable 1, +0x88): battle/devil/en{numero}.bin. Lo stesso numero sta anche in
-    /// NKMSortIndex, ma non per i boss. Quello a +0xA6 è una figura più piccola, che si vede in un'altra schermata (0x0018F56C).
+    /// Which drawing each demon has in battle (NKMBaseTable 1, +0x88): battle/devil/en{number}.bin. The same number is also in NKMSortIndex, but not for bosses.
+    /// The one at +0xA6 is a smaller figure, used on another screen (0x0018F56C).
     /// </summary>
     public static int[] Pictures(TbcrFile baseTable) =>
         Enumerable.Range(0, baseTable.Tables[1].RowCount).Select(i => (int)U16(baseTable.Tables[1].Row(i), 0x88)).ToArray();
 
-    /// <summary>Come si muove il disegno grande di un demone, quando parla da vicino (0x002957BC).</summary>
+    /// <summary>How a demon's large drawing moves when it talks from up close (0x002957BC).</summary>
     public static int[] Poses(TbcrFile baseTable) => Enumerable.Range(0, baseTable.Tables[1].RowCount).Select(i => (int)baseTable.Tables[1].Row(i)[0xA2]).ToArray();
 
-    /// <summary>La figurina che Start mette nella scheda al posto del ritratto: quella a +0xA6 se c'è, se no la stessa della battaglia (0x0018FABC).</summary>
+    /// <summary>
+    /// The small figure that Start puts in the sheet instead of the portrait: the one at +0xA6 if there is one, otherwise the battle one (0x0018FABC).
+    /// </summary>
     public static Figurine[] Figurines(TbcrFile baseTable) => Enumerable.Range(0, baseTable.Tables[1].RowCount).Select(i =>
     {
         var row = baseTable.Tables[1].Row(i);
@@ -93,11 +95,11 @@ public static class GameTables
         return new Figurine(small > 0 ? small : U16(row, 0x88), (row[0xA5] & 1) != 0, (row[3] & 1) != 0);
     }).ToArray();
 
-    /// <summary>Il nome dello script che muove ogni demone (NKMBaseTable 1, +0x8A): battle/AI/{nome}.bf. Se manca, il gioco usa tmp.bf.</summary>
+    /// <summary>The name of the script that moves each demon (NKMBaseTable 1, +0x8A): battle/AI/{name}.bf. If it is missing, the game uses tmp.bf.</summary>
     public static string[] Scripts(TbcrFile baseTable) =>
         Enumerable.Range(0, baseTable.Tables[1].RowCount).Select(i => Text(baseTable.Tables[1].Row(i)[0x8A..])).ToArray();
 
-    /// <summary>Tutte le abilità di un demone (NKMBaseTable 0): le otto di partenza e quelle che impara salendo di livello.</summary>
+    /// <summary>All of a demon's skills (NKMBaseTable 0): the eight starting ones and those learned by leveling up.</summary>
     public static int[] EverySkill(ReadOnlySpan<byte> r)
     {
         var all = new List<int>();
@@ -106,15 +108,15 @@ public static class GameTables
         return all.Where(s => s != 0).Distinct().ToArray();
     }
 
-    /// <summary>I demoni come nemici, uno per riga.</summary>
+    /// <summary>The demons as enemies, one per row.</summary>
     public static EnemySheet[] Enemies(TbcrFile baseTable) =>
         Enumerable.Range(0, baseTable.Tables[1].RowCount).Select(i => Dressed(EnemySheet.Read(i, baseTable.Tables[1].Row(i)), i < baseTable.Tables[0].RowCount ? baseTable.Tables[0].Row(i) : default)).ToArray();
 
-    /// <summary>Razza e modo di colpire stanno solo nella prima tabella, e valgono per lo stesso demone dalle due parti.</summary>
+    /// <summary>Race and way of hitting are only in the first table, and apply to the same demon on both sides.</summary>
     private static EnemySheet Dressed(EnemySheet sheet, ReadOnlySpan<byte> demon) =>
         demon.Length < 0x10 ? sheet : sheet with { Race = demon[2], Strike = sheet.Strike with { Style = demon[0x0F] } };
 
-    /// <summary>Le abilità attive. La posizione 0 è vuota: si contano da 1.</summary>
+    /// <summary>Active skills. Position 0 is empty: they are counted from 1.</summary>
     public static Skill?[] Skills(TbcrFile skillData)
     {
         var t = skillData.Tables[0];
@@ -126,10 +128,10 @@ public static class GameTables
     public static string[] Races(TbcrFile index) =>
         Enumerable.Range(0, index.Tables[0].RowCount).Select(i => Text(index.Tables[0].Row(i))).ToArray();
 
-    /// <summary>Un testo ASCII che finisce con uno zero.</summary>
+    /// <summary>An ASCII text that ends with a zero.</summary>
     public static string TextOf(ReadOnlySpan<byte> row) => Text(row);
 
-    /// <summary>Le tabelle sono scritte in Shift-JIS anche nella versione USA: il segno % della fuga è quello largo.</summary>
+    /// <summary>The tables are in Shift-JIS in the USA version too: the % sign of the escape chance is the wide one.</summary>
     private static readonly System.Text.Encoding ShiftJis = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(932)!;
 
     internal static string Text(ReadOnlySpan<byte> row)
@@ -141,32 +143,30 @@ public static class GameTables
     internal static ushort U16(ReadOnlySpan<byte> row, int at) => BinaryPrimitives.ReadUInt16LittleEndian(row[at..]);
 }
 
-/// <param name="Art">Il disegno: battle/devil/en{Art:000}.bin.</param>
-/// <param name="Always">Non ha ritratto: c'è lei anche senza Start (+0xA5, bit 0; 0x0018F7C8).</param>
-/// <param name="Never">C'è sempre il ritratto (+0x03, bit 0; 0x0018FA84).</param>
+/// <param name="Art">The drawing: battle/devil/en{Art:000}.bin.</param> <param name="Always">It has no portrait: the figure is there even without Start (+0xA5, bit
+/// 0; 0x0018F7C8).</param> <param name="Never">The portrait is always there (+0x03, bit 0; 0x0018FA84).</param>
 public readonly record struct Figurine(int Art, bool Always, bool Never)
 {
     public bool Shows(bool asked) => Art > 0 && (Always || asked && !Never);
 }
 
-/// <param name="Art">Il suo disegno in battaglia: battle/devil/en{Art:000}.bin. 0 se non ne ha.</param>
+/// <param name="Art">Its drawing in battle: battle/devil/en{Art:000}.bin. 0 if it has none.</param>
 public readonly record struct DemonName(string Name, int Art);
 
 /// <summary>
-/// Chi comincia: di solito si tira a sorte, ma un incontro della storia può averlo deciso, e sulla mappa conta come ci si è toccati:
-/// presi alle spalle cominciano i nemici, colpiti con la spada comincia la squadra e loro partono feriti.
+/// Who goes first: usually it is drawn, but a story encounter can have decided it, and on the map it depends on how the two touched: caught from behind, the
+/// enemies go first; hit with the sword, the party goes first and the enemies start wounded.
 /// </summary>
 public enum Opening { Drawn, Party, Enemies, Ambush }
 
 /// <summary>
-/// Come si chiude una battaglia vinta (0x001FD804, 0x001B6504): col nero in dieci passi, con uno script suo (battle/Common/btlfade.bf: un suono e il fumo bianco; i signori dei Domini, Omoikane e Michizane), col
-/// bianco, con niente, o col nero solo se si perde. Il bianco non lo chiede nessuno.
+/// How a won battle closes (0x001FD804, 0x001B6504): with black in ten steps, with its own script (battle/Common/btlfade.bf: a sound and white smoke; the Domain
+/// masters, Omoikane and Michizane), with white, with nothing, or with black only when losing. Nobody asks for white.
 /// </summary>
 public enum Parting { Dark, Smoke, White, Cut, DarkIfLost }
 
 /// <summary>
-/// Un gruppo di nemici (battle/EncountData.tbb, tabella 2, 28 byte): fino a sei demoni. Il suo numero è anche quello
-/// delle posizioni in battle/pos_arrange/00_NNNN.earg.
+/// A group of enemies (battle/EncountData.tbb, table 2, 28 bytes): up to six demons. Its number is also that of the positions in battle/pos_arrange/00_NNNN.earg.
 /// </summary>
 public sealed record Formation(int Id, int[] Demons)
 {
@@ -178,32 +178,34 @@ public sealed record Formation(int Id, int[] Demons)
         return new Formation(id, demons.ToArray()) { Relief = r.Length >= 0x1C ? GameTables.U16(r, 0x18) : 0, Next = r.Length >= 0x1C ? GameTables.U16(r, 0x1A) : 0 };
     }
 
-    /// <summary>Vinto questo gruppo, la probabilità su 100 che ne arrivi un altro della stessa zona (+0x18, 0x003BC8B0). Vedi <c>Reinforcements</c>.</summary>
+    /// <summary>After beating this group, the chance out of 100 that another from the same zone arrives (+0x18, 0x003BC8B0). See <c>Reinforcements</c>.</summary>
     public int Relief { get; init; }
 
     /// <summary>
-    /// Un incontro della storia (battle/EventEncountData.tbb, 96 byte), come il Minotaur. Le sue posizioni sono in 01_NNNN.earg, che
-    /// spesso sposta anche la telecamera.
+    /// A story encounter (battle/EventEncountData.tbb, 96 bytes), such as the Minotaur. Its positions are in 01_NNNN.earg, which often moves the camera too.
     /// </summary>
     public bool Event { get; init; }
-    /// <summary>Il fondale di un incontro della storia. Gli altri lo prendono dalla zona.</summary>
+    /// <summary>The background of a story encounter. The others take it from the zone.</summary>
     public string? Backdrop { get; init; }
-    /// <summary>Le bandiere in testa a un incontro della storia: 1 cominciano i nemici, 2 la squadra, 8 si può fuggire. Misurate.</summary>
+    /// <summary>The flags at the head of a story encounter: 1 the enemies go first, 2 the party does, 8 escape is possible. Measured.</summary>
     public Opening First { get; init; }
     public bool CanFlee { get; init; } = true;
-    /// <summary>Senza caso: si colpisce sempre, niente critici, danni sempre uguali. Fra gli incontri della storia lo ha solo la battaglia guidata.</summary>
+    /// <summary>No randomness: every hit lands, no criticals, damage always the same. Among story encounters only the guided battle has it.</summary>
     public bool Steady { get; init; }
-    /// <summary>Parlando non si recluta nessuno (bit 4, 0x0030B534, il comando 263).</summary>
+    /// <summary>Nobody can be recruited by talking (bit 4, 0x0030B534, command 263).</summary>
     public bool Spurns { get; init; }
-    /// <summary>Chi muore svanisce in nero, qualunque colpo l'abbia preso (bit 7, 0x003CF6A8 e 0x003D3C0C).</summary>
+    /// <summary>Those who die fade to black, whatever hit them (bit 7, 0x003CF6A8 and 0x003D3C0C).</summary>
     public bool Fades { get; init; }
-    /// <summary>Se cominciano loro, il primo a cui tocca non si fa sentire (bit 27, 0x0023F864).</summary>
+    /// <summary>If the enemies go first, the first one to act makes no sound (bit 27, 0x0023F864).</summary>
     public bool Mute { get; init; }
-    /// <summary>In fila ci si mette con l'Agilità e basta, senza il numero a caso (bit 24, 0x002552A0); il vento non porta via nessuno (0x003BD88C) e la 137 non fa scappare (0x0023D99C).</summary>
+    /// <summary>
+    /// The order is by Agility alone, without the random number (bit 24, 0x002552A0); wind takes nobody away (0x003BD88C) and skill 137 does not escape
+    /// (0x0023D99C).
+    /// </summary>
     public bool Ranked { get; init; }
-    /// <summary>Quando arriva dopo un altro non si annuncia "Reinforcements have appeared!" (bit 25, 0x003BC728 e 0x001B6378).</summary>
+    /// <summary>When it comes after another one, its arrival is not announced (bit 25, 0x003BC728 and 0x001B6378).</summary>
     public bool Hushed { get; init; }
-    /// <summary>La musica della battaglia. Solo gli incontri della storia ne scelgono una; gli altri hanno la 7, misurata.</summary>
+    /// <summary>The music of the battle. Only story encounters choose one; the others have number 7, measured.</summary>
     public int Music { get; init; } = 7;
     /// <summary>L'incontro che arriva appena questo è vinto, nella stessa battaglia; 0 se è finita (0x003BF2CC).</summary>
     public int Next { get; init; }

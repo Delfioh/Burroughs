@@ -5,13 +5,13 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un rettangolo da disegnare: gli angoli in alto e in basso a sinistra, in alto e in basso a destra dell'immagine, con y verso l'alto.</summary>
+/// <summary>A rectangle to draw: the picture's top left, bottom left, top right and bottom right corners, with y upwards.</summary>
 public readonly record struct EffectQuad(string Picture, EffectBlend Blend, bool Over, int R, int G, int B, int A, Vector3 TopLeft, Vector3 BottomLeft, Vector3 TopRight, Vector3 BottomRight);
 
 /// <summary>
-/// Un effetto mentre si svolge. Ogni passo è un sessantesimo di secondo. Il giro è quello del gioco: chi apre gli strati (0x00200B38), i
-/// rettangoli (0x001929BC), le tre maniere di lanciarli (0x001C2B70, 0x00193024, 0x00193334) e il disegno (0x001AAC60). Le stranezze sono sue:
-/// passando da una chiave all'altra una grandezza sta ferma un passo.
+/// An effect as it plays. Each step is a sixtieth of a second. The order is the game's: opening the layers (0x00200B38), the rectangles (0x001929BC), the three
+/// ways of emitting them (0x001C2B70, 0x00193024, 0x00193334) and drawing (0x001AAC60). The oddities are the game's too: from one key to the next, a quantity stays
+/// still for one step.
 /// </summary>
 public sealed class EffectPlay
 {
@@ -24,7 +24,7 @@ public sealed class EffectPlay
     private readonly Random _random;
     private readonly List<Runner> _running = new();
     private int _step;
-    /// <summary>A che raggio del cerchio si è arrivati, da 0 a 7: il conto è uno solo per tutti gli effetti, e nessuno lo rimette a zero (0x001C2E5C).</summary>
+    /// <summary>Which spoke of the circle has been reached, from 0 to 7: one counter for all effects, and nobody resets it (0x001C2E5C).</summary>
     public static int Spoke { get; set; }
 
     private readonly int _lasts;
@@ -33,12 +33,16 @@ public sealed class EffectPlay
 
     public bool Over => _step > 0 && (_step > _lasts + 1 || _running.Count == 0 && _file.Cues.All(c => c.At < _step));
     public int Age => _step;
-    /// <summary>I disegni in fila si sciolgono uno nell'altro invece di darsi il cambio. Non è del gioco; il resto dell'effetto va già a sessanta passi al secondo.</summary>
+    /// <summary>
+    /// Drawings in a sequence fade into each other instead of switching. Not in the game; the rest of the effect already runs at sixty steps a second.
+    /// </summary>
     public bool Dissolves { get; set; }
 
-    /// <summary>Una fila sola, in ordine di nascita: chi lancia e chi è stato lanciato. Chi nasce in un passo si muove già in quello.</summary>
+    /// <summary>
+    /// A single list, in order of birth: emitters and what they emit. Whoever is born in a step already moves in that step.
+    /// </summary>
     /// <remarks>
-    /// 0x00200B38: passata la durata scritta nel file si chiude tutto, anche chi a forza di ripetersi (ogni volta costa un passo) sarebbe ancora in giro.
+    /// 0x00200B38: once the duration in the file has passed everything closes, even what would still be around because of its repeats (each one costs a step).
     /// </remarks>
     public void Step()
     {
@@ -55,10 +59,10 @@ public sealed class EffectPlay
         _running.RemoveAll(r => r.Gone);
     }
 
-    /// <param name="camera">Dove sta e come è girata la telecamera: serve a chi la guarda sempre e a chi le sta davanti.</param>
+    /// <param name="camera">Where the camera is and how it is turned: for what always faces it and for what stays in front of it.</param>
     public IEnumerable<EffectQuad> Quads(Matrix4x4? camera = null) => _running.SelectMany(r => r.Quads(camera ?? Matrix4x4.Identity));
 
-    /// <summary>Un numero intero a caso da 0 a <paramref name="most"/> compreso, diviso; il segno a caso se <paramref name="either"/>.</summary>
+    /// <summary>A random integer from 0 to <paramref name="most"/> included, divided; with a random sign if <paramref name="either"/>.</summary>
     private float Whim(int most, float over = 1, bool either = false)
     {
         int sign = either && _random.Next(2) == 0 ? -1 : 1;
@@ -72,14 +76,14 @@ public sealed class EffectPlay
         public virtual IEnumerable<EffectQuad> Quads(Matrix4x4 camera) => Array.Empty<EffectQuad>();
     }
 
-    /// <summary>Una grandezza che va da una chiave all'altra.</summary>
+    /// <summary>A quantity going from one key to the next.</summary>
     private struct Track
     {
         private int _at, _count, _length;
         private float _rate, _target;
         public float Value;
 
-        /// <returns>Vero se il tratto è finito: tocca a <see cref="Begin"/>.</returns>
+        /// <returns>True if the stretch is over: <see cref="Begin"/> is next.</returns>
         public bool Step()
         {
             if (_at >= 3) { if (_length >= ++_count) Move(); return false; }
@@ -94,7 +98,7 @@ public sealed class EffectPlay
             if (_rate >= 0 ? Value > _target : Value < _target) Value = _target;
         }
 
-        /// <param name="chosen">Chiamata con la chiave verso cui si va, prima di leggerla.</param>
+        /// <param name="chosen">Called with the key that it is going to, before reading it.</param>
         public void Begin(Func<int, (int At, float Value)> key, Action<int>? chosen = null)
         {
             (_count, _rate) = (0, 0);
@@ -111,10 +115,10 @@ public sealed class EffectPlay
         }
     }
 
-    /// <summary>Un rettangolo: da solo, o lanciato da qualcuno.</summary>
+    /// <summary>A rectangle: by itself, or emitted by another.</summary>
     private sealed class Board : Runner
     {
-        // tinta (tre), opacità, misura, giro, larghezza, altezza, inclinazioni; e di ognuna quale tempo della chiave vale
+        // tint (three), opacity, size, turn, width, height, tilts; and for each, which time of the key applies
         private const int Red = 0, Alpha = 3, Size = 4, Turn = 5, Wide = 6, High = 7, Tilt = 8, Count = 11;
         private static readonly int[] Clock = { 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -122,11 +126,11 @@ public sealed class EffectPlay
         private readonly EffectLayer _layer;
         private readonly Track[] _tracks = new Track[Count];
         /// <summary>
-        /// Gli angoli delle chiavi (giro e tre inclinazioni) come il caso li ha lasciati: il gioco li riscrive nella sua copia dello strato (0x00203240), e da lì
-        /// riparte anche quando lo strato si ripete (0x00192A50), così a ogni giro si storcono un po' di più.
+        /// The angles of the keys (turn and three tilts) as chance left them: the game writes them back in its copy of the layer (0x00203240), and starts from
+        /// there when the layer repeats too (0x00192A50), so at each loop they bend a little more.
         /// </summary>
         private readonly int[,] _bends = new int[4, 4];
-        private int _red, _green, _blue, _alpha; // colore e opacità dell'ultimo passo fatto: quello in cui lo strato ricomincia non li tocca
+        private int _red, _green, _blue, _alpha; // color and opacity of the last step made: the step where the layer starts again does not touch them
         private int _age, _times, _picture, _shown;
         private float _larger = 1;
         private Vector3 _base, _was, _drift;
@@ -152,11 +156,11 @@ public sealed class EffectPlay
             Tilt => key.TiltX, Tilt + 1 => key.TiltY, _ => key.TiltZ,
         };
 
-        /// <summary>I quattro angoli fra le undici grandezze, e viceversa; -1 le altre.</summary>
+        /// <summary>The four angles among the eleven quantities, and the reverse; -1 for the others.</summary>
         private static int Bent(int bend) => bend == 0 ? Turn : Tilt + bend - 1;
         private static int Bend(int track) => track == Turn ? 0 : track >= Tilt ? track - Tilt + 1 : -1;
 
-        /// <summary>0x00193B64: prima il caso della chiave di partenza, tutti e quattro gli angoli; poi ogni grandezza verso la sua seconda chiave.</summary>
+        /// <summary>0x00193B64: first the randomness of the starting key, all four angles; then each quantity towards its second key.</summary>
         private void Begin()
         {
             int whim = _layer.Keys[0].Whim;
@@ -164,7 +168,7 @@ public sealed class EffectPlay
             {
                 if ((_bends[0, b] & 0xFFFF) == 0) continue;
                 int value = _bends[0, b] = (short)(_bends[0, b] - (int)_all.Whim(whim, either: true));
-                // il gioco scrive l'inclinazione tirata a caso anche al posto di quella dello strato
+                // the game writes the randomly drawn tilt over the layer's own too
                 if (b == 1) _base.X = value; else if (b == 2) _base.Y = value; else if (b == 3) _base.Z = value;
             }
             for (int t = 0; t < Count; t++) { _tracks[t] = default; _tracks[t].Value = Key(0, t).Value; }
@@ -188,7 +192,7 @@ public sealed class EffectPlay
         {
             if (_age == _layer.Lasts)
             {
-                _age = _shown = 0; // il disegno resta quello a cui si era (0x001929EC)
+                _age = _shown = 0; // the drawing stays the one already reached (0x001929EC)
                 if (--_times <= 0) Gone = true; else Begin();
                 return;
             }
@@ -225,7 +229,7 @@ public sealed class EffectPlay
             {
                 Speed.Y += (_all.Whim(p.ClimbWhim) + p.Climb) * Cent;
                 move = new Vector3(Speed.X, _all.Whim(p.RiseWhim) + Speed.Y, Speed.Z) * Cent;
-                if (_layer.Kind == EffectLayerKind.Spiral) move = _drift += move; // chi gira torna ogni volta sul suo cerchio
+                if (_layer.Kind == EffectLayerKind.Spiral) move = _drift += move; // what spins goes back to its circle every time
                 move *= _all._scale;
             }
             At += Tilted(move, p.TiltX, p.TiltY, p.TiltZ);
@@ -243,7 +247,7 @@ public sealed class EffectPlay
             var turn = _base;
             if (_layer.Kind == EffectLayerKind.Spark) Aim(spray!.Facing, ref turn);
 
-            // L'ultimo che si scrive nel gioco è il primo che si applica: qui si va dall'angolo del rettangolo alla scena.
+            // The last one written in the game is the first one applied: here it goes from the rectangle's corner to the scene.
             float size = _tracks[Size].Value;
             var pivot = new Vector3(_layer.Pivot.X, _layer.Pivot.Y, 0) * Tenth;
             var m = Matrix4x4.CreateTranslation(pivot) * Matrix4x4.CreateScale(size * _tracks[Wide].Value, size * _tracks[High].Value, 1) * Matrix4x4.CreateTranslation(-pivot * _all._scale);
@@ -262,8 +266,8 @@ public sealed class EffectPlay
             if (_layer.Carried) m *= Matrix4x4.CreateTranslation(0, 0, -Ahead) * camera;
             var facing = camera;
             facing.Translation = default;
-            facing = Matrix4x4.Transpose(facing); // la vista, non il suo contrario: misurato in Pocky con la telecamera girata (0x001AB084)
-            // Gli angoli del gioco hanno la y verso il basso, e la ribalta solo dopo averli girati con la telecamera (0x001AB3FC).
+            facing = Matrix4x4.Transpose(facing); // the view, not its inverse: measured in the original with the camera turned (0x001AB084)
+            // The game's corners have y downwards, and it flips it only after turning them with the camera (0x001AB3FC).
             Vector3 Corner(float x, float y)
             {
                 if (!turned) return Vector3.Transform(new Vector3(x, y, 0), m);
@@ -274,13 +278,13 @@ public sealed class EffectPlay
                 (int)MathF.Round(alpha * Math.Clamp(much, 0, 1)), Corner(-0.5f, 0.5f), Corner(-0.5f, -0.5f), Corner(0.5f, 0.5f), Corner(0.5f, -0.5f));
             var (next, gone) = _all.Dissolves ? Coming() : (_picture, 0);
             if (next == _picture || gone <= 0) { yield return Of(_picture, 1); yield break; }
-            // Chi si somma alla scena passa in proporzione, e la luce resta uguale; chi la copre resta intero finché l'altro non c'è.
+            // What is added to the scene changes in proportion, and the light stays the same; what covers it stays whole until the other is there.
             bool covers = _layer.Blend == EffectBlend.Mix;
             yield return Of(_picture, covers ? 2 - 2 * gone : 1 - gone);
             yield return Of(next, covers ? 2 * gone : gone);
         }
 
-        /// <summary>Il disegno che verrà dopo questo, e quanta strada si è fatta per arrivarci.</summary>
+        /// <summary>The drawing that comes after this one, and how far along the way it is.</summary>
         private (int Next, float Gone) Coming()
         {
             if (_layer.Pictures.Length < 2 || _shown < 0 || _layer.Pictures[_picture].Lasts is var lasts && lasts < 2) return (_picture, 0);
@@ -288,12 +292,12 @@ public sealed class EffectPlay
             return (next, Math.Clamp((_shown - 1) / (float)lasts, 0, 1));
         }
 
-        /// <summary>Le scintille puntano dove vanno (0x00195424): 2 lungo la strada appena fatta, 1 secondo il quadrante e la velocità.</summary>
+        /// <summary>Sparks point where they go (0x00195424): 2 along the way just covered, 1 by quadrant and speed.</summary>
         private void Aim(int how, ref Vector3 turn)
         {
             if (how == 2)
             {
-                // 0x00195450: l'arcotangente in 65536 parti di giro, da zero in su, meno un quarto; poi gradi interi troncati, e il segno per ultimo
+                // 0x00195450: the arctangent in 65536ths of a turn, from zero up, minus a quarter; then whole truncated degrees, and the sign last
                 float way = MathF.Atan2(At.Y - _was.Y, At.X - _was.X) * 32768 / MathF.PI;
                 turn.Z = -((((int)(way < 0 ? way + 65536 : way) - 0x4000 & 0xFFFF) * 360) >> 16);
             }
@@ -304,7 +308,7 @@ public sealed class EffectPlay
         }
     }
 
-    /// <summary>Chi lancia i rettangoli, al più cinquanta per volta.</summary>
+    /// <summary>What emits the rectangles, fifty at most at a time.</summary>
     private sealed class Spray : Runner
     {
         private readonly EffectPlay _all;
@@ -336,7 +340,7 @@ public sealed class EffectPlay
             {
                 if (--_times > 0) { Begin(); return; }
                 Gone = true;
-                foreach (var b in _boards) b.Gone = true; // finito lui, spariscono anche i suoi (0x00193080)
+                foreach (var b in _boards) b.Gone = true; // when it ends, what it emitted disappears too (0x00193080)
                 return;
             }
             for (int due = (int)_count.Value - _thrown; due > 0; due--, _thrown++) Throw();
@@ -358,7 +362,7 @@ public sealed class EffectPlay
             _age++;
         }
 
-        // La curva di quanti dice, tratto per tratto, quanti lanciarne: la salita parte da zero e arriva al numero della chiave da cui si viene.
+        // The curve of how many says, stretch by stretch, how many to emit: the rise starts from zero and reaches the number of the key that it comes from.
         private int _part, _partAge = -1, _partLasts;
         private void Fill()
         {
@@ -389,7 +393,7 @@ public sealed class EffectPlay
             if (_boards.Count >= Most) { _boards[0].Gone = true; _boards.RemoveAt(0); }
             _boards.Add(one);
             _all._running.Add(one);
-            // I dadi nell'ordine del gioco: chi va a spirale si dondola prima di scegliere il posto, fumo e scintille dopo.
+            // The draws in the game's order: spirals sway before choosing the place, smoke and sparks after.
             if (_layer.Kind == EffectLayerKind.Smoke) one.At.X += _all.Whim(_radius, 100, either: true);
             int least = (int)(_p.Smallest * 10);
             one.Grow(_all._random.Next(Math.Min(least, 10), Math.Max(least, 10) + 1) / 10f);
@@ -432,8 +436,9 @@ public sealed class EffectPlay
 
     }
 
-    // Seno e coseno come li ha il gioco (tavola a 0x00407FC0, letta da 0x00193658): 256 voci sul giro, ognuna col passo per arrivare alla prossima. Conta l'ultimo bit: a 45 gradi esatti decide
-    // di che grado si gira chi segue il suo moto, e a 90 lo zero è zero davvero, che decide da che parte va una scintilla.
+    // Sine and cosine as the game has them (table at 0x00407FC0, read by 0x00193658): 256 entries per turn, each with the step to the next one. The last bit
+    // matters: at exactly 45 degrees it decides which whole degree a drawing that follows its motion is turned to, and at 90 zero is really zero, which decides
+    // which way a spark goes.
     private static readonly (float Sin, float Cos, float SinStep, float CosStep)[] Round = Enumerable.Range(0, 256).Select(i =>
     {
         static double At(Func<double, double> wave, int i) => i % 64 == 0 ? Math.Round(wave(i * Math.PI / 128)) : wave(i * Math.PI / 128);
@@ -454,11 +459,11 @@ public sealed class EffectPlay
     private static Vector3 Tilted(Vector3 v, int x, int y, int z) =>
         Vector3.Transform(v, Matrix4x4.CreateRotationX(Radians(x)) * Matrix4x4.CreateRotationY(Radians(y)) * Matrix4x4.CreateRotationZ(Radians(z)));
 
-    /// <summary>Lo stesso, ma attorno a z, poi y, poi x: così stanno i cerchi delle spirali (0x0032AF68).</summary>
+    /// <summary>The same, but around z, then y, then x: this is how the circles of the spirals stand (0x0032AF68).</summary>
     private static Vector3 Ringed(Vector3 v, int x, int y, int z) =>
         Vector3.Transform(v, Matrix4x4.CreateRotationZ(Radians(z)) * Matrix4x4.CreateRotationY(Radians(y)) * Matrix4x4.CreateRotationX(Radians(x)));
 
-    /// <summary>I giri di un rettangolo, nel verso opposto e nell'ordine z, x, y (0x0028640C).</summary>
+    /// <summary>A rectangle's turns, in the opposite direction and in the order z, x, y (0x0028640C).</summary>
     private static Matrix4x4 Turning(int x, int y, int z) =>
         Matrix4x4.CreateRotationZ(-Radians(z)) * Matrix4x4.CreateRotationX(-Radians(x)) * Matrix4x4.CreateRotationY(-Radians(y));
 }

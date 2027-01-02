@@ -337,7 +337,7 @@ public sealed record DoorwayRule(uint Id, int After, int Until, string Script, i
             uint id = BinaryPrimitives.ReadUInt32LittleEndian(r);
             if (id == uint.MaxValue) yield break;
             int quest = Doorway.Short(r, 4), end = Array.IndexOf(r, (byte)0, 12);
-            // Una riga è dell'incarico 0, che non si prende mai: nel gioco non vale (0x00299064).
+            // One row belongs to quest 0, which is never taken: it does not hold in the game (0x00299064).
             if (quest != 0) yield return new DoorwayRule(id, Doorway.Short(r, 6), Doorway.Short(r, 8), Encoding.ASCII.GetString(r, 12, (end < 0 ? r.Length : end) - 12), quest);
         }
     }
@@ -356,11 +356,11 @@ public sealed record DoorwayRule(uint Id, int After, int Until, string Script, i
         }
     }
 
-    /// <summary>La porta come sta adesso: se la riga che vale nomina una stanza, dietro c'è quella (0x001BA488).</summary>
+    /// <summary>The door as it is now: if the row that holds names a room, that room is behind it (0x001BA488).</summary>
     public static Doorway Now(Doorway door, IEnumerable<DoorwayRule> rules, Func<int, bool> flag, Func<int, bool>? taken = null) =>
         door.Kind == DoorwayKind.Inspect && rules.FirstOrDefault(r => r.Id == door.Id && r.Holds(flag, taken)) is { Room: > 0 } rule ? door with { Kind = DoorwayKind.Room, ToMap = rule.Room } : door;
 
-    /// <param name="taken">Se un incarico è in corso; senza, le righe degli incarichi non valgono.</param>
+    /// <param name="taken">Whether a quest is in progress; without one, quest rows do not hold.</param>
     public bool Holds(Func<int, bool> flag, Func<int, bool>? taken = null) =>
         (Quest == 0 || taken?.Invoke(Quest) == true) && (After <= 0 || flag(After)) && (Until <= 0 || !flag(Until));
 
@@ -376,26 +376,26 @@ public sealed record DoorwayRule(uint Id, int After, int Until, string Script, i
 }
 
 /// <summary>
-/// Come si chiama una zona e quale musica ha (0x00448E18, 92 byte: mappa, zona, musica, da quale bandiera a quale ce n'è un'altra e qual è, due numeri, il nome).
-/// Sta nel programma, non nei file: la sonda lo copia fuori.
+/// A zone's name and music (0x00448E18, 92 bytes: map, zone, music, between which flags there is another one and which, two numbers, the name). It is in the
+/// program, not in the files: the converter copies it out.
 /// </summary>
 public sealed record ZoneName(int Map, int Part, uint Music, string Name)
 {
-    /// <summary>La musica che prende il posto della prima dopo una bandiera e finché non se ne accende un'altra, 0 se non importa.</summary>
+    /// <summary>The music that replaces the first after one flag and until another is raised, 0 if it does not matter.</summary>
     public uint Other { get; init; }
     public int After { get; init; }
     public int Until { get; init; }
-    /// <summary>Il brano di un luogo mai esaminato (+0x14, vedi <see cref="Survey"/>), 0 se non ne ha uno suo.</summary>
+    /// <summary>The music of a place never surveyed (+0x14, see <see cref="Survey"/>), 0 if it has none of its own.</summary>
     public uint Veiled { get; init; }
 
     /// <summary>
-    /// Che cosa si sente adesso (0x0027D35C). Il palazzo della mappa 19 e i Dominii (mappa 24, sempre la riga della zona 1) hanno regole scritte a mano. Con un incarico
-    /// secondario in corso la musica è la sua, una per le cacce e una per gli altri (0x0027D5B8).
+    /// What is playing now (0x0027D35C). The palace of map 19 and the Domains (map 24, always the row of zone 1) have rules written by hand. With a side quest in
+    /// progress the music is the quest's, one for hunts and one for the others (0x0027D5B8).
     /// </summary>
-    /// <param name="domain">Nella mappa 24, il numero del Dominio.</param>
-    /// <param name="quest">L'incarico in corso, 0 se nessuno.</param>
-    /// <param name="hunt">Se è una caccia.</param>
-    /// <param name="unknown">Se il luogo non è ancora stato esaminato.</param>
+    /// <param name="domain">On map 24, the Domain's number.</param>
+    /// <param name="quest">The quest in progress, 0 if none.</param>
+    /// <param name="hunt">Whether it is a hunt.</param>
+    /// <param name="unknown">Whether the place has not been surveyed yet.</param>
     public uint Plays(Func<int, bool> flag, int domain = 0, int quest = 0, bool hunt = false, bool unknown = false)
     {
         if (unknown && Veiled != 0) return Veiled;
@@ -441,7 +441,7 @@ public sealed record ZoneName(int Map, int Part, uint Music, string Name)
     }
 }
 
-/// <summary>Il nome di un luogo intero, "Naraku" (map/all/MapSystemTable.tbb, tabella 2, 44 byte, una riga per mappa).</summary>
+/// <summary>The name of a whole place, "Naraku" (map/all/MapSystemTable.tbb, table 2, 44 bytes, one row per map).</summary>
 public static class PlaceNames
 {
     public static string? Of(TbcrFile table, int map)
@@ -451,13 +451,13 @@ public static class PlaceNames
         return end <= 0 ? null : Encoding.ASCII.GetString(row[..end]);
     }
 
-    /// <summary>Ogni quanti minuti, camminando, lì i cristalli si riformano.</summary>
+    /// <summary>Every how many minutes of walking the crystals form again there.</summary>
     public static int Minutes(TbcrFile table, int map) => Row(table, map) is { Length: >= 0x28 } row ? Doorway.Short(row, 0x26) : 20;
 
-    /// <summary>La bandiera che dice che ci si è stati (`+22`); 0 se quel luogo non ne ha.</summary>
+    /// <summary>The flag that says it has been visited (`+22`); 0 if that place has none.</summary>
     public static int Seen(TbcrFile table, int map) => Row(table, map) is { Length: >= 0x24 } row ? Doorway.Short(row, 0x22) : 0;
 
-    /// <summary>La riga di una mappa: ognuna dice il suo numero, e i numeri saltano.</summary>
+    /// <summary>A map's row: each one states its number, and the numbers skip.</summary>
     private static ReadOnlySpan<byte> Row(TbcrFile table, int map)
     {
         for (int i = 0; table.Tables.Count > 2 && i < table.Tables[2].RowCount; i++)

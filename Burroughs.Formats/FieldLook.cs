@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace Burroughs.Formats;
 
-/// <summary>Una luce delle figure: quanto colora, quanto fa brillare dove riflette, e quanto schiarisce dappertutto.</summary>
+/// <summary>A light of the figures: how much it colors, how much it shines where they reflect, and how much it brightens everywhere.</summary>
 public sealed record FigureLight(Vector3 Diffuse, Vector3 Gloss, float Sheen)
 {
     internal FigureLight Raised(float by, float sheen) => new(Vector3.Min(Diffuse + new Vector3(by), Vector3.One), Vector3.Min(Gloss + new Vector3(by), Vector3.One), sheen);
@@ -13,13 +13,13 @@ public sealed record FigureLight(Vector3 Diffuse, Vector3 Gloss, float Sheen)
     internal FigureLight Toward(FigureLight to, float share) => new(Vector3.Lerp(Diffuse, to.Diffuse, share), Vector3.Lerp(Gloss, to.Gloss, share), Sheen + (to.Sheen - Sheen) * share);
 }
 
-/// <summary>Le tre luci delle figure insieme (Light_Player1, 2 e 3).</summary>
+/// <summary>The three lights of the figures together (Light_Player1, 2 and 3).</summary>
 public sealed record FigureLights(FigureLight Key, FigureLight Rim, FigureLight Fill)
 {
-    /// <summary>Quanto si avvicinano a ogni passo a quelle del posto (0x001E3DA0).</summary>
+    /// <summary>How much they move at each step towards those of the place (0x001E3DA0).</summary>
     private const float Pace = 0.2f;
 
-    /// <summary>Come cambiano dove il pavimento dice che è più buio, fino a −2, o più chiaro, fino a 2 (0x001E3A4C). I numeri sono del gioco.</summary>
+    /// <summary>How they change where the floor says that it is darker, down to −2, or brighter, up to 2 (0x001E3A4C). The numbers are the game's.</summary>
     public FigureLights Under(int level) => level switch
     {
         2 => new(Key.Raised(0.6f, Key.Sheen), Rim.Raised(0.8f, 1), Fill.Scaled(1.6f, 1.6f, 1.6f)),
@@ -33,45 +33,46 @@ public sealed record FigureLights(FigureLight Key, FigureLight Rim, FigureLight 
 }
 
 /// <summary>
-/// L'aria di una zona a piedi (map/mNNN/SKYNNN.TBL, letta da 0x001E4190): filtro sullo schermo, nebbia, luci sulle figure, bagliore.
-/// Quaranta righe da 48 byte, poi un indice da 8 byte per zona che dice quale usare: più zone possono dividersela.
+/// The air of a zone on foot (map/mNNN/SKYNNN.TBL, read by 0x001E4190): screen filter, fog, lights on the figures, glow. Forty rows of 48 bytes, then an 8-byte
+/// index per zone that says which one to use: several zones can share one.
 /// </summary>
-/// <param name="Filter">Quale disegno di tex/stex/MAPFILTER sta sopra tutto lo schermo (0x001FB520); 0 nessuno. È lui che scurisce gli angoli.</param>
-/// <param name="FilterBlend">0 copre, 1 si somma, 2 si sottrae.</param>
-/// <param name="FilterShown">Quanto se ne vede, da 0 a 1. Il gioco sa anche farlo pulsare: a Naraku nessuna riga lo chiede, e non è portato.</param>
-/// <param name="Fog">0 cresce con la distanza; 1 e 2 sono esponenziali, e non sono portate.</param>
-/// <param name="FogStart">Dove comincia, in unità della mappa. Può essere dietro la telecamera.</param>
-/// <param name="FogEnd">Dove copre tutto.</param>
-/// <param name="FogDensity">Solo per le due esponenziali: su quella che cresce diritta non fa niente (letto nella tabella mandata alla GPU).</param>
-/// <param name="Glow">Il bagliore: tinta, e quanto dello schermo ridotto si somma a se stesso.</param>
-/// <param name="GlowKind">0 nessuno, 3 quello dei sotterranei; 1 e 2 non sono portati.</param>
-/// <param name="GlowSpread">Di quanto la copia sporge dallo schermo, in pixel dei 400 per 240.</param>
-/// <param name="Key">La luce che le figure prendono da un lato.</param>
-/// <param name="ToKey">Verso dove sta, da qualsiasi punto: è lontana.</param>
-/// <param name="Rim">La seconda, che sta fra chi guarda e la telecamera. La terza è uguale ovunque: <see cref="Fill"/>.</param>
-/// <param name="ToShade">Da dove vengono le ombre: la parte della prima luce, ma sempre alta 50 gradi (misurato sulla matrice alla GPU).</param>
+/// <param name="Filter">Which drawing of tex/stex/MAPFILTER covers the whole screen (0x001FB520); 0 none. It is what darkens the corners.</param>
+/// <param name="FilterBlend">0 covers, 1 adds, 2 subtracts.</param>
+/// <param name="FilterShown">How much of it is visible, from 0 to 1. The game can also make it pulse: no row of Naraku asks for it, and it is not done
+/// here.</param>
+/// <param name="Fog">0 grows with distance; 1 and 2 are exponential, and not done here.</param>
+/// <param name="FogStart">Where it starts, in map units. It can be behind the camera.</param>
+/// <param name="FogEnd">Where it covers everything.</param>
+/// <param name="FogDensity">Only for the two exponential ones: it does nothing to the linear one (read in the table sent to the GPU).</param>
+/// <param name="Glow">The glow: tint, and how much of the reduced screen is added to itself.</param>
+/// <param name="GlowKind">0 none, 3 the one of the undergrounds; 1 and 2 are not done here.</param>
+/// <param name="GlowSpread">How far the copy sticks out of the screen, in pixels of the 400 by 240.</param>
+/// <param name="Key">The light that the figures get from one side.</param>
+/// <param name="ToKey">Towards where it is, from any point: it is far away.</param>
+/// <param name="Rim">The second, between the viewer and the camera. The third is the same everywhere: <see cref="Fill"/>.</param>
+/// <param name="ToShade">Where shadows come from: the side of the first light, but always 50 degrees high (measured on the matrix sent to the GPU).</param>
 public sealed record FieldLook(int Filter, int FilterBlend, float FilterShown, int Fog, Vector3 FogColor, float FogStart, float FogEnd, float FogDensity,
     int GlowKind, Vector4 Glow, Vector2 GlowSpread, FigureLight Key, Vector3 ToKey, FigureLight Rim, Vector3 ToShade)
 {
     public const int Rows = 40, RowSize = 48, ZonesAt = Rows * RowSize;
 
-    /// <summary>I piani della telecamera a piedi (0x00277D20): la nebbia del 3DS è in 128 gradini di profondità, e dipende da questi.</summary>
+    /// <summary>The camera's planes on foot (0x00277D20): the 3DS's fog has 128 depth steps, and depends on these.</summary>
     public const float Near = 10, Far = 205000;
-    /// <summary>E sulla mappa del mondo (0x002665B0).</summary>
+    /// <summary>And on the overworld (0x002665B0).</summary>
     public const float WorldNear = 20, WorldFar = 2560000;
 
-    /// <summary>Quanto è largo il quadrato attorno a chi cammina in cui ci sono ombre.</summary>
+    /// <summary>Width of the square around Flynn in which there are shadows.</summary>
     public const float ShadeSize = 1000;
     private const float ShadeHeight = 50 * MathF.PI / 180;
 
-    /// <summary>La terza luce delle figure (0x001E38F8), uguale ovunque.</summary>
+    /// <summary>The third light of the figures (0x001E38F8), the same everywhere.</summary>
     public static readonly FigureLight Fill = new(new Vector3(0.8f, 0.6f, 0.6f), new Vector3(0.4f, 0.3f, 0.3f), 0.5f);
 
     public FigureLights Figures => new(Key, Rim, Fill);
 
     /// <summary>
-    /// Dove stanno la seconda e la terza luce (0x002D52C8): a 300 e a 120 da ciò che la telecamera guarda, venendo verso di lei, la terza
-    /// a 130 da terra. Seguono la telecamera, così chi cammina non è mai nero.
+    /// Where the second and the third light are (0x002D52C8): 300 and 120 from what the camera looks at, coming towards it, the third 130 from the ground. They
+    /// follow the camera, so Flynn is never black.
     /// </summary>
     public static (Vector3 Rim, Vector3 Fill) Lamps(Vector3 eye, Vector3 look, float floor)
     {
@@ -95,11 +96,10 @@ public sealed record FieldLook(int Filter, int FilterBlend, float FilterShown, i
             new Vector3(-MathF.Sin(angle) * MathF.Cos(ShadeHeight), MathF.Sin(ShadeHeight), -MathF.Cos(angle) * MathF.Cos(ShadeHeight)));
     }
 
-    /// <summary>Quale map/sky/sky_NN.bam sta dietro a una zona (0x0020E5A4); 0 nessuno: quasi tutta Naraku ha un soffitto.</summary>
+    /// <summary>Which map/sky/sky_NN.bam is behind a zone (0x0020E5A4); 0 none: almost all of Naraku has a ceiling.</summary>
     public static int Sky(ReadOnlySpan<byte> table, int zone) => BinaryPrimitives.ReadInt32LittleEndian(table[(ZonesAt + zone * 8)..]);
 
-    /// <summary>La riga che il gioco usa in una zona.</summary>
-    /// <param name="instead">Una riga al posto della sua (<see cref="Instead"/>).</param>
+    /// <summary>The row that the game uses in a zone.</summary> <param name="instead">A row in place of its own (<see cref="Instead"/>).</param>
     public static FieldLook Of(ReadOnlySpan<byte> table, int zone, int? instead = null)
     {
         int row = instead ?? BinaryPrimitives.ReadInt32LittleEndian(table[(ZonesAt + zone * 8 + 4)..]);
@@ -108,7 +108,9 @@ public sealed record FieldLook(int Filter, int FilterBlend, float FilterShown, i
     }
 
     private const int Reddens = 0xD2, Clears = 0xD4;
-    /// <summary>Un'unica eccezione, scritta nel codice (0x0027D700): in 18-4 e 18-5, dalla bandiera 0D2 alla 0D4, l'aria è la sesta riga, che nessuna zona chiede.</summary>
+    /// <summary>
+    /// A single exception, written in the code (0x0027D700): in 18-4 and 18-5, from flag 0D2 to 0D4, the air is the sixth row, which no zone asks for.
+    /// </summary>
     public static int? Instead(int map, int zone, Func<int, bool> flag) => map == 18 && zone is 4 or 5 && flag(Reddens) && !flag(Clears) ? 6 : null;
 
     private static int Short(ReadOnlySpan<byte> r, int at) => BinaryPrimitives.ReadInt16LittleEndian(r[at..]);

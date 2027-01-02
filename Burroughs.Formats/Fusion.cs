@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Che cosa nasce da due demoni (unite/UniteTbl.bin): il gioco non lo calcola, ha già scritto il risultato di ogni coppia (0x00311D20).</summary>
+/// <summary>What is born from two demons (unite/UniteTbl.bin): the game does not compute it, the result of every pair is already written (0x00311D20).</summary>
 public sealed class FusionTable
 {
     private const int Row = 8;
@@ -14,7 +14,7 @@ public sealed class FusionTable
 
     public int Count => _children.Count;
 
-    /// <summary>In testa la misura del file, poi una riga per coppia: il numero più alto, il più basso, il risultato.</summary>
+    /// <summary>First the size of the file, then one row per pair: the higher number, the lower one, the result.</summary>
     public static FusionTable Parse(ReadOnlySpan<byte> d)
     {
         if (d.Length < 4 || BinaryPrimitives.ReadInt32LittleEndian(d) != d.Length || (d.Length - 4) % Row != 0) throw new InvalidDataException("Not the fusion table.");
@@ -25,27 +25,29 @@ public sealed class FusionTable
         return table;
     }
 
-    /// <summary>Il demone che nasce da due, in qualunque ordine; 0 se insieme non fanno niente.</summary>
+    /// <summary>The demon born from two, in any order; 0 if they make nothing together.</summary>
     public int Of(int a, int b) => _children.GetValueOrDefault((Math.Max(a, b), Math.Min(a, b)));
 }
 
-/// <summary>Ciò che la scheda di un demone dice delle fusioni.</summary>
-/// <param name="Exists">Una riga vera: le altre sono posti vuoti.</param>
-/// <param name="Barred">Non nasce mai da una fusione.</param>
-/// <param name="Shy">Non esce da un incidente.</param>
-/// <param name="Flag">La bandiera che lo rende disponibile, 0 se lo è sempre.</param>
-/// <param name="Known">Il demone che bisogna avere battuto perché questo si possa fare, 0 se non serve.</param>
-/// <param name="Stats">La somma delle cinque statistiche: serve ai consigli.</param>
-/// <param name="Gift">L'esperienza che porta in dono nascendo, prima dei moltiplicatori.</param>
+/// <summary>
+/// What a demon's sheet says about fusions.
+/// </summary>
+/// <param name="Exists">A real row: the others are empty places.</param>
+/// <param name="Barred">Never born from a fusion.</param>
+/// <param name="Shy">Never comes out of an accident.</param>
+/// <param name="Flag">The flag that makes it available, 0 if it always is.</param>
+/// <param name="Known">The demon that must have been beaten for this one to be made, 0 if none.</param>
+/// <param name="Stats">The sum of the five stats: used by the suggestions.</param>
+/// <param name="Gift">The experience that it brings as a gift when born, before the multipliers.</param>
 public sealed record FusionSheet(int Id, int Race, int Level, bool Exists, bool Barred, bool Shy, int Flag, int Known, int Stats, int Gift)
 {
-    /// <summary>Il "Type" con cui si ordina la riserva (byte 5).</summary>
+    /// <summary>The "Type" by which Stock is sorted (byte 5).</summary>
     public int Kind { get; init; }
-    /// <summary>Le resistenze di nascita, per la ricerca.</summary>
+    /// <summary>The resistances at birth, for the search.</summary>
     public Resistance[] Resistances { get; init; } = new Resistance[Resistance.Count];
 
-    /// <param name="demon">La riga della tabella dei demoni (0x0029ED44 per le condizioni).</param>
-    /// <param name="foe">La riga dello stesso demone come nemico: il dono sta lì (0x0029C360).</param>
+    /// <param name="demon">The row of the demon table (0x0029ED44 for the conditions).</param> <param name="foe">The row of the same demon as an enemy: the gift is
+    /// there (0x0029C360).</param>
     public static FusionSheet Read(int id, ReadOnlySpan<byte> demon, ReadOnlySpan<byte> foe)
     {
         uint bits = BinaryPrimitives.ReadUInt32LittleEndian(demon[0x2C..]);
@@ -69,12 +71,14 @@ public sealed record FusionSheet(int Id, int Race, int Level, bool Exists, bool 
     }
 }
 
-/// <summary>Come un'abilità passa ai figli (unite/InheritTable.tbb, tabella 1).</summary>
-/// <param name="Kind">La categoria, per la ricerca e per i consigli.</param>
-/// <param name="Rank">Quanto vale: da 0 a 31.</param>
-/// <param name="Passes">Se si può ereditare.</param>
-/// <param name="Mutable">Se può mutare in un'altra.</param>
-/// <param name="Mutation">Se un'altra può mutare in lei.</param>
+/// <summary>
+/// How a skill passes to the children (unite/InheritTable.tbb, table 1).
+/// </summary>
+/// <param name="Kind">The category, for the search and the suggestions.</param>
+/// <param name="Rank">Its worth, from 0 to 31.</param>
+/// <param name="Passes">Whether it can be inherited.</param>
+/// <param name="Mutable">Whether it can mutate into another.</param>
+/// <param name="Mutation">Whether another can mutate into it.</param>
 public sealed record Heirloom(int Skill, int Kind, int Rank, bool Passes, bool Mutable = false, bool Mutation = false)
 {
     public static Dictionary<int, Heirloom> ReadAll(TbcrFile file)
@@ -86,7 +90,7 @@ public sealed record Heirloom(int Skill, int Kind, int Rank, bool Passes, bool M
     private static Heirloom Read(ReadOnlySpan<byte> r) => new(GameTables.U16(r, 0), r[2], r[3] & 0x1F, (r[3] & 0x20) != 0, (r[3] & 0x40) != 0, (r[3] & 0x80) != 0);
 }
 
-/// <summary>Le fusioni speciali: ingredienti precisi, da due a dodici, e un risultato (UniteTable, tabella 4, 0x0029FA74).</summary>
+/// <summary>Special fusions: exact ingredients, from two to twelve, and a result (UniteTable, table 4, 0x0029FA74).</summary>
 public sealed record SpecialFusion(int Number, int[] From, int Child)
 {
     private const int Most = 12;
@@ -105,10 +109,12 @@ public sealed record SpecialFusion(int Number, int[] From, int Child)
     }
 }
 
-/// <summary>I numeri degli incidenti (UniteTable, tabelle 0 e 7).</summary>
-/// <param name="Odds">Una volta su quante.</param>
-/// <param name="Highest">Il livello oltre il quale non si cerca.</param>
-/// <param name="Lifts">Di quanti livelli sale chi ne esce, e con che peso.</param>
+/// <summary>
+/// The numbers of the accidents (UniteTable, tables 0 and 7).
+/// </summary>
+/// <param name="Odds">Once in how many.</param>
+/// <param name="Highest">The level beyond which none is looked for.</param>
+/// <param name="Lifts">By how many levels the result rises, and with what weight.</param>
 public sealed record MishapSheet(int Odds, int Highest, (int By, int Weight)[] Lifts)
 {
     public static MishapSheet Read(TbcrFile file)

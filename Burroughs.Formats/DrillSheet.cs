@@ -5,14 +5,15 @@ using System.Linq;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Con chi si combatte una battaglia d'allenamento (battle/Systematic.tbb, 116 byte per riga; 0x0033B02C): Flynn com'è scritto qui, i demoni prestati e la borsa, al posto
-/// dei propri. La riga 0 non è di nessuno; le altre le nomina l'incontro (<see cref="Formation.Drill"/>).
+/// Who fights in a training battle (battle/Systematic.tbb, 116 bytes per row; 0x0033B02C): Flynn as written here, borrowed demons and a borrowed bag, instead of
+/// the player's own. Row 0 belongs to nobody; the others are named by the encounter (<see cref="Formation.Drill"/>).
 /// </summary>
-/// <param name="Limit">Quante volte può passare la mano, più una: finito il tempo coi nemici in piedi la sfida è persa (0x001FD358). Con 2 c'è un turno solo.</param>
-/// <param name="Gear">I sette pezzi che ha addosso, per numero d'oggetto.</param>
-/// <param name="Hp">PV massimi, vestiti compresi; 0 se sono quelli del livello. Lo stesso per i PM.</param>
-/// <param name="Afield">I demoni nei tre posti, 0 se è vuoto.</param>
-/// <param name="Stock">Tutti i demoni, quelli in campo compresi.</param>
+/// <param name="Limit">How many times the turn can pass, plus one: when time is over and enemies still stand, the challenge is lost (0x001FD358). With 2 there is a
+/// single turn.</param>
+/// <param name="Gear">The seven pieces worn, by item number.</param>
+/// <param name="Hp">Maximum HP, equipment included; 0 if they are those of the level. The same for MP.</param>
+/// <param name="Afield">The demons in the three seats, 0 if empty.</param>
+/// <param name="Stock">All the demons, including those in battle.</param>
 public sealed record DrillSheet(int Limit, int Macca, int[] Gear, int Level, int Hp, int Mp, int[] Stats, int[] Skills, int[] Afield, int[] Stock, (int Item, int Many)[] Bag)
 {
     public const int Size = 116;
