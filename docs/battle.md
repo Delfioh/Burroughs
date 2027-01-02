@@ -127,6 +127,8 @@ The drawing code is in `viewer/Battle.Effects.cs`.
 - Panic Caster (117) raises magic by a quarter (`0x0022A9BC`) for the current turn and the two after it (`0x003BFF78`, `0x001FCEDC`), and panics its user. On each of the user's turns phrase 31 is shown, unless there is something worse to say.
 - The boss wall (272-275, `0x003C0118`) repels every element but one (`0x002464F0`); that one breaks it, but not if the hit is a critical (`0x002291B0`). Phrases 35 and 34. In Pocky, with the wall given to the party: all hits were sent back except those of its element.
 - Stolen macca (73 leaves 80%, 74 leaves 50%, `0x003BCE40`): the macca panel takes the place of the damage number, counts down over ten steps, and when it leaves a message says that some macca is gone (`0x003DDC4C`, times measured). In our auto-battle it shows the same way; not checked in Pocky.
+- Two factors of the damage are in the original and not here, because nothing can switch them on: a tripled blow (`0x0022A9E4`, set by bits `0x80` and `0x100` of +0x38, which none of the 400 skills has) and a bonus against one kind of enemy (`0x003BE898`, from
+  passives 468, 469 and 470, which are all called "Dummy" and which nobody has).
 - Doping (138) raises maximum HP to 130% for the battle, only once and without healing (`0x003C0154`); after the battle the values on the status sheet return (`0x003C1224`).
 - **Reinforcements**: Gaki, Mouryo and one boss call another demon (141, `0x003D1600`). The script first says whom (`14D`), then uses the skill: it costs an icon like any other.
   In Pocky, with two Preta facing Flynn: the caller spends an icon, the newcomer stands at -6.752 (the others at -2.251 and 2.251) and acts right away. If it takes the slot of a dead enemy
