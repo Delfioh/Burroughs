@@ -10,27 +10,26 @@ namespace Burroughs.Formats;
 
 public enum MazeCell : byte { Open, Solid, Marked, Goal }
 
-/// <summary>Dove poggia un varco: a 100 dal fondo cieco della cella, girato verso chi arriva.</summary>
+/// <summary>Where a gate stands: 100 from the blind end of the cell, turned towards whoever arrives.</summary>
 public readonly record struct MazeGate(Vector3 At, float Facing);
 
-/// <summary>Un pezzo di corridoio da posare al centro di una cella: quale modello (da 1) e di quanti gradi va girato.</summary>
+/// <summary>A piece of corridor to place at the center of a cell: which model (from 1) and by how many degrees to turn it.</summary>
 public readonly record struct MazePiece(int Model, Vector3 At, float Facing);
 
 /// <summary>
-/// La pianta di un Dominio, il labirinto a celle da 500 dietro una barriera. Il gioco ne ha undici nel programma
-/// (0x00447F40, 68 byte: pianta larga 15, misure, arrivo, i due varchi, dove si esce); quando il numero è
-/// zero ne tira a sorte uno, e quello qui non c'è. Chi li monta è 0x001ABA94, i muri li fa 0x002CE434.
+/// The plan of a Domain, the maze of 500-unit cells behind a barrier. The game has eleven in the program (0x00447F40, 68 bytes: plan 15 wide, sizes, arrival, the
+/// two gates, where it leads out); when the number is zero it draws a random one, which is not among these. They are built by 0x001ABA94, the walls by 0x002CE434.
 /// </summary>
 public sealed class Maze
 {
-    /// <summary>0x001BFFD4: si combatte qui, qualunque cosa dica la tabella degli incontri; in quelli a caso il fondale è un altro.</summary>
+    /// <summary>0x001BFFD4: battles happen here, whatever the encounter table says; in the random ones the background is another.</summary>
     public string BackdropName => Number == 0 ? "b001_07" : "b001_11";
-    /// <summary>Quale delle arie di SKY024 (0x001B8718): verde scuro in quelli a caso, ocra negli altri.</summary>
+    /// <summary>Which of the airs of SKY024 (0x001B8718): dark green in the random ones, ochre in the others.</summary>
     public int Air => Number == 0 ? 1 : 2;
 
     public const float Cell = 500, Skirt = 40, Height = 300;
     private const int Base = 0x100000, Rows = 0x447F40, Row = 68, Stride = 15, Shapes = 0x447F20;
-    /// <summary>Quanti sono quelli con la pianta già scritta.</summary>
+    /// <summary>How many have their plan already written.</summary>
     public const int Count = 11;
 
     public int Number { get; private init; }
@@ -38,27 +37,32 @@ public sealed class Maze
     public int Depth { get; private init; }
     public (int X, int Z) Start { get; private init; }
     public float Facing { get; private init; }
-    /// <summary>Le celle dei due varchi, che il gioco chiama PREV e NEXT. (0, 0) se manca.</summary>
+    /// <summary>The cells of the two gates, which the game calls PREV and NEXT. (0, 0) if missing.</summary>
     public (int X, int Z) Back { get; private init; }
     public (int X, int Z) Onward { get; private init; }
-    /// <summary>Dove si torna: mappa, zona, posto.</summary>
+    /// <summary>Where it leads back to: map, zone, place.</summary>
     public (int Map, int Part, int Place) Outside { get; private init; }
 
     /// <summary>
-    /// Il 5 e l'11 non hanno una barriera, li apre la storia: oltre i varchi c'è una scena (la riga a 0x00447F40, +0x1C e +0x34). Quella del varco PREV prende il posto della
-    /// domanda; quella del NEXT nel 5 parte da sola arrivandoci (tipo 0x3B, ma con una scatola da 300 × 120 e non una linea, 0x00285448), nell'11 premendo A (0x0C, 0x002853AC).
+    /// Numbers 5 and 11 have no barrier, the story opens them: beyond the gates there is a scene (the row at 0x00447F40, +0x1C and +0x34). The one of the PREV gate
+    /// replaces the question; the one of NEXT starts by itself on arrival in 5 (kind 0x3B, but with a box of 300 × 120 and not a line, 0x00285448), and by pressing
+    /// A in 11 (0x0C, 0x002853AC).
     /// </summary>
     public string? Behind => Number == 5 ? "e515_01" : null;
     private static readonly (int Number, DoorwayKind Kind, string Script)[] Scenes = { (5, DoorwayKind.Passing, "e163_01"), (11, DoorwayKind.Talk, "e146_01") };
     public DoorwayKind Beyond => Scenes.FirstOrDefault(s => s.Number == Number) is { Script: not null } scene ? scene.Kind : DoorwayKind.MazeOnward;
-    /// <summary>Il numero del varco NEXT (0x00284F74): nel gioco è uno solo, qui uno per Dominio, così ognuno ha la sua riga fra le regole delle porte.</summary>
+    /// <summary>
+    /// The number of the NEXT gate (0x00284F74): a single one in the game, one per Domain here, so that each has its own row among the door rules.
+    /// </summary>
     public uint Next => Beyond == DoorwayKind.MazeOnward ? 0 : 0x02400002 | (uint)Number << 8;
     public static IEnumerable<DoorwayRule> Rules => Scenes.Select(s => new DoorwayRule(0x02400002 | (uint)s.Number << 8, 0, 0, s.Script));
-    /// <summary>Da quale mappa e zona vengono gli incontri, se non c'è una barriera a dirlo (+0x10).</summary>
+    /// <summary>Which map and zone the encounters come from, if there is no barrier to say so (+0x10).</summary>
     public (int Map, int Part)? Grounds => _grounds ?? Number switch { 5 => (24, 10), 11 => (17, 6), _ => null };
     private (int, int)? _grounds;
 
-    /// <summary>Il numero 0: una pianta a caso, dietro uno degli ingressi di <see cref="StrayMaze"/>. Si parte dal varco d'ingresso, voltati verso il corridoio (0x00223644).</summary>
+    /// <summary>
+    /// Number 0: a random plan, behind one of the entrances of <see cref="StrayMaze"/>. It starts from the entrance gate, facing the corridor (0x00223644).
+    /// </summary>
     public static Maze Dig(StrayMaze den, Maze like, Func<int, int> upTo)
     {
         int size = Math.Clamp(den.Size | 1, 9, Stride);
@@ -72,10 +76,10 @@ public sealed class Maze
     private static Maze Hollow(StrayMaze den, Maze like, int size, byte[] cells, float facing, (int X, int Z) back, (int X, int Z) onward, (int X, int Z)? chest) =>
         new() { Number = 0, Width = size, Depth = size, Start = back, Facing = facing, Back = back, Onward = onward, Chest = chest, _grounds = den.Area, _cells = cells, _shapes = like._shapes };
 
-    /// <summary>Una pianta scavata a caso, da tenere nel salvataggio: nel gioco sta nel blocco della partita (+0xA8C0) e caricando non si riscava (0x00316E2C).</summary>
+    /// <summary>A plan dug at random, to keep in the save: in the game it is in the save block (+0xA8C0) and is not dug again on loading (0x00316E2C).</summary>
     public int[] Plan() => new[] { Width, (int)Facing, Back.X, Back.Z, Onward.X, Onward.Z, Chest?.X ?? -1, Chest?.Z ?? -1 }.Concat(_cells.Select(c => (int)c)).ToArray();
 
-    /// <returns>Nullo se quei numeri non sono una pianta.</returns>
+    /// <returns>Null if those numbers are not a plan.</returns>
     public static Maze? Rebuild(StrayMaze den, Maze like, int[] plan)
     {
         if (plan.Length < 8 || plan[0] is < 3 or > Stride || plan.Length != 8 + plan[0] * plan[0]) return null;
@@ -85,7 +89,7 @@ public sealed class Maze
     public (int X, int Z)? Chest { get; private init; }
 
     private byte[] _cells = Array.Empty<byte>();
-    /// <summary>Per ogni combinazione di lati chiusi: pezzo e giri, poi (dal 16) contro quale lato sta un varco.</summary>
+    /// <summary>For each combination of closed sides: piece and turns, then (from 16) which side a gate stands against.</summary>
     private byte[] _shapes = Array.Empty<byte>();
 
     public MazeCell this[int x, int z] => x < 0 || z < 0 || x >= Width || z >= Depth ? MazeCell.Solid : (MazeCell)_cells[z * Width + x];
@@ -115,7 +119,7 @@ public sealed class Maze
         return all;
     }
 
-    /// <summary>I muri intorno a una cella: 1 a sinistra (−x), 2 a destra, 4 sopra (−z), 8 sotto.</summary>
+    /// <summary>The walls around a cell: 1 on the left (−x), 2 on the right, 4 above (−z), 8 below.</summary>
     public int Sides(int x, int z) => (Solid(x - 1, z) ? 1 : 0) | (Solid(x + 1, z) ? 2 : 0) | (Solid(x, z - 1) ? 4 : 0) | (Solid(x, z + 1) ? 8 : 0);
 
     public IEnumerable<MazePiece> Pieces()
@@ -129,7 +133,7 @@ public sealed class Maze
             }
     }
 
-    /// <summary>I portali disegnati (0x00202588…0x00202744): i due varchi, le celle segnate, e quella del padrone di casa, sempre a 90 gradi.</summary>
+    /// <summary>The portals drawn (0x00202588…0x00202744): the two gates, the marked cells, and the master's, always at 90 degrees.</summary>
     public IEnumerable<MazePiece> Doors()
     {
         for (int z = 1; z < Depth - 1; z++)
@@ -139,7 +143,7 @@ public sealed class Maze
                     yield return new(6, Middle(x, z), _shapes[16 + Sides(x, z)] switch { 1 => 90, 2 => 270, 4 => 180, _ => 0 });
     }
 
-    /// <summary>0x00284C14: il varco sta contro il lato chiuso del vicolo cieco.</summary>
+    /// <summary>0x00284C14: the gate stands against the closed side of the dead end.</summary>
     public MazeGate? Gate((int X, int Z) cell)
     {
         if (cell.X <= 0 || cell.Z <= 0) return null;
@@ -156,8 +160,8 @@ public sealed class Maze
     }
 
     /// <summary>
-    /// 0x001ACA28: dove nascono i nemici. Una cella dispari su due e mezza, a caso, fuori dai varchi: se ne escono meno di cinque
-    /// si ripassa, fino a tre volte, e mai più di sedici.
+    /// 0x001ACA28: where enemies appear. One odd cell in two and a half, at random, away from the gates: if fewer than five come out it goes over again, up to
+    /// three times, and never more than sixteen.
     /// </summary>
     public Vector3[] Lairs(Func<int, int> upTo)
     {
@@ -173,8 +177,7 @@ public sealed class Maze
     }
 
     /// <summary>
-    /// 0x002CE434: un pavimento solo per tutto il labirinto; muri lunghi quanto il corridoio, a 40 dal bordo della cella; gli
-    /// spigoli che sporgono sono smussati a 45 gradi.
+    /// 0x002CE434: a single floor for the whole maze; walls as long as the corridor, 40 from the edge of the cell; protruding corners are cut at 45 degrees.
     /// </summary>
     public Map4File Collisions()
     {
@@ -243,7 +246,7 @@ public sealed class Maze
                 }
             }
         }
-        // Davanti ai due varchi Flynn si ferma 20 prima che a un muro (misurato: 120 dal bordo della cella e non 100).
+        // In front of the two gates Flynn stops 20 sooner than at a wall (measured: 120 from the edge of the cell and not 100).
         foreach (var cell in new[] { Back, Onward })
             if (Gate(cell) is { } gate)
             {
@@ -282,7 +285,7 @@ public sealed class Maze
         return all;
     }
 
-    /// <summary>Un labirinto disegnato a mano: '#' muro, ogni altra cosa si cammina. Per le prove.</summary>
+    /// <summary>A maze drawn by hand: '#' is wall, anything else can be walked. For the tests.</summary>
     public static Maze Draw(params string[] rows) => new()
     {
         Number = 1, Width = rows[0].Length, Depth = rows.Length, _shapes = new byte[32],

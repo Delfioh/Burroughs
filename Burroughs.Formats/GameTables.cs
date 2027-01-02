@@ -207,29 +207,41 @@ public sealed record Formation(int Id, int[] Demons)
     public bool Hushed { get; init; }
     /// <summary>The music of the battle. Only story encounters choose one; the others have number 7, measured.</summary>
     public int Music { get; init; } = 7;
-    /// <summary>L'incontro che arriva appena questo è vinto, nella stessa battaglia; 0 se è finita (0x003BF2CC).</summary>
+    /// <summary>The encounter that comes as soon as this one is won, in the same battle; 0 if it is over (0x003BF2CC).</summary>
     public int Next { get; init; }
-    /// <summary>Il demone che fa il suo verso quando lo script lo chiede (comando 252). Dedotto: 79 incontri su 81 con quel comando lo hanno scritto al byte 6.</summary>
+    /// <summary>
+    /// The demon that makes its sound when the script asks for it (command 252). Deduced: 79 of the 81 encounters with that command have it written at byte 6.
+    /// </summary>
     public int Herald { get; init; }
-    /// <summary>Lo script che interviene durante un incontro della storia (battle/event/BtlEventNNN), se c'è.</summary>
+    /// <summary>The script that steps in during a story encounter (battle/event/BtlEventNNN), if any.</summary>
     public string? Script { get; init; }
 
-    /// <summary>Chi cade resta in piedi fino alla fine della battaglia (bandiera 6: si muore nel modo 22, che non fa niente; 0x003CF6B0, 0x003D3C14, 0x00240820).</summary>
+    /// <summary>
+    /// Those who fall stay standing until the end of the battle (flag 6: they die in mode 22, which does nothing; 0x003CF6B0, 0x003D3C14, 0x00240820).
+    /// </summary>
     public bool Lingers { get; init; }
-    /// <summary>Vinta, non dà niente e non mostra i risultati: né esperienza, né macca, né oggetti, né musica (bandiera 8; 0x001FD7E0 salta 0x001F81EC). Sono 6 incontri, tutti seguiti da una scena.</summary>
+    /// <summary>
+    /// When won it gives nothing and shows no results: no experience, macca, items or music (flag 8; 0x001FD7E0 skips 0x001F81EC). There are 6 such encounters, all
+    /// followed by a scene.
+    /// </summary>
     public bool Unpaid { get; init; }
-    /// <summary>La telecamera non si sposta dal lato di chi sceglie (bandiera 26; 0x00256B80, 0x003D687C): 73 incontri, quasi tutti coi boss grandi.</summary>
+    /// <summary>
+    /// The camera does not move to the side of whoever is choosing (flag 26; 0x00256B80, 0x003D687C): 73 encounters, almost all with large bosses.
+    /// </summary>
     public bool Centred { get; init; }
-    /// <summary>Con la bandiera 24, la riga di Systematic.tbb che dice con chi si combatte (+4); 0 se nessuna.</summary>
+    /// <summary>With flag 24, the row of Systematic.tbb that says who fights (+4); 0 if none.</summary>
     public int Drill { get; init; }
     /// <summary>
-    /// Uno stato che qui prende più o meno di quanto dovrebbe: quale, e di quanti punti su cento. Il gestore li tiene a +0xF4 e +0xF6 (0x003BDB00); che vengano da +8 e +0xA della
-    /// riga è dedotto, come <see cref="Herald"/> da +0xF2: la distanza è la stessa. Lo usa solo l'allenamento 2, dove il 5 non prende mai.
+    /// An ailment that lands here more or less often than it should: which one, and by how many points out of a hundred. The manager keeps them at +0xF4 and +0xF6
+    /// (0x003BDB00); that they come from +8 and +0xA of the row is deduced, like <see cref="Herald"/> from +0xF2: the distance is the same. Only training 2 uses
+    /// it, where number 5 never lands.
     /// </summary>
     public (int Ailment, int By) Tilt { get; init; }
-    /// <summary>Come si lascia il campo dopo aver vinto (+0x0B, 0x001FD804): vedi <see cref="Parting"/>.</summary>
+    /// <summary>How the field is left after winning (+0x0B, 0x001FD804): see <see cref="Parting"/>.</summary>
     public Parting Parts { get; init; }
-    /// <summary>I nemici sono già in campo quando si apre, invece di arrivare uno dopo l'altro (bandiera 5; gestore +0xE0, 0x02000000: 0x0023F78C, 0x0023FD6C).</summary>
+    /// <summary>
+    /// The enemies are already there when it opens, instead of arriving one after the other (flag 5; manager +0xE0, 0x02000000: 0x0023F78C, 0x0023FD6C).
+    /// </summary>
     public bool Posed { get; init; }
 
     public static Formation ReadEvent(int id, ReadOnlySpan<byte> r)
@@ -249,17 +261,17 @@ public sealed record Formation(int Id, int[] Demons)
 }
 
 /// <summary>
-/// Dove si combatte (battle/EncountData.tbb, tabella 0, 160 byte): una zona di una mappa, il suo fondale e i gruppi che vi
-/// si incontrano, ognuno con il suo peso (tabella 1). Più righe possono parlare della stessa zona, a seconda della storia: vale la
-/// prima con la bandiera <paramref name="After"/> già alzata e la <paramref name="Until"/> ancora no (0x002BA9D8; 0 non chiede niente).
+/// Where the battle takes place (battle/EncountData.tbb, table 0, 160 bytes): a zone of a map, its background and the groups found there, each with its weight
+/// (table 1). Several rows can be about the same zone, depending on the story: the first one with flag <paramref name="After"/> raised and <paramref name="Until"/>
+/// not yet holds (0x002BA9D8; 0 asks for nothing).
 /// </summary>
-/// <param name="Map">Il numero in map/mNNN. Naraku è 10; la 11 è un avanzo, la sua mappa non c'è.</param>
+/// <param name="Map">The number in map/mNNN. Naraku is 10; 11 is a leftover whose map does not exist.</param>
 /// <param name="Backdrop">battle/battle_map/bAAA_BB.bam.</param>
 public sealed record EncounterArea(int Map, int Part, (int A, int B) Backdrop, (int Group, int Weight)[] Groups, int After = 0, int Until = 0)
 {
     public string BackdropName => $"b{Backdrop.A:000}_{Backdrop.B:00}";
 
-    /// <summary>La riga che vale adesso, secondo le bandiere della storia (0x002BA9D8).</summary>
+    /// <summary>The row that holds now, according to the story flags (0x002BA9D8).</summary>
     public static EncounterArea? Choose(IEnumerable<EncounterArea> all, int map, int part, Func<int, bool> raised) =>
         all.FirstOrDefault(a => a.Map == map && a.Part == part && (a.After == 0 || raised(a.After)) && (a.Until == 0 || !raised(a.Until)));
 
@@ -281,12 +293,12 @@ public sealed record EncounterArea(int Map, int Part, (int A, int B) Backdrop, (
     }
 }
 
-/// <summary>Come un demone prende un elemento: i 6 bit alti dicono che cosa succede, i 10 bassi la percentuale.</summary>
+/// <summary>How a demon takes an element: the high 6 bits say what happens, the low 10 the percentage.</summary>
 public readonly record struct Resistance(int Kind, int Percent)
 {
     /// <summary>
-    /// Le caselle: gli otto elementi, poi gli stati (11 veleno, 12 panico, 13 sonno, 14 blocco, 15 malattia, 16 lo stato 10) e
-    /// 17 per i colpi senza elemento. Misurate con una percentuale diversa in ogni casella.
+    /// The slots: the eight elements, then the ailments (11 poison, 12 panic, 13 sleep, 14 bind, 15 sickness, 16 state 10) and 17 for hits without an element.
+    /// Measured with a different percentage in every slot.
     /// </summary>
     public const int Count = 18;
     public static readonly string[] Names = { "normale", "annulla", "debole", "riflette", "assorbe", "resiste" };
@@ -295,12 +307,12 @@ public readonly record struct Resistance(int Kind, int Percent)
     public override string ToString() => $"{(Plausible ? Names[Kind] : $"?{Kind}")} {Percent}";
 }
 
-/// <summary>Riga di NKMBaseTable 0 (148 byte).</summary>
+/// <summary>A row of NKMBaseTable 0 (148 bytes).</summary>
 public sealed record Demon(int Id, int Race, int Level, int Hp, int Mp, int HpPerLevel, int MpPerLevel,
     int[] Stats, int[] Skills, Resistance[] Resistances)
 {
     public const int MinRow = 0x90;
-    /// <summary>Quante volte su cento Death's Door lo lascia a un punto, se è malato (+0x33, 0x00228F44).</summary>
+    /// <summary>How many times out of 100 Death's Door leaves it with one HP, if it is sick (+0x33, 0x00228F44).</summary>
     public int Doomed { get; init; }
 
     public static Demon Read(int id, ReadOnlySpan<byte> r)
@@ -323,31 +335,31 @@ public sealed record Demon(int Id, int Race, int Level, int Hp, int Mp, int HpPe
         };
     }
 
-    /// <summary>Che specie di voce ha quando insegna a Flynn, 0, 1 o 2 (+0x32, 0x002F68E0).</summary>
+    /// <summary>What kind of voice it has when it teaches Flynn, 0, 1 or 2 (+0x32, 0x002F68E0).</summary>
     public int Voice { get; init; }
 
-    /// <summary>Salendo di livello, quanto è facile che un punto vada a ogni statistica (0x003C2538).</summary>
+    /// <summary>On leveling up, how likely a point is to go to each stat (0x003C2538).</summary>
     public int[] Leanings { get; init; } = { 1, 1, 1, 1, 1 };
 
-    /// <summary>Da che parte sta (+5, 0x001CD644): 1 neutrale, 4 la Legge, 5 il Caos.</summary>
+    /// <summary>Its alignment (+5, 0x001CD644): 1 neutral, 4 Law, 5 Chaos.</summary>
     public int Creed { get; init; }
 
-    /// <summary>In chi si trasforma (+0x2A) e da che livello (+0x29); 0 se non si trasforma.</summary>
+    /// <summary>What it evolves into (+0x2A) and from which level (+0x29); 0 if it does not.</summary>
     public int Evolves { get; init; }
     public int EvolvesAt { get; init; }
-    /// <summary>Le probabilità, a ogni livello, che un'abilità muti e che porti un dono, e quale fila di doni (+0x2C).</summary>
+    /// <summary>The chances, at each level, that a skill mutates and that it brings a gift, and which row of gifts (+0x2C).</summary>
     public int Mutates { get; init; }
     public int Gives { get; init; }
     public int Gift { get; init; }
-    /// <summary>La taglia: 0 come una persona, 1 piccolo, 2 grande (+0x2C, bit 25-28). Dice da che altezza guarda la telecamera quando tocca a lui (0x003D6870).</summary>
+    /// <summary>The size: 0 like a person, 1 small, 2 large (+0x2C, bits 25-28). It sets the height that the camera looks from on its turn (0x003D6870).</summary>
     public int Build { get; init; }
 
-    /// <summary>Le abilità che impara e a che livello, otto caselle (+0x4C). Quelle vuote hanno abilità 0.</summary>
+    /// <summary>The skills that it learns and at which level, eight slots (+0x4C). Empty ones have skill 0.</summary>
     public (int Level, int Skill)[] Lessons { get; init; } = Array.Empty<(int, int)>();
 
     /// <summary>
-    /// Che cosa impara salendo da un livello a un altro (0x003C2254). Un'abilità futura che sa già lascia il suo livello alla successiva,
-    /// che quindi arriva prima. Misurato in Pocky.
+    /// What it learns going from one level to another (0x003C2254). A future skill that it already knows leaves its level to the next one, which therefore comes
+    /// earlier. Measured in the original.
     /// </summary>
     public IEnumerable<int> Learned(int from, int to, IReadOnlyCollection<int> known)
     {
@@ -360,8 +372,10 @@ public sealed record Demon(int Id, int Race, int Level, int Hp, int Mp, int HpPe
         }
     }
 
-    /// <summary>Se a quel livello non gli resta più niente da imparare (0x003C2254): è allora che insegna a Flynn.</summary>
-    /// <param name="known">Che cosa sapeva prima di salire.</param>
+    /// <summary>
+    /// Whether at that level it has nothing left to learn (0x003C2254): that is when it teaches Flynn.
+    /// </summary>
+    /// <param name="known">What it knew before leveling up.</param>
     public bool Finished(int from, int to, IReadOnlyCollection<int> known)
     {
         int slot = 0;
@@ -374,49 +388,51 @@ public sealed record Demon(int Id, int Race, int Level, int Hp, int Mp, int HpPe
         return true;
     }
 
-    /// <summary>L'attacco normale quando il demone sta con il giocatore (0x002475E4).</summary>
+    /// <summary>The normal attack when the demon is on the player's side (0x002475E4).</summary>
     public Strike Strike { get; init; } = Strike.Plain;
 
     public bool Plausible => Level is >= 1 and <= 99 && Stats.All(s => s <= 999) && Resistances.All(x => x.Plausible);
 }
 
-/// <summary>Un attacco normale: con che cosa colpisce, quante volte, quanto forte.</summary>
-/// <param name="Percent">Una percentuale su tutto ciò che fa, abilità comprese: 130 vuol dire un terzo in più.</param>
+/// <summary>
+/// A normal attack: what it hits with, how many times, how hard.
+/// </summary>
+/// <param name="Percent">A percentage on everything that it does, skills included: 130 means a third more.</param>
 public sealed record Strike(int Element, int MinHits, int MaxHits, int Accuracy, int Percent, int Power)
 {
-    /// <summary>Non pesa su nessuno. Prima di <see cref="Plain"/>, che lo usa nascendo.</summary>
+    /// <summary>No extra weight on anyone. Placed before <see cref="Plain"/>, which uses it when created.</summary>
     public static readonly int[] Even = new int[3];
     public static readonly Strike Plain = new(0, 1, 1, 100, 100, 0);
-    /// <summary>Lo stato alterato che dà, con la sua probabilità; 0 nessuno.</summary>
+    /// <summary>The ailment that it gives, with its chance; 0 none.</summary>
     public int Ailment { get; init; }
-    /// <summary>A chi arriva: quasi sempre uno solo, ma ci sono armi e nemici che spazzano tutti o sparano a caso.</summary>
+    /// <summary>Who it reaches: almost always one target, but some weapons and enemies sweep everyone or shoot at random.</summary>
     public Reach Reach { get; init; } = Reach.OneFoe;
     public int AilmentChance { get; init; }
-    /// <summary>Probabilità di critico, prima della Fortuna.</summary>
+    /// <summary>Chance of a critical, before Luck.</summary>
     public int Critical { get; init; }
     /// <summary>
-    /// Conta la Destrezza invece della Forza. Per i demoni lo dice l'elemento; per il protagonista l'arma che impugna, quindi una
-    /// pistola con proiettili di fuoco resta una pistola (0x003BDCD8).
+    /// Dexterity counts instead of Strength. For demons the element decides; for the protagonist the weapon in hand, so a gun with fire bullets is still a gun
+    /// (0x003BDCD8).
     /// </summary>
     public bool Gun { get; init; } = Element == 1;
-    /// <summary>Come si muove: 0-3 le armi da taglio, 4-6 i demoni, 7-10 le pistole, 11 e 12 le altre. Sceglie la regia, vedi <see cref="StagingBook"/>.</summary>
+    /// <summary>How it moves: 0-3 blades, 4-6 demons, 7-10 guns, 11 and 12 the others. It selects the staging, see <see cref="StagingBook"/>.</summary>
     public int Style { get; init; }
-    /// <summary>Quanto pesa su chi è della Legge, neutrale e del Caos, su cento; 0 lascia com'è. L'hanno due spade: Sophia's Sword e Longinus.</summary>
+    /// <summary>Its weight on those of Law, neutral and Chaos, out of 100; 0 changes nothing. Two swords have it: Sophia's Sword and Longinus.</summary>
     public int[] Tilts { get; init; } = Even;
     public bool Plausible => Element < 8 && MinHits >= 1 && MinHits <= MaxHits && Accuracy is > 0 and <= 200 && Percent is > 0 and <= 1000 && Power < 2000;
 }
 
 /// <summary>
-/// Riga di NKMBaseTable 1 (168 byte): il demone quando è un nemico (0x0023ED24, 0x002475E4). Ha PV, statistiche e resistenze
-/// sue, diverse da quelle che avrebbe nella squadra.
+/// A row of NKMBaseTable 1 (168 bytes): the demon as an enemy (0x0023ED24, 0x002475E4). It has HP, stats and resistances of its own, different from those that it
+/// would have in the party.
 /// </summary>
-/// <param name="Stats">Forza, Destrezza, Magia, Agilità, Fortuna.</param>
-/// <param name="Icons">Quante icone Press Turn porta alla sua squadra: quasi tutti una, certi boss di più.</param>
+/// <param name="Stats">Strength, Dexterity, Magic, Agility, Luck.</param>
+/// <param name="Icons">How many Press Turn icons it brings to its side: almost always one, more for some bosses.</param>
 public sealed record EnemySheet(int Id, int Level, int Hp, int Mp, int[] Stats, Strike Strike, int Icons, Resistance[] Resistances)
 {
     /// <summary>La razza, dalla prima tabella: vedi <see cref="Demon"/>.</summary>
     public int Race { get; init; }
-    /// <summary>Quante volte su cento Death's Door lo lascia a un punto, se è malato (+0x6B, 0x00228F44).</summary>
+    /// <summary>How many times out of 100 Death's Door leaves it with one HP, if it is sick (+0x6B, 0x00228F44).</summary>
     public int Doomed { get; init; }
     public static EnemySheet Read(int id, ReadOnlySpan<byte> r)
     {
@@ -440,40 +456,41 @@ public sealed record EnemySheet(int Id, int Level, int Hp, int Mp, int[] Stats, 
         return all.ToArray();
     }
 
-    /// <summary>Quanto vale batterlo: ognuno della squadra ne prende circa un quarto.</summary>
+    /// <summary>The experience for beating it: each party member gets about a quarter.</summary>
     public int Experience { get; init; }
-    /// <summary>I soldi che lascia. Nelle tabelle vere nessun nemico ne ha: si vendono gli oggetti.</summary>
+    /// <summary>The money that it leaves. In the real tables no enemy has any: items are sold instead.</summary>
     public int Macca { get; init; }
-    /// <summary>È sempre lui a dare la sagoma al suo gruppo, qualunque livello abbiano gli altri.</summary>
+    /// <summary>It always gives its group its silhouette, whatever the level of the others.</summary>
     public bool Chief { get; init; }
-    /// <summary>Se le sue affinità si possono conoscere (+0x16, bit 0). I boss restano un punto interrogativo.</summary>
+    /// <summary>Whether its affinities can be learned (+0x16, bit 0). Bosses stay a question mark.</summary>
     public bool Listed { get; init; }
-    /// <summary>Altre forme dello stesso demone: conoscerne una basta (+0x7C, 0x0029EC6C).</summary>
+    /// <summary>Other forms of the same demon: knowing one is enough (+0x7C, 0x0029EC6C).</summary>
     public int[] Kin { get; init; } = Array.Empty<int>();
-    /// <summary>Fino a tre oggetti, ognuno con la sua probabilità.</summary>
+    /// <summary>Up to three items, each with its chance.</summary>
     public (int Item, int Percent)[] Drops { get; init; } = Array.Empty<(int, int)>();
 
-    /// <summary>Le abilità di quando è un nemico, passive comprese (0x002E1EA8): non sono sempre quelle che avrebbe con noi.</summary>
+    /// <summary>Its skills as an enemy, passives included (0x002E1EA8): not always those that it would have in the party.</summary>
     public int[] Skills { get; init; } = Array.Empty<int>();
 
     public bool Plausible => Level is >= 1 and <= 99 && Hp > 0 && Stats.All(s => s <= 999) && Icons is >= 1 and <= 8 && Strike.Plausible && Resistances.All(x => x.Plausible);
 }
 
-/// <summary>Ciò che resta addosso finché non serve: gli scudi, e le cariche che moltiplicano il prossimo colpo.</summary>
+/// <summary>What stays on until it is used: shields, and the charges that multiply the next hit.</summary>
 [Flags]
 public enum Ward { None = 0, Tetrakarn = 1, Makarakarn = 2, Tetraja = 4, Charge = 8, Concentrate = 16 }
 
-/// <summary>Chi può colpire un'abilità, visto da chi la usa.</summary>
-/// <remarks>RandomFoes: ogni colpo sceglie a caso un avversario (0x003CF914, 0x003D47A0).</remarks>
+/// <summary>Who a skill can hit, seen from its user.</summary> <remarks>RandomFoes: every hit picks an opponent at random (0x003CF914, 0x003D47A0).</remarks>
 public enum Reach { OneFoe, AllFoes, OneAlly, AllAllies, Everyone, RandomFoes }
 
-/// <summary>Che cosa migliora in un'abilità di Flynn salendo di livello: potenza, cura, probabilità dello stato, PM in meno.</summary>
+/// <summary>What improves in one of Flynn's skills as it levels up: power, healing, ailment chance, lower MP.</summary>
 public enum Upgrade { None, Power, Heal, Ailment, Mp }
 
-/// <summary>Riga di SkillData 0 (104 byte).</summary>
-/// <param name="Id">Da 1: la prima riga è l'abilità 1. Demoni e script usano questo numero.</param>
-/// <param name="Name">Il nome interno, quello dei programmatori: agi, bufu, dia…</param>
-/// <param name="Element">0 fisico, 1 pistola, 2 fuoco, 3 ghiaccio, 4 elettricità, 5 forza, 6 luce, 7 buio; oltre, stati e simili.</param>
+/// <summary>
+/// A row of SkillData 0 (104 bytes).
+/// </summary>
+/// <param name="Id">From 1: the first row is skill 1. Demons and scripts use this number.</param>
+/// <param name="Name">The internal name, the programmers' one: agi, bufu, dia…</param>
+/// <param name="Element">0 physical, 1 gun, 2 fire, 3 ice, 4 electricity, 5 force, 6 light, 7 dark; beyond, ailments and the like.</param>
 public sealed record Skill(int Id, string Name, int MpCost, int Kind, Reach Reach, int Element, int Power, int Accuracy, int Ailment, int AilmentChance)
 {
     public static Skill Read(int id, ReadOnlySpan<byte> r)
@@ -499,114 +516,115 @@ public sealed record Skill(int Id, string Name, int MpCost, int Kind, Reach Reac
         };
     }
 
-    /// <summary>Come 0x003D0E18: 4 e 7 stanno con "un compagno", 6 colpisce avversari a caso, 8 con "tutti i compagni".</summary>
+    /// <summary>Like 0x003D0E18: 4 and 7 go with "one ally", 6 hits random opponents, 8 goes with "all allies".</summary>
     internal static Reach ReachOf(int code) =>
         code switch { 0 => Reach.OneFoe, 1 => Reach.AllFoes, 6 => Reach.RandomFoes, 3 or 8 => Reach.AllAllies, 5 => Reach.Everyone, _ => Reach.OneAlly };
 
-    /// <summary>Il posto in ordine alfabetico, passive comprese (+0x24).</summary>
+    /// <summary>Its place in alphabetical order, passives included (+0x24).</summary>
     public int Letter { get; init; }
 
-    /// <summary>Lanciata nel panico non fa niente (0x00228448): i tipi 7, 9 e 11, le mire 7 e 8, e chi dà lo Smirk.</summary>
+    /// <summary>Cast in panic it does nothing (0x00228448): kinds 7, 9 and 11, aims 7 and 8, and what gives Smirk.</summary>
     public bool Vain => Kind is 7 or 9 or 11 || Aim is 7 or 8 || Ailment == 4;
-    /// <summary>Si sceglie uno qualunque della squadra, riserva compresa: Recarm, Samarecarm, Sabbatma e Invitation (0x0028D5C4, 0x003D0E18).</summary>
+    /// <summary>Anyone in the party can be chosen, Stock included: Recarm, Samarecarm, Sabbatma and Invitation (0x0028D5C4, 0x003D0E18).</summary>
     public bool Beyond => Aim == 7;
-    /// <summary>Fa entrare un demone dalla riserva: Sabbatma (124), e Invitation (125), che lo rialza se è caduto.</summary>
+    /// <summary>Brings in a demon from Stock: Sabbatma (124), and Invitation (125), which revives it if it has fallen.</summary>
     public bool Summons => Kind == 7 && Beyond;
-    /// <summary>Se un demone può insegnarla a Flynn (+0x38, bit 31 spento).</summary>
+    /// <summary>Whether a demon can teach it to Flynn (+0x38, bit 31 off).</summary>
     public bool Whispers { get; init; }
-    /// <summary>Che cosa guadagna Flynn a ogni livello dell'abilità oltre al primo (+0x58).</summary>
+    /// <summary>What Flynn gains at each level of the skill beyond the first (+0x58).</summary>
     public (Upgrade Kind, int By)[] Steps { get; init; } = Array.Empty<(Upgrade, int)>();
-    /// <summary>Il livello più alto a cui Flynn la porta (0x0013861C).</summary>
+    /// <summary>The highest level that Flynn can take it to (0x0013861C).</summary>
     public int Highest => Whispers ? Steps.Length + 1 : 0;
     /// <summary>Quanto aggiunge in tutto a quel livello (0x0028412C).</summary>
     public int Bonus(int rank, Upgrade kind) => Whispers ? Steps.Take(Math.Max(0, rank - 1)).Where(s => s.Kind == kind).Sum(s => s.By) : 0;
 
     /// <summary>
-    /// Come cade chi ne muore (+0x57, 0x003D3B70), che è anche il numero del suo modello in battle/dead_effect: 2 fuoco, 3 ghiaccio, 4 elettricità, 5 vento,
-    /// 6 onnipotente, 7 luce, 8 buio, 9 botta, 10 e 11 fendenti, 12 spari, 13 e 14 altre. Zero: svanisce nero.
+    /// How those killed by it fall (+0x57, 0x003D3B70), which is also the number of its model in battle/dead_effect: 2 fire, 3 ice, 4 electricity, 5 wind, 6
+    /// almighty, 7 light, 8 dark, 9 blow, 10 and 11 slashes, 12 shots, 13 and 14 others. Zero: fades to black.
     /// </summary>
     public int Death { get; init; }
-    /// <summary>Il segno che ha davanti nei menu (0x002AE54C).</summary>
+    /// <summary>The sign in front of it in the menus (0x002AE54C).</summary>
     public int Sign { get; init; }
-    /// <summary>A chi va, col numero del gioco: 4 è "se stesso", che <see cref="Reach"/> non distingue.</summary>
+    /// <summary>Who it goes to, with the game's number: 4 is "self", which <see cref="Reach"/> does not tell apart.</summary>
     public int Aim { get; init; } = 2;
     public int MinHits { get; init; } = 1;
     public int MaxHits { get; init; } = 1;
-    /// <summary>Probabilità di critico, prima della Fortuna.</summary>
+    /// <summary>Chance of a critical, before Luck.</summary>
     public int Critical { get; init; }
-    /// <summary>Quanto sposta attacco, difesa e agilità.</summary>
-    /// <summary>Gradini in più o in meno, oppure un codice: vedi <see cref="Shifted"/>.</summary>
+    /// <summary>How far it moves attack, defense and agility.</summary> <summary>Steps up or down, or a code: see <see cref="Shifted"/>.</summary>
     public int[] Boosts { get; init; } = { 0, 0, 0 };
     public bool Shifts => Boosts.Any(b => b != 0);
     /// <summary>Scambia vantaggi e svantaggi (+0x35, bit 0).</summary>
     public bool Inverts { get; init; }
-    /// <summary>La magia di chi la riceve cresce per tre turni (+0x35, bit 1, 0x003BFF78). È solo la 117.</summary>
+    /// <summary>The receiver's magic grows for three turns (+0x35, bit 1, 0x003BFF78). Only 117.</summary>
     public bool Swells { get; init; }
-    /// <summary>I PV massimi per questa battaglia, in percentuale (+0x4F, 0x003C0154); 0 se non li tocca.</summary>
+    /// <summary>Maximum HP for this battle, as a percentage (+0x4F, 0x003C0154); 0 if it does not touch them.</summary>
     public int Stretches { get; init; }
-    /// <summary>Alza un muro che riflette tutto tranne un elemento: quello, più uno (+0x46, 0x003C0118). Lo fanno solo i boss, 272-275.</summary>
+    /// <summary>Raises a wall that repels everything except one element: that one, plus one (+0x46, 0x003C0118). Only bosses do it, 272-275.</summary>
     public int Walls { get; init; }
-    /// <summary>Porta al massimo attacco, difesa e agilità di chi la usa, oltre a ciò che fa al bersaglio (+0x38, bit 0x4000, 0x003D5350). È solo la 318.</summary>
+    /// <summary>
+    /// Takes the user's attack, defense and agility to the maximum, besides what it does to the target (+0x38, bit 0x4000, 0x003D5350). Only 318.
+    /// </summary>
     public bool Peaks { get; init; }
-    /// <summary>Si scappa, senza tirare e senza spendere icone (+0x36, bit 0x1000, 0x003D42D8). È la 137.</summary>
+    /// <summary>Escapes, with no roll and no icons spent (+0x36, bit 0x1000, 0x003D42D8). It is 137.</summary>
     public bool Escapes { get; init; }
-    /// <summary>Al posto dei demoni in campo entrano i tre di livello più alto (+0x35, bit 3, 0x003D0F48). È la 127.</summary>
+    /// <summary>The three demons of highest level replace those in battle (+0x35, bit 3, 0x003D0F48). It is 127.</summary>
     public bool Recalls { get; init; }
-    /// <summary>Da qui in poi un colpo mancato o annullato costa un'icona in più, a chiunque (+0x35, bit 4, 0x003C013C). È la 126.</summary>
+    /// <summary>From here on, a missed or nullified hit costs one more icon, to anyone (+0x35, bit 4, 0x003C013C). It is 126.</summary>
     public bool Gambles { get; init; }
-    /// <summary>Chi la usa resta a un punto (+0x38, bit 0x400, 0x003D5410). È la 123, Blood Ritual.</summary>
+    /// <summary>The user is left with one HP (+0x38, bit 0x400, 0x003D5410). It is 123, Blood Ritual.</summary>
     public bool Exhausts { get; init; }
-    /// <summary>Chi la usa muore (+0x38, bit 0x200, 0x003D54AC). È la 95, Recarmdra.</summary>
+    /// <summary>The user dies (+0x38, bit 0x200, 0x003D54AC). It is 95, Recarmdra.</summary>
     public bool Dies { get; init; }
-    /// <summary>Quante icone in più, che lampeggiano (+0x56, 0x003D4374 e 0x0026C2F4). La 321 ne dà tre.</summary>
+    /// <summary>How many extra, flashing icons (+0x56, 0x003D4374 and 0x0026C2F4). 321 gives three.</summary>
     public int Icons { get; init; }
-    /// <summary>Dà lo Smirk (+0x2F a 4). Non serve a chi ha uno stato (0x0023D9F4): è la 139.</summary>
+    /// <summary>Gives Smirk (+0x2F at 4). Useless to those with an ailment (0x0023D9F4): it is 139.</summary>
     public bool Beams { get; init; }
-    /// <summary>L'Orda discute (1) o litiga (2) invece di agire (+0x45, 0x003D454C). Solo la 144 e la 145.</summary>
+    /// <summary>The Horde discusses (1) or quarrels (2) instead of acting (+0x45, 0x003D454C). Only 144 and 145.</summary>
     public int Chatter { get; init; }
-    /// <summary>Si può scegliere in battaglia (+0x28, 0x0028D5C4).</summary>
+    /// <summary>Can be chosen in battle (+0x28, 0x0028D5C4).</summary>
     public bool Usable { get; init; }
-    /// <summary>Ha un effetto che qui non è rifatto (0x0023D5E4): se serva o no, non si sa dire.</summary>
+    /// <summary>It has an effect that is not done here (0x0023D5E4): whether it is of use or not cannot be told.</summary>
     public bool Opaque { get; init; }
 
-    /// <summary>Dove va un potenziamento, da -3 a 3 (0x003BF7D0): -5 toglie i vantaggi, -6 gli svantaggi, -7 tutti e due, -9 porta al minimo.</summary>
+    /// <summary>Where a buff ends up, from -3 to 3 (0x003BF7D0): -5 removes the buffs, -6 the debuffs, -7 both, -9 takes to the minimum.</summary>
     public static int Shifted(int now, int by) => by switch { -5 => Math.Min(now, 0), -6 => Math.Max(now, 0), -7 => 0, -9 => -3, _ => Math.Clamp(now + by, -3, 3) };
     /// <summary>PV curati; 4000 vuol dire tutti.</summary>
     public int Heal { get; init; }
     public int HealPercent { get; init; }
-    /// <summary>Le protezioni e le cariche che dà a chi la riceve (+0x38, bit da 24 a 28).</summary>
+    /// <summary>The protections and charges that it gives the receiver (+0x38, bits 24 to 28).</summary>
     public Ward Grants { get; init; }
-    /// <summary>Gli stati che toglie, un bit per ognuno (+0x38). Solo le cure.</summary>
+    /// <summary>The ailments that it removes, one bit each (+0x38). Only cures.</summary>
     public int Cures { get; init; }
-    /// <summary>Danno fisso, qualunque siano le statistiche.</summary>
+    /// <summary>Fixed damage, whatever the stats.</summary>
     public int FixedDamage { get; init; }
-    /// <summary>Il danno fisso vale una volta per ogni elemento che il bersaglio annulla, riflette o assorbe (+0x4E). Un'abilità sola, la 317.</summary>
+    /// <summary>The fixed damage counts once for every element that the target nullifies, repels or drains (+0x4E). A single skill, 317.</summary>
     public bool CountsGuards { get; init; }
-    /// <summary>Danno come percentuale dei PV che restano al bersaglio.</summary>
+    /// <summary>Damage as a percentage of the target's remaining HP.</summary>
     public int HpPercent { get; init; }
-    /// <summary>Quanti dei PV e dei PM tolti tornano a chi ha colpito, su cento (+0x3E, +0x3F). Se prosciuga solo i PM non toglie PV.</summary>
+    /// <summary>How much of the HP and MP taken goes back to the attacker, out of 100 (+0x3E, +0x3F). If it drains only MP it takes no HP.</summary>
     public int DrainHp { get; init; }
     public int DrainMp { get; init; }
     public bool Drains => DrainHp != 0 || DrainMp != 0;
-    /// <summary>Toglie metà dei PM che restano, e nessun PV (+0x38, bit 0x8000).</summary>
+    /// <summary>Takes half of the remaining MP, and no HP (+0x38, bit 0x8000).</summary>
     public bool HalvesMp { get; init; }
-    /// <summary>Porta via macca invece di fare danno: quanta ne lascia, su cento (+0x38, 0x7F0000). 0 se non ruba.</summary>
+    /// <summary>Takes macca instead of dealing damage: how much it leaves, out of 100 (+0x38, 0x7F0000). 0 if it does not steal.</summary>
     public int Robs { get; init; }
-    /// <summary>Quanto pesa su chi è della Legge, neutrale e del Caos, su cento (+0x40); 0 lascia com'è.</summary>
+    /// <summary>Its weight on those of Law, neutral and Chaos, out of 100 (+0x40); 0 changes nothing.</summary>
     public int[] Tilts { get; init; } = { 0, 0, 0 };
-    /// <summary>Lascia il bersaglio a 1 PV.</summary>
+    /// <summary>Leaves the target with 1 HP.</summary>
     public bool LeavesOne { get; init; }
-    /// <summary>Lo stato che ci vuole perché lasci il bersaglio a un punto; senza ne toglie uno solo (+0x44, 0x003BE40C). È la 77, Death's Door: la malattia.</summary>
+    /// <summary>The ailment needed to leave the target with one HP; without it, it takes only one (+0x44, 0x003BE40C). It is 77, Death's Door: sickness.</summary>
     public int Dooms { get; init; }
-    /// <summary>Rimanda in riserva il demone colpito, senza fargli niente (+0x4A, 0x003D4214). È la 266, di Lucifer.</summary>
+    /// <summary>Sends the demon hit back to Stock, without doing anything to it (+0x4A, 0x003D4214). It is 266, Lucifer's.</summary>
     public bool Banishes { get; init; }
-    /// <summary>Si usa anche dal menu, fuori dalla battaglia (0x00298AE4: una cura, con 1 o 3 nei bit 9 e 10).</summary>
+    /// <summary>Can also be used from the menu, outside battle (0x00298AE4: a cure, with 1 or 3 in bits 9 and 10).</summary>
     public bool Afield { get; init; }
-    /// <summary>Chi è nel panico può lanciarla a caso (0x003CF4E4).</summary>
+    /// <summary>Those in panic can cast it at random (0x003CF4E4).</summary>
     public bool Whim { get; init; }
-    /// <summary>Lo stato alterato riesce sempre, senza tiri (+0x48).</summary>
+    /// <summary>The ailment always lands, with no roll (+0x48).</summary>
     public bool SureAilment { get; init; }
 
-    /// <summary>La precisione supera 100 (le magie hanno 120 e 200); 254 e 255 sono probabilità speciali.</summary>
+    /// <summary>Accuracy goes above 100 (spells have 120 and 200); 254 and 255 are special chances.</summary>
     public bool Plausible => Kind <= 15 && Accuracy <= 200 && AilmentChance is <= 100 or >= 254;
 }

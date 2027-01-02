@@ -4,39 +4,41 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Gli stati che una cura toglie, scritti con un numero solo in abilità e oggetti (0x0023DD94, 0x003BCE98).</summary>
+/// <summary>The ailments that a cure removes, written with a single number in skills and items (0x0023DD94, 0x003BCE98).</summary>
 public static class Cure
 {
-    /// <summary>Il bit dei caduti: chi lo toglie fa rialzare.</summary>
+    /// <summary>The bit of the fallen: what removes it revives.</summary>
     public const int Death = 1 << 1;
 
-    /// <returns>Un bit per ogni stato, con i numeri di sempre.</returns>
+    /// <returns>One bit per ailment, with the usual numbers.</returns>
     public static int Mask(int code) => code switch
     {
         0 => 0, 12 => 0x3E0, 14 => 0x7E2, 17 => 0x3E2, 18 => 0x1C0, 21 => 0x220, < 16 => 1 << code, _ => 0,
     };
 }
 
-/// <summary>Un oggetto che si usa: riga di ItemTable 1 (128 byte), contata da 1.</summary>
-/// <param name="Skill">L'abilità che lancia, senza spendere PM; 0 se fa da sé.</param>
-/// <param name="HpPercent">Se non è zero conta al posto di <paramref name="Hp"/>. Lo stesso vale per i PM.</param>
-/// <param name="Cures">Un bit per ogni stato che toglie.</param>
-/// <param name="Everyone">Vale per tutta la squadra.</param>
-/// <param name="Lasting">Non si consuma.</param>
+/// <summary>
+/// An item that can be used: a row of ItemTable 1 (128 bytes), counted from 1.
+/// </summary>
+/// <param name="Skill">The skill that it casts, without spending MP; 0 if it acts by itself.</param>
+/// <param name="HpPercent">If not zero it counts instead of <paramref name="Hp"/>. The same goes for MP.</param>
+/// <param name="Cures">One bit per ailment removed.</param>
+/// <param name="Everyone">Applies to the whole party.</param>
+/// <param name="Lasting">It is not used up.</param>
 public sealed record Item(int Id, string Name, int Skill, int Hp, int Mp, int HpPercent, int MpPercent, int Cures, bool Everyone, bool InBattle, bool Lasting, int Most, int Price)
 {
     public bool Revives => (Cures & Cure.Death) != 0;
-    /// <summary>Il genere (+0x6E, i quattro bit alti): un demone usa solo quelli della sua abilità, quelli senza genere solo Flynn (0x00394FAC).</summary>
+    /// <summary>The kind (+0x6E, the four high bits): a demon uses only those of its skill, and only Flynn uses those without a kind (0x00394FAC).</summary>
     public int Trade { get; init; }
-    /// <summary>Se si usa dal menu (+0x6D: 1 solo lì, 2 solo in battaglia, 3 dappertutto: 0x0028FF04).</summary>
+    /// <summary>Whether it can be used from the menu (+0x6D: 1 only there, 2 only in battle, 3 everywhere: 0x0028FF04).</summary>
     public bool Afield { get; init; }
-    /// <summary>La statistica che un incenso alza per sempre, da 0; −1 se non è un incenso. Il gioco guarda il numero dell'oggetto (0x0031C494).</summary>
+    /// <summary>The stat that an incense raises for good, from 0; −1 if it is not an incense. The game looks at the item's number (0x0031C494).</summary>
     public int Incense { get; init; } = -1;
-    /// <summary>Quanti centesimi del livello dà un grimorio (+0x74).</summary>
+    /// <summary>How many hundredths of the level a grimoire gives (+0x74).</summary>
     public int Study { get; init; }
-    /// <summary>Il posto negli elenchi (+0x6F): in battaglia è sempre questo, qualunque ordine si sia scelto nel menu (0x00219510, da 0x0019931C).</summary>
+    /// <summary>Its place in lists (+0x6F): in battle it is always this one, whatever order was chosen in the menu (0x00219510, from 0x0019931C).</summary>
     public int Shelf { get; init; }
-    /// <summary>Quanti punti App dà una tessera (+0x76).</summary>
+    /// <summary>How many App points a card gives (+0x76).</summary>
     public int Points { get; init; }
 
     public static Item Read(int id, ReadOnlySpan<byte> r)
@@ -53,21 +55,23 @@ public sealed record Item(int Id, string Name, int Skill, int Hp, int Mp, int Hp
     }
 }
 
-/// <summary>Dove si porta un pezzo di equipaggiamento, con i numeri del gioco.</summary>
+/// <summary>Where a piece of equipment is worn, with the game's numbers.</summary>
 public enum GearKind { Sword = 2, Gun = 3, Head = 4, Body = 5, Legs = 6, Accessory = 7, Bullets = 8 }
 
-/// <summary>Un pezzo di equipaggiamento: riga di ItemTable 2 (168 byte), il cui numero comincia da 61.</summary>
-/// <param name="Stats">Quanto aggiunge a Forza, Destrezza, Magia, Agilità e Fortuna.</param>
-/// <param name="Skill">L'abilità passiva che dà. Solo gli accessori.</param>
-/// <param name="Strike">Con che cosa colpisce, se è un'arma. Dei proiettili contano elemento, potenza, precisione, stato e critico.</param>
-/// <param name="Resistances">Quelle di busto e accessorio. La percentuale è uno scarto, anche negativo.</param>
-/// <param name="Look">Con che modello si vede addosso: 8000 è pl08_000. Vedi <see cref="Outfit"/>.</param>
+/// <summary>
+/// A piece of equipment: a row of ItemTable 2 (168 bytes), whose number starts from 61.
+/// </summary>
+/// <param name="Stats">What it adds to Strength, Dexterity, Magic, Agility and Luck.</param>
+/// <param name="Skill">The passive skill that it gives. Accessories only.</param>
+/// <param name="Strike">What it hits with, if it is a weapon. For bullets, element, power, accuracy, ailment and critical count.</param>
+/// <param name="Resistances">Those of body pieces and accessories. The percentage is an offset, possibly negative.</param>
+/// <param name="Look">The model shown when worn: 8000 is pl08_000. See <see cref="Outfit"/>.</param>
 public sealed record Gear(int Id, string Name, GearKind Kind, int[] Stats, int Hp, int Mp, int Skill, Strike Strike, Resistance[] Resistances, int Price, int Look = 0)
 {
     public const int First = 61;
-    /// <summary>A chi va il colpo, col numero del gioco.</summary>
+    /// <summary>Who the hit goes to, with the game's number.</summary>
     public int Aim { get; init; }
-    /// <summary>Chi se lo mette quando è la storia a darglielo: bit 0 chi pende verso la legge, 1 chi sta nel mezzo, 2 chi pende verso il caos (0x00395024).</summary>
+    /// <summary>Who wears it when the story gives it: bit 0 those who lean to Law, 1 those in the middle, 2 those who lean to Chaos (0x00395024).</summary>
     public int Sides { get; init; } = 7;
     public bool Suits(int leaning) => (Sides >> (leaning >= 9 ? 0 : leaning <= -9 ? 2 : 1) & 1) != 0;
 
@@ -80,7 +84,7 @@ public sealed record Gear(int Id, string Name, GearKind Kind, int[] Stats, int H
         for (int i = 0; i < resist.Length; i++)
         {
             int raw = GameTables.U16(r, 0x74 + i * 2);
-            resist[i] = new Resistance(raw >> 10, (raw & 0x3FF) << 22 >> 22); // dieci bit con il segno
+            resist[i] = new Resistance(raw >> 10, (raw & 0x3FF) << 22 >> 22); // ten signed bits
         }
         var kind = (GearKind)r[0x52];
         int hit = GameTables.U16(r, 0x54) | GameTables.U16(r, 0x56) << 16;
@@ -97,8 +101,8 @@ public sealed record Gear(int Id, string Name, GearKind Kind, int[] Stats, int H
     }
 
     /// <summary>
-    /// Una pistola con i suoi proiettili (0x002475E4): colpi e bersagli li decide la pistola, elemento, precisione, stato e critico i
-    /// proiettili, e le potenze si sommano. Senza proiettili fa tutto la pistola.
+    /// A gun with its bullets (0x002475E4): the gun decides hits and targets, the bullets element, accuracy, ailment and critical, and the powers add up. Without
+    /// bullets the gun does everything.
     /// </summary>
     public Strike With(Gear? bullets) => bullets == null ? Strike
         : bullets.Strike with { MinHits = Strike.MinHits, MaxHits = Strike.MaxHits, Power = Strike.Power + bullets.Strike.Power, Reach = Strike.Reach, Style = Strike.Style, Gun = true };

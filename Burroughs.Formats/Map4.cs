@@ -7,8 +7,7 @@ using System.Numerics;
 namespace Burroughs.Formats;
 
 /// <summary>
-/// Una faccia di collisione: tre o quattro vertici (<paramref name="D"/> vale −1 nei triangoli), la sua normale già
-/// calcolata, e quattro byte dal significato ignoto.
+/// A collision face: three or four vertices (<paramref name="D"/> is −1 in triangles), its normal already computed, and four bytes of unknown meaning.
 /// </summary>
 public readonly record struct Map4Face(int A, int B, int C, int D, int Normal, uint Flags)
 {
@@ -16,8 +15,8 @@ public readonly record struct Map4Face(int A, int B, int C, int D, int Normal, u
 }
 
 /// <summary>
-/// Collisioni di una mappa (.col). Da 0x10 sei coppie (posizione, numero): vertici (16 byte, il quarto numero è sporco),
-/// normali (16), poi le facce (24): pavimenti a triangoli e a quadrilateri, pareti a triangoli e a quadrilateri.
+/// Collisions of a map (.col). From 0x10, six pairs (position, number): vertices (16 bytes, the fourth number is garbage), normals (16), then faces (24): floors
+/// with triangles and quads, walls with triangles and quads.
 /// </summary>
 public sealed class Map4File
 {
@@ -26,7 +25,7 @@ public sealed class Map4File
     public IReadOnlyList<Map4Face> Floors { get; private init; } = Array.Empty<Map4Face>();
     public IReadOnlyList<Map4Face> Walls { get; private init; } = Array.Empty<Map4Face>();
 
-    /// <summary>Collisioni fatte a mano e non lette da un file.</summary>
+    /// <summary>Collisions made by hand and not read from a file.</summary>
     public static Map4File Of(IReadOnlyList<Vector3> vertices, IReadOnlyList<Vector3> normals, IReadOnlyList<Map4Face> floors, IReadOnlyList<Map4Face> walls) =>
         new() { Vertices = vertices, Normals = normals, Floors = floors, Walls = walls };
 

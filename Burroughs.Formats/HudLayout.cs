@@ -6,20 +6,22 @@ using System.Linq;
 
 namespace Burroughs.Formats;
 
-/// <summary>Un pezzo dello schermo inferiore (320x240) messo su quello superiore.</summary>
-/// <param name="Across">A quale lato si aggancia: 0 sinistra o alto, 0,5 centro, 1 destra o basso.</param>
-/// <param name="MoveX">Di quanto spostarlo dopo, in pixel dello schermo superiore.</param>
+/// <summary>
+/// A piece of the lower screen (320x240) placed on the upper one.
+/// </summary>
+/// <param name="Across">Which side it is anchored to: 0 left or top, 0.5 center, 1 right or bottom.</param>
+/// <param name="MoveX">How far to move it afterwards, in pixels of the upper screen.</param>
 public sealed record HudPiece(int X, int Y, int Width, int Height, float Across, float Down, float MoveX, float MoveY, float Scale, string[] Words)
 {
-    /// <summary>Solo ciò che sta sotto i menu (la squadra), o solo i menu.</summary>
+    /// <summary>Only what is under the menus (the party), or only the menus.</summary>
     public bool Under => Words.Contains("under");
     public bool Over => Words.Contains("over");
     public bool Fit => Words.Contains("fit");
 }
 
 /// <summary>
-/// La disposizione a schermo singolo: legge lo stesso config/hud_layouts.txt del porting, così una correzione vale per
-/// tutti e due. Qui servono solo le righe con un pezzo; il resto riguarda come il porting separa i disegni del gioco.
+/// The single-screen layout, read from config/hud_layouts.txt. Only the rows with a piece are used here; the rest is about separating the original game's own
+/// drawings.
 /// </summary>
 public static class HudLayout
 {
