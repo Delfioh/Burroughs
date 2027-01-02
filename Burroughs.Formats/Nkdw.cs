@@ -42,6 +42,9 @@ public sealed class NkdwFile
     /// <summary>How high its chest and its feet are from the ground, in pixels: effects open there (0x0033E338, 0x0033E2DC).</summary>
     public (int Chest, int Feet) Heights { get; private init; }
 
+    /// <summary>The same file with other pieces: see <see cref="NkdwJoin"/>.</summary>
+    internal NkdwFile With(NkdwPart[][] poses) => new() { Textures = Textures, Poses = poses, Animations = Animations, Ground = Ground, Frame = Frame, Heights = Heights };
+
     public static bool IsNkdw(ReadOnlySpan<byte> data) => data.StartsWith("NKDW"u8);
 
     public static NkdwFile Parse(ReadOnlySpan<byte> data)
@@ -104,7 +107,12 @@ public sealed class NkdwFile
     /// <summary>Beyond this, the same piece has not moved: it was put elsewhere, and it switches at once.</summary>
     private const float Leaps = 24;
     /// <summary>For two poses, which piece becomes which (-1 if it leaves) and how it bends.</summary>
-    public sealed record Step(int[] To, (MorphGrid There, MorphGrid Back)?[] Ways);
+    public sealed record Step(int[] To, (MorphGrid There, MorphGrid Back)?[] Ways)
+    {
+        /// <summary>For pieces that are swapped, leave or arrive: how far what is under them moves meanwhile, so that they go along with it. One list per pose.</summary>
+        public (float X, float Y)[] Out { get; init; }
+        public (float X, float Y)[] In { get; init; }
+    }
     private readonly ConcurrentDictionary<(int, int), Step> _steps = new();
 
     /// <summary>
@@ -128,7 +136,8 @@ public sealed class NkdwFile
         var (to, ways) = (new int[count], new (MorphGrid, MorphGrid)?[count]);
         Array.Fill(to, -1);
         for (int i = 0; i < way.To.Length; i++) if (way.To[i] is >= 0 and var k) (to[k], ways[k]) = (i, way.Ways[i] is var (there, back) ? (back, there) : null);
-        return new Step(to, ways);
+        static (float, float)[] Back((float X, float Y)[] way) => Array.ConvertAll(way, d => (-d.X, -d.Y));
+        return new Step(to, ways) { Out = Back(way.In), In = Back(way.Out) };
     }
 
     /// <summary>
@@ -162,7 +171,36 @@ public sealed class NkdwFile
 
         // those that look like nobody swap with the one of their layer, as before
         for (int i = 0; i < old.Length; i++) if (to[i] < 0 && Nearest(next, old[i], taken) is >= 0 and var k) (to[i], taken[k]) = (k, true);
-        return new Step(to, ways);
+        return new Step(to, ways) { Out = Carried(old, to, old, next, ways, false), In = Carried(next, to, old, next, ways, true) };
+    }
+
+    /// <summary>How far each piece of a pose is carried: by its own partner if it has one, otherwise by the piece with a partner that covers it most.</summary>
+    private static (float X, float Y)[] Carried(NkdwPart[] these, int[] to, NkdwPart[] old, NkdwPart[] next, (MorphGrid There, MorphGrid Back)?[] ways, bool later)
+    {
+        (float X, float Y) Way(int i)
+        {
+            var (p, q) = (old[i], next[to[i]]);
+            if (ways[i] is var (there, _)) { int n = there.Down / 2 * there.Across + there.Across / 2; return (there.X[n], there.Y[n]); }
+            return (q.X + q.Width / 2 - p.X - p.Width / 2, q.Y + q.Height / 2 - p.Y - p.Height / 2);
+        }
+        bool Sure(int i) => to[i] >= 0 && (ways[i] != null || Same(old[i], next[to[i]]));
+        var carried = new (float X, float Y)[these.Length];
+        for (int k = 0; k < these.Length; k++)
+        {
+            int own = later ? Array.IndexOf(to, k) : to[k] >= 0 ? k : -1, by = -1;
+            float most = 0;
+            if (own >= 0 && Sure(own)) continue; // these move by themselves
+            for (int i = 0; i < old.Length; i++)
+            {
+                if (!Sure(i)) continue;
+                var (p, q) = (later ? next[to[i]] : old[i], these[k]);
+                float wide = MathF.Min(p.X + p.Width, q.X + q.Width) - MathF.Max(p.X, q.X), high = MathF.Min(p.Y + p.Height, q.Y + q.Height) - MathF.Max(p.Y, q.Y);
+                if (wide > 0 && high > 0 && wide * high > most) (by, most) = (i, wide * high);
+            }
+            var far = by >= 0 ? Way(by) : own >= 0 ? Way(own) : default;
+            if (MathF.Abs(far.X) + MathF.Abs(far.Y) <= Leaps) carried[k] = far;
+        }
+        return carried;
     }
 
     private static bool Same(NkdwPart p, NkdwPart q) => (p.U, p.V, p.SourceWidth, p.SourceHeight, p.Texture) == (q.U, q.V, q.SourceWidth, q.SourceHeight, q.Texture);
@@ -201,8 +239,12 @@ public sealed class NkdwFile
         of.Fill(-1);
         for (int i = 0; i < old.Length; i++) if ((goes[i] = step?.To[i] ?? Beside(old, i, next)) is >= 0 and var k) of[k] = i;
 
-        void Both(NkdwPart p, NkdwPart q, (MorphGrid There, MorphGrid Back)? way)
+        NkdwPart Going(int i) => step?.Out is { } far ? old[i] with { X = old[i].X + far[i].X * t, Y = old[i].Y + far[i].Y * t } : old[i];
+        NkdwPart Coming(int k) => step?.In is { } far ? next[k] with { X = next[k].X - far[k].X * (1 - t), Y = next[k].Y - far[k].Y * (1 - t) } : next[k];
+
+        void Both(int i, int k, (MorphGrid There, MorphGrid Back)? way)
         {
+            var (p, q) = (old[i], next[k]);
             if (Same(p, q) && MathF.Abs(p.X - q.X) + MathF.Abs(p.Y - q.Y) <= Leaps)
                 parts.Add(p with { X = Mix(p.X, q.X), Y = Mix(p.Y, q.Y), Width = Mix(p.Width, q.Width), Height = Mix(p.Height, q.Height), Alpha = (int)MathF.Round(Mix(p.Alpha, q.Alpha)) });
             else if (way is var (there, back))
@@ -213,32 +255,32 @@ public sealed class NkdwFile
             }
             else
             {
-                if (swap < 1) parts.Add(Seen(p, 2 - 2 * swap));
-                if (swap > 0) parts.Add(Seen(q, 2 * swap));
+                if (swap < 1) parts.Add(Seen(Going(i), 2 - 2 * swap));
+                if (swap > 0) parts.Add(Seen(Coming(k), 2 * swap));
             }
         }
-        void Leaves(NkdwPart p) { if (swap < 1) parts.Add(Seen(p, 2 - 2 * swap)); }
-        void Comes(NkdwPart q) { if (swap > 0) parts.Add(Seen(q, 2 * swap)); }
+        void Leaves(int i) { if (swap < 1) parts.Add(Seen(Going(i), 2 - 2 * swap)); }
+        void Comes(int k) { if (swap > 0) parts.Add(Seen(Coming(k), 2 * swap)); }
 
         // The closest pose decides who is in front of whom; what is only in the other one goes right above what it has under it there.
         if (t < 0.5f)
         {
-            for (int k = 0; k < next.Length && of[k] < 0; k++) Comes(next[k]);
+            for (int k = 0; k < next.Length && of[k] < 0; k++) Comes(k);
             for (int i = 0; i < old.Length; i++)
             {
-                if (goes[i] < 0) { Leaves(old[i]); continue; }
-                Both(old[i], next[goes[i]], step?.Ways[i]);
-                for (int k = goes[i] + 1; k < next.Length && of[k] < 0; k++) Comes(next[k]);
+                if (goes[i] < 0) { Leaves(i); continue; }
+                Both(i, goes[i], step?.Ways[i]);
+                for (int k = goes[i] + 1; k < next.Length && of[k] < 0; k++) Comes(k);
             }
         }
         else
         {
-            for (int i = 0; i < old.Length && goes[i] < 0; i++) Leaves(old[i]);
+            for (int i = 0; i < old.Length && goes[i] < 0; i++) Leaves(i);
             for (int k = 0; k < next.Length; k++)
             {
-                if (of[k] < 0) { Comes(next[k]); continue; }
-                Both(old[of[k]], next[k], step?.Ways[of[k]]);
-                for (int i = of[k] + 1; i < old.Length && goes[i] < 0; i++) Leaves(old[i]);
+                if (of[k] < 0) { Comes(k); continue; }
+                Both(of[k], k, step?.Ways[of[k]]);
+                for (int i = of[k] + 1; i < old.Length && goes[i] < 0; i++) Leaves(i);
             }
         }
         return @from with { X = Mix(from.X, to.X), Y = Mix(from.Y, to.Y), ScaleX = Mix(from.ScaleX, to.ScaleX), ScaleY = Mix(from.ScaleY, to.ScaleY) };

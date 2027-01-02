@@ -22,7 +22,7 @@ public static class Morph
     {
         public int W, H; public float X, Y; public float[] C;
         /// <summary>Large pieces are examined with a coarser mesh.</summary>
-        public int Rough => Math.Clamp((int)Math.Sqrt(W * H / 2500.0), 1, 5);
+        public int Rough => Math.Clamp((int)Math.Sqrt(W * H / 2500.0), 1, 3);
         public double Weight, Cx, Cy, Angle, Long;
 
         public Cut(NkdwPart p, byte[] rgba, int width, int height)
