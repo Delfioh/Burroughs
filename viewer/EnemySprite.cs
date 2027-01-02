@@ -95,13 +95,12 @@ public partial class EnemySprite : Node2D
     private static (Image, NkdwFile) Read(string nkdw)
     {
         var (image, file) = (Image.LoadFromFile(Path.ChangeExtension(nkdw, ".png")), NkdwFile.Parse(File.ReadAllBytes(nkdw)));
-        if (Options.Fluid)
-        {
-            if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
-            var (dots, width, height) = (image.GetData(), image.GetWidth(), image.GetHeight());
-            Task.Run(() => file.Study(0, dots, width, height)); // le vie di mezzo arrivano quando sono pronte
-        }
-        return (image, file);
+        if (!Options.Fluid && !Options.Redraws) return (image, file);
+        // With our enhancements on, large bodies are put back in one piece, or they come apart where the game cut them.
+        if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
+        var (whole, dots, width, height) = NkdwJoin.Join(file, image.GetData(), image.GetWidth(), image.GetHeight());
+        if (Options.Fluid) Task.Run(() => whole.Study(0, dots, width, height)); // the midways arrive when they are ready
+        return (Image.CreateFromData(width, height, false, Image.Format.Rgba8, dots), whole);
     }
 
     /// <summary>

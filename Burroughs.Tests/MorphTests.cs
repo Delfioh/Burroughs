@@ -78,4 +78,72 @@ public class MorphTests
         Assert.Equal(200, Banners.BandBetween(10, 0.5f).Value.Words.Shift); // the words arrive all at once
         Assert.InRange(Banners.BandBetween(3, 0.5f).Value.Height, Banners.BandAt(3).Value.Height + 0.01f, Banners.BandAt(4).Value.Height - 0.01f);
     }
+
+    /// <summary>A figure of two poses, as it is in the file: 40 bytes of header, one texture, the pieces, the poses, two keys and one animation.</summary>
+    private static NkdwFile Figure(params NkdwPart[][] poses)
+    {
+        var (to, count) = (new List<byte>(), poses.Sum(p => p.Length));
+        void Short(int v) { to.Add((byte)v); to.Add((byte)(v >> 8)); }
+        to.AddRange("NKDW"u8.ToArray()); Short(1); Short(poses.Length); Short(count); Short(0); Short(poses.Length); Short(1);
+        while (to.Count < 40 + 32) to.Add(0);
+        foreach (var p in poses.SelectMany(p => p))
+        {
+            foreach (float v in new[] { p.X, p.Y, p.Width, p.Height, p.U, p.V, p.SourceWidth, p.SourceHeight }) to.AddRange(BitConverter.GetBytes(v));
+            Short(0); to.Add((byte)p.Alpha); to.Add((byte)p.Layer); to.AddRange(new byte[4]);
+        }
+        for (int i = 0, at = 0; i < poses.Length; at += poses[i++].Length) { Short(at); Short(poses[i].Length); }
+        for (int i = 0; i < poses.Length; i++) { Short(i); Short(0); Short(i * 10); Short(0); foreach (float v in new[] { 0f, 0, 100, 100 }) to.AddRange(BitConverter.GetBytes(v)); }
+        Short(0); Short(poses.Length);
+        return NkdwFile.Parse(to.ToArray());
+    }
+
+    private static NkdwPart Tile(float x, float y, float w, float h, int u, int v, int layer = 3) => new(x, y, w, h, u, v, w, h, 0, 100, layer, false);
+
+    [Fact]
+    public void A_body_cut_in_tiles_becomes_one_piece_with_an_empty_margin()
+    {
+        var dots = new byte[Side * Side * 4];
+        new Random(7).NextBytes(dots);
+        // above, two tiles that are side by side in the picture too; below, one that is elsewhere; then a hand of another layer that touches them
+        var file = Figure(new[] { Tile(10, 20, 30, 40, 0, 0), Tile(40, 20, 20, 40, 30, 0), Tile(10, 60, 50, 10, 64, 64), Tile(60, 20, 8, 8, 100, 0, 4) });
+        var (whole, to, width, height) = NkdwJoin.Join(file, dots, Side, Side);
+        var (body, hand) = (whole.Poses[0][0], whole.Poses[0][1]);
+        Assert.Equal(2, whole.Poses[0].Length);
+        Assert.Equal((10f, 20f, 50f, 50f, 50f, 50f), (body.X, body.Y, body.Width, body.Height, body.SourceWidth, body.SourceHeight));
+        Assert.Equal((60f, 8f, 4), (hand.X, hand.Width, hand.Layer));
+        uint Was(int u, int v) => BitConverter.ToUInt32(dots, (v * Side + u) * 4);
+        uint Is(NkdwPart p, int x, int y) => BitConverter.ToUInt32(to, (((int)p.V + y) * width + (int)p.U + x) * 4);
+        Assert.Equal((Was(29, 5), Was(30, 5), Was(64, 64), Was(113, 73), Was(107, 7)), (Is(body, 29, 5), Is(body, 30, 5), Is(body, 0, 40), Is(body, 49, 49), Is(hand, 7, 7)));
+        for (int i = -1; i <= 50; i++) Assert.Equal((0u, 0u, 0u, 0u), (Is(body, i, -1), Is(body, i, 50), Is(body, -1, i), Is(body, 50, i)));
+    }
+
+    [Fact]
+    public void Tiles_cut_elsewhere_in_the_next_pose_still_move_as_one()
+    {
+        var dots = new byte[Side * Side * 4];
+        for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++) for (int k = 0; k < 2; k++)
+            { int at = (y * Side + x + k * 64) * 4; (dots[at], dots[at + 1], dots[at + 2], dots[at + 3]) = ((byte)(x * 5), (byte)(y * 5), (byte)((x / 8 + y / 8) % 2 * 200), 255); }
+        var file = Figure(new[] { Tile(0, 0, 24, 48, 0, 0), Tile(24, 0, 24, 48, 24, 0) }, new[] { Tile(3, 0, 30, 48, 64, 0), Tile(33, 0, 18, 48, 94, 0) });
+        var (whole, to, width, height) = NkdwJoin.Join(file, dots, Side, Side);
+        var step = NkdwFile.Pair(whole.Poses[0], whole.Poses[1], to, width, height);
+        Assert.Equal(new[] { 0 }, step.To);
+        Assert.NotNull(step.Ways[0]);
+    }
+
+    [Fact]
+    public void A_swapped_piece_goes_along_with_what_is_under_it()
+    {
+        var dots = new byte[Side * Side * 4];
+        new Random(3).NextBytes(dots);
+        NkdwPart body = Tile(0, 0, 40, 40, 0, 0, 1), jewel = Tile(10, 10, 8, 8, 64, 0, 2), other = Tile(10, 14, 8, 8, 64, 64, 2);
+        var (old, next) = (new[] { body, jewel }, new[] { body with { Y = 4 }, other });
+        var step = NkdwFile.Pair(old, next, dots, Side, Side);
+        Assert.Equal((0f, 4f), step.Out[1]);
+        var parts = new List<NkdwPart>();
+        NkdwFile.Tween(default, default, old, next, 0.25f, parts, step);
+        Assert.Equal(new[] { 1f, 11f }, parts.Select(p => p.Y));
+        parts.Clear();
+        NkdwFile.Tween(default, default, old, next, 0.75f, parts, step);
+        Assert.Equal(new[] { 3f, 13f, 13f }, parts.Select(p => p.Y));
+    }
 }
