@@ -40,7 +40,7 @@ The automatic player has reached all four endings. One of them was reached from 
 
 **What this does not prove.** People have played only the first hours. The automatic player does not notice something that looks wrong. Most side quests were completed with a level 99 party, which tests their scripts and not their difficulty.
 
-There are 1,442 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
+There are 1,473 automatic tests for the projects that do not depend on Godot. The viewer has none: it is exercised by the automatic player and by two tours that open every scene and every zone.
 
 ## Differences by choice
 
@@ -49,6 +49,7 @@ There are 1,442 automatic tests for the projects that do not depend on Godot. Th
 | One screen | the lower screen's contents are placed on the main one, following the layout used for Pocky |
 | Frame rate, Smooth Animation, Upscaling Filter, 3D Resolution, right stick camera | additions, in Options; see [viewer.md](viewer.md). Comparisons are made with them off |
 | Save files | our own format. There is an autosave and a quick save besides the game's two slots |
+| Import 3DS Save, on the title | turns a decrypted save of the original into one of ours: see [save-import.md](save-import.md) |
 | M for the camp menu, F5 and F6, Start and Select | shortcuts that the original does not have |
 | On-screen controller | the 3DS did not need one |
 | Names | the forbidden word list belongs to the 3DS system, not to the game: here any name is accepted |
@@ -67,6 +68,11 @@ There are 1,442 automatic tests for the projects that do not depend on Godot. Th
 **Menus**
 - Scroll bars and page arrows do not respond to dragging.
 - In Sort, closing with B after a first choice leaves free slots grey in the original and not here.
+
+**Imported saves**
+- Unassigned stat points, the number of defeats, the plan of a random Domain and the room of a town do not come over; some fields of the original are not understood. The whole list is in [save-import.md](save-import.md).
+- Tried on early saves of the original and on late ones built for the purpose, never on a late one played by a person or taken from a console.
+- Not available on Android.
 
 **Field**
 - Sounds of the map signs are not panned.
